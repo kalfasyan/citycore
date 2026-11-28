@@ -97,7 +97,7 @@ export async function featureInfo(url, layer, lat, lon, half = 15, formats = ['a
   return { error: lastErr };
 }
 
-function parseInfo(text, fmt) {
+export function parseInfo(text, fmt) {
   if (fmt.includes('json')) {
     try {
       const j = JSON.parse(text);
@@ -118,6 +118,7 @@ function parseInfo(text, fmt) {
     return feats.length ? { features: feats } : (text.trim() ? null : { features: [] });
   }
   // HTML: read the first table into key/value pairs.
+  if (typeof DOMParser === 'undefined') return parseHtmlTable(text); // Node (lib/, cli/)
   const doc = new DOMParser().parseFromString(text, 'text/html');
   const table = doc.querySelector('table');
   if (!table) return doc.body?.textContent?.trim() ? null : { features: [] };
@@ -128,4 +129,19 @@ function parseInfo(text, fmt) {
     return Object.fromEntries(head.map((h, i) => [h, cells[i]]));
   });
   return { features: feats };
+}
+
+// The same first-table reading without a DOM, for Node. Good enough for the simple tables that
+// ArcGIS and GeoServer return from GetFeatureInfo.
+function parseHtmlTable(text) {
+  const clean = (h) => h.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)).trim();
+  const table = text.match(/<table[\s\S]*?<\/table>/i)?.[0];
+  if (!table) {
+    const body = text.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? text;
+    return clean(body.replace(/<style[\s\S]*?<\/style>/gi, '')) ? null : { features: [] };
+  }
+  const rows = [...table.matchAll(/<tr[\s\S]*?<\/tr>/gi)].map((m) => [...m[0].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((c) => clean(c[1])));
+  const head = rows[0] || [];
+  return { features: rows.slice(1).map((cells) => Object.fromEntries(head.map((h, i) => [h, cells[i]]))) };
 }
