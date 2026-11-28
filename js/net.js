@@ -15,6 +15,9 @@ const HOSTS = {
   // localStorage for a day or more by data.js.
   'overpass-api.de': { concurrency: 1, gap: 1000, ttl: 3600e3 },
   'overpass.kumi.systems': { concurrency: 1, gap: 1000, ttl: 3600e3 },
+  // FOSSGIS Valhalla (travel-time areas): at most 1 request a second, low traffic only.
+  // Answers are also kept in localStorage for a week by data.js.
+  'valhalla1.openstreetmap.de': { concurrency: 1, gap: 1100, ttl: 24 * 3600e3 },
   // Open-Meteo free tier: under 10 000 calls a day, 5 000 an hour, 600 a minute, non-commercial.
   'api.open-meteo.com': { concurrency: 2, gap: 200, ttl: 15 * 60e3 },
   'air-quality-api.open-meteo.com': { concurrency: 2, gap: 200, ttl: 15 * 60e3 },
