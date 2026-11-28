@@ -1,9 +1,11 @@
-import { LEUVEN, SOURCES, BASEMAPS, OVERLAYS, PLACES, STRATA, GLOSSARY, LINKS } from './config.js';
+import { LEUVEN, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, STRATA, GLOSSARY, LINKS } from './config.js';
 import { resolveLayer, featureInfo } from './wms.js';
-import { loadPlaces, loadBoundary, weather, airQuality, elevation, radarFrames, distance } from './data.js';
+import { loadPlaces, loadRoutes, loadBoundary, weather, airQuality, elevation, radarFrames, distance } from './data.js';
 
 const L = window.L;
 const $ = (s, el = document) => el.querySelector(s);
+// 'Benches' -> 'Bench', 'Libraries' -> 'Library', 'Outdoor fitness' stays.
+const one = (s) => s.replace(/(ch|sh)es$/, '$1').replace(/ies$/, 'y').replace(/([^s])s$/, '$1');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- state in the URL: #p=lat,lon&b=base&l=a,b ----------
@@ -102,6 +104,14 @@ async function toggleOverlay(cfg, on) {
   writeHash();
 }
 
+// Layers that a server draws only when zoomed in: keep their 'zoom in to see' hint current.
+map.on('zoomend', () => {
+  for (const cfg of OVERLAYS.filter((o) => o.minZoom && state.layers.has(o.id))) {
+    const status = document.querySelector(`[data-layer="${cfg.id}"] .status`);
+    if (status) status.textContent = map.getZoom() < cfg.minZoom ? 'zoom in to see' : '';
+  }
+});
+
 // ---------- everyday places ----------
 let places = null;
 const placeLayers = {};
@@ -112,9 +122,9 @@ function placeLayer(p) {
   const g = L.layerGroup();
   for (const pt of places?.[p.id] || []) {
     L.marker([pt.lat, pt.lon], {
-      icon: L.divIcon({ className: 'poi', html: `<span style="--c:${p.color}">${p.icon}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] }),
+      icon: L.divIcon({ className: 'poi', html: `<span style="--c:${p.color}"><b>${p.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }),
       title: pt.name || p.name,
-    }).bindPopup(`<b>${esc(pt.name || p.name.replace(/s$/, ''))}</b>${Object.entries(pt.tags).map(([k, v]) => `<br><small>${esc(k.replace(/_/g, ' '))}: ${esc(v)}</small>`).join('')}`)
+    }).bindPopup(`<b>${esc(pt.name || one(p.name))}</b>${Object.entries(pt.tags).map(([k, v]) => `<br><small>${esc(k.replace(/_/g, ' '))}: ${esc(v)}</small>`).join('')}`)
       .addTo(g);
   }
   placeLayers[p.id] = g;
@@ -139,24 +149,117 @@ async function togglePlace(p, on) {
   writeHash();
 }
 
+// ---------- signposted routes (lines) ----------
+let routes = null;
+const routeLayers = {};
+const routesReady = loadRoutes().then((r) => { routes = r; return r; }).catch(() => null);
+
+function routeLayer(r) {
+  if (routeLayers[r.id]) return routeLayers[r.id];
+  const g = L.layerGroup();
+  for (const rt of routes?.[r.id] || []) {
+    L.polyline(rt.lines, { color: r.color, weight: 3, opacity: 0.75 })
+      .bindPopup(`<b>${esc(rt.name || one(r.name))}</b>${rt.ref && rt.ref !== rt.name ? `<br><small>ref ${esc(rt.ref)}</small>` : ''}`)
+      .addTo(g);
+  }
+  routeLayers[r.id] = g;
+  return g;
+}
+
+async function toggleRoute(r, on) {
+  const row = document.querySelector(`[data-layer="${r.id}"]`);
+  const status = row?.querySelector('.status');
+  if (on) {
+    if (status) status.textContent = 'loading…';
+    await routesReady;
+    if (!routes) { if (status) status.textContent = 'OpenStreetMap did not answer'; return; }
+    routeLayer(r).addTo(map);
+    if (status) status.textContent = `${routes[r.id].length}`;
+    state.layers.add(r.id);
+  } else {
+    if (routeLayers[r.id]) map.removeLayer(routeLayers[r.id]);
+    if (status) status.textContent = '';
+    state.layers.delete(r.id);
+  }
+  writeHash();
+}
+
+// ---------- look and feel (presentation only; the data lives in config.js) ----------
+const STRATUM_UI = {
+  sky: { emoji: '☁️', depth: 'above' },
+  surface: { emoji: '🌱', depth: '± 0 m' },
+  outdoors: { emoji: '🌲', depth: 'out there' },
+  rules: { emoji: '📜', depth: 'on paper' },
+  water: { emoji: '💧', depth: 'just below' },
+  underground: { emoji: '🪨', depth: 'deeper' },
+  nearby: { emoji: '🚶', depth: '≤ 1.2 km' },
+};
+const ui = (id) => STRATUM_UI[id] || { emoji: '•', depth: '' };
+const WALK_M = 1200; // 15 minutes at 4.8 km/h
+
+// Places to start from on the welcome card. Coordinates checked with OpenStreetMap Nominatim.
+const TRY = [
+  { name: '🏛️ Grote Markt', lat: 50.87911, lon: 4.70109 },
+  { name: '🏰 Arenberg Castle', lat: 50.86333, lon: 4.68362 },
+  { name: '⛪ Park Abbey', lat: 50.86451, lon: 4.71775 },
+  { name: '🌳 Kessel-Lo park', lat: 50.89553, lon: 4.72447 },
+  { name: '🌲 Heverlee woods', lat: 50.83617, lon: 4.68515 },
+];
+
+function toast(msg, ms = 2600) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+const isPhone = () => matchMedia('(max-width: 760px)').matches;
+
+// Centre a point in the part of the map that no panel covers.
+function focusPoint(lat, lon, zoom = map.getZoom(), { fly = true, onlyIfHidden = false } = {}) {
+  const size = map.getSize();
+  let dx = 0; let dy = 0;
+  if (document.body.classList.contains('has-core')) {
+    if (isPhone()) dy = ($('#core').offsetHeight - $('#top').getBoundingClientRect().bottom) / 2;
+    else dx = ($('#core').offsetWidth + 12) / 2;
+  }
+  if (onlyIfHidden) {
+    const p = map.latLngToContainerPoint([lat, lon]);
+    const free = isPhone() ? p.y < size.y - $('#core').offsetHeight - 30 && p.y > $('#top').getBoundingClientRect().bottom + 50 : p.x < size.x - 2 * dx - 30;
+    if (free) return;
+  }
+  const c = map.unproject(map.project([lat, lon], zoom).add([dx, dy]), zoom);
+  if (fly) map.flyTo(c, zoom, { duration: 0.9 }); else map.setView(c, zoom);
+}
+
 // ---------- layer drawer ----------
+const TILE = { z: 14, x: 8406, y: 5493 }; // a tile over the city centre, for the base map thumbnails
+
 function buildDrawer() {
   const el = $('#layers-body');
-  const baseHtml = BASEMAPS.map((b) => `
-    <label class="row"><input type="radio" name="base" value="${b.id}"> <span>${esc(b.name)}</span></label>`).join('');
+  const baseHtml = BASEMAPS.map((b) => {
+    const thumb = b.url.replace('{z}', TILE.z).replace('{x}', TILE.x).replace('{y}', TILE.y);
+    return `<label class="base" title="${esc(b.name)}"><input type="radio" name="base" value="${b.id}">
+      <span class="thumb ${esc(b.className || '')}" style="background-image:url('${esc(thumb)}')"></span><span>${esc(b.name.replace(/\s*\(.*\)/, '').replace('OpenStreetMap', 'OSM'))}</span></label>`;
+  }).join('');
   const groups = STRATA.filter((s) => s.id !== 'nearby').map((s) => {
     const items = OVERLAYS.filter((o) => o.group === s.id);
     if (!items.length) return '';
-    return `<h3 class="g-${s.id}">${esc(s.name)}</h3>` + items.map((o) => `
-      <label class="row" data-layer="${o.id}" title="${esc(o.explain || '')}">
-        <input type="checkbox" value="${o.id}"> <span>${esc(o.name)}</span> <em class="status"></em>
+    return `<h3 style="--c:var(--${s.id})"><span class="dot">${ui(s.id).emoji}</span>${esc(s.name)}</h3>` + items.map((o) => `
+      <label class="row" data-layer="${o.id}" title="${esc(o.explain || '')}" style="--c:var(--${s.id})">
+        <input type="checkbox" value="${o.id}"><span class="switch"></span><span class="label">${esc(o.name)}</span><em class="status"></em>
       </label>`).join('');
   }).join('');
-  const placeHtml = `<h3 class="g-nearby">Everyday places</h3>` + PLACES.map((p) => `
-      <label class="row" data-layer="${p.id}">
-        <input type="checkbox" value="${p.id}"> <span>${p.icon} ${esc(p.name)}</span> <em class="status"></em>
-      </label>`).join('');
-  el.innerHTML = `<h3>Base map</h3>${baseHtml}${groups}${placeHtml}`;
+  const placeHtml = `<h3 style="--c:var(--nearby)"><span class="dot">📍</span>Everyday places</h3><div class="chips">` + PLACES.map((p) => `
+      <label class="chip" data-layer="${p.id}" style="--c:${p.color}">
+        <input type="checkbox" value="${p.id}"><span class="emo">${p.icon}</span><span>${esc(p.name)}</span><em class="status"></em>
+      </label>`).join('') + '</div>';
+  const routeHtml = ROUTES.length ? `<h3 style="--c:var(--outdoors)"><span class="dot">🥾</span>Routes and trails</h3><div class="chips">` + ROUTES.map((r) => `
+      <label class="chip" data-layer="${r.id}" style="--c:${r.color}">
+        <input type="checkbox" value="${r.id}"><span class="emo">${r.icon}</span><span>${esc(r.name)}</span><em class="status"></em>
+      </label>`).join('') + '</div>' : '';
+  el.innerHTML = `<h3><span class="dot">🖼️</span>Base map</h3><div class="bases">${baseHtml}</div>${groups}${placeHtml}${routeHtml}`;
 
   el.addEventListener('change', (e) => {
     const t = e.target;
@@ -165,12 +268,21 @@ function buildDrawer() {
     if (o) return toggleOverlay(o, t.checked);
     const p = PLACES.find((x) => x.id === t.value);
     if (p) return togglePlace(p, t.checked);
+    const r = ROUTES.find((x) => x.id === t.value);
+    if (r) return toggleRoute(r, t.checked);
   });
+}
+
+function setDrawer(open) {
+  document.body.classList.toggle('drawer-open', open);
+  $('#btn-layers').setAttribute('aria-pressed', String(open));
 }
 
 // ---------- the core sample panel ----------
 let marker = null;
+let walkRing = null;
 let drillId = 0;
+let drillCount = 0;
 
 const WMO = {
   0: 'clear sky', 1: 'mainly clear', 2: 'partly cloudy', 3: 'overcast', 45: 'fog', 48: 'freezing fog',
@@ -179,8 +291,10 @@ const WMO = {
   80: 'light showers', 81: 'showers', 82: 'violent showers', 85: 'snow showers', 86: 'heavy snow showers',
   95: 'thunderstorm', 96: 'thunderstorm with hail', 99: 'thunderstorm with heavy hail',
 };
+const wmoEmoji = (c) => (c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 67 ? '🌧️' : c <= 77 ? '🌨️' : c <= 82 ? '🌦️' : c <= 86 ? '🌨️' : '⛈️');
 const WORLDCOVER = { 10: 'Trees', 20: 'Shrubland', 30: 'Grassland', 40: 'Cropland', 50: 'Built-up', 60: 'Bare or sparse vegetation', 70: 'Snow and ice', 80: 'Open water', 90: 'Herbaceous wetland', 95: 'Mangroves', 100: 'Moss and lichen' };
-const AQI = [[20, 'good'], [40, 'fair'], [60, 'moderate'], [80, 'poor'], [100, 'very poor'], [Infinity, 'extremely poor']];
+const WORLDCOVER_EMOJI = { 10: '🌳', 20: '🌿', 30: '🌾', 40: '🚜', 50: '🏘️', 60: '🏜️', 70: '❄️', 80: '🌊', 90: '🪷', 95: '🌴', 100: '🍄' };
+const AQI = [[20, 'good', '😊'], [40, 'fair', '🙂'], [60, 'moderate', '😐'], [80, 'poor', '😷'], [100, 'very poor', '😫'], [Infinity, 'extremely poor', '☠️']];
 
 function translate(s) {
   const k = String(s).trim().toLowerCase();
@@ -191,8 +305,14 @@ const BORING = /^(fid|gid|id|objectid|oidn|uidn|shape.*|geom.*|the_geom|bbox|ogc
 function propsHtml(feats, cfg) {
   if (cfg.id === 'worldcover') {
     const v = Object.values(feats[0] || {}).map(Number).find((n) => WORLDCOVER[n]);
-    if (v) return `<p class="big">${WORLDCOVER[v]}</p>`;
+    if (v) return `<p class="big">${WORLDCOVER_EMOJI[v] || ''} ${WORLDCOVER[v]}</p>`;
   }
+  if (cfg.classes) {
+    // Coded values with a legend in config: show the class, worst first.
+    const codes = feats.map((f) => Number(f[cfg.classes.field])).filter((n) => cfg.classes.values[n]);
+    if (codes.length) return `<p class="big">${esc(cfg.classes.values[Math.max(...codes)])}</p>`;
+  }
+  if (cfg.fields) feats = feats.map((f) => Object.fromEntries(cfg.fields.filter((k) => f[k] != null && f[k] !== '').map((k) => [k, f[k]])));
   return feats.slice(0, 3).map((f) => {
     const rows = Object.entries(f).filter(([k, v]) => v !== null && v !== '' && !BORING.test(k) && String(v).length < 200).slice(0, 6);
     if (!rows.length) return '<p class="muted">Mapped here (no details returned).</p>';
@@ -200,11 +320,26 @@ function propsHtml(feats, cfg) {
   }).join('');
 }
 
-function section(s) {
-  return `<section class="stratum s-${s.id}" id="st-${s.id}">
-    <header><h2>${esc(s.name)}</h2><p>${esc(s.tagline)}</p></header>
+function section(s, i) {
+  const u = ui(s.id);
+  return `<section class="stratum s-${s.id}" id="st-${s.id}" style="--i:${i}">
+    <span class="badge" aria-hidden="true">${u.emoji}</span>
+    <header><span class="depth">${esc(u.depth)}</span><h2>${esc(s.name)}</h2><p>${esc(s.tagline)}</p></header>
     <div class="cards"></div>
   </section>`;
+}
+
+// Progress across all the readings of one drill.
+const progress = { total: 0, done: 0, failed: 0 };
+function updateProgress() {
+  const { total, done, failed } = progress;
+  $('#progress-fill').style.width = `${total ? (done / total) * 100 : 0}%`;
+  const box = $('.progress');
+  const finished = total && done >= total;
+  box.classList.toggle('done', !!finished);
+  $('#progress-text').textContent = finished
+    ? `✓ ${total - failed} of ${total} readings${failed ? ` · ${failed} out of reach` : ''}`
+    : `Drilling… ${done} of ${total}`;
 }
 
 function card(stratumId, key, title, sourceId) {
@@ -213,33 +348,78 @@ function card(stratumId, key, title, sourceId) {
   el.className = 'card loading';
   el.dataset.key = key;
   const src = SOURCES[sourceId];
-  el.innerHTML = `<h4>${esc(title)}</h4><div class="body"><span class="spinner"></span></div>
+  el.innerHTML = `<h4>${esc(title)}</h4><div class="body"><span class="dig"><i></i>digging…</span></div>
     <footer>${src ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.publisher)}</a> · ${esc(src.licence)}` : ''}</footer>`;
   box.appendChild(el);
+  progress.total++;
+  updateProgress();
+  let settled = false;
+  const settle = (failed) => {
+    if (settled) return;
+    settled = true;
+    progress.done++;
+    if (failed) progress.failed++;
+    updateProgress();
+  };
   return {
-    set(html) { el.classList.remove('loading'); $('.body', el).innerHTML = html; },
+    set(html) { el.classList.remove('loading'); el.classList.add('landed'); $('.body', el).innerHTML = html; settle(false); },
     fail(msg, link) {
       el.classList.remove('loading'); el.classList.add('failed');
-      $('.body', el).innerHTML = `<p class="muted">${esc(msg)}${link ? ` <a href="${esc(link.href)}" target="_blank" rel="noopener">${esc(link.text)}</a>` : ''}</p>`;
+      $('.body', el).innerHTML = `<p class="muted shrug"><span>${esc(msg)}${link ? ` <a href="${esc(link.href)}" target="_blank" rel="noopener">${esc(link.text)}</a>` : ''}</span></p>`;
+      settle(true);
     },
   };
 }
 
+function walkLabel(d) {
+  const mins = Math.max(1, Math.round(d / 80));
+  return `${d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`} · ${mins} min walk`;
+}
+
+// Street name for the clicked spot, from OpenStreetMap Nominatim (one request per drill).
+async function placeName(lat, lon) {
+  const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}`);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const a = (await r.json()).address || {};
+  const street = a.road || a.pedestrian || a.footway || a.path || a.square || a.park || a.neighbourhood;
+  const area = a.suburb || a.village || a.city_district || a.town || a.city;
+  return { title: street ? `${street}${a.house_number ? ` ${a.house_number}` : ''}` : (area || ''), area: street ? area : '' };
+}
+
 async function drill(lat, lon, { pan = false } = {}) {
   const id = ++drillId;
+  drillCount++;
   state.point = { lat, lon };
   writeHash();
-  if (marker) marker.setLatLng([lat, lon]); else marker = L.marker([lat, lon], { icon: L.divIcon({ className: 'drill', html: '<span></span>', iconSize: [28, 28], iconAnchor: [14, 14] }) }).addTo(map);
-  if (pan) map.setView([lat, lon], Math.max(map.getZoom(), 16));
+  if (marker) map.removeLayer(marker);
+  marker = L.marker([lat, lon], {
+    interactive: false, keyboard: false,
+    icon: L.divIcon({ className: 'drill', html: '<span class="ring"></span><span class="pin"><span><b>⛏️</b></span></span>', iconSize: [0, 0] }),
+  }).addTo(map);
+  if (walkRing) walkRing.setLatLng([lat, lon]);
+  else walkRing = L.circle([lat, lon], { radius: WALK_M, color: '#8b5cf6', weight: 2, dashArray: '2 8', lineCap: 'round', fillColor: '#8b5cf6', fillOpacity: 0.05, interactive: false }).addTo(map);
 
   const panel = $('#core');
   panel.hidden = false;
   document.body.classList.add('has-core');
-  map.invalidateSize();
+  document.body.classList.remove('core-min');
+  if (isPhone()) setDrawer(false);
+  focusPoint(lat, lon, pan ? Math.max(map.getZoom(), 16) : map.getZoom(), { onlyIfHidden: !pan });
+
+  $('#core-no').textContent = `#${drillCount}`;
+  $('#core-place').textContent = 'This spot';
   $('#core-where').textContent = `${lat.toFixed(5)}° N, ${lon.toFixed(5)}° E`;
-  $('#core-links').innerHTML = `Check by hand: <a target="_blank" rel="noopener" href="${LINKS.geopunt(lat, lon)}">Geopunt</a> · <a target="_blank" rel="noopener" href="${LINKS.dov(lat, lon)}">DOV underground</a> · <a target="_blank" rel="noopener" href="${LINKS.erfgoed(lat, lon)}">Heritage</a> · <a target="_blank" rel="noopener" href="${LINKS.osm(lat, lon)}">OSM</a>`;
+  placeName(lat, lon).then((n) => {
+    if (id !== drillId || !n.title) return;
+    $('#core-place').textContent = n.title;
+    $('#core-where').textContent = `${n.area ? `${n.area} · ` : ''}${lat.toFixed(5)}° N, ${lon.toFixed(5)}° E`;
+  }).catch(() => {});
+  $('#core-links').innerHTML = `🔎 Check by hand: <a target="_blank" rel="noopener" href="${LINKS.geopunt(lat, lon)}">Geopunt</a> · <a target="_blank" rel="noopener" href="${LINKS.dov(lat, lon)}">DOV underground</a> · <a target="_blank" rel="noopener" href="${LINKS.erfgoed(lat, lon)}">Heritage</a> · <a target="_blank" rel="noopener" href="${LINKS.osm(lat, lon)}">OSM</a>`;
+  $('#core-nav').innerHTML = STRATA.map((s) => `<button type="button" data-go="${s.id}" style="--c:var(--${s.id})">${ui(s.id).emoji} ${esc(s.id === 'nearby' ? 'Nearby' : s.name)}</button>`).join('');
   $('#strata').innerHTML = STRATA.map(section).join('');
   $('#strata').scrollTop = 0;
+  markNav();
+  progress.total = 0; progress.done = 0; progress.failed = 0;
   const alive = () => id === drillId;
 
   // Sky
@@ -253,10 +433,13 @@ async function drill(lat, lon, { pan = false } = {}) {
     const maxP = Math.max(0, ...probs);
     const next3 = mm.slice(0, 3).reduce((a, b) => a + (b || 0), 0);
     const firstWet = probs.findIndex((p) => p >= 50);
-    const bars = probs.map((p, i) => `<i style="height:${Math.max(2, p)}%" title="${times[i]?.slice(11, 16)} · ${p}% · ${mm[i]} mm"></i>`).join('');
-    w.set(`<p class="big">${Math.round(c.temperature_2m)} °C, ${esc(WMO[c.weather_code] || 'weather code ' + c.weather_code)}</p>
-      <p>${firstWet === -1 ? `Rain is unlikely in the next 24 hours (highest chance ${maxP}%).` : firstWet === 0 ? `Rain is likely right now (${probs[0]}%).` : `Rain becomes likely around <b>${times[firstWet].slice(11, 16)}</b> (${probs[firstWet]}%).`}
-      ${next3 > 0 ? ` About ${next3.toFixed(1)} mm expected in the next 3 hours.` : ''} Wind ${Math.round(c.wind_speed_10m)} km/h.</p>
+    const bars = probs.map((p, i) => `<i style="height:${Math.max(4, p)}%;--p:${p};--n:${i}" title="${times[i]?.slice(11, 16)} · ${p}% · ${mm[i]} mm"></i>`).join('');
+    const verdict = firstWet === -1 ? `☂️ Leave the umbrella: rain is unlikely in the next 24 hours (highest chance ${maxP}%).`
+      : firstWet === 0 ? `☔ Rain is likely right now (${probs[0]}%).`
+      : `☔ Rain becomes likely around <b>${times[firstWet].slice(11, 16)}</b> (${probs[firstWet]}%).`;
+    w.set(`<div class="wx"><span class="emo" aria-hidden="true">${wmoEmoji(c.weather_code)}</span>
+        <div><p class="big">${Math.round(c.temperature_2m)} °C</p><p>${esc(WMO[c.weather_code] || 'weather code ' + c.weather_code)} · wind ${Math.round(c.wind_speed_10m)} km/h</p></div></div>
+      <p>${verdict}${next3 > 0 ? ` About ${next3.toFixed(1)} mm expected in the next 3 hours.` : ''}</p>
       <div class="bars" aria-label="Chance of rain per hour">${bars}</div>
       <div class="bars-axis"><span>now</span><span>+12 h</span><span>+24 h</span></div>`);
   }).catch(() => alive() && w.fail('The forecast service did not answer.', { href: 'https://www.meteo.be/en/leuven', text: 'KMI forecast for Leuven' }));
@@ -265,16 +448,25 @@ async function drill(lat, lon, { pan = false } = {}) {
   airQuality(lat, lon).then((j) => {
     if (!alive()) return;
     const c = j.current;
-    const label = AQI.find(([max]) => c.european_aqi <= max)?.[1];
-    aq.set(`<p class="big">European AQI ${Math.round(c.european_aqi)}: ${label}</p>
-      <dl><dt>PM2.5</dt><dd>${c.pm2_5} µg/m³</dd><dt>NO₂</dt><dd>${c.nitrogen_dioxide} µg/m³</dd><dt>Ozone</dt><dd>${c.ozone} µg/m³</dd></dl>
-      <p class="muted">Model estimate (Copernicus CAMS, about 10 km grid), not a street-level measurement.</p>`);
+    const [, label, face] = AQI.find(([max]) => c.european_aqi <= max) || [];
+    const pos = Math.min(100, Math.max(0, c.european_aqi));
+    aq.set(`<p class="big">${face} ${esc(label)} <small>· European AQI ${Math.round(c.european_aqi)}</small></p>
+      <div class="gauge" aria-hidden="true"><b style="left:${pos}%"></b><span style="left:0">good</span><span style="right:0">very poor</span></div>
+      <div class="chips-row"><span>PM2.5 <b>${c.pm2_5}</b> µg/m³</span><span>NO₂ <b>${c.nitrogen_dioxide}</b> µg/m³</span><span>Ozone <b>${c.ozone}</b> µg/m³</span></div>
+      <p class="explain">Model estimate (Copernicus CAMS, about 10 km grid), not a street-level measurement.</p>`);
   }).catch(() => alive() && aq.fail('The air quality service did not answer.', { href: 'https://www.irceline.be/en', text: 'IRCEL-CELINE' }));
 
-  // Surface: elevation
+  // Surface: elevation, shown as a stack of 3 m storeys.
   const el = card('surface', 'elev', 'Height above sea level', 'openmeteo');
-  elevation(lat, lon).then((h) => alive() && el.set(`<p class="big">${Math.round(h)} m</p><p class="muted">Copernicus DEM, 90 m resolution. For 1 m detail turn on the terrain height layer.</p>`))
-    .catch(() => alive() && el.fail('The elevation service did not answer.'));
+  elevation(lat, lon).then((h) => {
+    if (!alive()) return;
+    const floors = Math.max(0, Math.round(h / 3));
+    const stack = Array.from({ length: Math.min(floors, 14) }, (_, i) => `<i style="--n:${i}"></i>`).join('');
+    el.set(`<div class="elev"><div class="stack" aria-hidden="true">${stack}</div><div>
+        <p class="big">⛰️ ${Math.round(h)} m</p>
+        <p>${floors ? `About ${floors} storeys above sea level.` : 'Practically at sea level.'}</p></div></div>
+      <p class="explain">Copernicus DEM, 90 m resolution. For 1 m detail turn on the terrain height layer.</p>`);
+  }).catch(() => alive() && el.fail('The elevation service did not answer.'));
 
   // WMS strata
   for (const cfg of OVERLAYS.filter((o) => o.query)) {
@@ -283,7 +475,7 @@ async function drill(lat, lon, { pan = false } = {}) {
       const res = await resolveLayer(cfg);
       if (!alive()) return;
       if (!res.name) return c.fail('This layer could not be found on the service today.', { href: LINKS.geopunt(lat, lon), text: 'Look it up on Geopunt' });
-      const info = await featureInfo(cfg.url, res.name, lat, lon, cfg.radius || 15);
+      const info = await featureInfo(cfg.url, res.name, lat, lon, cfg.radius || 15, cfg.infoFormat ? [cfg.infoFormat] : undefined);
       if (!alive()) return;
       if (info.error) return c.fail(`Live lookup ${info.error}.`, { href: cfg.source === 'dov' ? LINKS.dov(lat, lon) : LINKS.geopunt(lat, lon), text: 'Look it up by hand' });
       if (!info.features.length) return c.set(`<p class="muted">${cfg.radius ? `Nothing within about ${cfg.radius} m.` : 'Nothing mapped at this spot.'}</p>`);
@@ -299,31 +491,76 @@ async function drill(lat, lon, { pan = false } = {}) {
     const here = { lat, lon };
     const rows = PLACES.map((pl) => {
       let best = null;
-      for (const pt of p[pl.id]) { const d = distance(here, pt); if (!best || d < best.d) best = { ...pt, d }; }
+      for (const pt of p[pl.id] || []) { const d = distance(here, pt); if (!best || d < best.d) best = { ...pt, d }; }
       return { pl, best };
     }).filter((r) => r.best).sort((a, b) => a.best.d - b.best.d);
-    nb.set(`<ul class="nearby">${rows.map(({ pl, best }) => {
-      const mins = Math.max(1, Math.round(best.d / 80));
-      const far = best.d > 1200;
-      return `<li class="${far ? 'far' : ''}"><button data-lat="${best.lat}" data-lon="${best.lon}" title="Show on map">${pl.icon}</button>
-        <span><b>${esc(pl.name.replace(/s$/, '').replace(/ie$/, 'y'))}</b>${best.name ? ` · ${esc(best.name)}` : ''}</span>
-        <em>${best.d < 1000 ? `${Math.round(best.d / 10) * 10} m` : `${(best.d / 1000).toFixed(1)} km`} · ${mins} min walk</em></li>`;
-    }).join('')}</ul><p class="muted">Straight-line distance; walking time at 4.8 km/h. Only places inside the city of Leuven are counted.</p>`);
+    const close = rows.filter((r) => r.best.d <= WALK_M).length;
+    nb.set(`<p class="big">${close} of ${rows.length} <small>kinds of place within 15 minutes</small></p>
+      <ul class="nearby">${rows.map(({ pl, best }, i) => `<li class="${best.d > WALK_M ? 'far' : ''}" style="--pc:${pl.color};--n:${i}">
+        <button type="button" data-lat="${best.lat}" data-lon="${best.lon}" title="Show on map" aria-label="Show the closest ${esc(pl.name)} on the map">${pl.icon}</button>
+        <span><span class="what"><b>${esc(one(pl.name))}</b>${best.name ? ` · ${esc(best.name)}` : ''}</span>
+        <span class="walk"><span class="meter"><i style="width:${Math.min(100, (best.d / WALK_M) * 100)}%"></i></span>${walkLabel(best.d)}</span></span></li>`).join('')}</ul>
+      <p class="explain">Straight-line distance; walking time at 4.8 km/h. The dotted circle on the map is the 15-minute reach. Only places inside the city of Leuven are counted.</p>`);
+  });
+
+  const rc = card('nearby', 'routes', 'Closest signposted routes', 'osm');
+  routesReady.then((rs) => {
+    if (!alive()) return;
+    if (!rs) return rc.fail('OpenStreetMap (Overpass) did not answer.');
+    const here = { lat, lon };
+    const rows = ROUTES.map((r) => {
+      let best = null;
+      for (const rt of rs[r.id] || []) {
+        for (const line of rt.lines) {
+          for (const [plat, plon] of line) {
+            const d = distance(here, { lat: plat, lon: plon });
+            if (!best || d < best.d) best = { name: rt.name, lat: plat, lon: plon, d };
+          }
+        }
+      }
+      return { r, best };
+    }).filter((x) => x.best).sort((a, b) => a.best.d - b.best.d);
+    if (!rows.length) return rc.set('<p class="muted">No signposted routes mapped near here.</p>');
+    rc.set(`<ul class="nearby">${rows.map(({ r, best }, i) => `<li class="${best.d > WALK_M ? 'far' : ''}" style="--pc:${r.color};--n:${i}">
+        <button type="button" data-lat="${best.lat}" data-lon="${best.lon}" title="Show on map" aria-label="Show the closest ${esc(one(r.name))} on the map">${r.icon}</button>
+        <span><span class="what"><b>${esc(one(r.name))}</b>${best.name ? ` · ${esc(best.name)}` : ''}</span>
+        <span class="walk"><span class="meter"><i style="width:${Math.min(100, (best.d / WALK_M) * 100)}%"></i></span>${walkLabel(best.d)}</span></span></li>`).join('')}</ul>
+      <p class="explain">Distance to the nearest point of each kind of route, from OpenStreetMap route relations.</p>`);
   });
 }
 
+function markNav() {
+  const box = $('#strata');
+  let cur = STRATA[0]?.id;
+  for (const s of box.querySelectorAll('.stratum')) if (s.offsetTop - box.offsetTop <= box.scrollTop + 40) cur = s.id.slice(3);
+  if (box.scrollTop + box.clientHeight >= box.scrollHeight - 4) cur = box.querySelector('.stratum:last-child')?.id.slice(3) || cur;
+  document.querySelectorAll('#core-nav button').forEach((b) => b.classList.toggle('on', b.dataset.go === cur));
+}
+$('#strata').addEventListener('scroll', markNav, { passive: true });
+$('#core-nav').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-go]');
+  if (!b) return;
+  const s = $(`#st-${b.dataset.go}`);
+  $('#strata').scrollTo({ top: s.offsetTop - $('#strata').offsetTop });
+  document.body.classList.remove('core-min');
+});
 $('#strata').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-lat]');
-  if (b) map.setView([+b.dataset.lat, +b.dataset.lon], 18);
+  if (!b) return;
+  if (isPhone()) document.body.classList.add('core-min');
+  setTimeout(() => focusPoint(+b.dataset.lat, +b.dataset.lon, 18), isPhone() ? 360 : 0);
 });
-$('#core-close').addEventListener('click', () => {
+function closeCore() {
   $('#core').hidden = true;
-  document.body.classList.remove('has-core');
+  document.body.classList.remove('has-core', 'core-min');
   if (marker) { map.removeLayer(marker); marker = null; }
+  if (walkRing) { map.removeLayer(walkRing); walkRing = null; }
   state.point = null;
   drillId++;
   writeHash();
-});
+}
+$('#core-close').addEventListener('click', closeCore);
+$('#core-grip').addEventListener('click', () => document.body.classList.toggle('core-min'));
 map.on('click', (e) => drill(e.latlng.lat, e.latlng.lng));
 
 // ---------- search (OpenStreetMap Nominatim, limited to Leuven) ----------
@@ -336,33 +573,58 @@ $('#search').addEventListener('submit', async (e) => {
   try {
     const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=be&viewbox=4.62,50.93,4.79,50.83&bounded=1&q=${encodeURIComponent(q)}`);
     const j = await r.json();
-    if (!j.length) { out.textContent = 'not found in Leuven'; return; }
+    if (!j.length) { out.textContent = 'not found in Leuven'; setTimeout(() => { out.textContent = ''; }, 3000); return; }
     out.textContent = '';
+    $('#q').blur();
     drill(+j[0].lat, +j[0].lon, { pan: true });
   } catch { out.textContent = 'search unavailable'; }
 });
 
+// ---------- surprise me: drill a random spot ----------
+const SURPRISE = ['🎲 Rolling the dice…', '🎯 Throwing a dart at the map…', '🪂 Parachuting in…', '🐿️ Following a squirrel…', '🍺 Wandering home from the Oude Markt…'];
+$('#btn-surprise').addEventListener('click', () => {
+  const [[s, w], [n, e]] = [[50.855, 4.665], [50.905, 4.745]];
+  const lat = s + Math.random() * (n - s);
+  const lon = w + Math.random() * (e - w);
+  toast(SURPRISE[Math.floor(Math.random() * SURPRISE.length)]);
+  drill(lat, lon, { pan: true });
+});
+
+// ---------- welcome card ----------
+$('#try').insertAdjacentHTML('beforeend', TRY.map((t, i) => `<button type="button" data-i="${i}">${esc(t.name)}</button>`).join(''));
+$('#try').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-i]');
+  if (b) { const t = TRY[+b.dataset.i]; drill(t.lat, t.lon, { pan: true }); }
+});
+$('#welcome-close').addEventListener('click', () => document.body.classList.add('welcome-hidden'));
+
 // ---------- Almanac ----------
 function buildAlmanac() {
   $('#almanac-body').innerHTML = Object.values(SOURCES).map((s) => `
-    <article><h3><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></h3>
+    <article><h3><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)} ↗</a></h3>
       <p>${esc(s.note)}</p>
-      <p class="muted">${esc(s.publisher)} · ${esc(s.licence)} · ${esc(s.via)}</p></article>`).join('') +
-    `<p class="muted">Everything is fetched live from the publishers when you open the page or click the map; nothing is stored on a server of ours. See <a href="https://github.com/kalfasyan/leuven/blob/main/docs/DATA.md" target="_blank" rel="noopener">docs/DATA.md</a> for the full dataset plan.</p>`;
+      <p class="muted">${esc(s.publisher)}</p>
+      <span class="tag">${esc(s.licence)}</span> <span class="tag">${esc(s.via)}</span></article>`).join('') +
+    `<p class="muted foot">Everything is fetched live from the publishers when you open the page or click the map; nothing is stored on a server of ours. See <a href="https://github.com/kalfasyan/leuven/blob/main/docs/DATA.md" target="_blank" rel="noopener">docs/DATA.md</a> for the full dataset plan.</p>`;
 }
 $('#btn-almanac').addEventListener('click', () => $('#almanac').showModal());
 $('#almanac-close').addEventListener('click', () => $('#almanac').close());
-$('#btn-layers').addEventListener('click', () => {
-  document.body.classList.toggle(matchMedia('(max-width: 760px)').matches ? 'drawer-open' : 'drawer-closed');
-  setTimeout(() => map.invalidateSize(), 250);
+$('#almanac').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$('#btn-layers').addEventListener('click', () => setDrawer(!document.body.classList.contains('drawer-open')));
+$('#layers-close').addEventListener('click', () => setDrawer(false));
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || $('#almanac').open || e.target.matches('input')) return;
+  if (document.body.classList.contains('drawer-open')) setDrawer(false);
+  else if (!$('#core').hidden) closeCore();
 });
 
 // ---------- boot ----------
 buildDrawer();
 buildAlmanac();
 setBase(state.base);
+setDrawer(state.layers.size > 0 && !isPhone());
 loadBoundary().then((lines) => {
-  L.polyline(lines, { color: '#1f2937', weight: 2, opacity: 0.6, dashArray: '6 5', interactive: false }).addTo(map);
+  L.polyline(lines, { color: '#ea580c', weight: 3, opacity: 0.55, dashArray: '1 7', lineCap: 'round', interactive: false }).addTo(map);
 }).catch(() => {});
 for (const id of state.layers) {
   const input = document.querySelector(`input[value="${id}"]`);

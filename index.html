@@ -2,48 +2,78 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Leuven, top to bottom</title>
   <meta name="description" content="Click any spot in Leuven and drill a core sample of public data: rain and air above it, land cover and zoning on it, floods, groundwater and soil below it, and the nearest dog park.">
+  <meta name="theme-color" content="#fff7ed">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='9' y='2' width='14' height='28' rx='7' fill='%23a16207'/%3E%3Crect x='9' y='2' width='14' height='7' rx='3' fill='%2338bdf8'/%3E%3Crect x='9' y='9' width='14' height='6' fill='%2322c55e'/%3E%3Crect x='9' y='15' width='14' height='5' fill='%23fbbf24'/%3E%3Crect x='9' y='20' width='14' height='5' fill='%233b82f6'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <main id="map" aria-label="Map of Leuven"></main>
+
   <header id="top">
-    <div class="brand">
-      <h1>Leuven, top to bottom</h1>
-      <p>Click anywhere to drill a core sample of public data.</p>
-    </div>
+    <a class="brand" href="./" aria-label="Leuven, top to bottom: start over">
+      <span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="brand-text">
+        <h1>Leuven, <em>top to bottom</em></h1>
+        <p>Drill a core sample of public data anywhere in town</p>
+      </span>
+    </a>
     <form id="search" role="search">
-      <input id="q" type="search" placeholder="Address or place in Leuven" aria-label="Search an address in Leuven">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="q" type="search" placeholder="Search an address or place" aria-label="Search an address in Leuven" autocomplete="off">
       <span id="search-msg" aria-live="polite"></span>
     </form>
     <nav>
-      <button id="btn-layers" type="button">Layers</button>
-      <button id="btn-almanac" type="button">Sources</button>
+      <button id="btn-surprise" class="pill pill-hot" type="button" title="Drill a random spot in Leuven"><span aria-hidden="true">🎲</span><b>Surprise me</b></button>
+      <button id="btn-layers" class="pill" type="button" aria-controls="layers" title="Map layers"><span aria-hidden="true">🗺️</span><b>Layers</b></button>
+      <button id="btn-almanac" class="pill" type="button" title="Where the data comes from"><span aria-hidden="true">📚</span><b>Sources</b></button>
     </nav>
   </header>
 
-  <aside id="layers" aria-label="Map layers">
+  <aside id="layers" class="panel" aria-label="Map layers">
+    <div class="panel-title"><h2>Layers</h2><button id="layers-close" class="x" type="button" aria-label="Close layers">×</button></div>
     <div id="layers-body"></div>
   </aside>
 
-  <main id="map" aria-label="Map of Leuven"></main>
+  <section id="welcome" class="panel" aria-label="Getting started">
+    <div class="welcome-art" aria-hidden="true">
+      <div class="mini-core"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="mini-drill">⛏️</div>
+    </div>
+    <div class="welcome-text">
+      <h2>Pick a spot, any spot.</h2>
+      <p>Click the map and we drill straight down: weather and air above it, what covers the ground, what the rules say, floods and groundwater, the soil under your feet, and what's within a 15-minute walk.</p>
+      <div class="try" id="try"><span>Try</span></div>
+    </div>
+    <button id="welcome-close" class="x" type="button" aria-label="Hide this tip">×</button>
+  </section>
 
-  <aside id="core" hidden aria-label="Core sample for the selected spot">
+  <aside id="core" class="panel" hidden aria-label="Core sample for the selected spot">
+    <div class="grip" id="core-grip" aria-hidden="true"></div>
     <div class="core-head">
-      <div>
-        <h2>Core sample</h2>
+      <div class="core-title">
+        <p class="kicker">Core sample <span id="core-no"></span></p>
+        <h2 id="core-place">This spot</h2>
         <p id="core-where"></p>
       </div>
-      <button id="core-close" type="button" aria-label="Close">×</button>
+      <button id="core-close" class="x" type="button" aria-label="Close">×</button>
     </div>
+    <div class="progress" aria-live="polite"><div class="progress-bar"><i id="progress-fill"></i></div><span id="progress-text"></span></div>
+    <nav id="core-nav" aria-label="Jump to a layer"></nav>
     <div id="strata"></div>
     <p id="core-links"></p>
   </aside>
 
+  <div id="toast" role="status" aria-live="polite"></div>
+
   <dialog id="almanac">
-    <div class="dlg-head"><h2>Sources</h2><button id="almanac-close" type="button" aria-label="Close">×</button></div>
+    <div class="dlg-head"><div><p class="kicker">The almanac</p><h2>Where the data comes from</h2></div><button id="almanac-close" class="x" type="button" aria-label="Close">×</button></div>
     <div id="almanac-body"></div>
   </dialog>
 

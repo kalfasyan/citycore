@@ -56,7 +56,8 @@ export async function resolveLayer(cfg) {
 }
 
 // GetFeatureInfo at a lat/lon. Returns {features: [{props}], raw} or {error}.
-export async function featureInfo(url, layer, lat, lon, half = 15) {
+// `formats` lists the INFO_FORMATs to try in order; pass one when a server is known to refuse JSON.
+export async function featureInfo(url, layer, lat, lon, half = 15, formats = ['application/json', 'application/geo+json', 'text/plain', 'text/html']) {
   // A small box in Web Mercator around the point; the point is the centre pixel.
   const R = 6378137;
   const x = (lon * Math.PI / 180) * R;
@@ -68,7 +69,7 @@ export async function featureInfo(url, layer, lat, lon, half = 15) {
   };
   const sep = url.includes('?') ? '&' : '?';
   let lastErr = 'no answer';
-  for (const fmt of ['application/json', 'application/geo+json', 'text/plain', 'text/html']) {
+  for (const fmt of formats) {
     try {
       const qs = new URLSearchParams({ ...base, INFO_FORMAT: fmt });
       const r = await fetchWithTimeout(`${url}${sep}${qs}`);
@@ -102,7 +103,7 @@ function parseInfo(text, fmt) {
       if (m) { cur = cur || {}; cur[m[1]] = m[2]; } else if (/^-{4,}|^Results for|^Layer /i.test(line) && cur) { feats.push(cur); cur = null; }
     }
     if (cur) feats.push(cur);
-    if (/no features were found|search returned no results/i.test(text)) return { features: [] };
+    if (/no features (were )?found|search returned no results/i.test(text)) return { features: [] };
     return feats.length ? { features: feats } : (text.trim() ? null : { features: [] });
   }
   // HTML: read the first table into key/value pairs.

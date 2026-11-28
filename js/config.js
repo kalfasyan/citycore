@@ -13,7 +13,7 @@ export const SOURCES = {
   osm: {
     title: 'OpenStreetMap', publisher: 'OpenStreetMap contributors', licence: 'ODbL 1.0',
     url: 'https://www.openstreetmap.org/copyright', via: 'Overpass API (live)',
-    note: 'Everyday places (dog parks, playgrounds, fountains, toilets, stops), the city boundary and the base map.',
+    note: 'Everyday places (dog parks, playgrounds, fountains, toilets, litter bins, benches, stops), walking and cycle routes and their junctions, the city boundary and the base map.',
   },
   dv: {
     title: 'Digitaal Vlaanderen geo services', publisher: 'Digitaal Vlaanderen (Flemish government)',
@@ -31,6 +31,11 @@ export const SOURCES = {
     title: 'Mercator public services', publisher: 'Departement Omgeving (Flemish government)',
     licence: 'Modellicentie Gratis Hergebruik', url: 'https://www.mercator.vlaanderen.be/',
     via: 'WMS (live)', note: 'Zoning (Gewestplan), noise maps, protected monuments and other spatial planning layers.',
+  },
+  anb: {
+    title: 'Public forests and play zones', publisher: 'Agentschap Natuur en Bos (ANB)',
+    licence: 'Modellicentie Gratis Hergebruik', url: 'https://www.natuurenbos.be/',
+    via: 'WMS via Mercator (live)', note: 'Woods and nature areas the Flemish government owns or manages, and the zones in them where you may roam freely or play.',
   },
   dov: {
     title: 'Databank Ondergrond Vlaanderen (DOV)', publisher: 'Flemish government (VMM, VPO, DOV partners)',
@@ -76,6 +81,18 @@ const MERCATOR = 'https://www.mercator.vlaanderen.be/raadpleegdienstenmercatorpu
 const DOV = 'https://www.dov.vlaanderen.be/geoserver/wms';
 const WATERINFO = 'https://inspirepub.waterinfo.be/arcgis/services/informatieplicht';
 
+// The Waterinfo flood maps return only a `gridcode`; these are its legend classes.
+// The server draws them only at 1:25 000 or closer, which is zoom 15 and up.
+const FLOOD_CLASSES = {
+  field: 'gridcode',
+  values: {
+    0: 'No flooding modelled',
+    1: 'Small chance of flooding under climate change',
+    2: 'Small chance of flooding',
+    3: 'Medium chance of flooding',
+  },
+};
+
 // Overlay layers. `group` matches a stratum id so the panel and the layer list line up.
 export const OVERLAYS = [
   { id: 'radar', group: 'sky', name: 'Rain radar (last frame)', kind: 'rainviewer', source: 'rainviewer', opacity: 0.6 },
@@ -95,9 +112,11 @@ export const OVERLAYS = [
 
   { id: 'flood', group: 'water', name: 'Flood-prone areas (rivers)', kind: 'wms', source: 'vmm',
     url: `${WATERINFO}/overstromingsgevoelige_gebieden_fluviaal/MapServer/WMSServer`, layer: '0', opacity: 0.6, query: true,
+    minZoom: 15, infoFormat: 'text/html', classes: FLOOD_CLASSES,
     explain: 'Where the Dijle and other rivers can flood the land (the Watertoets map used in planning permits).' },
   { id: 'floodrain', group: 'water', name: 'Flood-prone areas (heavy rain)', kind: 'wms', source: 'vmm',
     url: `${WATERINFO}/overstromingsgevoelige_gebieden_pluviaal/MapServer/WMSServer`, layer: '0', opacity: 0.6, query: true,
+    minZoom: 15, infoFormat: 'text/html', classes: FLOOD_CLASSES,
     explain: 'Where heavy rain itself can flood streets and fields, away from rivers.' },
   { id: 'gwlevel', group: 'water', name: 'Groundwater vs normal for the season', kind: 'wms', source: 'dov',
     url: DOV, layer: 'gw_varia:stand_freatisch', opacity: 0.9, query: true, radius: 400,
@@ -108,6 +127,13 @@ export const OVERLAYS = [
   { id: 'soil', group: 'underground', name: 'Soil map', kind: 'wms', source: 'dov',
     url: DOV, layer: 'bodemkaart:bodemtypes', opacity: 0.55, query: true,
     explain: 'The Belgian soil map: texture (sand, loam, clay) and drainage class.' },
+
+  { id: 'forests', group: 'outdoors', name: 'Public forests and nature reserves', kind: 'wms', source: 'anb',
+    url: MERCATOR, layer: 'am:am_patdat', opacity: 0.5, query: true, fields: ['domeinnaam', 'regio', 'rechtenanb'],
+    explain: 'Woods and nature areas owned or run by the Flemish nature agency (ANB), such as the Heverleebos and Meerdaalwoud.' },
+  { id: 'playzones', group: 'outdoors', name: 'Free-roam and play zones in woods', kind: 'wms', source: 'anb',
+    url: MERCATOR, layer: 'lu:lu_natbos_toegang_anb', opacity: 0.6, query: true, fields: ['naam', 'gebied', 'typegebied', 'toegang'],
+    explain: 'Parts of public woods where you may leave the paths, and play zones where children may build huts and play freely.' },
 
   { id: 'zoning', group: 'rules', name: 'Zoning (Gewestplan)', kind: 'wms', source: 'omgeving',
     url: MERCATOR, layer: 'lu:lu_gwp_gv', opacity: 0.55, query: true,
@@ -120,30 +146,47 @@ export const OVERLAYS = [
     explain: 'Buildings and sites protected as heritage.' },
 ];
 
-// Everyday places from OpenStreetMap. `q` is the Overpass filter.
+// Everyday places from OpenStreetMap. `tag` is `key=value`, or just `key` for "has this key".
+// `type` limits the OSM element type (default: nodes, ways and relations, shown at their centre).
 export const PLACES = [
-  { id: 'dog_park', name: 'Dog parks', icon: '🐕', color: '#b45309', q: 'nwr["leisure"="dog_park"]' },
-  { id: 'playground', name: 'Playgrounds', icon: '🛝', color: '#db2777', q: 'nwr["leisure"="playground"]' },
-  { id: 'drinking_water', name: 'Drinking fountains', icon: '🚰', color: '#0284c7', q: 'nwr["amenity"="drinking_water"]' },
-  { id: 'toilets', name: 'Public toilets', icon: '🚻', color: '#7c3aed', q: 'nwr["amenity"="toilets"]' },
-  { id: 'bench', name: 'Picnic tables', icon: '🧺', color: '#65a30d', q: 'nwr["leisure"="picnic_table"]' },
-  { id: 'bicycle_repair', name: 'Bike repair stations', icon: '🔧', color: '#0f766e', q: 'nwr["amenity"="bicycle_repair_station"]' },
-  { id: 'bus_stop', name: 'Bus stops', icon: '🚌', color: '#ca8a04', q: 'node["highway"="bus_stop"]' },
-  { id: 'station', name: 'Train stations', icon: '🚆', color: '#1d4ed8', q: 'nwr["railway"="station"]' },
-  { id: 'library', name: 'Libraries', icon: '📚', color: '#9333ea', q: 'nwr["amenity"="library"]' },
-  { id: 'defibrillator', name: 'Defibrillators (AED)', icon: '❤️', color: '#dc2626', q: 'node["emergency"="defibrillator"]' },
-  { id: 'recycling', name: 'Recycling points', icon: '♻️', color: '#16a34a', q: 'nwr["amenity"="recycling"]' },
-  { id: 'park', name: 'Parks', icon: '🌳', color: '#15803d', q: 'nwr["leisure"="park"]' },
+  { id: 'dog_park', name: 'Dog parks', icon: '🐕', color: '#b45309', tag: 'leisure=dog_park' },
+  { id: 'playground', name: 'Playgrounds', icon: '🛝', color: '#db2777', tag: 'leisure=playground' },
+  { id: 'park', name: 'Parks', icon: '🌳', color: '#15803d', tag: 'leisure=park' },
+  { id: 'drinking_water', name: 'Drinking fountains', icon: '🚰', color: '#0284c7', tag: 'amenity=drinking_water' },
+  { id: 'toilets', name: 'Public toilets', icon: '🚻', color: '#7c3aed', tag: 'amenity=toilets' },
+  { id: 'waste_basket', name: 'Litter bins', icon: '🗑️', color: '#475569', tag: 'amenity=waste_basket', type: 'node' },
+  { id: 'recycling', name: 'Recycling points', icon: '♻️', color: '#16a34a', tag: 'amenity=recycling' },
+  { id: 'bench', name: 'Benches', icon: '🪑', color: '#a16207', tag: 'amenity=bench', type: 'node' },
+  { id: 'picnic_table', name: 'Picnic tables', icon: '🧺', color: '#65a30d', tag: 'leisure=picnic_table' },
+  { id: 'fitness_station', name: 'Outdoor fitness', icon: '🤸', color: '#e11d48', tag: 'leisure=fitness_station' },
+  { id: 'viewpoint', name: 'Viewpoints', icon: '🔭', color: '#4f46e5', tag: 'tourism=viewpoint' },
+  { id: 'bicycle_repair', name: 'Bike repair stations', icon: '🔧', color: '#0f766e', tag: 'amenity=bicycle_repair_station' },
+  { id: 'bicycle_parking', name: 'Bike parking', icon: '🅿️', color: '#0369a1', tag: 'amenity=bicycle_parking' },
+  { id: 'cycle_node', name: 'Cycle network junctions', icon: '🚲', color: '#c2410c', tag: 'rcn_ref', type: 'node' },
+  { id: 'walk_node', name: 'Walking network junctions', icon: '🥾', color: '#166534', tag: 'rwn_ref', type: 'node' },
+  { id: 'bus_stop', name: 'Bus stops', icon: '🚌', color: '#ca8a04', tag: 'highway=bus_stop', type: 'node' },
+  { id: 'station', name: 'Train stations', icon: '🚆', color: '#1d4ed8', tag: 'railway=station' },
+  { id: 'library', name: 'Libraries', icon: '📚', color: '#9333ea', tag: 'amenity=library' },
+  { id: 'defibrillator', name: 'Defibrillators (AED)', icon: '❤️', color: '#dc2626', tag: 'emergency=defibrillator', type: 'node' },
+];
+
+// Signposted routes from OpenStreetMap route relations, drawn as lines. `route` matches the
+// relation's route=* value.
+export const ROUTES = [
+  { id: 'walk_routes', name: 'Walking and hiking routes', icon: '🚶', color: '#15803d', route: ['hiking', 'foot', 'walking'] },
+  { id: 'cycle_routes', name: 'Cycle routes', icon: '🚴', color: '#c2410c', route: ['bicycle'] },
+  { id: 'mtb_routes', name: 'Mountain bike trails', icon: '🚵', color: '#7c2d12', route: ['mtb'] },
 ];
 
 // The core sample: what the panel shows for a clicked point, top to bottom.
 export const STRATA = [
   { id: 'sky', name: 'Sky', tagline: 'Rain, weather and air above this spot' },
   { id: 'surface', name: 'Surface', tagline: 'What covers the ground, and how high it is' },
+  { id: 'outdoors', name: 'Outdoors', tagline: 'Woods, nature and play zones' },
   { id: 'rules', name: 'Rules', tagline: 'What the plans say may happen here' },
   { id: 'water', name: 'Water', tagline: 'Floods and groundwater' },
   { id: 'underground', name: 'Underground', tagline: 'Soil beneath your feet' },
-  { id: 'nearby', name: 'Within a 15-minute walk', tagline: 'Everyday places from OpenStreetMap' },
+  { id: 'nearby', name: 'Within a 15-minute walk', tagline: 'Everyday places and routes from OpenStreetMap' },
 ];
 
 // A small Dutch to English glossary for attribute names and values the Flemish services return.
@@ -152,7 +195,7 @@ export const GLOSSARY = {
   woongebied: 'residential area', woongebieden: 'residential areas', industriegebied: 'industrial area',
   agrarisch: 'agricultural', 'agrarisch gebied': 'agricultural area', natuurgebied: 'nature area', bosgebied: 'forest area',
   parkgebied: 'park area', recreatiegebied: 'recreation area', 'gebied voor gemeenschapsvoorzieningen en openbare nutsvoorzieningen': 'area for public facilities and utilities',
-  'effectief overstromingsgevoelig gebied': 'effectively flood-prone', 'mogelijk overstromingsgevoelig gebied': 'possibly flood-prone',
+  gebied: 'area', domeinnaam: 'domain', regio: 'region', rechtenanb: 'ANB holds', eigendom: 'ownership', beheer: 'management', typegebied: 'kind of zone', toegang: 'open', 'permanente speelzone': 'permanent play zone', 'het hele jaar door': 'all year round', 'effectief overstromingsgevoelig gebied': 'effectively flood-prone', 'mogelijk overstromingsgevoelig gebied': 'possibly flood-prone',
   bodemtype: 'soil type', textuur: 'texture', drainage: 'drainage', zand: 'sand', leem: 'loam', klei: 'clay', zandleem: 'sandy loam',
   hoogte: 'height', gebouw: 'building', hoofdgebouw: 'main building', bijgebouw: 'outbuilding', beschermd: 'protected', monument: 'monument',
   'zeer hoog': 'very high', hoog: 'high', normaal: 'normal', laag: 'low', 'zeer laag': 'very low',
