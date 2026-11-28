@@ -161,3 +161,24 @@ export function distance(a, b) {
   const y = (b.lat - a.lat) * k;
   return Math.sqrt(x * x + y * y) * 6371000;
 }
+
+// One extra kind of OpenStreetMap place inside Leuven, for the "What are you looking for?" search
+// (js/find.js). `selectors` are Overpass filters such as ['["amenity"="pharmacy"]']; each kind is
+// one Overpass query, asked only when someone searches for it, and kept in localStorage for a day.
+export async function loadExtra(id, selectors) {
+  const key = `leuven.find.${id}.v1`;
+  const cached = cacheGet(key, DAY);
+  if (cached) return cached;
+  const body = selectors.map((s) => `nwr${s}(area.a);`).join('');
+  const j = await overpass(`[out:json][timeout:60];${AREA}(${body});out center tags 2000;`);
+  const out = [];
+  for (const el of j.elements || []) {
+    const t = el.tags || {};
+    const lat = el.lat ?? el.center?.lat;
+    const lon = el.lon ?? el.center?.lon;
+    if (lat == null) continue;
+    out.push({ lat, lon, name: t['name:en'] || t.name || t.brand || t.operator || '', tags: pickTags(t), osm: `${el.type}/${el.id}` });
+  }
+  cacheSet(key, out);
+  return out;
+}

@@ -12,6 +12,14 @@ Click any spot in Leuven and the map drills a **core sample** of public data for
 | Underground | Soil type, texture and drainage | DOV soil map |
 | Within a 15-minute walk | Nearest dog park, playground, fountain, toilet, litter bin, bench, cycle and walking junction, bus stop, AED, ..., and the nearest walking, cycle and mountain bike routes | OpenStreetMap |
 
+The search bar asks **"What are you looking for?"**. Type a kind of place in plain words ("litter bin", "trash can",
+"somewhere to pee", "dog park", "apotheek", "ATM") and it lists the five nearest, numbered on the map, with walking
+distance and directions. Distances are measured from the spot you drilled, from you (if you share your location) or
+from the middle of the map. It knows the everyday places above plus pharmacies, supermarkets, cafés, cash machines,
+post boxes, car parks, EV chargers and more, with English, Dutch and some French words for each, and small typos are
+fine. Asking for "flooding", "noise" or "soil" turns that map layer on. Anything else is searched as an address.
+The word list lives in [`js/find.js`](js/find.js); no AI is involved.
+
 Every section names its publisher and licence, and the **Sources** button lists them all. The same layers can be
 switched on as map overlays from the **Layers** panel. The URL keeps the clicked point and layers, so a link shares
 exactly what you see.
@@ -48,8 +56,8 @@ and caches answers. Larger datasets are also cached in `localStorage`.
 
 | Source | Published rule | What the map does |
 |---|---|---|
-| [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) (search, street names) | Max 1 request/s, no bulk or autocomplete, cache results, identify the app | 1 at a time, ≥ 1.1 s apart; search only on Enter; street name only after a click has settled for 0.7 s, rounded to ~10 m and cached for a day. Browsers send the page as Referer, which identifies the app. |
-| [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances) (places, routes, boundary) | A few slots per IP, about 10 000 queries a day | 1 query at a time, ≥ 1 s apart; results kept in `localStorage` (places 1 day, routes 7 days, boundary 30 days) |
+| [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) (search, street names) | Max 1 request/s, no bulk or autocomplete, cache results, identify the app | 1 at a time, ≥ 1.1 s apart; address search only on Enter (suggestions while typing are a local word list, never Nominatim); street name only after a click has settled for 0.7 s, rounded to ~10 m and cached for a day. Browsers send the page as Referer, which identifies the app. |
+| [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances) (places, routes, boundary) | A few slots per IP, about 10 000 queries a day | 1 query at a time, ≥ 1 s apart; results kept in `localStorage` (places 1 day, routes 7 days, boundary 30 days). Extra kinds for the search (pharmacies, cafés, ...) are one query each, only when someone asks for that kind, kept 1 day |
 | [OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/) | Valid Referer, attribution, no bulk downloading or prefetching | Normal Leaflet browsing with attribution; never asks beyond zoom 19 |
 | [Open-Meteo](https://open-meteo.com/en/terms) (weather, air, elevation) | Non-commercial, < 10 000 calls a day, 5 000 an hour, 600 a minute | ≤ 2 at a time, 0.2 s apart, 3 calls per click, cached 15 min |
 | [RainViewer](https://www.rainviewer.com/api.html) | Free with attribution | Frame list fetched once, cached 5 min |
