@@ -51,6 +51,12 @@ export const SOURCES = {
     title: 'ESA WorldCover 2021 (10 m)', publisher: 'ESA, produced by VITO (Mol, Belgium)', licence: 'CC BY 4.0',
     url: 'https://esa-worldcover.org/', via: 'Terrascope WMS (live)', note: 'Land cover class.',
   },
+  sentinel2: {
+    title: 'Copernicus Sentinel-2 (latest image, 10 m)', publisher: 'ESA Copernicus, via Element 84 Earth Search on AWS Open Data',
+    licence: 'Free and open (Copernicus data licence)', url: 'https://registry.opendata.aws/sentinel-2-l2a-cogs/',
+    via: 'STAC search and Cloud-Optimised GeoTIFF (live, only when you ask)',
+    note: 'The newest true-colour Sentinel-2 picture of the spot, whatever the clouds unless you set a limit. The satellites pass every 2 to 3 days. Searched and drawn the way Vresto Lite does it (github.com/kalfasyan/vresto), with no account or key.',
+  },
   openmeteo: {
     title: 'Open-Meteo forecast, air quality and elevation APIs', publisher: 'Open-Meteo.com',
     licence: 'CC BY 4.0', url: 'https://open-meteo.com/',
@@ -121,6 +127,8 @@ export const OVERLAYS = [
   { id: 'worldcover', group: 'surface', name: 'Land cover (satellite, 10 m)', kind: 'wms', source: 'worldcover',
     url: 'https://services.terrascope.be/wms/v2', layer: 'WORLDCOVER_2021_MAP', opacity: 0.6, query: true,
     explain: 'Each 10 m pixel classed as trees, grass, crops, built-up, water and so on.' },
+  { id: 'satellite', group: 'surface', name: 'Latest satellite image', kind: 'sentinel', source: 'sentinel2',
+    explain: 'The newest picture Sentinel-2 took of this area, in true colour at 10 m per pixel. Loaded only when you turn it on; set a cloud limit if the newest one is cloudy.' },
   { id: 'bbk', group: 'surface', name: 'Land cover 1 m (Flanders)', kind: 'wms', source: 'dv',
     url: `${VL}/BodemgebruikBodembedekking/wms`, layer: 'BBK1_21', opacity: 0.6, query: true, infoFormat: ['text/plain', 'text/html'], fields: ['LBLBODBED'],
     explain: 'The Flemish 1 m land cover map (2021): buildings, roads, trees, low green, water, fields.' },

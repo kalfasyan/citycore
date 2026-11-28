@@ -5,6 +5,8 @@ import { openReport, initReport, votesHtml, meToo, countsReady, toggleComments }
 import { politeFetch } from './net.js';
 import { legendBody, keyList, mapSymbols } from './legend.js';
 import { initFind } from './find.js';
+import { latestScene, vrestoLiteUrl } from './satellite.js';
+import { loadLibs, sentinelLayer } from './satellite-layer.js';
 import { loadPlaces, loadRoutes, loadBoundary, loadShape, weather, airQuality, elevation, radarFrames, distance, isochrone, isochroneUrl, insideArea, API_URLS } from './data.js';
 
 const L = window.L;
@@ -13,7 +15,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const one = (s) => s.replace(/(ch|sh)es$/, '$1').replace(/ies$/, 'y').replace(/([^s])s$/, '$1');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// ---------- state in the URL: #p=lat,lon&b=base&l=a,b&t=profile.value ----------
+// ---------- state in the URL: #p=lat,lon&b=base&l=a,b&t=profile.value&sc=maxcloud ----------
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   const p = h.get('p')?.split(',').map(Number);
@@ -22,6 +24,7 @@ function readHash() {
     base: h.get('b') || 'light',
     layers: new Set((h.get('l') || '').split(',').filter(Boolean)),
     reach: readReach(h.get('t')),
+    satCloud: SAT_CLOUD.includes(Number(h.get('sc'))) ? Number(h.get('sc')) : null,
   };
 }
 // How far the visitor wants to look around a spot: a travel profile (config.js TRAVEL) and either
@@ -32,6 +35,7 @@ function readReach(t) {
   const steps = profile.id === 'dist' ? TRAVEL_METRES : TRAVEL_MINUTES;
   return { profile, value: steps.includes(Number(v)) ? Number(v) : profile.id === 'dist' ? 1000 : 15 };
 }
+const SAT_CLOUD = [5, 10, 20, 30, 50]; // cloud limits (%) for the satellite image; none means any
 const state = readHash();
 function writeHash() {
   const h = new URLSearchParams();
@@ -39,6 +43,7 @@ function writeHash() {
   if (state.base !== 'light') h.set('b', state.base);
   if (state.layers.size) h.set('l', [...state.layers].join(','));
   if (state.reach.profile.id !== 'walk' || state.reach.value !== 15) h.set('t', `${state.reach.profile.id}.${state.reach.value}`);
+  if (state.satCloud != null) h.set('sc', String(state.satCloud));
   history.replaceState(null, '', `#${String(h).replace(/%2C/g, ',')}`);
 }
 
@@ -68,7 +73,7 @@ function setBase(id) {
 // ---------- overlay layers ----------
 const overlayLayers = {};
 async function overlayLayer(cfg) {
-  if (overlayLayers[cfg.id]) return overlayLayers[cfg.id];
+  if (overlayLayers[cfg.id] && cfg.kind !== 'sentinel') return overlayLayers[cfg.id];
   let layer = null;
   if (cfg.kind === 'rainviewer') {
     try {
@@ -81,6 +86,8 @@ async function overlayLayer(cfg) {
         layer._label = new Date(f.time * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
       }
     } catch { /* handled below */ }
+  } else if (cfg.kind === 'sentinel') {
+    return satelliteLayer(cfg); // not kept in overlayLayers: a new cloud limit or a failure asks again
   } else {
     const res = await resolveLayer(cfg);
     if (res.name) {
@@ -100,8 +107,9 @@ async function toggleOverlay(cfg, on) {
   if (on) {
     if (status) status.textContent = 'loading…';
     const layer = await overlayLayer(cfg);
+    if (!layer && cfg._why === 'superseded') return; // turned off, or asked again, while loading
     if (!layer) {
-      if (status) status.textContent = 'not available right now';
+      if (status) status.textContent = cfg._why || 'not available right now';
       row?.querySelector('input')?.removeAttribute('checked');
       if (row) row.querySelector('input').checked = false;
       state.layers.delete(cfg.id);
@@ -110,17 +118,73 @@ async function toggleOverlay(cfg, on) {
     }
     layer.addTo(map);
     const tooFar = cfg.minZoom && map.getZoom() < cfg.minZoom;
-    if (status) status.textContent = layer._label ? `frame ${layer._label}` : (tooFar ? 'zoom in to see' : '');
+    if (status) status.textContent = layer._status || (layer._label ? `frame ${layer._label}` : (tooFar ? 'zoom in to see' : ''));
     state.layers.add(cfg.id);
     showLegend(cfg.id);
     if (tooFar && !booting) toast(`🔍 ${cfg.name} only appear when you zoom in to street level.`, 4500);
   } else {
     if (overlayLayers[cfg.id]) map.removeLayer(overlayLayers[cfg.id]);
+    if (cfg.kind === 'sentinel') sat.seq++; // a search still running is no longer wanted
     if (status) status.textContent = '';
     state.layers.delete(cfg.id);
     renderLegends();
   }
   writeHash();
+}
+
+// ---------- latest satellite image (Sentinel-2, the way Vresto Lite finds and draws it) ----------
+// Nothing is fetched until the visitor turns the layer on. The scene is the newest one covering
+// the drilled spot (or the middle of the map), whatever the clouds unless a limit is set.
+const sat = { scene: null, seq: 0 };
+async function satelliteLayer(cfg) {
+  const my = ++sat.seq;
+  const c = map.getCenter();
+  const where = state.point || { lat: c.lat, lon: c.lng };
+  cfg._why = '';
+  try {
+    const [scene] = await Promise.all([latestScene(where.lat, where.lon, { maxCloud: state.satCloud }), loadLibs()]);
+    if (my !== sat.seq) { cfg._why = 'superseded'; return null; }
+    if (!scene) {
+      if (overlayLayers[cfg.id]) map.removeLayer(overlayLayers[cfg.id]);
+      cfg._why = state.satCloud != null ? `none under ${state.satCloud}% cloud this year` : 'no image found';
+      return null;
+    }
+    if (overlayLayers[cfg.id]) map.removeLayer(overlayLayers[cfg.id]);
+    const [w, s, e, n] = scene.bbox;
+    const layer = sentinelLayer(L, scene, {
+      bounds: [[s, w], [n, e]], zIndex: 0,
+      attribution: `Contains modified Copernicus Sentinel data ${scene.date.slice(0, 4)}, via <a href="${esc(vrestoLiteUrl(where.lat, where.lon, map.getZoom(), scene, state.satCloud))}" target="_blank" rel="noopener">Vresto Lite</a>`,
+    });
+    layer._status = `${new Date(scene.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}${scene.cloud != null ? ` · ${Math.round(scene.cloud)}% cloud` : ''}`;
+    layer.on('add', () => baseLayers[state.base]?.bringToBack()); // under the other overlays, over the base map
+    sat.scene = scene;
+    overlayLayers[cfg.id] = layer;
+    if (!booting) toast(`🛰️ Sentinel-2 image of ${niceDate(scene.date)}${scene.cloud != null ? `, ${Math.round(scene.cloud)}% cloudy` : ''}.`, 4000);
+    return layer;
+  } catch {
+    cfg._why = my === sat.seq ? 'the satellite catalogue did not answer' : 'superseded';
+    if (my === sat.seq && overlayLayers[cfg.id]) map.removeLayer(overlayLayers[cfg.id]);
+    return null;
+  }
+}
+function satLegend() {
+  const s = sat.scene;
+  if (!s) return '';
+  const c = map.getCenter();
+  const when = new Date(s.datetime).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
+  return `<p class="lg-note">🛰️ Taken ${esc(niceDate(s.date))} at ${esc(when)} by ${esc(s.platform || 'Sentinel-2')}, tile ${esc(s.tile)}. ${s.cloud != null ? `${Math.round(s.cloud)}% of the scene is cloud.` : ''}
+    ${state.satCloud != null ? `Cloud limit ${state.satCloud}%.` : 'Newest image, whatever the clouds.'}</p>
+    <p class="lg-note"><a href="${esc(vrestoLiteUrl(c.lat, c.lng, map.getZoom(), s, state.satCloud))}" target="_blank" rel="noopener">Compare dates in Vresto Lite ↗</a> · <a href="${esc(s.item)}" target="_blank" rel="noopener">scene record ↗</a></p>`;
+}
+function satOptsHtml() {
+  return `<label class="sat-opts" title="Skip images cloudier than this">☁️ Clouds
+    <select id="sat-cloud">${[null, ...SAT_CLOUD].map((v) => `<option value="${v ?? ''}"${v === state.satCloud ? ' selected' : ''}>${v == null ? 'any (newest image)' : `at most ${v}%`}</option>`).join('')}</select></label>`;
+}
+function setSatCloud(v) {
+  state.satCloud = v === '' ? null : Number(v);
+  writeHash();
+  const cfg = OVERLAYS.find((o) => o.kind === 'sentinel');
+  if (state.layers.has(cfg.id)) toggleOverlay(cfg, true);
 }
 
 // Layers that a server draws only when zoomed in: keep their 'zoom in to see' hint current.
@@ -264,7 +328,7 @@ function renderLegends() {
     }
     const cfg = OVERLAYS.find((o) => o.id === id);
     if (!cfg || !state.layers.has(id)) continue;
-    sec(id, cfg.name, zoomNote(cfg) + legendBody(id, cfg) + (cfg.query ? '<p class="lg-tip">Click any spot on the map for the exact value there.</p>' : ''), SOURCES[cfg.source]?.publisher || '');
+    sec(id, cfg.name, zoomNote(cfg) + legendBody(id, cfg) + (cfg.kind === 'sentinel' ? satLegend() : '') + (cfg.query ? '<p class="lg-tip">Click any spot on the map for the exact value there.</p>' : ''), SOURCES[cfg.source]?.publisher || '');
   }
   const layerCount = sections.length;
   if (layerCount || state.point) sec('symbols', 'Other marks on the map', keyList(mapSymbols(state.point && { title: reachTitle(), area: !!reach.area })));
@@ -439,7 +503,7 @@ function buildDrawer() {
     return `<h3 style="--c:var(--${s.id})"><span class="dot">${ui(s.id).emoji}</span>${esc(s.name)}</h3>` + items.map((o) => `
       <label class="row" data-layer="${o.id}" title="${esc(o.explain || '')}" style="--c:var(--${s.id})">
         <input type="checkbox" value="${o.id}"><span class="switch"></span><span class="label">${esc(o.name)}</span><em class="status"></em>
-      </label>`).join('');
+      </label>${o.kind === 'sentinel' ? satOptsHtml() : ''}`).join('');
   }).join('');
   const placeHtml = `<h3 style="--c:var(--nearby)"><span class="dot">📍</span>Everyday places</h3><div class="chips">` + PLACES.map((p) => `
       <label class="chip" data-layer="${p.id}" style="--c:${p.color}">
@@ -457,6 +521,7 @@ function buildDrawer() {
 
   el.addEventListener('change', (e) => {
     const t = e.target;
+    if (t.id === 'sat-cloud') return setSatCloud(t.value);
     if (t.name === 'base') return setBase(t.value);
     const o = OVERLAYS.find((x) => x.id === t.value);
     if (o) return toggleOverlay(o, t.checked);
@@ -885,6 +950,7 @@ async function drill(lat, lon, { pan = false } = {}) {
   $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button> 🔎 Check by hand: <a target="_blank" rel="noopener" href="${LINKS.geopunt(lat, lon)}">Geopunt</a> · <a target="_blank" rel="noopener" href="${LINKS.dov(lat, lon)}">Underground (DOV)</a> · <a target="_blank" rel="noopener" href="${LINKS.erfgoed(lat, lon)}">Heritage</a> · <a target="_blank" rel="noopener" href="${LINKS.osm(lat, lon)}">OSM</a>`;
   $('#core-nav').innerHTML = STRATA.map((s) => `<button type="button" data-go="${s.id}" style="--c:var(--${s.id})">${ui(s.id).emoji} ${esc(s.id === 'nearby' ? 'Nearby' : s.name)}</button>`).join('');
   $('#strata').innerHTML = STRATA.map(section).join('');
+  $('#st-surface .cards')?.insertAdjacentHTML('afterend', '<p class="sat-ask"><button type="button" class="pill" data-sat>🛰️ Show the latest satellite image here</button></p>');
   $('#strata').scrollTop = 0;
   markNav();
   renderLegends();
@@ -1002,6 +1068,18 @@ $('#strata').addEventListener('click', (e) => {
   if (key === hl.key && !isPhone()) return clearHighlight(); // a second tap on the same row clears it
   if (isPhone()) document.body.classList.add('core-min');
   setTimeout(() => highlight(key), isPhone() ? 360 : 0);
+});
+$('#strata').addEventListener('click', (e) => {
+  if (!e.target.closest('button[data-sat]')) return;
+  const input = document.querySelector('#layers-body input[value="satellite"]');
+  if (input.checked) {
+    const s = sat.scene;
+    toast(s ? `🛰️ Already showing the Sentinel-2 image of ${niceDate(s.date)}. Set a cloud limit under Layers for a clearer one.` : '🛰️ Fetching the image…', 4500);
+    return;
+  }
+  input.checked = true;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  toast('🛰️ Fetching the newest Sentinel-2 image of this spot…');
 });
 $('#strata').addEventListener('click', (e) => {
   const b = e.target.closest('.reach button[data-mode]');
