@@ -35,8 +35,9 @@ you manage the reports in Supabase's table editor.
    - visitors can **read** only the counts and the comments, never the table itself, so emails stay private;
    - nobody but you can edit or delete anything;
    - one address can send at most 30 reports per 10 minutes.
-3. Open **Project Settings > API** and copy the **Project URL** and the **anon public** key.
-   The anon key is meant to be public: the rules above are what protect the data.
+3. Open **Project Settings > API Keys** and copy the **Project URL** and the **publishable** key
+   (`sb_publishable_…`; older projects call it the **anon public** key). It is meant to be public:
+   the rules above are what protect the data.
 4. In `js/report.js`, set:
 
    ```js
