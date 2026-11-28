@@ -489,3 +489,44 @@ ul.comments li .muted { display: block; font-size: 11px; }
 .legend span:nth-of-type(2) { grid-column: 1; } .legend span:nth-of-type(3) { grid-column: 3; text-align: right; }
 .legend small { grid-column: 1 / -1; line-height: 1.35; }
 .price-tip { font-size: 12.5px; border-radius: 10px; }
+
+/* ---------- "What are you looking for?" results and suggestions (js/find.js) ---------- */
+#find {
+  position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 1100; padding: 8px; max-height: min(60vh, 460px); overflow: auto;
+  box-shadow: var(--shadow-lg); animation: find-in .18s ease-out;
+}
+#find[hidden] { display: none; }
+@keyframes find-in { from { opacity: 0; transform: translateY(-4px); } }
+body.find-open #search-msg { display: none; }
+.find-emo { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--c, var(--muted)) 18%, var(--panel)); font-size: 15px; }
+.find-sugg, .find-list { list-style: none; margin: 0; padding: 0; }
+.find-sugg button, .find-list button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 12px; background: none; text-align: left; font-size: 14px;
+}
+.find-sugg button:hover, .find-sugg button.on, .find-list button:hover { background: var(--panel-2); }
+.find-sugg button.on { box-shadow: inset 0 0 0 2px var(--accent-soft); }
+.find-head { display: flex; align-items: center; gap: 10px; padding: 4px 4px 8px 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.find-head > div { flex: 1; min-width: 0; }
+.find-head b { display: block; font-family: var(--display); font-size: 16px; }
+.find-head small, .find-list small { display: block; color: var(--muted); font-size: 12px; }
+.find-x { width: 28px; height: 28px; font-size: 18px; }
+.find-list i {
+  display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-ink);
+  font-style: normal; font-weight: 800; font-size: 12px; font-family: var(--display);
+}
+.find-list b { font-weight: 600; }
+.find-none { margin: 8px; font-size: 13px; }
+.find-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 4px 2px; border-top: 1px solid var(--line); margin-top: 4px; font-size: 12px; color: var(--muted); }
+.find-foot span { margin-left: auto; }
+.find-me { border: 1px solid var(--line); border-radius: 999px; background: var(--panel); padding: 5px 10px; font-size: 12px; font-weight: 600; }
+.find-me:hover { border-color: var(--accent); color: var(--accent); }
+.find-hit { z-index: 1000; }
+.find-hit span { width: 36px; height: 36px; border-width: 3px; }
+.find-hit span b { font-size: 17px; }
+.find-hit i {
+  position: absolute; top: -6px; right: -8px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink); border: 2px solid #fff; font: 800 11px/1 var(--display); font-style: normal;
+}
+@media (max-width: 760px) {
+  #find { max-height: 42vh; }
+}

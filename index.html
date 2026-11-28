@@ -26,8 +26,9 @@
     </a>
     <form id="search" role="search">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input id="q" type="search" placeholder="Search an address or place" aria-label="Search an address in Leuven" autocomplete="off">
+      <input id="q" type="search" placeholder="What are you looking for?" aria-label="What are you looking for? A kind of place, such as litter bin or toilet, or an address in Leuven" aria-controls="find" autocomplete="off" enterkeyhint="search">
       <span id="search-msg" aria-live="polite"></span>
+      <div id="find" class="panel" hidden aria-live="polite"></div>
     </form>
     <nav>
       <button id="btn-surprise" class="pill pill-hot" type="button" title="Drill a random spot in Leuven"><span aria-hidden="true">🎲</span><b>Surprise me</b></button>
