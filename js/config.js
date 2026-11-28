@@ -13,7 +13,7 @@ export const SOURCES = {
   osm: {
     title: 'OpenStreetMap', publisher: 'OpenStreetMap contributors', licence: 'ODbL 1.0',
     url: 'https://www.openstreetmap.org/copyright', via: 'Overpass API (live)',
-    note: 'Everyday places (dog parks, playgrounds, fountains, toilets, litter bins, benches, stops), walking and cycle routes and their junctions, the city boundary and the base map.',
+    note: 'Everyday places (dog parks, playgrounds, fountains, toilets, litter bins, benches, stops), shops, restaurants and services with their opening hours, walking and cycle routes and their junctions, the city boundary and the base map.',
   },
   dv: {
     title: 'Digital Flanders map services (Digitaal Vlaanderen)', publisher: 'Digital Flanders agency (Flemish government)',
@@ -256,6 +256,21 @@ export const PLACES = [
     note: 'Closed? The pharmacy on duty tonight or this Sunday is listed on apotheek.be.', link: { text: 'Pharmacy on duty', href: 'https://www.apotheek.be/' } },
   { id: 'defibrillator', name: 'Defibrillators (AED)', icon: '❤️', color: '#dc2626', tag: 'emergency=defibrillator', type: 'node',
     note: 'In an emergency call 112 first. The operator can tell you where the nearest AED is.' },
+];
+
+// Shops, food and services from OpenStreetMap. Unlike the everyday places these are many, so each
+// group is asked from Overpass only when someone switches it on, for the city of Leuven, and kept
+// in the browser for a day. Volunteers keep OpenStreetMap current, so nothing here is kept by hand.
+// `osm` are Overpass element filters (any of them).
+const FOOD_SHOPS = 'supermarket|convenience|bakery|pastry|butcher|greengrocer|deli|cheese|seafood|organic|health_food|confectionery|chocolate|beverages|wine|alcohol|coffee|tea|farm|frozen_food|spices';
+export const BUSINESSES = [
+  { id: 'biz_food', name: 'Restaurants and takeaway', icon: '🍽️', color: '#be123c', osm: ['["amenity"~"^(restaurant|fast_food|food_court)$"]'] },
+  { id: 'biz_drink', name: 'Cafés, bars and ice cream', icon: '☕', color: '#92400e', osm: ['["amenity"~"^(cafe|bar|pub|biergarten|ice_cream)$"]'] },
+  { id: 'biz_groceries', name: 'Groceries, bakeries and food shops', icon: '🛒', color: '#ea580c', osm: [`["shop"~"^(${FOOD_SHOPS})$"]`] },
+  { id: 'biz_shops', name: 'Other shops', icon: '🛍️', color: '#7c3aed', osm: [`["shop"]["shop"!~"^(${FOOD_SHOPS}|vacant|no|yes|hairdresser|beauty|massage|tattoo|laundry|dry_cleaning|copyshop|travel_agency|funeral_directors|estate_agent|car_repair|bicycle_repair)$"]`] },
+  { id: 'biz_services', name: 'Hairdressers, laundries and services', icon: '✂️', color: '#0891b2', osm: ['["shop"~"^(hairdresser|beauty|massage|tattoo|laundry|dry_cleaning|copyshop|travel_agency|estate_agent|car_repair|bicycle_repair)$"]', '["amenity"~"^(bank|post_office|bureau_de_change|car_wash)$"]', '["office"~"^(insurance|estate_agent|lawyer|notary|accountant)$"]'] },
+  { id: 'biz_health', name: 'Doctors, dentists and other care', icon: '🩺', color: '#059669', osm: ['["amenity"~"^(doctors|dentist|clinic|veterinary)$"]', '["healthcare"~"^(doctor|dentist|physiotherapist|psychotherapist|optometrist|midwife|podiatrist|speech_therapist)$"]', '["shop"~"^(optician|hearing_aids|medical_supply)$"]'] },
+  { id: 'biz_stay', name: 'Hotels and places to stay', icon: '🏨', color: '#0f766e', osm: ['["tourism"~"^(hotel|hostel|guest_house|apartment)$"]'] },
 ];
 
 // Signposted routes from OpenStreetMap route relations, drawn as lines. `route` matches the

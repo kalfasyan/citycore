@@ -127,6 +127,44 @@ export function pickTags(t) {
   return out;
 }
 
+// Shops, food and services (BUSINESSES in config.js), one group at a time and only when someone
+// switches it on: [{lat, lon, name, tags, osm}], kept in localStorage for a day per group. Overpass
+// is asked once for the whole city, through the same one-at-a-time queue as everything else.
+export async function loadBusinesses(kind) {
+  const key = `leuven.biz.v1.${kind.id}`;
+  const cached = cacheGet(key, DAY);
+  if (cached) return cached;
+  const body = kind.osm.map((f) => `nwr${f}(area.a);`).join('');
+  const j = await overpass(`[out:json][timeout:90];${AREA}(${body});out center tags;`);
+  const out = [];
+  for (const el of j.elements || []) {
+    const t = el.tags || {};
+    const lat = el.lat ?? el.center?.lat;
+    const lon = el.lon ?? el.center?.lon;
+    if (lat == null || !(t.name || t.brand)) continue; // unnamed shops say little to a visitor
+    out.push({ lat: r5(lat), lon: r5(lon), name: t.name || t.brand, tags: businessTags(t), osm: `${el.type}/${el.id}` });
+  }
+  cacheSet(key, out);
+  return out;
+}
+
+const word = (v) => String(v).split(';')[0].replace(/_/g, ' ');
+// The few details a visitor wants about a business, in a fixed order.
+export function businessTags(t) {
+  const out = {};
+  const what = t.shop || t.amenity || t.healthcare || t.office || t.tourism;
+  if (what) out.what = word(what) + (t.cuisine ? `, ${t.cuisine.split(';').slice(0, 3).map(word).join(', ')}` : '');
+  const street = [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' ');
+  if (street) out.address = street;
+  for (const k of ['opening_hours', 'phone', 'website', 'wheelchair']) {
+    const v = t[k] || t[`contact:${k}`];
+    if (v) out[k] = v;
+  }
+  if (t.diet_vegan === 'yes' || t['diet:vegan'] === 'yes' || t['diet:vegan'] === 'only') out.vegan = 'yes';
+  else if (t['diet:vegetarian'] === 'yes' || t['diet:vegetarian'] === 'only') out.vegetarian = 'yes';
+  return out;
+}
+
 const r5 = (v) => Math.round(v * 1e5) / 1e5;
 
 // Signposted routes crossing Leuven, grouped by ROUTES id:
