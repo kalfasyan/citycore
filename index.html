@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leuven, top to bottom</title>
+  <meta name="description" content="Click any spot in Leuven and drill a core sample of public data: rain and air above it, land cover and zoning on it, floods, groundwater and soil below it, and the nearest dog park.">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="top">
+    <div class="brand">
+      <h1>Leuven, top to bottom</h1>
+      <p>Click anywhere to drill a core sample of public data.</p>
+    </div>
+    <form id="search" role="search">
+      <input id="q" type="search" placeholder="Address or place in Leuven" aria-label="Search an address in Leuven">
+      <span id="search-msg" aria-live="polite"></span>
+    </form>
+    <nav>
+      <button id="btn-layers" type="button">Layers</button>
+      <button id="btn-almanac" type="button">Sources</button>
+    </nav>
+  </header>
+
+  <aside id="layers" aria-label="Map layers">
+    <div id="layers-body"></div>
+  </aside>
+
+  <main id="map" aria-label="Map of Leuven"></main>
+
+  <aside id="core" hidden aria-label="Core sample for the selected spot">
+    <div class="core-head">
+      <div>
+        <h2>Core sample</h2>
+        <p id="core-where"></p>
+      </div>
+      <button id="core-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div id="strata"></div>
+    <p id="core-links"></p>
+  </aside>
+
+  <dialog id="almanac">
+    <div class="dlg-head"><h2>Sources</h2><button id="almanac-close" type="button" aria-label="Close">×</button></div>
+    <div id="almanac-body"></div>
+  </dialog>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
