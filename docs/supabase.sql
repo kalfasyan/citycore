@@ -22,6 +22,8 @@ create index if not exists reports_item on public.reports (item);
 create index if not exists reports_ip_time on public.reports (ip_hash, created_at);
 
 alter table public.reports enable row level security;
+-- Newer Supabase projects give the public role no table rights by default: allow adding rows only.
+grant insert on public.reports to anon;
 drop policy if exists "visitors can add reports" on public.reports;
 create policy "visitors can add reports" on public.reports
   for insert to anon with check (hidden = false);
