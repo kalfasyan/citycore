@@ -20,6 +20,9 @@ const HOSTS = {
   'air-quality-api.open-meteo.com': { concurrency: 2, gap: 200, ttl: 15 * 60e3 },
   // RainViewer: the frame list changes every 10 minutes.
   'api.rainviewer.com': { concurrency: 1, gap: 500, ttl: 5 * 60e3 },
+  // Supabase (mistake reports, votes, comments): our own free-tier project. Its database
+  // also limits how many reports one address can send (docs/supabase.sql).
+  '.supabase.co': { concurrency: 2, gap: 250, ttl: 60e3 },
   // Google Forms / Sheets (mistake reports and their counts).
   'docs.google.com': { concurrency: 1, gap: 1000, ttl: 5 * 60e3 },
 };
@@ -31,7 +34,8 @@ const cache = new Map();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function queueFor(host) {
-  if (!queues.has(host)) queues.set(host, { rule: HOSTS[host] || DEFAULT, active: 0, last: 0, waiting: [], pausedUntil: 0 });
+  const rule = HOSTS[host] || Object.entries(HOSTS).find(([k]) => k.startsWith('.') && host.endsWith(k))?.[1] || DEFAULT;
+  if (!queues.has(host)) queues.set(host, { rule, active: 0, last: 0, waiting: [], pausedUntil: 0 });
   return queues.get(host);
 }
 
@@ -62,7 +66,8 @@ export async function politeFetch(url, opts = {}, ms = 12000) {
   const host = new URL(url, location.href).host;
   const q = queueFor(host);
   const method = (opts.method || 'GET').toUpperCase();
-  const key = method === 'GET' ? url : method === 'POST' && typeof opts.body?.toString === 'function' && opts.mode !== 'no-cors' ? `${url}\n${opts.body}` : null;
+  // GET answers are cached; so are POST queries (Overpass), unless the caller says no-store.
+  const key = opts.cache === 'no-store' ? null : method === 'GET' ? url : method === 'POST' && opts.mode !== 'no-cors' ? `${url}\n${opts.body}` : null;
   const hit = key && cache.get(key);
   if (hit && Date.now() - hit.t < q.rule.ttl) return new Response(hit.body, { status: hit.status, headers: hit.headers });
 
