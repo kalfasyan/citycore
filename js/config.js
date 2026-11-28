@@ -73,6 +73,11 @@ export const SOURCES = {
     url: 'https://www.politie.be/statistieken/nl/criminaliteit', via: 'Link only',
     note: 'Registered crime per municipality, by type of offence and year. Not published below the municipality, so the map shows no crime figures.',
   },
+  valhalla: {
+    title: 'Valhalla travel-time areas', publisher: 'FOSSGIS e.V. (Valhalla on OpenStreetMap data)', licence: 'OpenStreetMap data, ODbL 1.0',
+    url: 'https://fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/', via: 'Isochrone API (live, max 1 request a second)',
+    note: 'The area you can reach in a few minutes on foot, by wheelchair, bike or car, following real streets and paths. Run by volunteers; asked once per spot and profile, then remembered.',
+  },
   rainviewer: {
     title: 'RainViewer radar mosaic', publisher: 'RainViewer', licence: 'Free API, attribution required',
     url: 'https://www.rainviewer.com/api.html', via: 'Tiles (live)',
@@ -203,8 +208,25 @@ export const STRATA = [
   { id: 'water', name: 'Water', tagline: 'Floods and groundwater' },
   { id: 'underground', name: 'Underground', tagline: 'Soil beneath your feet' },
   { id: 'home', name: 'Home', tagline: 'Buying, renting and safety, from official statistics' },
-  { id: 'nearby', name: 'Within a 15-minute walk', tagline: 'Everyday places and routes from OpenStreetMap' },
+  { id: 'nearby', name: 'Within reach', tagline: 'Everyday places and routes from OpenStreetMap' },
 ];
+
+// How people get around, for the "how far can I get" control on the Nearby cards.
+// `kmh` is used for the straight-line fallback circle and for the time next to each place;
+// `costing` is what the routing service is asked to follow streets with.
+export const TRAVEL = [
+  { id: 'walk', icon: '🚶', name: 'Walking', label: 'on foot', kmh: 4.8, costing: 'pedestrian', options: { pedestrian: { walking_speed: 4.8 } } },
+  { id: 'slow', icon: '🧓', name: 'Slower walking', label: 'at a slow walk', hint: 'older people, small children, a sore knee', kmh: 3.2, costing: 'pedestrian', options: { pedestrian: { walking_speed: 3.2 } } },
+  { id: 'wheel', icon: '♿', name: 'Wheelchair', label: 'by wheelchair', hint: 'avoids steps where the map knows about them', kmh: 3.6, costing: 'pedestrian', options: { pedestrian: { type: 'wheelchair', walking_speed: 3.6 } } },
+  { id: 'bike', icon: '🚲', name: 'Bike', label: 'by bike', kmh: 15, costing: 'bicycle', options: { bicycle: { bicycle_type: 'Hybrid', cycling_speed: 15 } } },
+  { id: 'car', icon: '🚗', name: 'Car', label: 'by car', hint: 'normal traffic, no parking time', kmh: 25, costing: 'auto' },
+  { id: 'dist', icon: '📏', name: 'Just distance', label: '', hint: 'a plain circle, no travel time' },
+];
+export const TRAVEL_MINUTES = [5, 10, 15, 20, 30];
+export const TRAVEL_METRES = [250, 500, 1000, 1500, 2000, 3000];
+// Travel-time areas (isochrones). FOSSGIS e.V. runs this for free on donations; their terms allow
+// low-traffic non-commercial sites, at most 1 request a second, with OpenStreetMap attribution.
+export const ROUTING = { isochrone: 'https://valhalla1.openstreetmap.de/isochrone' };
 
 // Buying and renting (see js/home.js). Prices come from data/housing.json; the urls are the
 // be.STAT tables they were read from, so anyone can check them.
