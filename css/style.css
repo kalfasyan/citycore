@@ -4,7 +4,7 @@
 :root {
   --bg: #fff7ed; --panel: #fffdf9; --panel-2: #fbf3e8; --ink: #1f1a14; --muted: #74695d; --line: #ecdfcf;
   --accent: #ea580c; --accent-ink: #ffffff; --accent-soft: #ffedd5;
-  --sky: #38bdf8; --surface: #22c55e; --rules: #f59e0b; --water: #3b82f6; --underground: #a16207; --nearby: #8b5cf6; --outdoors: #0d9488;
+  --sky: #38bdf8; --surface: #22c55e; --rules: #f59e0b; --water: #3b82f6; --underground: #a16207; --nearby: #8b5cf6; --outdoors: #0d9488; --home: #e11d48;
   --good: #16a34a; --warn: #f59e0b; --bad: #dc2626;
   --shadow: 0 1px 2px rgba(60, 35, 10, .08), 0 10px 30px -6px rgba(60, 35, 10, .22);
   --shadow-lg: 0 2px 4px rgba(60, 35, 10, .08), 0 24px 60px -12px rgba(60, 35, 10, .35);
@@ -448,3 +448,22 @@ dialog#report[open] { animation: popin .4s var(--ease-bounce); }
 .pop-report .flag-pop { margin: 0; }
 .report-check { font-size: 12.5px; color: var(--muted); margin: -4px 0 14px; padding: 8px 12px; border-radius: 12px; border: 1px dashed var(--line); }
 .report-check a { font-weight: 600; }
+
+/* ---------- Home: buying, renting, safety ---------- */
+.s-home { --c: var(--home); --tex: linear-gradient(rgba(255,255,255,.45) 0 2px, transparent 2px) 0 0 / 100% 10px, linear-gradient(90deg, rgba(255,255,255,.45) 0 2px, transparent 2px) 0 0 / 20px 20px, linear-gradient(90deg, rgba(255,255,255,.45) 0 2px, transparent 2px) 10px 10px / 20px 20px, linear-gradient(#fda4af, #be123c); }
+.prices { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.prices li { display: grid; grid-template-columns: 30px 1fr; gap: 8px; align-items: start; }
+.prices .emo { font-size: 22px; line-height: 1.2; }
+.prices p { margin: 0; font-size: 13px; }
+.prices .price { font-family: var(--display); font-size: 18px; font-weight: 800; color: var(--home); font-variant-numeric: tabular-nums; }
+.prices small { color: var(--muted); }
+.prices .vs { font-size: 11.5px; color: var(--muted); }
+.pbars { display: flex; align-items: flex-end; gap: 2px; height: 30px; margin-top: 5px; }
+.pbars i { flex: 1; border-radius: 3px 3px 1px 1px; background: color-mix(in srgb, var(--home) 70%, #fecdd3); transform-origin: bottom; animation: bar .6s var(--ease-bounce) both; animation-delay: calc(var(--n) * 25ms); }
+.pbars i:last-child { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pbars i.gap { background: repeating-linear-gradient(135deg, var(--line) 0 3px, transparent 3px 6px); }
+.legend { margin: 6px 4px 10px; display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; align-items: center; font-size: 11.5px; color: var(--muted); }
+.legend .ramp { grid-column: 1 / -1; height: 10px; border-radius: 999px; background: linear-gradient(90deg, var(--a), var(--b)); opacity: .8; }
+.legend span:nth-of-type(2) { grid-column: 1; } .legend span:nth-of-type(3) { grid-column: 3; text-align: right; }
+.legend small { grid-column: 1 / -1; line-height: 1.35; }
+.price-tip { font-size: 12.5px; border-radius: 10px; }

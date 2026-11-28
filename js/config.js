@@ -57,6 +57,22 @@ export const SOURCES = {
     via: 'JSON API (live)',
     note: 'Rain probability and amounts from national weather models (DWD ICON, Météo-France, KNMI and others blended for Leuven), air quality from Copernicus CAMS Europe, elevation from the Copernicus DEM GLO-90.',
   },
+  statbel: {
+    title: 'Real estate sales per municipality (be.STAT)', publisher: 'Statbel (Statistics Belgium)',
+    licence: 'Open data, credit Statbel', url: 'https://bestat.statbel.fgov.be/bestat/',
+    via: 'be.STAT tables, saved in data/housing.json',
+    note: 'Quarterly median sale prices of houses and apartments per municipality, from registered deeds of sale. Refreshed with scripts/fetch-housing.mjs.',
+  },
+  flanders: {
+    title: 'Renting a home (vlaanderen.be)', publisher: 'Flemish government', licence: 'Information page',
+    url: 'https://www.vlaanderen.be/de-huurprijs', via: 'Link only',
+    note: 'Rules on rents in Flanders and the Huurschatter rent estimator it links to. No rent figures are shown on the map.',
+  },
+  police: {
+    title: 'Police crime statistics', publisher: 'Federal Police (Belgium)', licence: 'Public statistics',
+    url: 'https://www.politie.be/statistieken/nl/criminaliteit', via: 'Link only',
+    note: 'Registered crime per municipality, by type of offence and year. Not published below the municipality, so the map shows no crime figures.',
+  },
   rainviewer: {
     title: 'RainViewer radar mosaic', publisher: 'RainViewer', licence: 'Free API, attribution required',
     url: 'https://www.rainviewer.com/api.html', via: 'Tiles (live)',
@@ -186,8 +202,27 @@ export const STRATA = [
   { id: 'rules', name: 'Rules', tagline: 'What the plans say may happen here' },
   { id: 'water', name: 'Water', tagline: 'Floods and groundwater' },
   { id: 'underground', name: 'Underground', tagline: 'Soil beneath your feet' },
+  { id: 'home', name: 'Home', tagline: 'Buying, renting and safety, from official statistics' },
   { id: 'nearby', name: 'Within a 15-minute walk', tagline: 'Everyday places and routes from OpenStreetMap' },
 ];
+
+// Buying and renting (see js/home.js). Prices come from data/housing.json; the urls are the
+// be.STAT tables they were read from, so anyone can check them.
+const BESTAT = 'https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=';
+export const HOUSING = {
+  types: {
+    houses: { short: 'Terraced or semi-detached house', icon: '🏘️', url: `${BESTAT}ebb1c75a-bad0-4794-b5da-698c5c950103` },
+    detached: { short: 'Detached house', icon: '🏡', url: `${BESTAT}fa9b51ee-1887-43a7-8954-96a5c73425b5` },
+    apartments: { short: 'Apartment', icon: '🏢', url: `${BESTAT}cdca21fd-2a16-44d8-ba60-7cd8f160defc` },
+  },
+  colors: ['#fef3c7', '#be123c'],
+  links: {
+    huurschatter: 'https://www.huurschatter.be',
+    rentRules: 'https://www.vlaanderen.be/de-huurprijs',
+    police: 'https://www.politie.be/statistieken/nl/criminaliteit',
+    stadsmonitor: 'https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor',
+  },
+};
 
 // A small Dutch to English glossary for attribute names and values the Flemish services return.
 export const GLOSSARY = {
