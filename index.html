@@ -35,9 +35,20 @@
       <button id="btn-layers" class="pill" type="button" aria-controls="layers" title="Map layers"><span aria-hidden="true">🗺️</span><b>Layers</b></button>
       <button id="btn-almanac" class="pill" type="button" title="Where the data comes from"><span aria-hidden="true">📚</span><b>Sources</b></button>
     </nav>
+    <div id="quick" aria-label="Find the nearest">
+      <button type="button" data-q="toilet"><span aria-hidden="true">🚻</span> Toilets</button>
+      <button type="button" data-q="drinking water"><span aria-hidden="true">🚰</span> Water</button>
+      <button type="button" data-q="litter bin"><span aria-hidden="true">🗑️</span> Bins</button>
+      <button type="button" data-q="bench"><span aria-hidden="true">🪑</span> Benches</button>
+      <button type="button" data-q="playground"><span aria-hidden="true">🛝</span> Playgrounds</button>
+      <button type="button" data-q="dog park"><span aria-hidden="true">🐕</span> Dog parks</button>
+      <button type="button" data-q="bus stop"><span aria-hidden="true">🚌</span> Bus stops</button>
+      <button type="button" data-q="aed"><span aria-hidden="true">❤️</span> AED</button>
+    </div>
   </header>
 
   <aside id="layers" class="panel" aria-label="Map layers">
+    <div class="grip" aria-hidden="true"></div>
     <div class="panel-title"><h2>Layers</h2><button id="layers-close" class="x" type="button" aria-label="Close layers">×</button></div>
     <div id="layers-body"></div>
   </aside>

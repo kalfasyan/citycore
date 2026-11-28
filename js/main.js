@@ -5,6 +5,8 @@ import { openReport, initReport, votesHtml, meToo, countsReady, toggleComments }
 import { politeFetch } from './net.js';
 import { legendBody, keyList, mapSymbols } from './legend.js';
 import { initFind } from './find.js';
+import { initLocate } from './locate.js';
+import { initSheet } from './sheet.js';
 import { latestScene, vrestoLiteUrl } from './satellite.js';
 import { loadLibs, sentinelLayer, cogLayer, pixelAt } from './satellite-layer.js';
 import { PALETTE as WC_PALETTE, VIEWER as WC_VIEWER, cogUrl as wcCogUrl, cogUrls as wcCogUrls, codeFromText } from './worldcover.js';
@@ -992,7 +994,7 @@ async function drill(lat, lon, { pan = false } = {}) {
   const panel = $('#core');
   panel.hidden = false;
   document.body.classList.add('has-core');
-  document.body.classList.remove('core-min');
+  document.body.classList.remove('core-min', 'core-full');
   if (isPhone()) setDrawer(false);
   focusPoint(lat, lon, pan ? Math.max(map.getZoom(), 16) : map.getZoom(), { onlyIfHidden: !pan });
 
@@ -1160,7 +1162,7 @@ $('#strata').addEventListener('input', (e) => {
 });
 function closeCore() {
   $('#core').hidden = true;
-  document.body.classList.remove('has-core', 'core-min');
+  document.body.classList.remove('has-core', 'core-min', 'core-full');
   if (marker) { map.removeLayer(marker); marker = null; }
   if (walkRing) { map.removeLayer(walkRing); walkRing = null; }
   if (reachArea) { map.removeLayer(reachArea); reachArea = null; }
@@ -1173,14 +1175,29 @@ function closeCore() {
   renderLegends();
 }
 $('#core-close').addEventListener('click', closeCore);
-$('#core-grip').addEventListener('click', () => document.body.classList.toggle('core-min'));
-map.on('click', (e) => drill(e.latlng.lat, e.latlng.lng));
+initSheet({ panel: $('#core'), handles: [$('#core-grip'), $('.core-head')], isPhone });
+map.on('click', (e) => {
+  // On a phone the layers sheet covers most of the map: a tap on what is left of it closes the
+  // sheet, like tapping outside any other sheet, instead of drilling a spot by accident.
+  if (isPhone() && document.body.classList.contains('drawer-open')) return setDrawer(false);
+  drill(e.latlng.lat, e.latlng.lng);
+});
+
+// ---------- my location: the blue dot (js/locate.js) ----------
+const locate = initLocate(map, {
+  focus: (lat, lon, zoom, opts) => focusPoint(lat, lon, zoom, opts),
+  drill: (lat, lon) => drill(lat, lon, { pan: true }),
+  toast,
+  inArea: (p) => L.latLngBounds(map.options.maxBounds).contains([p.lat, p.lon]),
+  position: () => (isPhone() ? 'bottomright' : 'bottomleft'),
+});
 
 // ---------- search: "What are you looking for?" (js/find.js), else an address via Nominatim ----------
 initFind({
   map, placesReady, routesReady, walkLabel: travelLabel, travelMode: () => state.reach.profile.id,
   getPlaces: () => places, getRoutes: () => routes, getPoint: () => state.point,
   drill: (lat, lon, opts) => drill(lat, lon, opts),
+  myFix: () => locate.fix(), sawFix: (coords) => locate.saw(coords),
   showLayer: (id) => {
     const input = document.querySelector(`#layers-body input[value="${id}"]`);
     if (input && !input.checked) { input.checked = true; input.dispatchEvent(new Event('change', { bubbles: true })); }
@@ -1204,6 +1221,48 @@ $('#try').addEventListener('click', (e) => {
   if (b) { const t = TRY[+b.dataset.i]; drill(t.lat, t.lon, { pan: true }); }
 });
 $('#welcome-close').addEventListener('click', () => document.body.classList.add('welcome-hidden'));
+
+// ---------- phones: quick searches, sheet sizes, popups clear of the header ----------
+$('#quick').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-q]');
+  if (!b) return;
+  $('#q').value = b.dataset.q;
+  $('#search').requestSubmit();
+});
+// The layers sheet closes with a tap on its handle or a swipe down from its title.
+{
+  let y0 = null;
+  const head = [$('#layers .grip'), $('#layers .panel-title')];
+  for (const el of head) {
+    el.addEventListener('pointerdown', (e) => { if (isPhone() && !e.target.closest('button')) y0 = e.clientY; });
+    el.addEventListener('pointerup', (e) => {
+      if (y0 == null) return;
+      const dy = e.clientY - y0;
+      y0 = null;
+      if (dy > 40 || (Math.abs(dy) < 6 && e.currentTarget.classList.contains('grip'))) setDrawer(false);
+    });
+    el.style.touchAction = 'none';
+  }
+}
+// Keep a few sizes in CSS variables: the header's height (it wraps differently on each phone)
+// and the welcome card's, so the map controls sit above it; and keep popups clear of both.
+function syncLayout() {
+  const root = document.documentElement.style;
+  const phone = isPhone();
+  const top = Math.ceil($('#top').getBoundingClientRect().bottom);
+  if (phone) root.setProperty('--top', `${top}px`); else root.removeProperty('--top');
+  $('#q').placeholder = phone ? 'Search Leuven…' : 'What are you looking for?';
+  const w = $('#welcome');
+  root.setProperty('--welcome-h', `${w.offsetHeight ? w.offsetHeight + 8 : 0}px`);
+  const bottom = !$('#core').hidden && phone ? $('#core').offsetHeight : 0;
+  L.Popup.mergeOptions({ autoPanPaddingTopLeft: L.point(10, top + 10), autoPanPaddingBottomRight: L.point(10, bottom + 10) });
+}
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(syncLayout);
+  for (const el of [$('#top'), $('#welcome'), $('#core')]) ro.observe(el);
+}
+addEventListener('resize', syncLayout);
+syncLayout();
 
 // ---------- Almanac ----------
 function buildAlmanac() {
