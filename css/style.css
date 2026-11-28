@@ -767,4 +767,3 @@ ul.nearby li.on button { outline: 2.5px solid var(--pc); outline-offset: 2px; }
 .sat-ask { margin: 10px 0 0; }
 .sat-ask .pill { padding: 8px 14px; font-size: 13px; box-shadow: none; cursor: pointer; }
 .sat-ask a.pill { text-decoration: none; color: var(--ink); }
-
