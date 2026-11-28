@@ -4,6 +4,7 @@ import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
 import { openReport, initReport, votesHtml, meToo, countsReady, toggleComments } from './report.js';
 import { politeFetch } from './net.js';
 import { legendBody, keyList, mapSymbols } from './legend.js';
+import { initFind } from './find.js';
 import { loadPlaces, loadRoutes, loadBoundary, weather, airQuality, elevation, radarFrames, distance, isochrone, isochroneUrl, insideArea, API_URLS } from './data.js';
 
 const L = window.L;
@@ -952,21 +953,15 @@ $('#core-close').addEventListener('click', closeCore);
 $('#core-grip').addEventListener('click', () => document.body.classList.toggle('core-min'));
 map.on('click', (e) => drill(e.latlng.lat, e.latlng.lng));
 
-// ---------- search (OpenStreetMap Nominatim, limited to Leuven) ----------
-$('#search').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const q = $('#q').value.trim();
-  if (!q) return;
-  const out = $('#search-msg');
-  out.textContent = 'searching…';
-  try {
-    const r = await politeFetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=be&viewbox=4.62,50.93,4.79,50.83&bounded=1&q=${encodeURIComponent(q)}`);
-    const j = await r.json();
-    if (!j.length) { out.textContent = 'not found in Leuven'; setTimeout(() => { out.textContent = ''; }, 3000); return; }
-    out.textContent = '';
-    $('#q').blur();
-    drill(+j[0].lat, +j[0].lon, { pan: true });
-  } catch { out.textContent = 'search unavailable'; }
+// ---------- search: "What are you looking for?" (js/find.js), else an address via Nominatim ----------
+initFind({
+  map, placesReady, routesReady, walkLabel: travelLabel, travelMode: () => state.reach.profile.id,
+  getPlaces: () => places, getRoutes: () => routes, getPoint: () => state.point,
+  drill: (lat, lon, opts) => drill(lat, lon, opts),
+  showLayer: (id) => {
+    const input = document.querySelector(`#layers-body input[value="${id}"]`);
+    if (input && !input.checked) { input.checked = true; input.dispatchEvent(new Event('change', { bubbles: true })); }
+  },
 });
 
 // ---------- surprise me: drill a random spot ----------
