@@ -3,6 +3,7 @@ import { loadHousing, priceLayer, homeCards } from './home.js';
 import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
 import { openReport, initReport, votesHtml, meToo, countsReady, toggleComments } from './report.js';
 import { politeFetch } from './net.js';
+import { legendBody, keyList, mapSymbols } from './legend.js';
 import { initFind } from './find.js';
 import { loadPlaces, loadRoutes, loadBoundary, weather, airQuality, elevation, radarFrames, distance, isochrone, isochroneUrl, insideArea, API_URLS } from './data.js';
 
@@ -108,12 +109,16 @@ async function toggleOverlay(cfg, on) {
       return;
     }
     layer.addTo(map);
-    if (status) status.textContent = layer._label ? `frame ${layer._label}` : (cfg.minZoom && map.getZoom() < cfg.minZoom ? 'zoom in to see' : '');
+    const tooFar = cfg.minZoom && map.getZoom() < cfg.minZoom;
+    if (status) status.textContent = layer._label ? `frame ${layer._label}` : (tooFar ? 'zoom in to see' : '');
     state.layers.add(cfg.id);
+    showLegend(cfg.id);
+    if (tooFar && !booting) toast(`🔍 ${cfg.name} only appear when you zoom in to street level.`, 4500);
   } else {
     if (overlayLayers[cfg.id]) map.removeLayer(overlayLayers[cfg.id]);
     if (status) status.textContent = '';
     state.layers.delete(cfg.id);
+    renderLegends();
   }
   writeHash();
 }
@@ -124,6 +129,7 @@ map.on('zoomend', () => {
     const status = document.querySelector(`[data-layer="${cfg.id}"] .status`);
     if (status) status.textContent = map.getZoom() < cfg.minZoom ? 'zoom in to see' : '';
   }
+  updateZoomNotes();
 });
 
 // ---------- everyday places ----------
@@ -155,10 +161,12 @@ async function togglePlace(p, on) {
     placeLayer(p).addTo(map);
     if (status) status.textContent = `${places[p.id].length}`;
     state.layers.add(p.id);
+    showLegend('places');
   } else {
     if (placeLayers[p.id]) map.removeLayer(placeLayers[p.id]);
     if (status) status.textContent = '';
     state.layers.delete(p.id);
+    renderLegends();
   }
   writeHash();
 }
@@ -190,13 +198,105 @@ async function toggleRoute(r, on) {
     routeLayer(r).addTo(map);
     if (status) status.textContent = `${routes[r.id].length}`;
     state.layers.add(r.id);
+    showLegend('routes');
   } else {
     if (routeLayers[r.id]) map.removeLayer(routeLayers[r.id]);
     if (status) status.textContent = '';
     state.layers.delete(r.id);
+    renderLegends();
   }
   writeHash();
 }
+
+// ---------- map key: one stacked legend for everything that is switched on ----------
+// Sections never overlap: they stack in one scrolling panel, newest on top. On a phone only the
+// newest section starts open, so the key stays small; tap a title to open another.
+const legendOrder = [];
+const legendOpen = new Map();
+let booting = true;
+
+function showLegend(id) {
+  const i = legendOrder.indexOf(id);
+  if (i !== -1) legendOrder.splice(i, 1);
+  legendOrder.unshift(id);
+  if (isPhone()) for (const k of legendOpen.keys()) legendOpen.set(k, false);
+  legendOpen.set(id, true);
+  if (!booting) setLegendsMin(false);
+  renderLegends();
+}
+
+function zoomNote(cfg) {
+  if (!cfg?.minZoom) return '';
+  return `<p class="lg-zoom" data-minzoom="${cfg.minZoom}"${map.getZoom() >= cfg.minZoom ? ' hidden' : ''}>🔍 <span>The publisher only draws this map when you zoom in to street level, so you won't see it yet.</span>
+    <button type="button" data-zoomto="${cfg.minZoom}">Zoom in</button></p>`;
+}
+
+function updateZoomNotes() {
+  document.querySelectorAll('#legends-body .lg-zoom').forEach((p) => { p.hidden = map.getZoom() >= +p.dataset.minzoom; });
+  document.querySelectorAll('#legends-body .lg').forEach((sec) => {
+    sec.classList.toggle('waiting', !!sec.querySelector('.lg-zoom:not([hidden])'));
+  });
+}
+
+function renderLegends() {
+  const sections = [];
+  const sec = (id, title, body, sub = '') => {
+    const open = legendOpen.get(id) ?? !isPhone();
+    sections.push(`<section class="lg" data-lg="${id}">
+      <button type="button" class="lg-title" aria-expanded="${open}"><span>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><i aria-hidden="true"></i></button>
+      <div class="lg-content"${open ? '' : ' hidden'}>${body}</div></section>`);
+  };
+  const placeOn = PLACES.filter((p) => state.layers.has(p.id));
+  const routeOn = ROUTES.filter((r) => state.layers.has(r.id));
+  for (const id of legendOrder) {
+    if (id === 'places') {
+      if (placeOn.length) sec('places', 'Everyday places', `<p class="lg-lead">Pins from OpenStreetMap. Click a pin for its name and details.</p>${keyList(placeOn.map((p) => ({ kind: 'icon', icon: p.icon, c: p.color, label: p.name })))}`, 'OpenStreetMap');
+      continue;
+    }
+    if (id === 'routes') {
+      if (routeOn.length) sec('routes', 'Routes and trails', `<p class="lg-lead">Signposted routes from OpenStreetMap. Click a line for its name.</p><ul class="lg-items">${routeOn.map((r) => `<li><i class="sw sw-line" style="--c:${r.color}" aria-hidden="true"></i><span>${esc(r.name)}</span></li>`).join('')}</ul>`, 'OpenStreetMap');
+      continue;
+    }
+    if (id === 'price') {
+      const t = Object.keys(HOUSING.types).find((k) => state.layers.has(`price_${k}`));
+      if (t) sec('price', `Home prices: ${HOUSING.types[t].short.toLowerCase()}s`, `<p class="lg-lead">Median sale price per municipality. Darker red means more expensive.</p><div class="legend">${$('#price-legend').innerHTML}</div>`, 'Statbel (Statistics Belgium)');
+      continue;
+    }
+    const cfg = OVERLAYS.find((o) => o.id === id);
+    if (!cfg || !state.layers.has(id)) continue;
+    sec(id, cfg.name, zoomNote(cfg) + legendBody(id, cfg) + (cfg.query ? '<p class="lg-tip">Click any spot on the map for the exact value there.</p>' : ''), SOURCES[cfg.source]?.publisher || '');
+  }
+  const layerCount = sections.length;
+  if (layerCount || state.point) sec('symbols', 'Other marks on the map', keyList(mapSymbols(state.point && { title: reachTitle(), area: !!reach.area })));
+  $('#legends-body').innerHTML = sections.join('');
+  $('#legends-count').textContent = layerCount ? String(layerCount) : '';
+  const has = layerCount > 0;
+  $('#legends').hidden = !has && !state.point;
+  document.body.classList.toggle('has-legends', !$('#legends').hidden);
+  updateZoomNotes();
+}
+
+$('#legends-body').addEventListener('click', (e) => {
+  const z = e.target.closest('button[data-zoomto]');
+  if (z) {
+    const zoom = +z.dataset.zoomto;
+    if (state.point) focusPoint(state.point.lat, state.point.lon, zoom);
+    else map.flyTo(map.getCenter(), zoom, { duration: 0.8 });
+    return;
+  }
+  const t = e.target.closest('.lg-title');
+  if (!t) return;
+  const id = t.closest('.lg').dataset.lg;
+  const open = t.getAttribute('aria-expanded') !== 'true';
+  legendOpen.set(id, open);
+  t.setAttribute('aria-expanded', String(open));
+  t.nextElementSibling.hidden = !open;
+});
+function setLegendsMin(min) {
+  document.body.classList.toggle('legends-min', min);
+  $('#legends-toggle').setAttribute('aria-expanded', String(!min));
+}
+$('#legends-toggle').addEventListener('click', () => setLegendsMin(!document.body.classList.contains('legends-min')));
 
 // ---------- home prices by municipality (choropleth) ----------
 const priceLayers = {};
@@ -219,8 +319,9 @@ async function togglePrice(typeId, on) {
       g.addTo(map);
       if (status) status.textContent = `latest quarter`;
       legend.innerHTML = g._legend + '<small>Median sale price per municipality, most recent quarter Statbel published in the last year. Dashed grey: too few sales.</small>';
-      legend.hidden = false;
+      // The price legend lives in the map key with the other legends (the drawer copy stays hidden).
       state.layers.add(id);
+      showLegend('price');
     } catch {
       if (status) status.textContent = 'not available right now';
       const box = document.querySelector(`input[value="${id}"]`);
@@ -230,8 +331,8 @@ async function togglePrice(typeId, on) {
   } else {
     if (priceLayers[typeId]) map.removeLayer(priceLayers[typeId]);
     if (status) status.textContent = '';
-    if (!Object.keys(priceLayers).some((k) => document.querySelector(`input[value="price_${k}"]`)?.checked)) legend.hidden = true;
     state.layers.delete(id);
+    renderLegends();
   }
   writeHash();
 }
@@ -251,7 +352,7 @@ const ui = (id) => STRATUM_UI[id] || { emoji: '•', depth: '' };
 
 // Places to start from on the welcome card. Coordinates checked with OpenStreetMap Nominatim.
 const TRY = [
-  { name: '🏛️ Grote Markt', lat: 50.87911, lon: 4.70109 },
+  { name: '🏛️ Grote Markt (main square)', lat: 50.87911, lon: 4.70109 },
   { name: '🏰 Arenberg Castle', lat: 50.86333, lon: 4.68362 },
   { name: '⛪ Park Abbey', lat: 50.86451, lon: 4.71775 },
   { name: '🌳 Kessel-Lo park', lat: 50.89553, lon: 4.72447 },
@@ -394,9 +495,27 @@ function translate(s) {
   const k = String(s).trim().toLowerCase();
   return GLOSSARY[k] ? `${GLOSSARY[k]} <span class="nl">(${esc(s)})</span>` : esc(s);
 }
+// Field names: plain English only, upper-cased first letter; the Dutch original is in the tooltip.
+function fieldName(s) {
+  const k = String(s).replace(/_/g, ' ').trim();
+  const en = GLOSSARY[k.toLowerCase()];
+  return en ? `<span title="${esc(k)}">${esc(en[0].toUpperCase() + en.slice(1))}</span>` : esc(k);
+}
 const BORING = /^(fid|gid|id|objectid|oidn|uidn|shape.*|geom.*|the_geom|bbox|ogc_fid|lengte|oppervl|area|perimeter|versie.*|datum.*|lbl.*|grbref|grb.*ref|uri|url|link|kleur|color|style.*)$/i;
 
+// Some values read better formatted: areas, dates, decibel classes.
+const FIELD_FMT = {
+  OPPERVL: (v) => `${Math.round(Number(v))} m²`,
+  categorie: (v) => { const m = String(v).match(/^Lden(\d\d)(\d\d)?$/i); return m ? (m[2] ? `${m[1]}–${+m[2] + 1} dB` : `${m[1]} dB or more`) : v; },
+};
+const isDate = (v) => /^\d{4}-\d{2}-\d{2}/.test(String(v));
+const niceDate = (v) => new Date(String(v).slice(0, 10)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
 function propsHtml(feats, cfg) {
+  if (cfg.id === 'dtm') {
+    const h = Number(feats[0]?.['Pixel Value'] ?? feats[0]?.['Stretched value']);
+    if (Number.isFinite(h)) return `<p class="big">⛰️ ${h.toFixed(1)} m <small>above sea level</small></p>`;
+  }
   if (cfg.id === 'worldcover') {
     const v = Object.values(feats[0] || {}).map(Number).find((n) => WORLDCOVER[n]);
     if (v) return `<p class="big">${WORLDCOVER_EMOJI[v] || ''} ${WORLDCOVER[v]}</p>`;
@@ -408,9 +527,10 @@ function propsHtml(feats, cfg) {
   }
   if (cfg.fields) feats = feats.map((f) => Object.fromEntries(cfg.fields.filter((k) => f[k] != null && f[k] !== '').map((k) => [k, f[k]])));
   return feats.slice(0, 3).map((f) => {
-    const rows = Object.entries(f).filter(([k, v]) => v !== null && v !== '' && !BORING.test(k) && String(v).length < 200).slice(0, 6);
+    const rows = Object.entries(f).filter(([k, v]) => v !== null && v !== '' && (cfg.fields || !BORING.test(k)) && String(v).length < 200).slice(0, 6);
     if (!rows.length) return '<p class="muted">Mapped here (no details returned).</p>';
-    return `<dl>${rows.map(([k, v]) => `<dt>${translate(k.replace(/_/g, ' '))}</dt><dd>${translate(v)}</dd>`).join('')}</dl>`;
+    const val = (k, v) => (FIELD_FMT[k] ? esc(FIELD_FMT[k](v)) : isDate(v) ? esc(niceDate(v)) : translate(v));
+    return `<dl>${rows.map(([k, v]) => `<dt>${fieldName(k)}</dt><dd>${val(k, v)}</dd>`).join('')}</dl>`;
   }).join('');
 }
 
@@ -522,6 +642,7 @@ function drawReach() {
   const ringStyle = reach.area ? { ...RING, opacity: 0.35, fillOpacity: 0 } : RING;
   if (walkRing) walkRing.setLatLng([p.lat, p.lon]).setRadius(reachMetres()).setStyle(ringStyle);
   else walkRing = L.circle([p.lat, p.lon], { ...ringStyle, radius: reachMetres() }).addTo(map);
+  renderLegends();
 }
 
 // Ask the routing service for the street-following area, once the visitor has settled on a spot
@@ -684,11 +805,12 @@ async function drill(lat, lon, { pan = false } = {}) {
     $('#core-place').textContent = n.title;
     $('#core-where').textContent = `${n.area ? `${n.area} · ` : ''}${lat.toFixed(5)}° N, ${lon.toFixed(5)}° E`;
   }).catch(() => {});
-  $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button> 🔎 Check by hand: <a target="_blank" rel="noopener" href="${LINKS.geopunt(lat, lon)}">Geopunt</a> · <a target="_blank" rel="noopener" href="${LINKS.dov(lat, lon)}">DOV underground</a> · <a target="_blank" rel="noopener" href="${LINKS.erfgoed(lat, lon)}">Heritage</a> · <a target="_blank" rel="noopener" href="${LINKS.osm(lat, lon)}">OSM</a>`;
+  $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button> 🔎 Check by hand: <a target="_blank" rel="noopener" href="${LINKS.geopunt(lat, lon)}">Geopunt</a> · <a target="_blank" rel="noopener" href="${LINKS.dov(lat, lon)}">Underground (DOV)</a> · <a target="_blank" rel="noopener" href="${LINKS.erfgoed(lat, lon)}">Heritage</a> · <a target="_blank" rel="noopener" href="${LINKS.osm(lat, lon)}">OSM</a>`;
   $('#core-nav').innerHTML = STRATA.map((s) => `<button type="button" data-go="${s.id}" style="--c:var(--${s.id})">${ui(s.id).emoji} ${esc(s.id === 'nearby' ? 'Nearby' : s.name)}</button>`).join('');
   $('#strata').innerHTML = STRATA.map(section).join('');
   $('#strata').scrollTop = 0;
   markNav();
+  renderLegends();
   progress.total = 0; progress.done = 0; progress.failed = 0;
   const alive = () => id === drillId;
 
@@ -748,7 +870,7 @@ async function drill(lat, lon, { pan = false } = {}) {
       const res = await resolveLayer(cfg);
       if (!alive()) return;
       if (!res.name) return c.fail('This layer could not be found on the service today.', { href: LINKS.geopunt(lat, lon), text: 'Look it up on Geopunt' });
-      const info = await featureInfo(cfg.url, res.name, lat, lon, cfg.radius || 15, cfg.infoFormat ? [cfg.infoFormat] : undefined);
+      const info = await featureInfo(cfg.url, res.name, lat, lon, cfg.radius || 15, cfg.infoFormat ? [].concat(cfg.infoFormat) : undefined);
       if (!alive()) return;
       if (info.error) return c.fail(`Live lookup ${info.error}.`, { href: cfg.source === 'dov' ? LINKS.dov(lat, lon) : LINKS.geopunt(lat, lon), text: 'Look it up by hand' });
       if (!info.features.length) return c.set(`<p class="muted">${cfg.radius ? `Nothing within about ${cfg.radius} m.` : 'Nothing mapped at this spot.'}</p>`);
@@ -825,6 +947,7 @@ function closeCore() {
   state.point = null;
   drillId++;
   writeHash();
+  renderLegends();
 }
 $('#core-close').addEventListener('click', closeCore);
 $('#core-grip').addEventListener('click', () => document.body.classList.toggle('core-min'));
@@ -883,6 +1006,7 @@ document.addEventListener('keydown', (e) => {
 // ---------- boot ----------
 buildDrawer();
 buildAlmanac();
+if (isPhone()) setLegendsMin(true); // on a phone the key starts as a small button
 initReport();
 setBase(state.base);
 setDrawer(state.layers.size > 0 && !isPhone());
@@ -894,3 +1018,5 @@ for (const id of state.layers) {
   if (input) { input.checked = true; input.dispatchEvent(new Event('change', { bubbles: true })); }
 }
 if (state.point) drill(state.point.lat, state.point.lon, { pan: true });
+renderLegends();
+setTimeout(() => { booting = false; }, 0);
