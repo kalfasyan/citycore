@@ -8,7 +8,7 @@
 // for them, one query at a time, and kept for a day. Suggestions while typing are local too
 // (Nominatim forbids autocomplete), so the address search still runs only on Enter.
 import { PLACES, ROUTES, OVERLAYS, LEUVEN } from './config.js';
-import { loadExtra, distance } from './data.js';
+import { loadNear, placeSelectors, distance } from './data.js';
 import { politeFetch } from './net.js';
 
 const L = window.L;
@@ -199,6 +199,7 @@ export function initFind(ctx) {
   const found = L.layerGroup().addTo(map);
   let here = null; // last known position of the visitor, when they shared it
   let last = null; // the kind on screen, to redo the search from another origin
+  let lastWant;
   let seq = 0;
 
   input.placeholder = 'What are you looking for?';
@@ -211,41 +212,59 @@ export function initFind(ctx) {
 
   const inLeuven = (p) => distance(p, { lat: LEUVEN.center[0], lon: LEUVEN.center[1] }) < 12000;
 
-  // Where "nearest" is measured from: the drilled spot, else the visitor (if they already allowed
-  // it, or asked with the button), else the middle of the map.
+  // Where "nearest" is measured from. By default the visitor: the browser asks them once for
+  // their location. If they say no, are outside Leuven or the browser cannot tell, the spot they
+  // drilled stands in, else the middle of the map, and the list says why. `want` forces one.
+  let denied = false;
   async function origin(want) {
-    if (want === 'me') {
+    const spot = ctx.getPoint();
+    const centre = () => { const c = map.getCenter(); return { lat: c.lat, lon: c.lng, label: 'the middle of the map', key: 'centre' }; };
+    if (want === 'centre') return centre();
+    if (want === 'spot' && spot) return { ...spot, label: 'the spot you picked', key: 'spot' };
+    let note = '';
+    if (want === 'me' || !denied) {
+      say('📍 Asking your browser where you are…');
       const p = await locate();
-      if (p && inLeuven(p)) return { ...p, label: 'you', key: 'me' };
-      if (p) toast('You seem to be outside Leuven, so this is measured from the middle of the map.');
-      else toast('Your location is not available, so this is measured from the middle of the map.');
-    } else if (want !== 'centre') {
-      const pt = ctx.getPoint();
-      if (pt) return { ...pt, label: 'the spot you picked', key: 'spot' };
-      if (here && inLeuven(here)) return { ...here, label: 'you', key: 'me' };
-      try {
-        const perm = await navigator.permissions?.query({ name: 'geolocation' });
-        if (perm?.state === 'granted') { const p = await locate(); if (p && inLeuven(p)) return { ...p, label: 'you', key: 'me' }; }
-      } catch { /* permissions API unavailable */ }
+      if (p.pos && inLeuven(p.pos)) return { ...p.pos, label: 'you', key: 'me' };
+      if (p.pos) note = 'You seem to be outside Leuven.';
+      else if (p.denied) { denied = true; note = 'Location is off for this site, so we can’t measure from you. You can allow it in the browser’s address bar.'; }
+      else note = 'Your browser could not tell where you are.';
+    } else {
+      note = 'Location is off for this site.';
     }
-    const c = map.getCenter();
-    return { lat: c.lat, lon: c.lng, label: 'the middle of the map', key: 'centre' };
+    if (spot) return { ...spot, label: 'the spot you picked', key: 'spot', note };
+    return { ...centre(), note: `${note} Measuring from the middle of the map instead: drag the map or click a spot to change it.` };
   }
 
+  // Ask the browser for the visitor's position. Resolves {pos} or {denied} or {} (unavailable).
   function locate() {
-    if (!navigator.geolocation) return Promise.resolve(null);
+    if (!navigator.geolocation) return Promise.resolve({});
     return new Promise((res) => navigator.geolocation.getCurrentPosition(
-      (p) => { here = { lat: p.coords.latitude, lon: p.coords.longitude }; res(here); },
-      () => res(null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
+      (p) => { here = { lat: p.coords.latitude, lon: p.coords.longitude }; res({ pos: here }); },
+      (e) => res(e.code === 1 ? { denied: true } : {}),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     ));
   }
 
-  function toast(t) { say(t, 5000); }
 
-  // The points of a kind, as [{lat, lon, name, tags, osm}].
+  // The points of a kind, as [{lat, lon, name, tags, osm}]. Kinds the map already loaded for all
+  // of Leuven come from there; if that load failed or came back empty, and for the extra kinds,
+  // a small query around the starting point asks OpenStreetMap directly.
   async function pointsOf(k, from) {
-    if (k.kind === 'place') { await ctx.placesReady; return ctx.getPlaces()?.[k.id] || null; }
-    if (k.kind === 'extra') return loadExtra(k.id, k.osm);
+    if (k.kind === 'place') {
+      await ctx.placesReady;
+      const all = ctx.getPlaces()?.[k.id];
+      if (all?.length) return all;
+      const p = PLACES.find((x) => x.id === k.id);
+      const pts = await loadNear(k.id, placeSelectors(p), from.lat, from.lon);
+      pts.own = true; // not on the map layer: draw them here
+      return pts;
+    }
+    if (k.kind === 'extra') {
+      const pts = await loadNear(k.id, k.osm.map((f) => `nwr${f}`), from.lat, from.lon);
+      pts.own = true;
+      return pts;
+    }
     if (k.kind === 'route') {
       await ctx.routesReady;
       const rs = ctx.getRoutes()?.[k.id];
@@ -277,13 +296,25 @@ export function initFind(ctx) {
     document.body.classList.add('welcome-hidden'); // the visitor has found their way in
     say(`${k.icon} looking for ${k.name.toLowerCase()}…`);
     const from = await origin(want);
+    if (my !== seq) return;
+    say(`${k.icon} looking for ${k.name.toLowerCase()}…`);
     let pts;
     try { pts = await pointsOf(k, from); } catch { pts = null; }
     if (my !== seq) return;
-    if (!pts) { say('OpenStreetMap did not answer, try again in a minute', 5000); return; }
+    if (!pts) {
+      say('');
+      open(`<div class="find-head"><span class="find-emo" style="--c:${k.color || '#ea580c'}">${k.icon}</span>
+        <div><b>OpenStreetMap is busy</b><small>We couldn’t get ${esc(k.name.toLowerCase())} just now.</small></div>
+        <button type="button" class="x find-x" aria-label="Close">×</button></div>
+        <div class="find-foot"><button type="button" class="find-me" data-retry="1">↻ Try again</button><span>Data: OpenStreetMap</span></div>`);
+      box.dataset.mode = 'results';
+      lastWant = want;
+      return;
+    }
     say('');
     const near = pts.map((p) => ({ ...p, d: distance(from, p) })).sort((a, b) => a.d - b.d);
-    if (k.kind === 'place') ctx.showLayer(k.id); // the whole layer, so the rest are on the map too
+    near.own = pts.own;
+    if (k.kind === 'place' && !pts.own) ctx.showLayer(k.id); // the whole layer, so the rest are on the map too
     list(k, near, from);
     draw(k, near, from);
   }
@@ -305,7 +336,7 @@ export function initFind(ctx) {
       L.circleMarker([from.lat, from.lon], { radius: 6, color: '#ea580c', weight: 3, fillColor: '#fff', fillOpacity: 1 }).bindTooltip('Measured from here').addTo(found);
     }
     // Kinds that are not a map layer of their own get all their markers here.
-    if (k.kind === 'extra') {
+    if (near.own) {
       for (const p of near.slice(TOP)) {
         L.marker([p.lat, p.lon], { icon: L.divIcon({ className: 'poi', html: `<span style="--c:${k.color}"><b>${k.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }), title: p.name || one(k.name) })
           .bindPopup(() => popup(k, p, from)).addTo(found);
@@ -332,14 +363,19 @@ export function initFind(ctx) {
   function list(k, near, from) {
     const rows = near.slice(0, TOP).map((p, i) => `<li><button type="button" data-i="${i}"><i>${i + 1}</i>
         <span><b>${esc(p.name || one(k.name))}</b><small>${esc(ctx.walkLabel(p.d))}</small></span></button></li>`).join('');
-    const other = from.key === 'me' ? '' : `<button type="button" class="find-me" data-from="me">📍 Near me instead</button>`;
-    const centre = from.key === 'centre' ? '' : `<button type="button" class="find-me" data-from="centre">Near the map centre</button>`;
+    const spot = ctx.getPoint();
+    const btns = [
+      from.key !== 'me' && '<button type="button" class="find-me" data-from="me">📍 Near me</button>',
+      spot && from.key !== 'spot' && '<button type="button" class="find-me" data-from="spot">⛏️ Near the spot you picked</button>',
+      from.key !== 'centre' && '<button type="button" class="find-me" data-from="centre">Near the map centre</button>',
+    ].filter(Boolean).join('');
     open(`<div class="find-head"><span class="find-emo" style="--c:${k.color || '#ea580c'}">${k.icon}</span>
         <div><b>${near.length ? `Nearest ${esc(k.name.toLowerCase())}` : `No ${esc(k.name.toLowerCase())} found`}</b>
-        <small>from ${esc(from.label)}${near.length > TOP ? ` · ${near.length} in Leuven, all on the map` : ''}</small></div>
+        <small>from ${esc(from.label)}${near.length > TOP ? ` · ${near.length} found, all on the map` : ''}</small></div>
         <button type="button" class="x find-x" aria-label="Close results">×</button></div>
-      ${rows ? `<ol class="find-list">${rows}</ol>` : '<p class="muted find-none">OpenStreetMap has none mapped in Leuven yet.</p>'}
-      <div class="find-foot">${other}${centre}<span>Data: OpenStreetMap</span></div>`);
+      ${from.note ? `<p class="find-note">${esc(from.note)}</p>` : ''}
+      ${rows ? `<ol class="find-list">${rows}</ol>` : '<p class="muted find-none">OpenStreetMap has none mapped within 5 km.</p>'}
+      <div class="find-foot">${btns}<span>Data: OpenStreetMap</span></div>`);
     box._near = near;
     box.dataset.mode = 'results';
   }
@@ -406,6 +442,7 @@ export function initFind(ctx) {
     if (b.dataset.kind) { box.dataset.mode = ''; input.value = kindOf(b.dataset.kind).words[0] || kindOf(b.dataset.kind).name; return findKind(kindOf(b.dataset.kind)); }
     if (b.dataset.address) { box.dataset.mode = ''; return findAddress(input.value.trim()); }
     if (b.dataset.from && last) return findKind(last, b.dataset.from);
+    if (b.dataset.retry && last) return findKind(last, lastWant);
     if (b.dataset.i) {
       const p = box._near?.[+b.dataset.i];
       if (!p) return;
