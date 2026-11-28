@@ -126,7 +126,7 @@ Options for `query(where, options)`:
 | `zoning` | rules | Zoning (Gewestplan) | Departement Omgeving | yes |
 | `noise` | rules | Road traffic noise (Lden, 2021) | Departement Omgeving | yes |
 | `heritage` | rules | Protected monuments within 25 m | Onroerend Erfgoed | yes |
-| `housing` | home | Median sale prices in the municipality | Statbel (open data) | yes, once `data/housing.json` is in the repo |
+| `housing` | home | Median sale prices in the municipality | Statbel (open data) | yes |
 | `places` | nearby | Everyday places within the radius | OpenStreetMap contributors (ODbL) | yes |
 | `routes` | nearby | Signposted walking, cycle and MTB routes within the radius | OpenStreetMap contributors (ODbL) | yes |
 | `weather` | sky | Weather now and the next 24 hours | Open-Meteo.com (CC BY 4.0) | no |
