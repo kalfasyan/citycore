@@ -36,7 +36,7 @@ export function loadLibs() {
 const cogs = new Map(); // href -> Promise<{ levels, ox, oy, width, height }>
 let pool = null; // decoder workers, so decoding never blocks panning
 
-function openCog(href) {
+export function openCog(href) {
   if (!cogs.has(href)) {
     const opened = (async () => {
       const tiff = await window.GeoTIFF.fromUrl(href, { allowFullFile: false });
@@ -59,13 +59,16 @@ function openCog(href) {
 }
 
 function utmDef(epsg) {
+  if (epsg === 4326) return 'EPSG:4326'; // already lon/lat (ESA WorldCover tiles)
   const zone = epsg % 100;
   const south = Math.floor(epsg / 100) === 327 ? ' +south' : '';
   return `+proj=utm +zone=${zone}${south} +datum=WGS84 +units=m +no_defs`;
 }
 
-// RGBA pixels of one Web Mercator tile, or null when the scene does not reach it.
-export async function renderTile(href, epsg, z, x, y, signal) {
+// RGBA pixels of one Web Mercator tile, or null when the scene does not reach it. With a
+// palette ({value: [r, g, b]}) the file is read as one band of class codes and coloured with it
+// (codes not in the palette stay transparent); without one it is a true-colour RGB image.
+export async function renderTile(href, epsg, z, x, y, signal, palette = null) {
   const cog = await openCog(href);
   const toUtm = window.proj4('EPSG:4326', utmDef(epsg)).forward;
 
@@ -109,7 +112,7 @@ export async function renderTile(href, epsg, z, x, y, signal) {
   if (px1 <= px0 || py1 <= py0) return null;
 
   const data = await image.readRasters({
-    window: [px0, py0, px1, py1], samples: [0, 1, 2], interleave: true,
+    window: [px0, py0, px1, py1], samples: palette ? [0] : [0, 1, 2], interleave: true,
     pool: (pool ??= new window.GeoTIFF.Pool()), signal,
   });
   const ww = px1 - px0, wh = py1 - py0;
@@ -131,9 +134,16 @@ export async function renderTile(href, epsg, z, x, y, signal) {
       const sx = Math.floor((ux - x0) / res) - px0;
       const sy = Math.floor((y1 - uy) / res) - py0;
       if (sx < 0 || sy < 0 || sx >= ww || sy >= wh) continue;
-      const s = (sy * ww + sx) * 3;
-      const r = data[s], g = data[s + 1], bl = data[s + 2];
-      if (r === 0 && g === 0 && bl === 0) continue;
+      let r, g, bl;
+      if (palette) {
+        const c = palette[data[sy * ww + sx]];
+        if (!c) continue;
+        [r, g, bl] = c;
+      } else {
+        const s = (sy * ww + sx) * 3;
+        r = data[s]; g = data[s + 1]; bl = data[s + 2];
+        if (r === 0 && g === 0 && bl === 0) continue;
+      }
       const o = (py * TILE + px) * 4;
       out[o] = r;
       out[o + 1] = g;
@@ -145,16 +155,27 @@ export async function renderTile(href, epsg, z, x, y, signal) {
   return any ? out : null;
 }
 
-// A Leaflet layer showing one scene. Tiles beyond zoom 15 are the zoom-15 tile scaled up:
-// the pixels are 10 m, so asking for more would only fetch the same bytes again.
-export function sentinelLayer(L, scene, options = {}) {
+// The value of one pixel (first band) at lon/lat, for files in EPSG:4326 or a UTM zone.
+export async function pixelAt(href, epsg, lat, lon, signal) {
+  const cog = await openCog(href);
+  const [ux, uy] = window.proj4('EPSG:4326', utmDef(epsg)).forward([lon, lat]);
+  const { image, res } = cog.levels[0];
+  const px = Math.floor((ux - cog.ox) / res);
+  const py = Math.floor((cog.oy - uy) / res);
+  if (px < 0 || py < 0 || px >= image.getWidth() || py >= image.getHeight()) return null;
+  const [band] = await image.readRasters({ window: [px, py, px + 1, py + 1], samples: [0], signal });
+  return band[0];
+}
+
+// Any COG drawn as a Leaflet layer: { href, epsg, palette? } (see renderTile).
+export function cogLayer(L, { href, epsg, palette = null }, options = {}) {
   const Layer = L.GridLayer.extend({
     createTile(coords, done) {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = TILE;
       const ctl = new AbortController();
       canvas._abort = ctl;
-      renderTile(scene.visual, scene.epsg, coords.z, coords.x, coords.y, ctl.signal).then((rgba) => {
+      renderTile(href, epsg, coords.z, coords.x, coords.y, ctl.signal, palette).then((rgba) => {
         if (rgba) canvas.getContext('2d').putImageData(new ImageData(rgba, TILE, TILE), 0, 0);
         done(null, canvas);
       }).catch((e) => done(ctl.signal.aborted ? null : e, canvas));
@@ -164,4 +185,10 @@ export function sentinelLayer(L, scene, options = {}) {
   const layer = new Layer({ tileSize: TILE, maxNativeZoom: 15, maxZoom: 21, keepBuffer: 1, updateWhenIdle: true, ...options });
   layer.on('tileunload', (e) => e.tile._abort?.abort());
   return layer;
+}
+
+// A Leaflet layer showing one scene. Tiles beyond zoom 15 are the zoom-15 tile scaled up:
+// the pixels are 10 m, so asking for more would only fetch the same bytes again.
+export function sentinelLayer(L, scene, options = {}) {
+  return cogLayer(L, { href: scene.visual, epsg: scene.epsg }, options);
 }
