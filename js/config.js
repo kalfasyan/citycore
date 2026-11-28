@@ -49,7 +49,7 @@ export const SOURCES = {
   },
   worldcover: {
     title: 'ESA WorldCover 2021 (10 m)', publisher: 'ESA, produced by VITO (Mol, Belgium)', licence: 'CC BY 4.0',
-    url: 'https://esa-worldcover.org/', via: 'Terrascope WMS (live)', note: 'Land cover class.',
+    url: 'https://esa-worldcover.org/', via: 'Terrascope WMS (live), or the GeoTIFFs on AWS Open Data when Terrascope is down', note: 'Land cover class.',
   },
   sentinel2: {
     title: 'Copernicus Sentinel-2 (latest image, 10 m)', publisher: 'ESA Copernicus, via Element 84 Earth Search on AWS Open Data',
@@ -136,7 +136,8 @@ export const OVERLAYS = [
   { id: 'radar', group: 'sky', name: 'Rain radar (last frame)', kind: 'rainviewer', source: 'rainviewer', opacity: 0.6 },
 
   { id: 'worldcover', group: 'surface', name: 'Land cover (satellite, 10 m)', kind: 'wms', source: 'worldcover',
-    url: 'https://services.terrascope.be/wms/v2', layer: 'WORLDCOVER_2021_MAP', opacity: 0.6, query: true,
+    url: 'https://titiler.terrascope.be/wms', layer: 'esa-worldcover-map-10m-2021-v2_map', opacity: 0.6, query: true, infoFormat: 'text/html',
+    cogFallback: true, // drawn and read from the AWS copy when Terrascope fails (js/worldcover.js)
     explain: 'Each 10 m pixel classed as trees, grass, crops, built-up, water and so on.' },
   { id: 'satellite', group: 'surface', name: 'Latest satellite image', kind: 'sentinel', source: 'sentinel2',
     explain: 'The newest picture Sentinel-2 took of this area, in true colour at 10 m per pixel. Loaded only when you turn it on; set a cloud limit if the newest one is cloudy.' },
