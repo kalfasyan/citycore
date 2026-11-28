@@ -189,7 +189,8 @@ function suggest(text, n = 5) {
 
 // ---------- the search box ----------
 // `ctx` comes from main.js: { map, placesReady, routesReady, getPlaces, getRoutes, getPoint,
-// showLayer(id), drill(lat, lon, opts), walkLabel(d) }.
+// showLayer(id), drill(lat, lon, opts), walkLabel(d), travelMode() }. walkLabel follows the travel
+// profile the visitor picked on the Nearby section (walking, bike, ...).
 export function initFind(ctx) {
   const { map } = ctx;
   const input = $('#q');
@@ -287,10 +288,11 @@ export function initFind(ctx) {
     draw(k, near, from);
   }
 
-  const dirUrl = (from, p) => `https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=${from.lat.toFixed(5)},${from.lon.toFixed(5)};${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
+  const ENGINE = { bike: 'fossgis_osrm_bike', car: 'fossgis_osrm_car' };
+  const dirUrl = (from, p) => `https://www.openstreetmap.org/directions?engine=${ENGINE[ctx.travelMode?.()] || 'fossgis_osrm_foot'}&route=${from.lat.toFixed(5)},${from.lon.toFixed(5)};${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
   const popup = (k, p, from) => `<b>${esc(p.name || one(k.name))}</b><br><small>${esc(ctx.walkLabel(p.d))} from ${esc(from.label)}</small>` +
     Object.entries(p.tags || {}).slice(0, 4).map(([t, v]) => `<br><small>${esc(t.replace(/_/g, ' '))}: ${esc(v)}</small>`).join('') +
-    `<br><small><a href="${esc(dirUrl(from, p))}" target="_blank" rel="noopener">Walking directions ↗</a>` +
+    `<br><small><a href="${esc(dirUrl(from, p))}" target="_blank" rel="noopener">Directions ↗</a>` +
     (p.osm ? ` · <a href="https://www.openstreetmap.org/${esc(p.osm)}" target="_blank" rel="noopener">OpenStreetMap ↗</a>` : '') + '</small>';
 
   const TOP = 5;

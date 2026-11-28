@@ -1,9 +1,9 @@
-import { LEUVEN, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, STRATA, GLOSSARY, LINKS } from './config.js';
+import { LEUVEN, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, STRATA, GLOSSARY, LINKS, TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES } from './config.js';
 import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
 import { openReport, initReport, votesHtml, meToo, countsReady, toggleComments } from './report.js';
 import { politeFetch } from './net.js';
 import { initFind } from './find.js';
-import { loadPlaces, loadRoutes, loadBoundary, weather, airQuality, elevation, radarFrames, distance, API_URLS } from './data.js';
+import { loadPlaces, loadRoutes, loadBoundary, weather, airQuality, elevation, radarFrames, distance, isochrone, isochroneUrl, insideArea, API_URLS } from './data.js';
 
 const L = window.L;
 const $ = (s, el = document) => el.querySelector(s);
@@ -11,7 +11,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const one = (s) => s.replace(/(ch|sh)es$/, '$1').replace(/ies$/, 'y').replace(/([^s])s$/, '$1');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// ---------- state in the URL: #p=lat,lon&b=base&l=a,b ----------
+// ---------- state in the URL: #p=lat,lon&b=base&l=a,b&t=profile.value ----------
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   const p = h.get('p')?.split(',').map(Number);
@@ -19,7 +19,16 @@ function readHash() {
     point: p && p.length === 2 && p.every(Number.isFinite) ? { lat: p[0], lon: p[1] } : null,
     base: h.get('b') || 'light',
     layers: new Set((h.get('l') || '').split(',').filter(Boolean)),
+    reach: readReach(h.get('t')),
   };
+}
+// How far the visitor wants to look around a spot: a travel profile (config.js TRAVEL) and either
+// minutes of travel or, for 'dist', metres.
+function readReach(t) {
+  const [id, v] = (t || '').split('.');
+  const profile = TRAVEL.find((p) => p.id === id) || TRAVEL[0];
+  const steps = profile.id === 'dist' ? TRAVEL_METRES : TRAVEL_MINUTES;
+  return { profile, value: steps.includes(Number(v)) ? Number(v) : profile.id === 'dist' ? 1000 : 15 };
 }
 const state = readHash();
 function writeHash() {
@@ -27,6 +36,7 @@ function writeHash() {
   if (state.point) h.set('p', `${state.point.lat.toFixed(5)},${state.point.lon.toFixed(5)}`);
   if (state.base !== 'light') h.set('b', state.base);
   if (state.layers.size) h.set('l', [...state.layers].join(','));
+  if (state.reach.profile.id !== 'walk' || state.reach.value !== 15) h.set('t', `${state.reach.profile.id}.${state.reach.value}`);
   history.replaceState(null, '', `#${String(h).replace(/%2C/g, ',')}`);
 }
 
@@ -198,7 +208,6 @@ const STRATUM_UI = {
   nearby: { emoji: '🚶', depth: '≤ 1.2 km' },
 };
 const ui = (id) => STRATUM_UI[id] || { emoji: '•', depth: '' };
-const WALK_M = 1200; // 15 minutes at 4.8 km/h
 
 // Places to start from on the welcome card. Coordinates checked with OpenStreetMap Nominatim.
 const TRY = [
@@ -429,9 +438,165 @@ function card(stratumId, key, title, sourceId, check = []) {
   };
 }
 
-function walkLabel(d) {
-  const mins = Math.max(1, Math.round(d / 80));
-  return `${d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`} · ${mins} min walk`;
+// ---------- reach: how far you can get from the spot ----------
+const metres = (d) => (d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1).replace(/\.0$/, '')} km`);
+// The straight-line radius for the current choice: metres as chosen, or minutes at the profile's speed.
+function reachMetres() {
+  const { profile, value } = state.reach;
+  return profile.id === 'dist' ? value : (profile.kmh * 1000 / 60) * value;
+}
+function reachTitle() {
+  const { profile, value } = state.reach;
+  if (profile.id === 'dist') return `Within ${metres(value)}`;
+  if (profile.id === 'walk') return `Within a ${value}-minute walk`;
+  return `Within ${value} minutes ${profile.label}`;
+}
+function travelLabel(d) {
+  const { profile } = state.reach;
+  if (profile.id === 'dist') return metres(d);
+  const mins = Math.max(1, Math.round(d / (profile.kmh * 1000 / 60)));
+  return `${metres(d)} · ${mins} min ${profile.id === 'walk' ? 'walk' : profile.label}`;
+}
+
+// What the map knows about the reach of the current spot. `area` is the street-following shape
+// from the routing service once it has answered; until then (or if it can't) the circle stands in.
+const reach = { area: null, status: 'circle', key: '' };
+let reachArea = null;
+let reachTimer = 0;
+const reachKey = () => `${state.point?.lat},${state.point?.lon},${state.reach.profile.id},${state.reach.value}`;
+const inReach = (pt, d) => (reach.area ? insideArea(pt, reach.area) : d <= reachMetres());
+
+const RING = { color: '#8b5cf6', weight: 2, dashArray: '2 8', lineCap: 'round', fillColor: '#8b5cf6', fillOpacity: 0.05, interactive: false };
+function drawReach() {
+  const p = state.point;
+  if (!p) return;
+  if (reachArea) { map.removeLayer(reachArea); reachArea = null; }
+  if (reach.area) {
+    reachArea = L.polygon(reach.area, { color: '#8b5cf6', weight: 2, lineJoin: 'round', fillColor: '#8b5cf6', fillOpacity: 0.1, interactive: false }).addTo(map);
+  }
+  const ringStyle = reach.area ? { ...RING, opacity: 0.35, fillOpacity: 0 } : RING;
+  if (walkRing) walkRing.setLatLng([p.lat, p.lon]).setRadius(reachMetres()).setStyle(ringStyle);
+  else walkRing = L.circle([p.lat, p.lon], { ...ringStyle, radius: reachMetres() }).addTo(map);
+}
+
+// Ask the routing service for the street-following area, once the visitor has settled on a spot
+// and a profile for a moment (FOSSGIS allows one request a second; answers are cached for a week).
+function updateReach() {
+  const p = state.point;
+  clearTimeout(reachTimer);
+  reach.area = null;
+  reach.key = reachKey();
+  const { profile, value } = state.reach;
+  reach.status = profile.costing ? 'loading' : 'circle';
+  drawReach();
+  refreshNearby();
+  if (!p || !profile.costing) return;
+  const key = reach.key;
+  reachTimer = setTimeout(() => {
+    isochrone(p.lat, p.lon, profile, value).then((area) => {
+      if (key !== reach.key) return;
+      reach.area = area;
+      reach.status = 'streets';
+      drawReach();
+      refreshNearby();
+    }).catch(() => {
+      if (key !== reach.key) return;
+      reach.status = 'failed';
+      refreshNearby();
+    });
+  }, 800);
+}
+
+function reachControlsHtml() {
+  const { profile, value } = state.reach;
+  const steps = profile.id === 'dist' ? TRAVEL_METRES : TRAVEL_MINUTES;
+  const idx = Math.max(0, steps.indexOf(value));
+  return `<div class="reach" role="group" aria-label="How far to look">
+    <div class="reach-modes">${TRAVEL.map((t) => `<button type="button" data-mode="${t.id}" aria-pressed="${t.id === profile.id}" title="${esc(t.name)}${t.hint ? ` (${esc(t.hint)})` : ''}"><span aria-hidden="true">${t.icon}</span> ${esc(t.name)}</button>`).join('')}</div>
+    <label class="reach-range"><span class="reach-what">${profile.id === 'dist' ? 'Radius' : 'Time'}</span>
+      <input type="range" min="0" max="${steps.length - 1}" step="1" value="${idx}" aria-valuetext="${esc(reachTitle())}">
+      <output>${profile.id === 'dist' ? metres(value) : `${value} min`}</output></label>
+    <p class="reach-note" aria-live="polite"></p>
+  </div>`;
+}
+function reachNoteHtml() {
+  const { profile } = state.reach;
+  const r = `about ${metres(reachMetres())}`;
+  if (profile.id === 'dist') return `📏 A plain circle of ${metres(reachMetres())} around the spot.`;
+  const p = state.point;
+  const src = `<a href="${esc(SOURCES.valhalla.url)}" target="_blank" rel="noopener">Valhalla by FOSSGIS</a> on <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> data (<a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">fix the map</a>) · <a href="${esc(isochroneUrl(p.lat, p.lon, profile, state.reach.value))}" target="_blank" rel="noopener">raw answer ↗</a>`;
+  if (reach.status === 'streets') return `🛣️ The shaded area follows real streets and paths ${esc(profile.label)} (${profile.kmh} km/h). The faint circle is the straight-line ${r}.<br><small>${src}</small>`;
+  if (reach.status === 'loading') return `⏳ Working out which streets you can reach… Meanwhile the dotted circle shows a straight-line estimate (${r} at ${profile.kmh} km/h).`;
+  return `⚠️ The route service did not answer, so this is a <b>straight-line estimate</b>: ${r} at ${profile.kmh} km/h. Real streets usually reach less far.`;
+}
+function syncReachControls() {
+  const box = $('#st-nearby .reach');
+  if (!box) return;
+  box.outerHTML = reachControlsHtml();
+  $('#st-nearby .reach-note').innerHTML = reachNoteHtml();
+}
+function setReach(profileId, value) {
+  const profile = TRAVEL.find((t) => t.id === profileId) || TRAVEL[0];
+  const steps = profile.id === 'dist' ? TRAVEL_METRES : TRAVEL_MINUTES;
+  if (!steps.includes(value)) value = profile.id === 'dist' ? Math.round(reachMetres() / 250) * 250 : state.reach.profile.id === 'dist' ? 15 : state.reach.value;
+  if (!steps.includes(value)) value = steps.reduce((a, b) => (Math.abs(b - value) < Math.abs(a - value) ? b : a));
+  state.reach = { profile, value };
+  writeHash();
+  syncReachControls();
+  updateReach();
+}
+
+// The Nearby cards are drawn from data already in hand, so changing the reach just redraws them.
+const nearbyCards = { nb: null, rc: null, lat: 0, lon: 0 };
+function nearRow(icon, name, best, color, i, aria) {
+  const R = reachMetres();
+  return `<li class="${inReach(best, best.d) ? '' : 'far'}" style="--pc:${color};--n:${i}">
+        <button type="button" data-lat="${best.lat}" data-lon="${best.lon}" title="Show on map" aria-label="${esc(aria)}">${icon}</button>
+        <span><span class="what"><b>${esc(name)}</b>${best.name ? ` · ${esc(best.name)}` : ''}</span>
+        <span class="walk"><span class="meter"><i style="width:${Math.min(100, (best.d / R) * 100)}%"></i></span>${travelLabel(best.d)}</span></span></li>`;
+}
+function refreshNearby() {
+  const head = $('#st-nearby header');
+  if (head) {
+    $('h2', head).textContent = reachTitle();
+    $('.depth', head).textContent = `≤ ${metres(reachMetres())}`;
+    const badge = $('#st-nearby .badge');
+    if (badge) badge.textContent = state.reach.profile.icon;
+  }
+  const note = $('#st-nearby .reach-note');
+  if (note) note.innerHTML = reachNoteHtml();
+  const nb = $('#st-nearby .reach input');
+  if (nb) nb.setAttribute('aria-valuetext', reachTitle());
+  const { lat, lon } = nearbyCards;
+  const here = { lat, lon };
+  if (nearbyCards.nb && places) {
+    const rows = PLACES.map((pl) => {
+      let best = null;
+      for (const pt of places[pl.id] || []) { const d = distance(here, pt); if (!best || d < best.d) best = { ...pt, d }; }
+      return { pl, best };
+    }).filter((r) => r.best).sort((a, b) => a.best.d - b.best.d);
+    const close = rows.filter((r) => inReach(r.best, r.best.d)).length;
+    nearbyCards.nb.set(`<p class="big">${close} of ${rows.length} <small>kinds of place ${esc(reachTitle().toLowerCase())}</small></p>
+      <ul class="nearby">${rows.map(({ pl, best }, i) => nearRow(pl.icon, one(pl.name), best, pl.color, i, `Show the closest ${pl.name} on the map`)).join('')}</ul>
+      <p class="explain">${reach.area ? 'Faded rows are outside the shaded area.' : 'Faded rows are outside the circle.'} Distances are in a straight line${state.reach.profile.id === 'dist' ? '' : `; times use ${state.reach.profile.kmh} km/h, so real trips take a bit longer`}. Only places inside the city of Leuven are counted.</p>`);
+  }
+  if (nearbyCards.rc && routes) {
+    const rows = ROUTES.map((r) => {
+      let best = null;
+      for (const rt of routes[r.id] || []) {
+        for (const line of rt.lines) {
+          for (const [plat, plon] of line) {
+            const d = distance(here, { lat: plat, lon: plon });
+            if (!best || d < best.d) best = { name: rt.name, lat: plat, lon: plon, d };
+          }
+        }
+      }
+      return { r, best };
+    }).filter((x) => x.best).sort((a, b) => a.best.d - b.best.d);
+    if (!rows.length) return nearbyCards.rc.set('<p class="muted">No signposted routes mapped near here.</p>');
+    nearbyCards.rc.set(`<ul class="nearby">${rows.map(({ r, best }, i) => nearRow(r.icon, one(r.name), best, r.color, i, `Show the closest ${one(r.name)} on the map`)).join('')}</ul>
+      <p class="explain">Distance to the nearest point of each kind of route, from OpenStreetMap route relations.</p>`);
+  }
 }
 
 // Street name for the clicked spot, from OpenStreetMap Nominatim (one request per drill).
@@ -458,8 +623,6 @@ async function drill(lat, lon, { pan = false } = {}) {
     interactive: false, keyboard: false,
     icon: L.divIcon({ className: 'drill', html: '<span class="ring"></span><span class="pin"><span><b>⛏️</b></span></span>', iconSize: [0, 0] }),
   }).addTo(map);
-  if (walkRing) walkRing.setLatLng([lat, lon]);
-  else walkRing = L.circle([lat, lon], { radius: WALK_M, color: '#8b5cf6', weight: 2, dashArray: '2 8', lineCap: 'round', fillColor: '#8b5cf6', fillOpacity: 0.05, interactive: false }).addTo(map);
 
   const panel = $('#core');
   panel.hidden = false;
@@ -549,49 +712,24 @@ async function drill(lat, lon, { pan = false } = {}) {
   }
 
   // Nearby
+  nearbyCards.lat = lat; nearbyCards.lon = lon; nearbyCards.nb = null; nearbyCards.rc = null;
+  $('#st-nearby .cards').insertAdjacentHTML('beforebegin', reachControlsHtml());
   const nb = card('nearby', 'nearby', 'Closest of each', 'osm', [viewerFor('osm', lat, lon)]);
   placesReady.then((p) => {
     if (!alive()) return;
     if (!p) return nb.fail('OpenStreetMap (Overpass) did not answer.');
-    const here = { lat, lon };
-    const rows = PLACES.map((pl) => {
-      let best = null;
-      for (const pt of p[pl.id] || []) { const d = distance(here, pt); if (!best || d < best.d) best = { ...pt, d }; }
-      return { pl, best };
-    }).filter((r) => r.best).sort((a, b) => a.best.d - b.best.d);
-    const close = rows.filter((r) => r.best.d <= WALK_M).length;
-    nb.set(`<p class="big">${close} of ${rows.length} <small>kinds of place within 15 minutes</small></p>
-      <ul class="nearby">${rows.map(({ pl, best }, i) => `<li class="${best.d > WALK_M ? 'far' : ''}" style="--pc:${pl.color};--n:${i}">
-        <button type="button" data-lat="${best.lat}" data-lon="${best.lon}" title="Show on map" aria-label="Show the closest ${esc(pl.name)} on the map">${pl.icon}</button>
-        <span><span class="what"><b>${esc(one(pl.name))}</b>${best.name ? ` · ${esc(best.name)}` : ''}</span>
-        <span class="walk"><span class="meter"><i style="width:${Math.min(100, (best.d / WALK_M) * 100)}%"></i></span>${walkLabel(best.d)}</span></span></li>`).join('')}</ul>
-      <p class="explain">Straight-line distance; walking time at 4.8 km/h. The dotted circle on the map is the 15-minute reach. Only places inside the city of Leuven are counted.</p>`);
+    nearbyCards.nb = nb;
+    refreshNearby();
   });
 
   const rc = card('nearby', 'routes', 'Closest signposted routes', 'osm', [{ text: 'route map', href: `https://hiking.waymarkedtrails.org/#?map=15/${lat}/${lon}` }, viewerFor('osm', lat, lon)]);
   routesReady.then((rs) => {
     if (!alive()) return;
     if (!rs) return rc.fail('OpenStreetMap (Overpass) did not answer.');
-    const here = { lat, lon };
-    const rows = ROUTES.map((r) => {
-      let best = null;
-      for (const rt of rs[r.id] || []) {
-        for (const line of rt.lines) {
-          for (const [plat, plon] of line) {
-            const d = distance(here, { lat: plat, lon: plon });
-            if (!best || d < best.d) best = { name: rt.name, lat: plat, lon: plon, d };
-          }
-        }
-      }
-      return { r, best };
-    }).filter((x) => x.best).sort((a, b) => a.best.d - b.best.d);
-    if (!rows.length) return rc.set('<p class="muted">No signposted routes mapped near here.</p>');
-    rc.set(`<ul class="nearby">${rows.map(({ r, best }, i) => `<li class="${best.d > WALK_M ? 'far' : ''}" style="--pc:${r.color};--n:${i}">
-        <button type="button" data-lat="${best.lat}" data-lon="${best.lon}" title="Show on map" aria-label="Show the closest ${esc(one(r.name))} on the map">${r.icon}</button>
-        <span><span class="what"><b>${esc(one(r.name))}</b>${best.name ? ` · ${esc(best.name)}` : ''}</span>
-        <span class="walk"><span class="meter"><i style="width:${Math.min(100, (best.d / WALK_M) * 100)}%"></i></span>${walkLabel(best.d)}</span></span></li>`).join('')}</ul>
-      <p class="explain">Distance to the nearest point of each kind of route, from OpenStreetMap route relations.</p>`);
+    nearbyCards.rc = rc;
+    refreshNearby();
   });
+  updateReach();
 }
 
 function markNav() {
@@ -615,11 +753,27 @@ $('#strata').addEventListener('click', (e) => {
   if (isPhone()) document.body.classList.add('core-min');
   setTimeout(() => focusPoint(+b.dataset.lat, +b.dataset.lon, 18), isPhone() ? 360 : 0);
 });
+$('#strata').addEventListener('click', (e) => {
+  const b = e.target.closest('.reach button[data-mode]');
+  if (b) setReach(b.dataset.mode, state.reach.value);
+});
+$('#strata').addEventListener('input', (e) => {
+  if (!e.target.matches('.reach input[type=range]')) return;
+  const steps = state.reach.profile.id === 'dist' ? TRAVEL_METRES : TRAVEL_MINUTES;
+  const v = steps[Number(e.target.value)];
+  state.reach.value = v;
+  e.target.nextElementSibling.textContent = state.reach.profile.id === 'dist' ? metres(v) : `${v} min`;
+  writeHash();
+  updateReach();
+});
 function closeCore() {
   $('#core').hidden = true;
   document.body.classList.remove('has-core', 'core-min');
   if (marker) { map.removeLayer(marker); marker = null; }
   if (walkRing) { map.removeLayer(walkRing); walkRing = null; }
+  if (reachArea) { map.removeLayer(reachArea); reachArea = null; }
+  clearTimeout(reachTimer);
+  reach.key = '';
   state.point = null;
   drillId++;
   writeHash();
@@ -630,7 +784,7 @@ map.on('click', (e) => drill(e.latlng.lat, e.latlng.lng));
 
 // ---------- search: "What are you looking for?" (js/find.js), else an address via Nominatim ----------
 initFind({
-  map, placesReady, routesReady, walkLabel,
+  map, placesReady, routesReady, walkLabel: travelLabel, travelMode: () => state.reach.profile.id,
   getPlaces: () => places, getRoutes: () => routes, getPoint: () => state.point,
   drill: (lat, lon, opts) => drill(lat, lon, opts),
   showLayer: (id) => {
