@@ -21,41 +21,45 @@ Next to each card, **🔍 Check the source** opens the publisher's own answer fo
 API or WMS response) and the publisher's viewer. The report form shows the same links, so people can
 check whether the mistake is in the data or in this map.
 
-## Setting up the Google Form (about 10 minutes)
+## Setting up the database (Supabase, about 5 minutes)
 
-1. Go to <https://forms.new> and name the form "Leuven map: mistake reports".
-2. Add 8 questions, in this order, none of them required. All are **Short answer** except
-   Details, which is a **Paragraph**:
-   `Kind`, `Layer`, `Map says`, `Details`, `Where`, `Link`, `Contact`, `Item`.
-3. In **Settings > Responses**, leave "Collect email addresses" off and make sure the form does not
-   require sign-in (turn off "Limit to 1 response").
-4. In the **Responses** tab, click **Link to Sheets** and create a new spreadsheet.
-5. In that spreadsheet, add a tab called `Counts` and paste this into cell A1:
+Reports, "Me too" votes and comments are stored in a free [Supabase](https://supabase.com) project,
+so everything happens inside the map: visitors report, vote and read each other's comments, and
+you manage the reports in Supabase's table editor.
 
-   ```
-   =QUERY('Form responses 1'!A:I, "select I, count(A) where I is not null group by I order by count(A) desc label I 'item', count(A) 'reports'", 1)
-   ```
-
-   If your responses tab has another name, use that name instead of `Form responses 1`.
-6. **File > Share > Publish to web**: pick the `Counts` tab only and **Comma-separated values (.csv)**,
-   then **Publish**, and copy the link. Only the counts become public: the reports themselves,
-   including any email addresses, stay private in your spreadsheet.
-7. Back in the form, open the **⋮** menu > **Get pre-filled link**. Type each question's own short name
-   as its answer: `kind`, `layer`, `shown`, `details`, `where`, `link`, `contact`, `item`. Click
-   **Get link** and copy it.
-8. In `js/report.js`, set:
+1. Sign up at <https://supabase.com> and create a new project (free plan; pick the Frankfurt or
+   another EU region). Any database password is fine; you won't need it for the map.
+2. Open **SQL Editor > New query**, paste all of [`docs/supabase.sql`](supabase.sql) and click **Run**.
+   This creates the `reports` table and its rules:
+   - visitors can **add** reports;
+   - visitors can **read** only the counts and the comments, never the table itself, so emails stay private;
+   - nobody but you can edit or delete anything;
+   - one address can send at most 30 reports per 10 minutes.
+3. Open **Project Settings > API** and copy the **Project URL** and the **anon public** key.
+   The anon key is meant to be public: the rules above are what protect the data.
+4. In `js/report.js`, set:
 
    ```js
-   formPrefill: '<the pre-filled link from step 7>',
-   countsCsv: '<the CSV link from step 6>',
+   supabase: { url: 'https://YOUR-PROJECT.supabase.co', anonKey: 'eyJ…' },
    ```
 
-Until those are set, the Report button opens a pre-filled GitHub issue instead (reporters then need
-a GitHub account), and no counts are shown.
+### Managing reports
+
+- **Table editor > reports** lists every report, newest first. Filter on `item` to see everything
+  about one bin or route, or sort by `kind`.
+- To hide spam or abuse, tick `hidden` on that row. It disappears from the map's counts and comments.
+- The `report_counts` view ranks items by number of reports. **Export to CSV** from there, or from
+  `reports`, gives you a table to send to the city.
+
+### Alternatives
+
+If you'd rather not use a database, `js/report.js` also accepts a Google Form (`formPrefill` and
+`countsCsv`): reports post in the background to a Google Sheet, and votes work, but the comments
+can't be shown in the map. With nothing configured, Report opens a pre-filled GitHub issue.
 
 ## Sending a report to the city
 
-The `Counts` tab lists items with the most reports first. Filter the responses tab on an item to see
-every comment about it, then copy those rows into an email or export them as a spreadsheet. The
-`Layer` column says which publisher the data comes from. OpenStreetMap items can be fixed by anyone
+The `report_counts` view lists items with the most reports first. Filter `reports` on an item to see
+every comment about it, then export those rows as CSV for the city. The `layer` column says which
+publisher the data comes from. OpenStreetMap items can be fixed by anyone
 on openstreetmap.org, so they don't need the city.

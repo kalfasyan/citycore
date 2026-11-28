@@ -1,7 +1,7 @@
 import { LEUVEN, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, STRATA, GLOSSARY, LINKS, HOUSING } from './config.js';
 import { loadHousing, priceLayer, homeCards } from './home.js';
 import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
-import { openReport, initReport, votesHtml, meToo, countsReady } from './report.js';
+import { openReport, initReport, votesHtml, meToo, countsReady, toggleComments } from './report.js';
 import { politeFetch } from './net.js';
 import { loadPlaces, loadRoutes, loadBoundary, weather, airQuality, elevation, radarFrames, distance, API_URLS } from './data.js';
 
@@ -297,6 +297,8 @@ function cardCtx(cardEl) {
   };
 }
 document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-comments]');
+  if (t) return toggleComments(t);
   const v = e.target.closest('[data-metoo]');
   if (v) {
     const pop = v.closest('[data-ctx]');

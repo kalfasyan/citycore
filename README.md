@@ -56,6 +56,7 @@ and caches answers. Larger datasets are also cached in `localStorage`.
 | [RainViewer](https://www.rainviewer.com/api.html) | Free with attribution | Frame list fetched once, cached 5 min |
 | Flemish WMS (Digitaal Vlaanderen, Mercator, DOV, Waterinfo), Terrascope | No published limits for GetFeatureInfo | Mild: ≤ 2 at a time per host, 0.15 s apart, cached 10 min; exact layer names so the big capabilities files are not downloaded |
 | Statbel be.STAT (home prices) | No API for drilled-down tables; the site sits behind bot protection | Not called by visitors at all: the figures are saved in `data/housing.json` by `scripts/fetch-housing.mjs`, run by hand about once a quarter. It opens one table at a time, waits 4 s between clicks and does nothing in parallel |
+| Supabase (mistake reports, votes, comments) | Our own free-tier project | Counts read once per visit; comments only when someone opens them; the database caps each address at 30 reports per 10 minutes |
 | Google Forms / Sheets (mistake reports) | Normal form use | One post per report; the counts CSV is read once per visit |
 
 When adding a source, give its host a rule in `HOSTS` in `js/net.js`, with a link to its policy.
