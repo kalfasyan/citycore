@@ -42,7 +42,7 @@ function hasTag(t, tag) {
 
 // All everyday places inside Leuven, grouped by PLACES id: {id: [{lat, lon, name, tags}]}
 export async function loadPlaces() {
-  const cached = cacheGet('leuven.places.v2', DAY);
+  const cached = cacheGet('leuven.places.v3', DAY);
   if (cached) return cached;
   const body = PLACES.map((p) => `${p.type || 'nwr'}${tagFilter(p.tag)}(area.a);`).join('');
   const j = await overpass(`[out:json][timeout:90];${AREA}(${body});out center tags;`);
@@ -57,10 +57,10 @@ export async function loadPlaces() {
       if ((p.type || 'nwr') !== 'nwr' && p.type !== el.type) continue;
       if (!hasTag(t, p.tag)) continue;
       const name = t['name:en'] || t.name || t.rcn_ref || t.rwn_ref || '';
-      out[p.id].push({ lat, lon, name, tags: pickTags(t) });
+      out[p.id].push({ lat, lon, name, tags: pickTags(t), osm: `${el.type}/${el.id}` });
     }
   }
-  cacheSet('leuven.places.v2', out);
+  cacheSet('leuven.places.v3', out);
   return out;
 }
 
@@ -74,7 +74,7 @@ const r5 = (v) => Math.round(v * 1e5) / 1e5;
 // Signposted routes crossing Leuven, grouped by ROUTES id:
 // {id: [{name, ref, network, lines: [[[lat, lon], ...], ...]}]}. Geometry is clipped to the Leuven box.
 export async function loadRoutes() {
-  const cached = cacheGet('leuven.routes.v1', 7 * DAY);
+  const cached = cacheGet('leuven.routes.v2', 7 * DAY);
   if (cached) return cached;
   const kinds = ROUTES.flatMap((r) => r.route).join('|');
   const [[s, w], [n, e]] = LEUVEN.bounds;
@@ -96,9 +96,9 @@ export async function loadRoutes() {
       if (cur.length > 1) lines.push(cur);
     }
     if (!lines.length) continue;
-    out[kind.id].push({ name: t['name:en'] || t.name || t.ref || '', ref: t.ref || '', network: t.network || '', lines });
+    out[kind.id].push({ name: t['name:en'] || t.name || t.ref || '', ref: t.ref || '', network: t.network || '', osm: `relation/${el.id}`, lines });
   }
-  cacheSet('leuven.routes.v1', out);
+  cacheSet('leuven.routes.v2', out);
   return out;
 }
 
@@ -116,29 +116,33 @@ export async function loadBoundary() {
 
 const r2 = (v) => Math.round(v * 1e4) / 1e4;
 
-export async function weather(lat, lon) {
-  const qs = new URLSearchParams({
+// The exact API calls behind the Sky and Surface cards, so visitors can open the raw answer.
+export const API_URLS = {
+  weather: (lat, lon) => `https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
     latitude: r2(lat), longitude: r2(lon), timezone: 'Europe/Brussels', forecast_hours: '24',
     current: 'temperature_2m,precipitation,weather_code,wind_speed_10m,cloud_cover',
     hourly: 'precipitation_probability,precipitation,temperature_2m',
-  });
-  const r = await fetchWithTimeout(`https://api.open-meteo.com/v1/forecast?${qs}`);
+  })}`,
+  air: (lat, lon) => `https://air-quality-api.open-meteo.com/v1/air-quality?${new URLSearchParams({
+    latitude: r2(lat), longitude: r2(lon), timezone: 'Europe/Brussels', current: 'european_aqi,pm2_5,pm10,nitrogen_dioxide,ozone',
+  })}`,
+  elevation: (lat, lon) => `https://api.open-meteo.com/v1/elevation?latitude=${r2(lat)}&longitude=${r2(lon)}`,
+};
+
+export async function weather(lat, lon) {
+  const r = await fetchWithTimeout(API_URLS.weather(lat, lon));
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }
 
 export async function airQuality(lat, lon) {
-  const qs = new URLSearchParams({
-    latitude: r2(lat), longitude: r2(lon), timezone: 'Europe/Brussels',
-    current: 'european_aqi,pm2_5,pm10,nitrogen_dioxide,ozone',
-  });
-  const r = await fetchWithTimeout(`https://air-quality-api.open-meteo.com/v1/air-quality?${qs}`);
+  const r = await fetchWithTimeout(API_URLS.air(lat, lon));
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }
 
 export async function elevation(lat, lon) {
-  const r = await fetchWithTimeout(`https://api.open-meteo.com/v1/elevation?latitude=${r2(lat)}&longitude=${r2(lon)}`);
+  const r = await fetchWithTimeout(API_URLS.elevation(lat, lon));
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return (await r.json()).elevation?.[0];
 }

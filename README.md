@@ -38,6 +38,26 @@ reads the service's GetCapabilities and picks the first layer whose name or titl
 allow cross-origin requests, it falls back to the configured `fallback` name for drawing (drawing tiles does not need
 CORS), and the core sample shows a "look it up by hand" link for that layer instead of the value.
 
+## Being a good API citizen
+
+The map calls public services straight from the visitor's browser, so every visitor adds load. The
+rule: **follow each source's published limits and terms; where none are published, be mild.**
+All requests go through `politeFetch()` in [`js/net.js`](js/net.js), which paces each host,
+retries `429` and `5xx` answers at most twice (honouring `Retry-After`, otherwise waiting 2 s and then 4 s),
+and caches answers. Larger datasets are also cached in `localStorage`.
+
+| Source | Published rule | What the map does |
+|---|---|---|
+| [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) (search, street names) | Max 1 request/s, no bulk or autocomplete, cache results, identify the app | 1 at a time, ≥ 1.1 s apart; search only on Enter; street name only after a click has settled for 0.7 s, rounded to ~10 m and cached for a day. Browsers send the page as Referer, which identifies the app. |
+| [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances) (places, routes, boundary) | A few slots per IP, about 10 000 queries a day | 1 query at a time, ≥ 1 s apart; results kept in `localStorage` (places 1 day, routes 7 days, boundary 30 days) |
+| [OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/) | Valid Referer, attribution, no bulk downloading or prefetching | Normal Leaflet browsing with attribution; never asks beyond zoom 19 |
+| [Open-Meteo](https://open-meteo.com/en/terms) (weather, air, elevation) | Non-commercial, < 10 000 calls a day, 5 000 an hour, 600 a minute | ≤ 2 at a time, 0.2 s apart, 3 calls per click, cached 15 min |
+| [RainViewer](https://www.rainviewer.com/api.html) | Free with attribution | Frame list fetched once, cached 5 min |
+| Flemish WMS (Digitaal Vlaanderen, Mercator, DOV, Waterinfo), Terrascope | No published limits for GetFeatureInfo | Mild: ≤ 2 at a time per host, 0.15 s apart, cached 10 min; exact layer names so the big capabilities files are not downloaded |
+| Google Forms / Sheets (mistake reports) | Normal form use | One post per report; the counts CSV is read once per visit |
+
+When adding a source, give its host a rule in `HOSTS` in `js/net.js`, with a link to its policy.
+
 ## Status
 
 First version. The layer names and CORS behaviour of the Flemish services were **not verified** against the live
