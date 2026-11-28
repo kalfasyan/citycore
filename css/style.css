@@ -591,27 +591,6 @@ body.find-open #search-msg { display: none; }
 }
 .find-note { margin: 2px 6px 6px; padding: 7px 10px; border-radius: 10px; background: var(--accent-soft); font-size: 12.5px; line-height: 1.4; }
 
-/* ---------- a place pointed out from the Nearby list ---------- */
-ul.nearby li { cursor: pointer; border-radius: 12px; padding: 6px; margin: 0 -6px; transition: background .15s; }
-ul.nearby li.on { background: color-mix(in srgb, var(--pc) 14%, transparent); box-shadow: inset 3px 0 0 var(--pc); }
-ul.nearby li.on button { outline: 2.5px solid var(--pc); outline-offset: 2px; }
-.hl-pin { z-index: 2000; }
-.hl-pin span { position: relative; width: 40px; height: 40px; border-width: 3px; }
-.hl-pin span b { font-size: 19px; }
-.hl-pin .hl-ring { position: absolute; left: 50%; top: 100%; width: 18px; height: 9px; margin: -5px 0 0 -9px; border-radius: 50%; background: rgba(0,0,0,.25); }
-.hl-pin .hl-ring::before, .hl-pin .hl-ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--c); animation: ripple 1.8s ease-out infinite; }
-.hl-pin .hl-ring::after { animation-delay: .9s; }
-.leaflet-tooltip.hl-tip { padding: 5px 9px; border-radius: 10px; border: 0; background: var(--panel); color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,.25); font-size: 12.5px; line-height: 1.3; text-align: center; width: max-content; max-width: 220px; white-space: normal; }
-.leaflet-tooltip.hl-tip b { display: block; }
-.leaflet-tooltip.hl-tip small { color: var(--muted); }
-@media (prefers-reduced-motion: reduce) { .hl-pin .hl-ring::before, .hl-pin .hl-ring::after { animation: none; } }
-/* Latest satellite image: the cloud limit under its switch, and the ask button in the core sample. */
-.sat-opts { display: flex; align-items: center; gap: 8px; margin: 0 0 6px 46px; font-size: 12px; color: var(--muted); }
-.sat-opts select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; }
-.sat-ask { margin: 10px 0 0; }
-.sat-ask .pill { padding: 8px 14px; font-size: 13px; box-shadow: none; cursor: pointer; }
-.sat-ask a.pill { text-decoration: none; color: var(--ink); }
-
 /* ---------- my location (js/locate.js) ---------- */
 .lc-btn {
   display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
@@ -767,3 +746,25 @@ ul.nearby li.on button { outline: 2.5px solid var(--pc); outline-offset: 2px; }
   .sat-opts select { padding: 6px 8px; }
   .pill:hover, .chip:hover, .try button:hover, #core-nav button:hover, ul.nearby button:hover { transform: none; }
 }
+
+/* ---------- a place pointed out from the Nearby list ---------- */
+ul.nearby li { cursor: pointer; border-radius: 12px; padding: 6px; margin: 0 -6px; transition: background .15s; }
+ul.nearby li.on { background: color-mix(in srgb, var(--pc) 14%, transparent); box-shadow: inset 3px 0 0 var(--pc); }
+ul.nearby li.on button { outline: 2.5px solid var(--pc); outline-offset: 2px; }
+.hl-pin { z-index: 2000; }
+.hl-pin span { position: relative; width: 40px; height: 40px; border-width: 3px; }
+.hl-pin span b { font-size: 19px; }
+.hl-pin .hl-ring { position: absolute; left: 50%; top: 100%; width: 18px; height: 9px; margin: -5px 0 0 -9px; border-radius: 50%; background: rgba(0,0,0,.25); }
+.hl-pin .hl-ring::before, .hl-pin .hl-ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--c); animation: ripple 1.8s ease-out infinite; }
+.hl-pin .hl-ring::after { animation-delay: .9s; }
+.leaflet-tooltip.hl-tip { padding: 5px 9px; border-radius: 10px; border: 0; background: var(--panel); color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,.25); font-size: 12.5px; line-height: 1.3; text-align: center; width: max-content; max-width: 220px; white-space: normal; }
+.leaflet-tooltip.hl-tip b { display: block; }
+.leaflet-tooltip.hl-tip small { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .hl-pin .hl-ring::before, .hl-pin .hl-ring::after { animation: none; } }
+/* Latest satellite image: the cloud limit under its switch, and the ask button in the core sample. */
+.sat-opts { display: flex; align-items: center; gap: 8px; margin: 0 0 6px 46px; font-size: 12px; color: var(--muted); }
+.sat-opts select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; }
+.sat-ask { margin: 10px 0 0; }
+.sat-ask .pill { padding: 8px 14px; font-size: 13px; box-shadow: none; cursor: pointer; }
+.sat-ask a.pill { text-decoration: none; color: var(--ink); }
+

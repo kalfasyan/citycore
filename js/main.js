@@ -5,12 +5,12 @@ import { openReport, initReport, votesHtml, meToo, countsReady, toggleComments }
 import { politeFetch } from './net.js';
 import { legendBody, keyList, mapSymbols } from './legend.js';
 import { initFind } from './find.js';
-import { initLocate } from './locate.js';
-import { initSheet } from './sheet.js';
 import { latestScene, vrestoLiteUrl } from './satellite.js';
 import { loadLibs, sentinelLayer, cogLayer, pixelAt } from './satellite-layer.js';
 import { PALETTE as WC_PALETTE, VIEWER as WC_VIEWER, cogUrl as wcCogUrl, cogUrls as wcCogUrls, codeFromText } from './worldcover.js';
 import { loadPlaces, loadRoutes, loadBoundary, loadShape, weather, airQuality, elevation, radarFrames, distance, isochrone, isochroneUrl, insideArea, API_URLS } from './data.js';
+import { initLocate } from './locate.js';
+import { initSheet } from './sheet.js';
 
 const L = window.L;
 const $ = (s, el = document) => el.querySelector(s);
