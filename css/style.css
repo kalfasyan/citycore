@@ -620,3 +620,8 @@ ul.nearby li.on button { outline: 2.5px solid var(--pc); outline-offset: 2px; }
 .leaflet-tooltip.hl-tip b { display: block; }
 .leaflet-tooltip.hl-tip small { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .hl-pin .hl-ring::before, .hl-pin .hl-ring::after { animation: none; } }
+/* Latest satellite image: the cloud limit under its switch, and the ask button in the core sample. */
+.sat-opts { display: flex; align-items: center; gap: 8px; margin: 0 0 6px 46px; font-size: 12px; color: var(--muted); }
+.sat-opts select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; }
+.sat-ask { margin: 10px 0 0; }
+.sat-ask .pill { padding: 8px 14px; font-size: 13px; box-shadow: none; cursor: pointer; }

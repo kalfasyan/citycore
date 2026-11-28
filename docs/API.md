@@ -133,6 +133,7 @@ Options for `query(where, options)`:
 | `air` | sky | Air quality now (CAMS) | Open-Meteo.com | no |
 | `address` | place | Nearest street address | Nominatim, OpenStreetMap (ODbL) | no |
 | `reach` | nearby | Area reachable along streets in N minutes | FOSSGIS Valhalla (ODbL data) | no, needs `travel` |
+| `satellite` | surface | Newest Sentinel-2 scene over the point: date, cloud cover, true-colour COG link, Vresto Lite link. Any cloud unless `maxCloud` (CLI `--max-cloud`) | Copernicus Sentinel-2 via Earth Search (free and open) | no |
 
 ## Being a good API citizen
 

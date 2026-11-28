@@ -102,6 +102,7 @@ const LAYER_WORDS = {
   buildings: ['building footprint', 'buildings', 'gebouwen'],
   dtm: ['height', 'elevation', 'altitude', 'hill', 'hilly', 'terrain', 'hoogte'],
   worldcover: ['land cover', 'trees', 'tree cover'],
+  satellite: ['satellite', 'satellite image', 'satellite photo', 'satellite picture', 'latest satellite image', 'sentinel', 'sentinel 2', 'from space', 'satellietbeeld', 'satellietfoto', 'image satellite'],
 };
 
 // ---------- matching ----------
@@ -296,7 +297,7 @@ export function initFind(ctx) {
       ctx.showLayer(k.id);
       close();
       found.clearLayers();
-      say(`🗺️ Turned on “${k.name}”. Click the map to read it for a spot.`, 5000);
+      say(k.id === 'satellite' ? '🛰️ Fetching the newest Sentinel-2 image of this area…' : `🗺️ Turned on “${k.name}”. Click the map to read it for a spot.`, 5000);
       return;
     }
     close();

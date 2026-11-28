@@ -5,7 +5,7 @@ Click any spot in Leuven and the map drills a **core sample** of public data for
 | Stratum | What you get | Source |
 |---|---|---|
 | Sky | Weather now, chance of rain hour by hour for 24 h, air quality | Open-Meteo (national weather models), Copernicus CAMS |
-| Surface | Height, land cover (10 m and 1 m), the building you clicked | Copernicus DEM, ESA WorldCover, Digitaal Vlaanderen |
+| Surface | Height, land cover (10 m and 1 m), the building you clicked, and on request the latest satellite image | Copernicus DEM, ESA WorldCover, Digitaal Vlaanderen, Copernicus Sentinel-2 |
 | Outdoors | Public woods and nature reserves, free-roam and play zones in woods | Agentschap Natuur en Bos (via Mercator) |
 | Rules | Zoning (Gewestplan), road noise, protected monuments, zone 30, home zones (woonerf) and bike streets | Departement Omgeving, Onroerend Erfgoed, Agentschap Wegen en Verkeer |
 | Water | Flood-prone areas, groundwater level vs normal, groundwater vulnerability | Watertoets (VMM), DOV |
@@ -44,6 +44,21 @@ It uses the map's own source definitions and polite fetch layer, so it obeys the
 and caches answers on disk. See [docs/API.md](docs/API.md) for the reference and
 [`examples/rate-house.js`](examples/rate-house.js) for a toy house rater built on it.
 
+## Latest satellite image (via Vresto)
+
+Ask for it and the map shows the newest Sentinel-2 picture of the area, in true colour at 10 m: switch on
+**Layers → Surface → Latest satellite image**, press **🛰️ Show the latest satellite image here** in a core sample,
+or type "satellite" in the search bar. It takes the newest image whatever the clouds; pick a limit under the switch
+(**Clouds: at most 5 to 50 %**) for a clearer one. The map key gives the date, time and cloud cover and links to
+[Vresto Lite](https://vresto-yannis20.vercel.app/) on the same scene, to compare dates or download the bands.
+
+It uses no account, key or token: the catalogue is Element 84's public Earth Search and the images are the
+Cloud-Optimised GeoTIFFs on AWS Open Data. The search ([`js/satellite.js`](js/satellite.js)) and the in-browser
+renderer ([`js/satellite-layer.js`](js/satellite-layer.js)) are ported from Vresto Lite
+([kalfasyan/vresto](https://github.com/kalfasyan/vresto), `web/stac.js` and `web/cog.js`). They are copied rather than
+imported because Vresto Lite draws with MapLibre and this map with Leaflet, and because importing code from another
+live site would let a change there break this one. The library has it too, as the opt-in `satellite` dataset.
+
 ## Run locally
 
 Static site, no build step:
@@ -78,6 +93,7 @@ and caches answers. Larger datasets are also cached in `localStorage`.
 | [Valhalla by FOSSGIS](https://fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) (travel-time areas) | Max 1 request/s, low-traffic and non-commercial sites only, OpenStreetMap attribution with a "fix the map" link, valid Referer | 1 at a time, ≥ 1.1 s apart; asked only after the visitor has settled on a spot and a profile for 0.8 s; spot rounded to ~10 m; answers kept in `localStorage` for 7 days; the "Just distance" profile never calls it. If it does not answer, the card says so and falls back to a straight-line circle. |
 | [Open-Meteo](https://open-meteo.com/en/terms) (weather, air, elevation) | Non-commercial, < 10 000 calls a day, 5 000 an hour, 600 a minute | ≤ 2 at a time, 0.2 s apart, 3 calls per click, cached 15 min |
 | [RainViewer](https://www.rainviewer.com/api.html) | Free with attribution | Frame list fetched once, cached 5 min |
+| [Earth Search](https://element84.com/earth-search/) (Sentinel-2 catalogue) and [Sentinel-2 COGs on AWS Open Data](https://registry.opendata.aws/sentinel-2-l2a-cogs/) | No published limit; open data, no account; Copernicus data must be credited | Never called until a visitor asks for the satellite image. Then one search (1 at a time, ≥ 1 s apart), point rounded to ~1 km and kept 3 hours in `localStorage`; the image is read with HTTP range requests for the visible tiles only, never beyond zoom 15 (10 m pixels), and credited "Contains modified Copernicus Sentinel data" |
 | Flemish WMS (Digitaal Vlaanderen, Mercator, DOV, Waterinfo, Wegen en Verkeer), Terrascope | No published limits for GetFeatureInfo | Mild: ≤ 2 at a time per host, 0.15 s apart, cached 10 min; exact layer names so the big capabilities files are not downloaded |
 | Statbel be.STAT (home prices) | No API for drilled-down tables; the site sits behind bot protection | Not called by visitors at all: the figures are saved in `data/housing.json` by `scripts/fetch-housing.mjs`, run by hand about once a quarter. It opens one table at a time, waits 4 s between clicks and does nothing in parallel |
 | Supabase (mistake reports, votes, comments) | Our own free-tier project | Counts read once per visit; comments only when someone opens them; the database caps each address at 30 reports per 10 minutes |
@@ -120,5 +136,6 @@ The map is free and has no ads. If it is useful to you, you can [buy me a coffee
 
 ## Licences
 
-Code: MIT. Leaflet is bundled in `vendor/leaflet` under its BSD-2-Clause licence. Data belongs to its publishers,
+Code: MIT. Leaflet is bundled in `vendor/leaflet` under its BSD-2-Clause licence, geotiff.js (`vendor/geotiff`, MIT)
+and proj4js (`vendor/proj4`, MIT) are loaded only for the satellite image. Data belongs to its publishers,
 under the licences listed in the app and in `docs/DATA.md`.
