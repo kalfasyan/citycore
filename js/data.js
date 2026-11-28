@@ -109,6 +109,27 @@ export async function loadRoutes() {
   return out;
 }
 
+// The outline of one OpenStreetMap way or relation (a park, a playground, a station), fetched only
+// when a visitor asks to see that one place, and remembered for 30 days so it is asked once.
+// Returns [{closed, pts: [[lat, lon], ...]}]; nodes have no outline and give [].
+export async function loadShape(osm) {
+  const m = /^(way|relation)\/(\d+)$/.exec(osm || '');
+  if (!m) return [];
+  const key = `leuven.shape.v1.${osm}`;
+  const cached = cacheGet(key, 30 * DAY);
+  if (cached) return cached;
+  const j = await overpass(`[out:json][timeout:25];${m[1] === 'way' ? 'way' : 'rel'}(${m[2]});out geom;`);
+  const el = (j.elements || [])[0];
+  if (!el) throw new Error('not found');
+  const ways = el.type === 'way' ? [el.geometry || []]
+    : (el.members || []).filter((mb) => mb.type === 'way' && mb.geometry && mb.role !== 'inner').map((mb) => mb.geometry);
+  const out = ways.map((g) => g.filter((p) => p && p.lat != null).map((p) => [r5(p.lat), r5(p.lon)]))
+    .filter((pts) => pts.length > 1)
+    .map((pts) => ({ closed: pts.length > 3 && pts[0][0] === pts.at(-1)[0] && pts[0][1] === pts.at(-1)[1], pts }));
+  cacheSet(key, out);
+  return out;
+}
+
 // The municipal boundary as a list of [lat, lon] lines (outer ways, unstitched).
 export async function loadBoundary() {
   const cached = cacheGet('leuven.boundary.v1', 30 * DAY);
