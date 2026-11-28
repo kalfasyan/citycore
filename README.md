@@ -7,11 +7,11 @@ Click any spot in Leuven and the map drills a **core sample** of public data for
 | Sky | Weather now, chance of rain hour by hour for 24 h, air quality | Open-Meteo (national weather models), Copernicus CAMS |
 | Surface | Height, land cover (10 m and 1 m), the building you clicked | Copernicus DEM, ESA WorldCover, Digitaal Vlaanderen |
 | Outdoors | Public woods and nature reserves, free-roam and play zones in woods | Agentschap Natuur en Bos (via Mercator) |
-| Rules | Zoning (Gewestplan), road noise, protected monuments | Departement Omgeving, Onroerend Erfgoed |
+| Rules | Zoning (Gewestplan), road noise, protected monuments, zone 30, home zones (woonerf) and bike streets | Departement Omgeving, Onroerend Erfgoed, Agentschap Wegen en Verkeer |
 | Water | Flood-prone areas, groundwater level vs normal, groundwater vulnerability | Watertoets (VMM), DOV |
 | Underground | Soil type, texture and drainage | DOV soil map |
 | Home | What homes sell for in this municipality (median price per quarter, three home types, against the arrondissement and Flanders); where to look up rents and crime figures | Statbel (be.STAT), Federal Police, Flemish government |
-| Within reach (choose walking, slower walking, wheelchair, bike, car or a plain radius, and how many minutes or metres) | Nearest dog park, playground, fountain, toilet, litter bin, bench, cycle and walking junction, bus stop, AED, ..., and the nearest walking, cycle and mountain bike routes, plus the area you can actually reach along streets | OpenStreetMap, Valhalla (FOSSGIS) |
+| Within reach (choose walking, slower walking, wheelchair, bike, car or a plain radius, and how many minutes or metres) | Nearest dog park, playground, fountain, toilet, litter bin, container park, glass bank, clothes container, pharmacy, EV charger, shared bike, book box, second-hand shop or repair café, community centre, bench, cycle and walking junction, bus stop, AED, ..., and the nearest walking, cycle and mountain bike routes, plus the area you can actually reach along streets | OpenStreetMap, EcoWerf (container parks), Valhalla (FOSSGIS) |
 
 The search bar asks **"What are you looking for?"**. Type a kind of place in plain words ("litter bin", "trash can",
 "somewhere to pee", "dog park", "apotheek", "ATM") and it lists the five nearest, numbered on the map, with walking
@@ -78,7 +78,7 @@ and caches answers. Larger datasets are also cached in `localStorage`.
 | [Valhalla by FOSSGIS](https://fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) (travel-time areas) | Max 1 request/s, low-traffic and non-commercial sites only, OpenStreetMap attribution with a "fix the map" link, valid Referer | 1 at a time, ≥ 1.1 s apart; asked only after the visitor has settled on a spot and a profile for 0.8 s; spot rounded to ~10 m; answers kept in `localStorage` for 7 days; the "Just distance" profile never calls it. If it does not answer, the card says so and falls back to a straight-line circle. |
 | [Open-Meteo](https://open-meteo.com/en/terms) (weather, air, elevation) | Non-commercial, < 10 000 calls a day, 5 000 an hour, 600 a minute | ≤ 2 at a time, 0.2 s apart, 3 calls per click, cached 15 min |
 | [RainViewer](https://www.rainviewer.com/api.html) | Free with attribution | Frame list fetched once, cached 5 min |
-| Flemish WMS (Digitaal Vlaanderen, Mercator, DOV, Waterinfo), Terrascope | No published limits for GetFeatureInfo | Mild: ≤ 2 at a time per host, 0.15 s apart, cached 10 min; exact layer names so the big capabilities files are not downloaded |
+| Flemish WMS (Digitaal Vlaanderen, Mercator, DOV, Waterinfo, Wegen en Verkeer), Terrascope | No published limits for GetFeatureInfo | Mild: ≤ 2 at a time per host, 0.15 s apart, cached 10 min; exact layer names so the big capabilities files are not downloaded |
 | Statbel be.STAT (home prices) | No API for drilled-down tables; the site sits behind bot protection | Not called by visitors at all: the figures are saved in `data/housing.json` by `scripts/fetch-housing.mjs`, run by hand about once a quarter. It opens one table at a time, waits 4 s between clicks and does nothing in parallel |
 | Supabase (mistake reports, votes, comments) | Our own free-tier project | Counts read once per visit; comments only when someone opens them; the database caps each address at 30 reports per 10 minutes |
 | Google Forms / Sheets (mistake reports) | Normal form use | One post per report; the counts CSV is read once per visit |

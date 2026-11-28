@@ -1,0 +1,40 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { PLACES } from '../js/config.js';
+import { tagFilter, hasTag, matchesPlace, placeSelectors, recyclingTakes, pickTags, isRecyclingPark, bundledPoints } from '../js/data.js';
+
+const kind = (id) => PLACES.find((p) => p.id === id);
+
+test('tag filters: equals, not equals, bare key, and several at once', () => {
+  assert.equal(tagFilter('amenity=recycling;recycling:glass=yes'), '["amenity"="recycling"]["recycling:glass"="yes"]');
+  assert.equal(tagFilter('rcn_ref'), '["rcn_ref"]');
+  assert.equal(tagFilter('access!=private'), '["access"!="private"]');
+  assert.ok(hasTag({ amenity: 'recycling', 'recycling:glass': 'yes' }, 'amenity=recycling;recycling:glass=yes'));
+  assert.ok(!hasTag({ amenity: 'recycling' }, 'amenity=recycling;recycling:glass=yes'));
+  assert.ok(hasTag({ access: 'yes' }, 'access!=private'));
+});
+
+test('glass banks and clothes containers are told apart', () => {
+  const glass = { amenity: 'recycling', recycling_type: 'container', 'recycling:glass_bottles': 'yes' };
+  const clothes = { amenity: 'recycling', recycling_type: 'container', 'recycling:clothes': 'yes', 'recycling:shoes': 'yes' };
+  assert.ok(matchesPlace(glass, kind('glass')) && !matchesPlace(glass, kind('clothes')));
+  assert.ok(matchesPlace(clothes, kind('clothes')) && !matchesPlace(clothes, kind('glass')));
+  assert.ok(matchesPlace(glass, kind('recycling')) && matchesPlace(clothes, kind('recycling')));
+  assert.equal(placeSelectors(kind('glass')).length, 2);
+});
+
+test('what a recycling point takes, in plain words', () => {
+  assert.deepEqual(recyclingTakes({ 'recycling:glass': 'yes', 'recycling:glass_bottles': 'yes', 'recycling:clothes': 'yes', 'recycling:paper': 'no' }), ['glass bottles and jars', 'clothes']);
+  assert.equal(pickTags({ amenity: 'recycling' }).takes, 'not recorded on OpenStreetMap');
+  assert.equal(pickTags({ amenity: 'charging_station', 'socket:type2': '2', 'socket:chademo': 'no' }).plugs, 'Type 2 ×2');
+});
+
+test('the three Leuven recycling parks are bundled and keep OSM duplicates out of the container layers', () => {
+  const parks = bundledPoints(kind('recycling_park'));
+  assert.equal(parks.length, 3);
+  for (const p of parks) assert.ok(p.tags.address && p.tags.open && p.link.href.startsWith('https://www.ecowerf.be/'));
+  // The Kessel-Lo park is on OpenStreetMap with glass and clothes tags.
+  assert.ok(isRecyclingPark({ amenity: 'recycling', recycling_type: 'centre', 'recycling:glass': 'yes' }, { lat: 50.88557, lon: 4.74428, osm: 'way/138601716' }));
+  // A street glass bank tagged "centre" by mistake, far from any park, stays in.
+  assert.ok(!isRecyclingPark({ amenity: 'recycling', recycling_type: 'centre', 'recycling:glass_bottles': 'yes' }, { lat: 50.8774961, lon: 4.6829671, osm: 'node/13075822971' }));
+});

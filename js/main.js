@@ -137,6 +137,14 @@ let places = null;
 const placeLayers = {};
 const placesReady = loadPlaces().then((p) => { places = p; return p; }).catch(() => null);
 
+// The lines under a place's name in its popup: its details, the kind's note and any links.
+function placeFacts(p, pt) {
+  const rows = Object.entries(pt.tags || {}).map(([k, v]) => `<br><small><b>${esc(k.replace(/_/g, ' '))}:</b> ${esc(v)}</small>`);
+  if (p.note) rows.push(`<br><small class="muted">${esc(p.note)}</small>`);
+  for (const l of [pt.link, p.link].filter(Boolean)) rows.push(`<br><small><a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.text)} ↗</a></small>`);
+  return rows.join('');
+}
+
 function placeLayer(p) {
   if (placeLayers[p.id]) return placeLayers[p.id];
   const g = L.layerGroup();
@@ -144,7 +152,7 @@ function placeLayer(p) {
     L.marker([pt.lat, pt.lon], {
       icon: L.divIcon({ className: 'poi', html: `<span style="--c:${p.color}"><b>${p.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }),
       title: pt.name || p.name,
-    }).bindPopup(() => `<b>${esc(pt.name || one(p.name))}</b>${Object.entries(pt.tags).map(([k, v]) => `<br><small>${esc(k.replace(/_/g, ' '))}: ${esc(v)}</small>`).join('')}${reportBtn({ item: pt.osm ? `${p.id}:${pt.osm}` : `${p.id}@${pt.lat.toFixed(5)},${pt.lon.toFixed(5)}`, layer: p.name, source: 'OpenStreetMap', shown: `${p.icon} ${pt.name || one(p.name)} here`, lat: pt.lat, lon: pt.lon, osm: true, check: [{ text: 'this item on OpenStreetMap', href: osmLink(pt) }] })}`)
+    }).bindPopup(() => `<b>${esc(pt.name || one(p.name))}</b>${placeFacts(p, pt)}${reportBtn({ item: pt.osm ? `${p.id}:${pt.osm}` : `${p.id}@${pt.lat.toFixed(5)},${pt.lon.toFixed(5)}`, layer: p.name, source: p.source ? SOURCES[p.source].publisher : 'OpenStreetMap', shown: `${p.icon} ${pt.name || one(p.name)} here`, lat: pt.lat, lon: pt.lon, osm: true, check: [{ text: 'this item on OpenStreetMap', href: osmLink(pt) }] })}`)
       .addTo(g);
   }
   placeLayers[p.id] = g;
@@ -157,7 +165,7 @@ async function togglePlace(p, on) {
   if (on) {
     if (status) status.textContent = 'loading…';
     await placesReady;
-    if (!places) { if (status) status.textContent = 'OpenStreetMap did not answer'; return; }
+    if (!places || (places.failed && !p.points)) { if (status) status.textContent = 'OpenStreetMap did not answer'; return; }
     placeLayer(p).addTo(map);
     if (status) status.textContent = `${places[p.id].length}`;
     state.layers.add(p.id);
@@ -964,7 +972,7 @@ async function drill(lat, lon, { pan = false } = {}) {
   const nb = card('nearby', 'nearby', 'Closest of each', 'osm', [viewerFor('osm', lat, lon)]);
   placesReady.then((p) => {
     if (!alive()) return;
-    if (!p) return nb.fail('OpenStreetMap (Overpass) did not answer.');
+    if (!p || p.failed) return nb.fail('OpenStreetMap (Overpass) did not answer.');
     nearbyCards.nb = nb;
     refreshNearby();
   });
