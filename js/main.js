@@ -6,7 +6,8 @@ import { politeFetch } from './net.js';
 import { legendBody, keyList, mapSymbols } from './legend.js';
 import { initFind } from './find.js';
 import { latestScene, vrestoLiteUrl } from './satellite.js';
-import { loadLibs, sentinelLayer } from './satellite-layer.js';
+import { loadLibs, sentinelLayer, cogLayer, pixelAt } from './satellite-layer.js';
+import { PALETTE as WC_PALETTE, VIEWER as WC_VIEWER, cogUrl as wcCogUrl, cogUrls as wcCogUrls, codeFromText } from './worldcover.js';
 import { loadPlaces, loadRoutes, loadBoundary, loadShape, weather, airQuality, elevation, radarFrames, distance, isochrone, isochroneUrl, insideArea, API_URLS } from './data.js';
 
 const L = window.L;
@@ -95,10 +96,57 @@ async function overlayLayer(cfg) {
         layers: res.name, format: 'image/png', transparent: true, version: '1.3.0', opacity: cfg.opacity,
         maxZoom: 21, minZoom: cfg.minZoom || 0, attribution: esc(SOURCES[cfg.source].publisher),
       });
+      if (cfg.cogFallback) watchTiles(cfg, layer);
     }
   }
   overlayLayers[cfg.id] = layer;
   return layer;
+}
+
+// Land cover: if Terrascope's tiles keep failing, draw the same map from ESA's GeoTIFFs on AWS
+// instead, and if those fail too, say so plainly rather than showing an empty map.
+function watchTiles(cfg, layer, onFail = () => swapToCog(cfg, layer)) {
+  let ok = 0, bad = 0;
+  layer.on('tileload', () => { ok++; });
+  layer.on('tileerror', () => { if (++bad === 3 && !ok && map.hasLayer(layer)) onFail(); });
+}
+function setStatus(cfg, text) {
+  const status = document.querySelector(`[data-layer="${cfg.id}"] .status`);
+  if (status) status.textContent = text;
+}
+async function swapToCog(cfg, wms) {
+  setStatus(cfg, 'trying another copy…');
+  try {
+    await loadLibs();
+    if (!map.hasLayer(wms)) return; // switched off meanwhile
+    const parts = wcCogUrls([[50.6, 4.2], [51.15, 5.2]]).map((href) => cogLayer(L, { href, epsg: 4326, palette: WC_PALETTE }, {
+      opacity: cfg.opacity, maxNativeZoom: 14, attribution: `${esc(SOURCES[cfg.source].publisher)} (AWS Open Data copy)`,
+    }));
+    const group = L.layerGroup(parts);
+    map.removeLayer(wms);
+    overlayLayers[cfg.id] = group;
+    group.addTo(map);
+    setStatus(cfg, 'via AWS copy');
+    parts.forEach((p) => watchTiles(cfg, p, () => cogFailed(cfg)));
+  } catch { cogFailed(cfg); }
+}
+function cogFailed(cfg) {
+  setStatus(cfg, 'service down right now');
+  toast(`😕 ${cfg.name} is not available right now: neither Terrascope nor the AWS copy is answering. Try again later.`, 6000);
+}
+
+// The land cover class at a point: Terrascope first, then the GeoTIFF on AWS. Null if both fail.
+async function landCoverAt(cfg, lat, lon) {
+  try {
+    const r = await politeFetch(featureInfoUrl(cfg.url, cfg.layer, lat, lon, 5, 'text/html'));
+    if (r.ok) { const code = codeFromText(await r.text()); if (code) return code; }
+  } catch { /* try the copy */ }
+  try {
+    await loadLibs();
+    const v = await pixelAt(wcCogUrl(lat, lon), 4326, lat, lon);
+    if (WORLDCOVER[v]) return v;
+  } catch { /* both failed */ }
+  return null;
 }
 
 async function toggleOverlay(cfg, on) {
@@ -176,6 +224,15 @@ function satLegend() {
     ${state.satCloud != null ? `Cloud limit ${state.satCloud}%.` : 'Newest image, whatever the clouds.'}</p>
     <p class="lg-note"><a href="${esc(vrestoLiteUrl(c.lat, c.lng, map.getZoom(), s, state.satCloud))}" target="_blank" rel="noopener">Compare dates in Vresto Lite ↗</a> · <a href="${esc(s.item)}" target="_blank" rel="noopener">scene record ↗</a></p>`;
 }
+// Vresto Lite (the satellite image browser) opened on the spot or the middle of the map.
+const VRESTO_BTN = '<p class="sat-ask"><a class="pill" data-vresto target="_blank" rel="noopener" href="https://vresto-yannis20.vercel.app/" title="Browse every Sentinel-2 image of this place, compare dates, download bands">🛰️ Open Vresto Lite here ↗</a></p>';
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-vresto]');
+  if (!a) return;
+  const c = map.getCenter();
+  const p = state.point || { lat: c.lat, lon: c.lng };
+  a.href = vrestoLiteUrl(p.lat, p.lon, Math.max(map.getZoom(), 13), sat.scene, state.satCloud); // set as the click happens, so it follows the map
+});
 function satOptsHtml() {
   return `<label class="sat-opts" title="Skip images cloudier than this">☁️ Clouds
     <select id="sat-cloud">${[null, ...SAT_CLOUD].map((v) => `<option value="${v ?? ''}"${v === state.satCloud ? ' selected' : ''}>${v == null ? 'any (newest image)' : `at most ${v}%`}</option>`).join('')}</select></label>`;
@@ -503,7 +560,7 @@ function buildDrawer() {
     return `<h3 style="--c:var(--${s.id})"><span class="dot">${ui(s.id).emoji}</span>${esc(s.name)}</h3>` + items.map((o) => `
       <label class="row" data-layer="${o.id}" title="${esc(o.explain || '')}" style="--c:var(--${s.id})">
         <input type="checkbox" value="${o.id}"><span class="switch"></span><span class="label">${esc(o.name)}</span><em class="status"></em>
-      </label>${o.kind === 'sentinel' ? satOptsHtml() : ''}`).join('');
+      </label>${o.kind === 'sentinel' ? satOptsHtml() : ''}`).join('') + (s.id === 'sky' ? VRESTO_BTN : '');
   }).join('');
   const placeHtml = `<h3 style="--c:var(--nearby)"><span class="dot">📍</span>Everyday places</h3><div class="chips">` + PLACES.map((p) => `
       <label class="chip" data-layer="${p.id}" style="--c:${p.color}">
@@ -950,6 +1007,7 @@ async function drill(lat, lon, { pan = false } = {}) {
   $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button> 🔎 Check by hand: <a target="_blank" rel="noopener" href="${LINKS.geopunt(lat, lon)}">Geopunt</a> · <a target="_blank" rel="noopener" href="${LINKS.dov(lat, lon)}">Underground (DOV)</a> · <a target="_blank" rel="noopener" href="${LINKS.erfgoed(lat, lon)}">Heritage</a> · <a target="_blank" rel="noopener" href="${LINKS.osm(lat, lon)}">OSM</a>`;
   $('#core-nav').innerHTML = STRATA.map((s) => `<button type="button" data-go="${s.id}" style="--c:var(--${s.id})">${ui(s.id).emoji} ${esc(s.id === 'nearby' ? 'Nearby' : s.name)}</button>`).join('');
   $('#strata').innerHTML = STRATA.map(section).join('');
+  $('#st-sky .cards')?.insertAdjacentHTML('afterend', VRESTO_BTN);
   $('#st-surface .cards')?.insertAdjacentHTML('afterend', '<p class="sat-ask"><button type="button" class="pill" data-sat>🛰️ Show the latest satellite image here</button></p>');
   $('#strata').scrollTop = 0;
   markNav();
@@ -1010,6 +1068,12 @@ async function drill(lat, lon, { pan = false } = {}) {
       ...(lyr ? [{ text: 'raw answer', href: featureInfoUrl(cfg.url, lyr, lat, lon, cfg.radius || 15) }] : []),
       viewerFor(cfg.source, lat, lon)]);
     (async () => {
+      if (cfg.cogFallback) {
+        const code = await landCoverAt(cfg, lat, lon);
+        if (!alive()) return;
+        if (!code) return c.fail('The land cover services (Terrascope and its copy on AWS) are not answering right now.', { href: WC_VIEWER, text: 'Look it up in the Terrascope viewer' });
+        return c.set(propsHtml([{ class_code: code }], cfg) + (cfg.explain ? `<p class="explain">${esc(cfg.explain)}</p>` : ''));
+      }
       const res = await resolveLayer(cfg);
       if (!alive()) return;
       if (!res.name) return c.fail('This layer could not be found on the service today.', { href: LINKS.geopunt(lat, lon), text: 'Look it up on Geopunt' });
