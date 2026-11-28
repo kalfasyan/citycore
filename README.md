@@ -6,10 +6,11 @@ Click any spot in Leuven and the map drills a **core sample** of public data for
 |---|---|---|
 | Sky | Weather now, chance of rain hour by hour for 24 h, air quality | Open-Meteo (national weather models), Copernicus CAMS |
 | Surface | Height, land cover (10 m and 1 m), the building you clicked | Copernicus DEM, ESA WorldCover, Digitaal Vlaanderen |
+| Outdoors | Public woods and nature reserves, free-roam and play zones in woods | Agentschap Natuur en Bos (via Mercator) |
 | Rules | Zoning (Gewestplan), road noise, protected monuments | Departement Omgeving, Onroerend Erfgoed |
 | Water | Flood-prone areas, groundwater level vs normal, groundwater vulnerability | Watertoets (VMM), DOV |
 | Underground | Soil type, texture and drainage | DOV soil map |
-| Within a 15-minute walk | Nearest dog park, playground, fountain, toilet, bus stop, station, AED, ... | OpenStreetMap |
+| Within a 15-minute walk | Nearest dog park, playground, fountain, toilet, litter bin, bench, cycle and walking junction, bus stop, AED, ..., and the nearest walking, cycle and mountain bike routes | OpenStreetMap |
 
 Every section names its publisher and licence, and the **Sources** button lists them all. The same layers can be
 switched on as map overlays from the **Layers** panel. The URL keeps the clicked point and layers, so a link shares

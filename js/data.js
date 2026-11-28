@@ -1,5 +1,5 @@
-// Live data from JSON APIs: OpenStreetMap (Overpass), Open-Meteo, RainViewer.
-import { PLACES } from './config.js';
+// Live data from JSON APIs: OpenStreetMap (Overpass: places, routes, boundary), Open-Meteo, RainViewer.
+import { PLACES, ROUTES, LEUVEN } from './config.js';
 import { fetchWithTimeout } from './wms.js';
 
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
@@ -30,11 +30,21 @@ async function overpass(query) {
 
 const AREA = 'area["boundary"="administrative"]["admin_level"="8"]["name"="Leuven"]->.a;';
 
+// Overpass filter for a PLACES entry: `key=value` or a bare `key`.
+function tagFilter(tag) {
+  const [k, v] = tag.split('=');
+  return v === undefined ? `["${k}"]` : `["${k}"="${v}"]`;
+}
+function hasTag(t, tag) {
+  const [k, v] = tag.split('=');
+  return v === undefined ? t[k] !== undefined : t[k] === v;
+}
+
 // All everyday places inside Leuven, grouped by PLACES id: {id: [{lat, lon, name, tags}]}
 export async function loadPlaces() {
-  const cached = cacheGet('leuven.places.v1', DAY);
+  const cached = cacheGet('leuven.places.v2', DAY);
   if (cached) return cached;
-  const body = PLACES.map((p) => `${p.q}(area.a);`).join('');
+  const body = PLACES.map((p) => `${p.type || 'nwr'}${tagFilter(p.tag)}(area.a);`).join('');
   const j = await overpass(`[out:json][timeout:90];${AREA}(${body});out center tags;`);
   const out = Object.fromEntries(PLACES.map((p) => [p.id, []]));
   for (const el of j.elements || []) {
@@ -42,32 +52,54 @@ export async function loadPlaces() {
     const lat = el.lat ?? el.center?.lat;
     const lon = el.lon ?? el.center?.lon;
     if (lat == null) continue;
-    const id = classify(t);
-    if (id) out[id].push({ lat, lon, name: t['name:en'] || t.name || '', tags: pickTags(t) });
+    // One element can be several things at once (a bench that is also a viewpoint).
+    for (const p of PLACES) {
+      if ((p.type || 'nwr') !== 'nwr' && p.type !== el.type) continue;
+      if (!hasTag(t, p.tag)) continue;
+      const name = t['name:en'] || t.name || t.rcn_ref || t.rwn_ref || '';
+      out[p.id].push({ lat, lon, name, tags: pickTags(t) });
+    }
   }
-  cacheSet('leuven.places.v1', out);
+  cacheSet('leuven.places.v2', out);
   return out;
 }
 
-function classify(t) {
-  if (t.leisure === 'dog_park') return 'dog_park';
-  if (t.leisure === 'playground') return 'playground';
-  if (t.amenity === 'drinking_water') return 'drinking_water';
-  if (t.amenity === 'toilets') return 'toilets';
-  if (t.leisure === 'picnic_table') return 'bench';
-  if (t.amenity === 'bicycle_repair_station') return 'bicycle_repair';
-  if (t.highway === 'bus_stop') return 'bus_stop';
-  if (t.railway === 'station') return 'station';
-  if (t.amenity === 'library') return 'library';
-  if (t.emergency === 'defibrillator') return 'defibrillator';
-  if (t.amenity === 'recycling') return 'recycling';
-  if (t.leisure === 'park') return 'park';
-  return null;
+function pickTags(t) {
+  const keep = ['opening_hours', 'wheelchair', 'fee', 'barrier', 'surface', 'access', 'description', 'website', 'recycling_type', 'indoor', 'route_ref', 'backrest', 'capacity', 'covered', 'bicycle_parking'];
+  return Object.fromEntries(keep.filter((k) => t[k]).map((k) => [k, t[k]]));
 }
 
-function pickTags(t) {
-  const keep = ['opening_hours', 'wheelchair', 'fee', 'barrier', 'surface', 'access', 'description', 'website', 'recycling_type', 'indoor', 'route_ref'];
-  return Object.fromEntries(keep.filter((k) => t[k]).map((k) => [k, t[k]]));
+const r5 = (v) => Math.round(v * 1e5) / 1e5;
+
+// Signposted routes crossing Leuven, grouped by ROUTES id:
+// {id: [{name, ref, network, lines: [[[lat, lon], ...], ...]}]}. Geometry is clipped to the Leuven box.
+export async function loadRoutes() {
+  const cached = cacheGet('leuven.routes.v1', 7 * DAY);
+  if (cached) return cached;
+  const kinds = ROUTES.flatMap((r) => r.route).join('|');
+  const [[s, w], [n, e]] = LEUVEN.bounds;
+  const j = await overpass(`[out:json][timeout:120];${AREA}rel["type"="route"]["route"~"^(${kinds})$"](area.a);out tags geom(${s},${w},${n},${e});`);
+  const out = Object.fromEntries(ROUTES.map((r) => [r.id, []]));
+  for (const el of j.elements || []) {
+    const t = el.tags || {};
+    const kind = ROUTES.find((r) => r.route.includes(t.route));
+    if (!kind) continue;
+    const lines = [];
+    for (const m of el.members || []) {
+      if (m.type !== 'way' || !m.geometry) continue;
+      // Points outside the box come back empty: split the way there.
+      let cur = [];
+      for (const g of m.geometry) {
+        if (g && g.lat != null) cur.push([r5(g.lat), r5(g.lon)]);
+        else { if (cur.length > 1) lines.push(cur); cur = []; }
+      }
+      if (cur.length > 1) lines.push(cur);
+    }
+    if (!lines.length) continue;
+    out[kind.id].push({ name: t['name:en'] || t.name || t.ref || '', ref: t.ref || '', network: t.network || '', lines });
+  }
+  cacheSet('leuven.routes.v1', out);
+  return out;
 }
 
 // The municipal boundary as a list of [lat, lon] lines (outer ways, unstitched).

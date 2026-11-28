@@ -1,9 +1,11 @@
-import { LEUVEN, SOURCES, BASEMAPS, OVERLAYS, PLACES, STRATA, GLOSSARY, LINKS } from './config.js';
+import { LEUVEN, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, STRATA, GLOSSARY, LINKS } from './config.js';
 import { resolveLayer, featureInfo } from './wms.js';
-import { loadPlaces, loadBoundary, weather, airQuality, elevation, radarFrames, distance } from './data.js';
+import { loadPlaces, loadRoutes, loadBoundary, weather, airQuality, elevation, radarFrames, distance } from './data.js';
 
 const L = window.L;
 const $ = (s, el = document) => el.querySelector(s);
+// 'Benches' -> 'Bench', 'Libraries' -> 'Library', 'Outdoor fitness' stays.
+const one = (s) => s.replace(/(ch|sh)es$/, '$1').replace(/ies$/, 'y').replace(/([^s])s$/, '$1');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- state in the URL: #p=lat,lon&b=base&l=a,b ----------
@@ -102,6 +104,14 @@ async function toggleOverlay(cfg, on) {
   writeHash();
 }
 
+// Layers that a server draws only when zoomed in: keep their 'zoom in to see' hint current.
+map.on('zoomend', () => {
+  for (const cfg of OVERLAYS.filter((o) => o.minZoom && state.layers.has(o.id))) {
+    const status = document.querySelector(`[data-layer="${cfg.id}"] .status`);
+    if (status) status.textContent = map.getZoom() < cfg.minZoom ? 'zoom in to see' : '';
+  }
+});
+
 // ---------- everyday places ----------
 let places = null;
 const placeLayers = {};
@@ -114,7 +124,7 @@ function placeLayer(p) {
     L.marker([pt.lat, pt.lon], {
       icon: L.divIcon({ className: 'poi', html: `<span style="--c:${p.color}">${p.icon}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] }),
       title: pt.name || p.name,
-    }).bindPopup(`<b>${esc(pt.name || p.name.replace(/s$/, ''))}</b>${Object.entries(pt.tags).map(([k, v]) => `<br><small>${esc(k.replace(/_/g, ' '))}: ${esc(v)}</small>`).join('')}`)
+    }).bindPopup(`<b>${esc(pt.name || one(p.name))}</b>${Object.entries(pt.tags).map(([k, v]) => `<br><small>${esc(k.replace(/_/g, ' '))}: ${esc(v)}</small>`).join('')}`)
       .addTo(g);
   }
   placeLayers[p.id] = g;
@@ -139,6 +149,41 @@ async function togglePlace(p, on) {
   writeHash();
 }
 
+// ---------- signposted routes (lines) ----------
+let routes = null;
+const routeLayers = {};
+const routesReady = loadRoutes().then((r) => { routes = r; return r; }).catch(() => null);
+
+function routeLayer(r) {
+  if (routeLayers[r.id]) return routeLayers[r.id];
+  const g = L.layerGroup();
+  for (const rt of routes?.[r.id] || []) {
+    L.polyline(rt.lines, { color: r.color, weight: 3, opacity: 0.75 })
+      .bindPopup(`<b>${esc(rt.name || one(r.name))}</b>${rt.ref && rt.ref !== rt.name ? `<br><small>ref ${esc(rt.ref)}</small>` : ''}`)
+      .addTo(g);
+  }
+  routeLayers[r.id] = g;
+  return g;
+}
+
+async function toggleRoute(r, on) {
+  const row = document.querySelector(`[data-layer="${r.id}"]`);
+  const status = row?.querySelector('.status');
+  if (on) {
+    if (status) status.textContent = 'loading…';
+    await routesReady;
+    if (!routes) { if (status) status.textContent = 'OpenStreetMap did not answer'; return; }
+    routeLayer(r).addTo(map);
+    if (status) status.textContent = `${routes[r.id].length}`;
+    state.layers.add(r.id);
+  } else {
+    if (routeLayers[r.id]) map.removeLayer(routeLayers[r.id]);
+    if (status) status.textContent = '';
+    state.layers.delete(r.id);
+  }
+  writeHash();
+}
+
 // ---------- layer drawer ----------
 function buildDrawer() {
   const el = $('#layers-body');
@@ -156,7 +201,11 @@ function buildDrawer() {
       <label class="row" data-layer="${p.id}">
         <input type="checkbox" value="${p.id}"> <span>${p.icon} ${esc(p.name)}</span> <em class="status"></em>
       </label>`).join('');
-  el.innerHTML = `<h3>Base map</h3>${baseHtml}${groups}${placeHtml}`;
+  const routeHtml = `<h3 class="g-nearby">Routes and trails</h3>` + ROUTES.map((r) => `
+      <label class="row" data-layer="${r.id}">
+        <input type="checkbox" value="${r.id}"> <span>${r.icon} ${esc(r.name)}</span> <em class="status"></em>
+      </label>`).join('');
+  el.innerHTML = `<h3>Base map</h3>${baseHtml}${groups}${placeHtml}${routeHtml}`;
 
   el.addEventListener('change', (e) => {
     const t = e.target;
@@ -165,6 +214,8 @@ function buildDrawer() {
     if (o) return toggleOverlay(o, t.checked);
     const p = PLACES.find((x) => x.id === t.value);
     if (p) return togglePlace(p, t.checked);
+    const r = ROUTES.find((x) => x.id === t.value);
+    if (r) return toggleRoute(r, t.checked);
   });
 }
 
@@ -193,6 +244,12 @@ function propsHtml(feats, cfg) {
     const v = Object.values(feats[0] || {}).map(Number).find((n) => WORLDCOVER[n]);
     if (v) return `<p class="big">${WORLDCOVER[v]}</p>`;
   }
+  if (cfg.classes) {
+    // Coded values with a legend in config: show the class, worst first.
+    const codes = feats.map((f) => Number(f[cfg.classes.field])).filter((n) => cfg.classes.values[n]);
+    if (codes.length) return `<p class="big">${esc(cfg.classes.values[Math.max(...codes)])}</p>`;
+  }
+  if (cfg.fields) feats = feats.map((f) => Object.fromEntries(cfg.fields.filter((k) => f[k] != null && f[k] !== '').map((k) => [k, f[k]])));
   return feats.slice(0, 3).map((f) => {
     const rows = Object.entries(f).filter(([k, v]) => v !== null && v !== '' && !BORING.test(k) && String(v).length < 200).slice(0, 6);
     if (!rows.length) return '<p class="muted">Mapped here (no details returned).</p>';
@@ -283,7 +340,7 @@ async function drill(lat, lon, { pan = false } = {}) {
       const res = await resolveLayer(cfg);
       if (!alive()) return;
       if (!res.name) return c.fail('This layer could not be found on the service today.', { href: LINKS.geopunt(lat, lon), text: 'Look it up on Geopunt' });
-      const info = await featureInfo(cfg.url, res.name, lat, lon, cfg.radius || 15);
+      const info = await featureInfo(cfg.url, res.name, lat, lon, cfg.radius || 15, cfg.infoFormat ? [cfg.infoFormat] : undefined);
       if (!alive()) return;
       if (info.error) return c.fail(`Live lookup ${info.error}.`, { href: cfg.source === 'dov' ? LINKS.dov(lat, lon) : LINKS.geopunt(lat, lon), text: 'Look it up by hand' });
       if (!info.features.length) return c.set(`<p class="muted">${cfg.radius ? `Nothing within about ${cfg.radius} m.` : 'Nothing mapped at this spot.'}</p>`);
@@ -306,9 +363,33 @@ async function drill(lat, lon, { pan = false } = {}) {
       const mins = Math.max(1, Math.round(best.d / 80));
       const far = best.d > 1200;
       return `<li class="${far ? 'far' : ''}"><button data-lat="${best.lat}" data-lon="${best.lon}" title="Show on map">${pl.icon}</button>
-        <span><b>${esc(pl.name.replace(/s$/, '').replace(/ie$/, 'y'))}</b>${best.name ? ` · ${esc(best.name)}` : ''}</span>
+        <span><b>${esc(one(pl.name))}</b>${best.name ? ` · ${esc(best.name)}` : ''}</span>
         <em>${best.d < 1000 ? `${Math.round(best.d / 10) * 10} m` : `${(best.d / 1000).toFixed(1)} km`} · ${mins} min walk</em></li>`;
     }).join('')}</ul><p class="muted">Straight-line distance; walking time at 4.8 km/h. Only places inside the city of Leuven are counted.</p>`);
+  });
+
+  const rc = card('nearby', 'routes', 'Closest signposted routes', 'osm');
+  routesReady.then((rs) => {
+    if (!alive()) return;
+    if (!rs) return rc.fail('OpenStreetMap (Overpass) did not answer.');
+    const here = { lat, lon };
+    const rows = ROUTES.map((r) => {
+      let best = null;
+      for (const rt of rs[r.id]) {
+        for (const line of rt.lines) {
+          for (const [plat, plon] of line) {
+            const d = distance(here, { lat: plat, lon: plon });
+            if (!best || d < best.d) best = { name: rt.name, lat: plat, lon: plon, d };
+          }
+        }
+      }
+      return { r, best };
+    }).filter((x) => x.best).sort((a, b) => a.best.d - b.best.d);
+    if (!rows.length) return rc.set('<p class="muted">No signposted routes mapped near here.</p>');
+    rc.set(`<ul class="nearby">${rows.map(({ r, best }) => `<li class="${best.d > 1200 ? 'far' : ''}"><button data-lat="${best.lat}" data-lon="${best.lon}" title="Show on map">${r.icon}</button>
+        <span><b>${esc(one(r.name))}</b>${best.name ? ` · ${esc(best.name)}` : ''}</span>
+        <em>${best.d < 1000 ? `${Math.round(best.d / 10) * 10} m` : `${(best.d / 1000).toFixed(1)} km`}</em></li>`).join('')}</ul>
+      <p class="muted">Distance to the nearest point of each kind of route, from OpenStreetMap route relations.</p>`);
   });
 }
 

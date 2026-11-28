@@ -17,31 +17,38 @@ Checked against the live servers on 2026-11-28: GetMap over Leuven, GetFeatureIn
 | Air quality | Copernicus CAMS via Open-Meteo | `air-quality-api.open-meteo.com` | CC BY 4.0 | yes |
 | Elevation | Copernicus DEM via Open-Meteo | `api.open-meteo.com/v1/elevation` | CC BY 4.0 | yes |
 | Rain radar | RainViewer | `api.rainviewer.com`, `tilecache.rainviewer.com` | Free, attribution | yes |
-| Land cover 10 m | ESA WorldCover (VITO Terrascope) | `services.terrascope.be/wms/v2`, `WORLDCOVER_2021_MAP` | CC BY 4.0 | no: the server did not answer from the test environment |
+| Land cover 10 m | ESA WorldCover (VITO Terrascope) | `services.terrascope.be/wms/v2`, `WORLDCOVER_2021_MAP` | CC BY 4.0 | no: the host is now allowed, but every request (even the root page) is cut off before the server answers, so this looks like the server refusing cloud addresses rather than a wrong layer name. Rechecked 2026-11-28 |
 | Land cover 1 m | Digitaal Vlaanderen | `geo.api.vlaanderen.be/BodemgebruikBodembedekking/wms`, `BBK1_21` (the old `/BBK/wms` service is gone) | MLGH | yes |
 | Terrain 1 m | DHM Vlaanderen II | `geo.api.vlaanderen.be/DHMV/wms`, `DHMVII_DTM_1m` | MLGH | yes |
 | Buildings | GRB | `geo.api.vlaanderen.be/GRB/wms`, `GRB_GBG` | MLGH | yes |
-| Flood-prone areas, rivers and heavy rain | VMM (Waterinfo) | `inspirepub.waterinfo.be/arcgis/services/informatieplicht/overstromingsgevoelige_gebieden_fluviaal` and `_pluviaal`, layer `0` (the old `geo.api.vlaanderen.be/Watertoets` service is gone) | MLGH | no: host blocked in the test environment; endpoints from the Flemish metadata catalogue |
+| Flood-prone areas, rivers and heavy rain | VMM (Waterinfo) | `inspirepub.waterinfo.be/arcgis/services/informatieplicht/overstromingsgevoelige_gebieden_fluviaal` and `_pluviaal`, layer `0` (the old `geo.api.vlaanderen.be/Watertoets` service is gone). The server only draws at 1:25 000 or closer, so the layers start at zoom 15. GetFeatureInfo refuses JSON; `text/html` works and returns only a `gridcode` (0 none modelled, 1 small chance under climate change, 2 small chance, 3 medium chance, from the service legend), which the app turns into words | MLGH | yes (2026-11-28) |
+| Public forests and nature reserves | Agentschap Natuur en Bos, via Mercator | `mercator.vlaanderen.be/raadpleegdienstenmercatorpubliek/wms`, `am:am_patdat` (the app shows name, region and ownership, not the manager's name or email) | MLGH | yes |
+| Free-roam and play zones in woods | Agentschap Natuur en Bos, via Mercator | same, `lu:lu_natbos_toegang_anb` | MLGH | yes |
 | Groundwater level indicator | DOV | `dov.vlaanderen.be/geoserver/wms`, `gw_varia:stand_freatisch` | MLGH | yes |
 | Groundwater vulnerability | DOV | same, `gw_bescherming:gwkwb_kwbschaal` | MLGH | yes |
 | Soil map | DOV | same, `bodemkaart:bodemtypes` | MLGH | yes |
 | Zoning (Gewestplan) | Departement Omgeving (Mercator) | `mercator.vlaanderen.be/raadpleegdienstenmercatorpubliek/wms`, `lu:lu_gwp_gv` | MLGH | yes |
 | Road noise Lden 2021 | Departement Omgeving (Mercator) | same, `hh:hh_weg_aan_lden_2021_c` | MLGH | yes |
 | Protected monuments | Onroerend Erfgoed, via Mercator | same, `ps:ps_bes_monument` (`geo.onroerenderfgoed.be/geoserver/wms` answers 404) | MLGH | yes |
-| Everyday places, city boundary | OpenStreetMap | Overpass: `overpass-api.de`, fallback `overpass.kumi.systems` | ODbL | no: both timed out from the test environment |
+| Everyday places, city boundary | OpenStreetMap | Overpass: `overpass-api.de`, fallback `overpass.kumi.systems`. Places: dog parks, playgrounds, parks, drinking fountains, toilets, litter bins, recycling points, benches, picnic tables, outdoor fitness, viewpoints, bike repair stations, bike parking, cycle and walking node-network junctions (`rcn_ref`, `rwn_ref`), bus stops, stations, libraries, AEDs | ODbL | no: both hosts are now allowed, but `overpass-api.de` resets the connection and `overpass.kumi.systems` never answers from the test environment. The parsing was tested against sample Overpass replies in a headless browser |
+| Walking, cycle and mountain bike routes | OpenStreetMap | Overpass, route relations (`route=hiking/foot/walking`, `bicycle`, `mtb`) crossing Leuven, geometry clipped to the Leuven box and cached for a week | ODbL | no: same as above |
 | Address search | OpenStreetMap | `nominatim.openstreetmap.org` | ODbL | yes |
 
 ## Next
 
-1. **Check the three unverified sources** (WorldCover, Waterinfo flood maps, Overpass) in a normal browser.
-2. **KMI/IRM** radar and station observations from opendata.meteo.be in place of RainViewer, and Waterinfo river
+1. **Check the two unverified sources** (WorldCover and Overpass) in a normal browser: open the live site, turn on
+   the WorldCover layer and any everyday place, and click a point. If WorldCover stays blank, the Flemish 1 m land
+   cover layer already covers Leuven and WorldCover can go.
+2. **More outdoors data that needs a host allowed first**: the Leuven open data portal (`data.leuven.be`, to check for
+   city litter bins, sports grounds or street trees) and Toerisme Vlaanderen's official walking and cycle node networks.
+3. **KMI/IRM** radar and station observations from opendata.meteo.be in place of RainViewer, and Waterinfo river
    levels and rain gauges for the Dijle and Voer.
-3. **Neighbourhood statistics**: Statbel population, age and income per statistical sector, baked into
+4. **Neighbourhood statistics**: Statbel population, age and income per statistical sector, baked into
    `data/` by a small Python pipeline run in a GitHub Action (as in eu-civ), shown as a choropleth and as a
    "Neighbourhood" stratum.
-4. **More rules**: RUPs (spatial implementation plans), planning permits from the Omgevingsloket, heritage inventory.
-5. **Heat and climate**: Klimaatportaal Vlaanderen heat stress and 2050 projections.
-6. **Mobility**: De Lijn GTFS (needs a free key), Telraam counts, Blue-bike.
-7. **Then and now**: aerial photo swipe 1971 to today (Digitaal Vlaanderen historical orthophotos).
+5. **More rules**: RUPs (spatial implementation plans), planning permits from the Omgevingsloket, heritage inventory.
+6. **Heat and climate**: Klimaatportaal Vlaanderen heat stress and 2050 projections.
+7. **Mobility**: De Lijn GTFS (needs a free key), Telraam counts, Blue-bike.
+8. **Then and now**: aerial photo swipe 1971 to today (Digitaal Vlaanderen historical orthophotos).
 
 The full inventory of about 60 candidate datasets is in the plan document shared in the project.
