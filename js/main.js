@@ -1,6 +1,7 @@
 import { LEUVEN, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, STRATA, GLOSSARY, LINKS } from './config.js';
-import { resolveLayer, featureInfo } from './wms.js';
-import { loadPlaces, loadRoutes, loadBoundary, weather, airQuality, elevation, radarFrames, distance } from './data.js';
+import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
+import { openReport, initReport, votesHtml, meToo, countsReady } from './report.js';
+import { loadPlaces, loadRoutes, loadBoundary, weather, airQuality, elevation, radarFrames, distance, API_URLS } from './data.js';
 
 const L = window.L;
 const $ = (s, el = document) => el.querySelector(s);
@@ -124,7 +125,7 @@ function placeLayer(p) {
     L.marker([pt.lat, pt.lon], {
       icon: L.divIcon({ className: 'poi', html: `<span style="--c:${p.color}"><b>${p.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }),
       title: pt.name || p.name,
-    }).bindPopup(`<b>${esc(pt.name || one(p.name))}</b>${Object.entries(pt.tags).map(([k, v]) => `<br><small>${esc(k.replace(/_/g, ' '))}: ${esc(v)}</small>`).join('')}`)
+    }).bindPopup(() => `<b>${esc(pt.name || one(p.name))}</b>${Object.entries(pt.tags).map(([k, v]) => `<br><small>${esc(k.replace(/_/g, ' '))}: ${esc(v)}</small>`).join('')}${reportBtn({ item: pt.osm ? `${p.id}:${pt.osm}` : `${p.id}@${pt.lat.toFixed(5)},${pt.lon.toFixed(5)}`, layer: p.name, source: 'OpenStreetMap', shown: `${p.icon} ${pt.name || one(p.name)} here`, lat: pt.lat, lon: pt.lon, osm: true, check: [{ text: 'this item on OpenStreetMap', href: osmLink(pt) }] })}`)
       .addTo(g);
   }
   placeLayers[p.id] = g;
@@ -159,7 +160,7 @@ function routeLayer(r) {
   const g = L.layerGroup();
   for (const rt of routes?.[r.id] || []) {
     L.polyline(rt.lines, { color: r.color, weight: 3, opacity: 0.75 })
-      .bindPopup(`<b>${esc(rt.name || one(r.name))}</b>${rt.ref && rt.ref !== rt.name ? `<br><small>ref ${esc(rt.ref)}</small>` : ''}`)
+      .bindPopup((l) => { const at = l.getPopup()?.getLatLng() || l.getCenter(); return `<b>${esc(rt.name || one(r.name))}</b>${rt.ref && rt.ref !== rt.name ? `<br><small>ref ${esc(rt.ref)}</small>` : ''}${reportBtn({ item: rt.osm ? `${r.id}:${rt.osm}` : `${r.id}:${rt.ref || rt.name || 'unnamed'}`, layer: r.name, source: 'OpenStreetMap', shown: rt.name || one(r.name), lat: at.lat, lon: at.lng, osm: true, check: [{ text: 'this route on OpenStreetMap', href: rt.osm ? `https://www.openstreetmap.org/${rt.osm}` : LINKS.osm(at.lat, at.lng) }] })}`; })
       .addTo(g);
   }
   routeLayers[r.id] = g;
@@ -232,6 +233,41 @@ function focusPoint(lat, lon, zoom = map.getZoom(), { fly = true, onlyIfHidden =
   const c = map.unproject(map.project([lat, lon], zoom).add([dx, dy]), zoom);
   if (fly) map.flyTo(c, zoom, { duration: 0.9 }); else map.setView(c, zoom);
 }
+
+// ---------- reporting mistakes ----------
+// Popups carry their report context in a small registry, so the button only needs an id.
+const reportCtx = new Map();
+let reportSeq = 0;
+function reportBtn(ctx) {
+  const id = String(++reportSeq);
+  reportCtx.set(id, ctx);
+  return `<div class="pop-report" data-ctx="${id}">${checkHtml(ctx.check)}${votesHtml(ctx.item)}<button type="button" class="flag flag-pop" data-report="${id}">🚩 Report a mistake</button></div>`;
+}
+// The item key for a core sample card: the card at this spot, to about 10 m.
+const spotItem = (key) => `${key}@${state.point.lat.toFixed(4)},${state.point.lon.toFixed(4)}`;
+function cardCtx(cardEl) {
+  return {
+    item: spotItem(cardEl ? cardEl.dataset.key : 'spot'),
+    layer: cardEl ? cardEl.dataset.title : 'The core sample as a whole',
+    source: cardEl?.dataset.source || '', osm: cardEl?.dataset.osm === '1',
+    check: cardEl ? cardEl._check : [viewerFor('dv', state.point.lat, state.point.lon), viewerFor('dov', state.point.lat, state.point.lon), viewerFor('osm', state.point.lat, state.point.lon)],
+    shown: cardEl ? $('.body', cardEl).innerText.replace(/\s+/g, ' ').trim().slice(0, 300) : '',
+    lat: state.point.lat, lon: state.point.lon, where: $('#core-place').textContent === 'This spot' ? '' : $('#core-place').textContent,
+  };
+}
+document.addEventListener('click', (e) => {
+  const v = e.target.closest('[data-metoo]');
+  if (v) {
+    const pop = v.closest('[data-ctx]');
+    if (pop) return meToo({ ...reportCtx.get(pop.dataset.ctx), where: '' }, v);
+    if (state.point) return meToo(cardCtx(v.closest('.card')), v);
+    return;
+  }
+  const b = e.target.closest('[data-report], [data-report-card]');
+  if (!b) return;
+  if (b.dataset.report) return openReport({ ...reportCtx.get(b.dataset.report), where: '' });
+  if (state.point) openReport(cardCtx(b.closest('.card')));
+});
 
 // ---------- layer drawer ----------
 const TILE = { z: 14, x: 8406, y: 5493 }; // a tile over the city centre, for the base map thumbnails
@@ -342,14 +378,32 @@ function updateProgress() {
     : `Drilling… ${done} of ${total}`;
 }
 
-function card(stratumId, key, title, sourceId) {
+// Links that let anyone double-check a card against the publisher: the raw answer and a viewer.
+const checkHtml = (links) => (links?.length ? `<p class="check">🔍 Check the source: ${links.map((l) => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.text)} ↗</a>`).join(' · ')}</p>` : '');
+function viewerFor(sourceId, lat, lon) {
+  if (sourceId === 'dov') return { text: 'DOV viewer', href: LINKS.dov(lat, lon) };
+  if (sourceId === 'erfgoed') return { text: 'Heritage inventory', href: LINKS.erfgoed(lat, lon) };
+  if (sourceId === 'osm') return { text: 'OpenStreetMap', href: LINKS.osm(lat, lon) };
+  return { text: 'Geopunt map', href: LINKS.geopunt(lat, lon) };
+}
+const osmLink = (pt) => (pt.osm ? `https://www.openstreetmap.org/${pt.osm}` : LINKS.osm(pt.lat, pt.lon));
+
+function card(stratumId, key, title, sourceId, check = []) {
   const box = $(`#st-${stratumId} .cards`);
   const el = document.createElement('div');
   el.className = 'card loading';
   el.dataset.key = key;
   const src = SOURCES[sourceId];
   el.innerHTML = `<h4>${esc(title)}</h4><div class="body"><span class="dig"><i></i>digging…</span></div>
-    <footer>${src ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.publisher)}</a> · ${esc(src.licence)}` : ''}</footer>`;
+    <footer><span>${src ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.publisher)}</a> · ${esc(src.licence)}` : ''}</span><span class="foot-r"><span class="vote-slot"></span><button type="button" class="flag" data-report-card title="Report a mistake in this card">🚩 Report</button></span></footer>${checkHtml(check)}`;
+  el._check = check;
+  if (state.point) {
+    const item = spotItem(key);
+    countsReady.then(() => { if (el.isConnected) $('.vote-slot', el).innerHTML = votesHtml(item); });
+  }
+  el.dataset.title = title;
+  el.dataset.source = src?.publisher || '';
+  el.dataset.osm = sourceId === 'osm' ? '1' : '';
   box.appendChild(el);
   progress.total++;
   updateProgress();
@@ -414,7 +468,7 @@ async function drill(lat, lon, { pan = false } = {}) {
     $('#core-place').textContent = n.title;
     $('#core-where').textContent = `${n.area ? `${n.area} · ` : ''}${lat.toFixed(5)}° N, ${lon.toFixed(5)}° E`;
   }).catch(() => {});
-  $('#core-links').innerHTML = `🔎 Check by hand: <a target="_blank" rel="noopener" href="${LINKS.geopunt(lat, lon)}">Geopunt</a> · <a target="_blank" rel="noopener" href="${LINKS.dov(lat, lon)}">DOV underground</a> · <a target="_blank" rel="noopener" href="${LINKS.erfgoed(lat, lon)}">Heritage</a> · <a target="_blank" rel="noopener" href="${LINKS.osm(lat, lon)}">OSM</a>`;
+  $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button> 🔎 Check by hand: <a target="_blank" rel="noopener" href="${LINKS.geopunt(lat, lon)}">Geopunt</a> · <a target="_blank" rel="noopener" href="${LINKS.dov(lat, lon)}">DOV underground</a> · <a target="_blank" rel="noopener" href="${LINKS.erfgoed(lat, lon)}">Heritage</a> · <a target="_blank" rel="noopener" href="${LINKS.osm(lat, lon)}">OSM</a>`;
   $('#core-nav').innerHTML = STRATA.map((s) => `<button type="button" data-go="${s.id}" style="--c:var(--${s.id})">${ui(s.id).emoji} ${esc(s.id === 'nearby' ? 'Nearby' : s.name)}</button>`).join('');
   $('#strata').innerHTML = STRATA.map(section).join('');
   $('#strata').scrollTop = 0;
@@ -423,7 +477,7 @@ async function drill(lat, lon, { pan = false } = {}) {
   const alive = () => id === drillId;
 
   // Sky
-  const w = card('sky', 'weather', 'Weather now and rain in the next 24 hours', 'openmeteo');
+  const w = card('sky', 'weather', 'Weather now and rain in the next 24 hours', 'openmeteo', [{ text: 'raw forecast', href: API_URLS.weather(lat, lon) }, { text: 'KMI forecast', href: 'https://www.meteo.be/en/leuven' }]);
   weather(lat, lon).then((j) => {
     if (!alive()) return;
     const c = j.current;
@@ -444,7 +498,7 @@ async function drill(lat, lon, { pan = false } = {}) {
       <div class="bars-axis"><span>now</span><span>+12 h</span><span>+24 h</span></div>`);
   }).catch(() => alive() && w.fail('The forecast service did not answer.', { href: 'https://www.meteo.be/en/leuven', text: 'KMI forecast for Leuven' }));
 
-  const aq = card('sky', 'air', 'Air quality', 'openmeteo');
+  const aq = card('sky', 'air', 'Air quality', 'openmeteo', [{ text: 'raw model values', href: API_URLS.air(lat, lon) }, { text: 'IRCEL measurements', href: 'https://www.irceline.be/en' }]);
   airQuality(lat, lon).then((j) => {
     if (!alive()) return;
     const c = j.current;
@@ -457,7 +511,7 @@ async function drill(lat, lon, { pan = false } = {}) {
   }).catch(() => alive() && aq.fail('The air quality service did not answer.', { href: 'https://www.irceline.be/en', text: 'IRCEL-CELINE' }));
 
   // Surface: elevation, shown as a stack of 3 m storeys.
-  const el = card('surface', 'elev', 'Height above sea level', 'openmeteo');
+  const el = card('surface', 'elev', 'Height above sea level', 'openmeteo', [{ text: 'raw value', href: API_URLS.elevation(lat, lon) }, viewerFor('dv', lat, lon)]);
   elevation(lat, lon).then((h) => {
     if (!alive()) return;
     const floors = Math.max(0, Math.round(h / 3));
@@ -470,7 +524,10 @@ async function drill(lat, lon, { pan = false } = {}) {
 
   // WMS strata
   for (const cfg of OVERLAYS.filter((o) => o.query)) {
-    const c = card(cfg.group, cfg.id, cfg.name, cfg.source);
+    const lyr = cfg.layer || cfg.fallback;
+    const c = card(cfg.group, cfg.id, cfg.name, cfg.source, [
+      ...(lyr ? [{ text: 'raw answer', href: featureInfoUrl(cfg.url, lyr, lat, lon, cfg.radius || 15) }] : []),
+      viewerFor(cfg.source, lat, lon)]);
     (async () => {
       const res = await resolveLayer(cfg);
       if (!alive()) return;
@@ -484,7 +541,7 @@ async function drill(lat, lon, { pan = false } = {}) {
   }
 
   // Nearby
-  const nb = card('nearby', 'nearby', 'Closest of each', 'osm');
+  const nb = card('nearby', 'nearby', 'Closest of each', 'osm', [viewerFor('osm', lat, lon)]);
   placesReady.then((p) => {
     if (!alive()) return;
     if (!p) return nb.fail('OpenStreetMap (Overpass) did not answer.');
@@ -503,7 +560,7 @@ async function drill(lat, lon, { pan = false } = {}) {
       <p class="explain">Straight-line distance; walking time at 4.8 km/h. The dotted circle on the map is the 15-minute reach. Only places inside the city of Leuven are counted.</p>`);
   });
 
-  const rc = card('nearby', 'routes', 'Closest signposted routes', 'osm');
+  const rc = card('nearby', 'routes', 'Closest signposted routes', 'osm', [{ text: 'route map', href: `https://hiking.waymarkedtrails.org/#?map=15/${lat}/${lon}` }, viewerFor('osm', lat, lon)]);
   routesReady.then((rs) => {
     if (!alive()) return;
     if (!rs) return rc.fail('OpenStreetMap (Overpass) did not answer.');
@@ -621,6 +678,7 @@ document.addEventListener('keydown', (e) => {
 // ---------- boot ----------
 buildDrawer();
 buildAlmanac();
+initReport();
 setBase(state.base);
 setDrawer(state.layers.size > 0 && !isPhone());
 loadBoundary().then((lines) => {

@@ -57,6 +57,20 @@ export async function resolveLayer(cfg) {
 
 // GetFeatureInfo at a lat/lon. Returns {features: [{props}], raw} or {error}.
 // `formats` lists the INFO_FORMATs to try in order; pass one when a server is known to refuse JSON.
+// The GetFeatureInfo URL for a point. Opened in a browser tab (as text/html) it shows the
+// publisher's own answer, which is how visitors can double-check a card.
+export function featureInfoUrl(url, layer, lat, lon, half = 15, fmt = 'text/html') {
+  const R = 6378137;
+  const x = (lon * Math.PI / 180) * R;
+  const y = Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI / 180) / 2)) * R;
+  const qs = new URLSearchParams({
+    SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetFeatureInfo', LAYERS: layer, QUERY_LAYERS: layer, STYLES: '',
+    CRS: 'EPSG:3857', BBOX: [x - half, y - half, x + half, y + half].join(','), WIDTH: '101', HEIGHT: '101', I: '50', J: '50',
+    FEATURE_COUNT: '5', INFO_FORMAT: fmt,
+  });
+  return `${url}${url.includes('?') ? '&' : '?'}${qs}`;
+}
+
 export async function featureInfo(url, layer, lat, lon, half = 15, formats = ['application/json', 'application/geo+json', 'text/plain', 'text/html']) {
   // A small box in Web Mercator around the point; the point is the centre pixel.
   const R = 6378137;
