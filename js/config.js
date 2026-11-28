@@ -1,10 +1,11 @@
 // Everything the map knows about its data lives here: sources (for the Almanac),
 // base maps, overlay layers and the strata of the core sample.
 //
-// Flemish WMS layer names change from time to time, so most overlays are found at
-// runtime: the app reads the service's GetCapabilities and picks the first layer whose
-// name or title matches `match`. `fallback` is used when that lookup fails (for
-// example when a server does not allow cross-origin requests).
+// Each WMS overlay names its layer exactly in `layer`. These names were checked against the
+// live servers on 2026-11-28 (see docs/DATA.md). An overlay may instead give a `match` pattern:
+// the app then reads the service's GetCapabilities and picks the first layer whose name or
+// title matches, with `fallback` used when that lookup fails. Exact names are preferred because
+// some capabilities documents are huge (DOV's is over 20 MB).
 
 export const LEUVEN = { center: [50.8798, 4.7005], zoom: 13, bounds: [[50.83, 4.62], [50.93, 4.79]] };
 
@@ -19,12 +20,17 @@ export const SOURCES = {
     licence: 'Modellicentie Gratis Hergebruik (free reuse with attribution)',
     url: 'https://www.vlaanderen.be/digitaal-vlaanderen/onze-diensten-en-platformen/geografische-webdiensten',
     via: 'WMS / WMTS (live)',
-    note: 'GRB base map and buildings, aerial photos, the 1 m elevation model, Watertoets flood maps, land cover.',
+    note: 'GRB base map and buildings, aerial photos, the 1 m elevation model, land cover.',
+  },
+  vmm: {
+    title: 'Waterinfo.be flood maps', publisher: 'Vlaamse Milieumaatschappij (VMM)',
+    licence: 'Modellicentie Gratis Hergebruik', url: 'https://www.waterinfo.be/',
+    via: 'WMS (live)', note: 'Flood-prone areas from rivers and from heavy rain (the Watertoets maps).',
   },
   omgeving: {
     title: 'Mercator public services', publisher: 'Departement Omgeving (Flemish government)',
     licence: 'Modellicentie Gratis Hergebruik', url: 'https://www.mercator.vlaanderen.be/',
-    via: 'WMS (live)', note: 'Zoning (Gewestplan), noise maps and other spatial planning layers.',
+    via: 'WMS (live)', note: 'Zoning (Gewestplan), noise maps, protected monuments and other spatial planning layers.',
   },
   dov: {
     title: 'Databank Ondergrond Vlaanderen (DOV)', publisher: 'Flemish government (VMM, VPO, DOV partners)',
@@ -34,7 +40,7 @@ export const SOURCES = {
   erfgoed: {
     title: 'Onroerend Erfgoed geo services', publisher: 'Agentschap Onroerend Erfgoed',
     licence: 'Modellicentie Gratis Hergebruik', url: 'https://www.onroerenderfgoed.be/',
-    via: 'WMS (live)', note: 'Protected monuments and the built heritage inventory.',
+    via: 'WMS via Mercator (live)', note: 'Protected monuments.',
   },
   worldcover: {
     title: 'ESA WorldCover 2021 (10 m)', publisher: 'ESA, produced by VITO (Mol, Belgium)', licence: 'CC BY 4.0',
@@ -63,51 +69,54 @@ export const BASEMAPS = [
   { id: 'light', name: 'Light', source: 'osm', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maxNativeZoom: 19, className: 'base-light' },
   { id: 'osm', name: 'OpenStreetMap', source: 'osm', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maxNativeZoom: 19 },
   { id: 'grb', name: 'Flemish base map (GRB)', source: 'dv', url: wmts('GRB', 'grb_bsk'), maxNativeZoom: 21 },
-  { id: 'ortho', name: 'Aerial photo (latest)', source: 'dv', url: wmts('OMWRGBMRVL', 'omwrgbmrvl', 'image/jpeg'), maxNativeZoom: 21 },
+  { id: 'ortho', name: 'Aerial photo (latest)', source: 'dv', url: wmts('OMWRGBMRVL', 'omwrgbmrvl'), maxNativeZoom: 21 },
 ];
 
 const MERCATOR = 'https://www.mercator.vlaanderen.be/raadpleegdienstenmercatorpubliek/wms';
 const DOV = 'https://www.dov.vlaanderen.be/geoserver/wms';
-const ERFGOED = 'https://geo.onroerenderfgoed.be/geoserver/wms';
+const WATERINFO = 'https://inspirepub.waterinfo.be/arcgis/services/informatieplicht';
 
 // Overlay layers. `group` matches a stratum id so the panel and the layer list line up.
 export const OVERLAYS = [
   { id: 'radar', group: 'sky', name: 'Rain radar (last frame)', kind: 'rainviewer', source: 'rainviewer', opacity: 0.6 },
 
   { id: 'worldcover', group: 'surface', name: 'Land cover (ESA WorldCover)', kind: 'wms', source: 'worldcover',
-    url: 'https://services.terrascope.be/wms/v2', match: /^WORLDCOVER_2021_MAP$/i, fallback: 'WORLDCOVER_2021_MAP', opacity: 0.6, query: true,
+    url: 'https://services.terrascope.be/wms/v2', layer: 'WORLDCOVER_2021_MAP', opacity: 0.6, query: true,
     explain: 'Each 10 m pixel classed as trees, grass, crops, built-up, water and so on.' },
   { id: 'bbk', group: 'surface', name: 'Land cover 1 m (Flanders)', kind: 'wms', source: 'dv',
-    url: `${VL}/BBK/wms`, match: /bodembedekking|bbk/i, fallback: 'BBK1_19', opacity: 0.6, query: true,
-    explain: 'The Flemish 1 m land cover map: buildings, roads, trees, low green, water, fields.' },
+    url: `${VL}/BodemgebruikBodembedekking/wms`, layer: 'BBK1_21', opacity: 0.6, query: true,
+    explain: 'The Flemish 1 m land cover map (2021): buildings, roads, trees, low green, water, fields.' },
   { id: 'dtm', group: 'surface', name: 'Terrain height (1 m LiDAR)', kind: 'wms', source: 'dv',
-    url: `${VL}/DHMV/wms`, match: /DTM.*1m|DHMVII_DTM|hillshade|hoogtemodel/i, fallback: 'DHMVII_DTM_1m', opacity: 0.55, query: true,
+    url: `${VL}/DHMV/wms`, layer: 'DHMVII_DTM_1m', opacity: 0.55, query: true,
     explain: 'Digital terrain model from airborne LiDAR (DHM Vlaanderen II).' },
   { id: 'buildings', group: 'surface', name: 'Buildings (GRB)', kind: 'wms', source: 'dv',
-    url: `${VL}/GRB/wms`, match: /^GRB_GBG$/i, fallback: 'GRB_GBG', opacity: 0.8, query: true, minZoom: 15,
+    url: `${VL}/GRB/wms`, layer: 'GRB_GBG', opacity: 0.8, query: true, minZoom: 15,
     explain: 'Building footprints from the large-scale reference base map.' },
 
-  { id: 'flood', group: 'water', name: 'Flood-prone areas', kind: 'wms', source: 'dv',
-    url: `${VL}/Watertoets/wms`, match: /overstromingsgevoelig|overstroming/i, fallback: 'OVERSTROMINGSGEVOELIGE_GEBIEDEN', opacity: 0.6, query: true,
-    explain: 'Where rivers or heavy rain can flood the land (Watertoets map used in planning permits).' },
+  { id: 'flood', group: 'water', name: 'Flood-prone areas (rivers)', kind: 'wms', source: 'vmm',
+    url: `${WATERINFO}/overstromingsgevoelige_gebieden_fluviaal/MapServer/WMSServer`, layer: '0', opacity: 0.6, query: true,
+    explain: 'Where the Dijle and other rivers can flood the land (the Watertoets map used in planning permits).' },
+  { id: 'floodrain', group: 'water', name: 'Flood-prone areas (heavy rain)', kind: 'wms', source: 'vmm',
+    url: `${WATERINFO}/overstromingsgevoelige_gebieden_pluviaal/MapServer/WMSServer`, layer: '0', opacity: 0.6, query: true,
+    explain: 'Where heavy rain itself can flood streets and fields, away from rivers.' },
   { id: 'gwlevel', group: 'water', name: 'Groundwater vs normal for the season', kind: 'wms', source: 'dov',
-    url: DOV, match: /grondwaterstandsindicator|grondwaterstand.*indicator/i, fallback: 'gw_meetnetten:grondwaterstandsindicator_freatisch', opacity: 0.9, query: true, radius: 400,
+    url: DOV, layer: 'gw_varia:stand_freatisch', opacity: 0.9, query: true, radius: 400,
     explain: 'Shallow groundwater wells, coloured by how high the water stands compared with other years at this time of year.' },
   { id: 'gwvuln', group: 'water', name: 'Groundwater vulnerability', kind: 'wms', source: 'dov',
-    url: DOV, match: /kwetsbaarheid/i, fallback: 'gw_varia:kwetsbaarheidskaart', opacity: 0.55, query: true,
+    url: DOV, layer: 'gw_bescherming:gwkwb_kwbschaal', opacity: 0.55, query: true,
     explain: 'How easily pollution at the surface can reach the first aquifer.' },
   { id: 'soil', group: 'underground', name: 'Soil map', kind: 'wms', source: 'dov',
-    url: DOV, match: /bodemtype|bodemkaart/i, fallback: 'bodemkaart:bodemtypes', opacity: 0.55, query: true,
+    url: DOV, layer: 'bodemkaart:bodemtypes', opacity: 0.55, query: true,
     explain: 'The Belgian soil map: texture (sand, loam, clay) and drainage class.' },
 
   { id: 'zoning', group: 'rules', name: 'Zoning (Gewestplan)', kind: 'wms', source: 'omgeving',
-    url: MERCATOR, match: /gewestplan/i, fallback: 'lu:lu_gwp_rv', opacity: 0.55, query: true,
+    url: MERCATOR, layer: 'lu:lu_gwp_gv', opacity: 0.55, query: true,
     explain: 'The 1970s regional land use plan, still the legal base layer wherever no newer plan (RUP) applies.' },
   { id: 'noise', group: 'rules', name: 'Road traffic noise (Lden)', kind: 'wms', source: 'omgeving',
-    url: MERCATOR, match: /geluid.*weg.*lden|wegverkeer.*lden|lden.*weg/i, fallback: '', opacity: 0.55, query: true,
-    explain: 'Average road noise over day, evening and night, in decibels.' },
+    url: MERCATOR, layer: 'hh:hh_weg_aan_lden_2021_c', opacity: 0.55, query: true,
+    explain: 'Average road noise over day, evening and night, in decibels (2021 strategic noise map).' },
   { id: 'heritage', group: 'rules', name: 'Protected monuments', kind: 'wms', source: 'erfgoed',
-    url: ERFGOED, match: /beschermd.*monument|aanduidingsobject/i, fallback: 'vioe_geoportaal:bes_monument', opacity: 0.8, query: true, radius: 25,
+    url: MERCATOR, layer: 'ps:ps_bes_monument', opacity: 0.8, query: true, radius: 25,
     explain: 'Buildings and sites protected as heritage.' },
 ];
 

@@ -42,6 +42,7 @@ export function capabilities(url) {
 // 'found' (matched in capabilities), 'fallback' (capabilities unreachable) or 'missing'.
 export async function resolveLayer(cfg) {
   if (cfg._resolved) return cfg._resolved;
+  if (cfg.layer) return (cfg._resolved = { name: cfg.layer, title: '', how: 'found' });
   const caps = await capabilities(cfg.url);
   let res;
   if (caps) {
