@@ -604,3 +604,4 @@ body.find-open #search-msg { display: none; }
 @media (max-width: 760px) {
   #find { max-height: 42vh; }
 }
+.find-note { margin: 2px 6px 6px; padding: 7px 10px; border-radius: 10px; background: var(--accent-soft); font-size: 12.5px; line-height: 1.4; }
