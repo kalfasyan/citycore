@@ -1,4 +1,5 @@
-import { LEUVEN, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, STRATA, GLOSSARY, LINKS, TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES } from './config.js';
+import { LEUVEN, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, STRATA, GLOSSARY, LINKS, TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES, HOUSING } from './config.js';
+import { loadHousing, priceLayer, homeCards } from './home.js';
 import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
 import { openReport, initReport, votesHtml, meToo, countsReady, toggleComments } from './report.js';
 import { politeFetch } from './net.js';
@@ -255,6 +256,11 @@ function renderLegends() {
       if (routeOn.length) sec('routes', 'Routes and trails', `<p class="lg-lead">Signposted routes from OpenStreetMap. Click a line for its name.</p><ul class="lg-items">${routeOn.map((r) => `<li><i class="sw sw-line" style="--c:${r.color}" aria-hidden="true"></i><span>${esc(r.name)}</span></li>`).join('')}</ul>`, 'OpenStreetMap');
       continue;
     }
+    if (id === 'price') {
+      const t = Object.keys(HOUSING.types).find((k) => state.layers.has(`price_${k}`));
+      if (t) sec('price', `Home prices: ${HOUSING.types[t].short.toLowerCase()}s`, `<p class="lg-lead">Median sale price per municipality. Darker red means more expensive.</p><div class="legend">${$('#price-legend').innerHTML}</div>`, 'Statbel (Statistics Belgium)');
+      continue;
+    }
     const cfg = OVERLAYS.find((o) => o.id === id);
     if (!cfg || !state.layers.has(id)) continue;
     sec(id, cfg.name, zoomNote(cfg) + legendBody(id, cfg) + (cfg.query ? '<p class="lg-tip">Click any spot on the map for the exact value there.</p>' : ''), SOURCES[cfg.source]?.publisher || '');
@@ -291,6 +297,45 @@ function setLegendsMin(min) {
 }
 $('#legends-toggle').addEventListener('click', () => setLegendsMin(!document.body.classList.contains('legends-min')));
 
+// ---------- home prices by municipality (choropleth) ----------
+const priceLayers = {};
+async function togglePrice(typeId, on) {
+  const id = `price_${typeId}`;
+  const status = document.querySelector(`[data-layer="${id}"] .status`);
+  const legend = $('#price-legend');
+  if (on) {
+    if (status) status.textContent = 'loading…';
+    try {
+      const data = await loadHousing();
+      // One price layer at a time: they cover the same areas and share the legend.
+      for (const other of Object.keys(priceLayers)) {
+        if (other === typeId) continue;
+        const box = document.querySelector(`input[value="price_${other}"]`);
+        if (box?.checked) { box.checked = false; togglePrice(other, false); }
+      }
+      const g = priceLayer(L, data, typeId, esc);
+      priceLayers[typeId] = g;
+      g.addTo(map);
+      if (status) status.textContent = `latest quarter`;
+      legend.innerHTML = g._legend + '<small>Median sale price per municipality, most recent quarter Statbel published in the last year. Dashed grey: too few sales.</small>';
+      // The price legend lives in the map key with the other legends (the drawer copy stays hidden).
+      state.layers.add(id);
+      showLegend('price');
+    } catch {
+      if (status) status.textContent = 'not available right now';
+      const box = document.querySelector(`input[value="${id}"]`);
+      if (box) box.checked = false;
+      state.layers.delete(id);
+    }
+  } else {
+    if (priceLayers[typeId]) map.removeLayer(priceLayers[typeId]);
+    if (status) status.textContent = '';
+    state.layers.delete(id);
+    renderLegends();
+  }
+  writeHash();
+}
+
 // ---------- look and feel (presentation only; the data lives in config.js) ----------
 const STRATUM_UI = {
   sky: { emoji: '☁️', depth: 'above' },
@@ -299,6 +344,7 @@ const STRATUM_UI = {
   rules: { emoji: '📜', depth: 'on paper' },
   water: { emoji: '💧', depth: 'just below' },
   underground: { emoji: '🪨', depth: 'deeper' },
+  home: { emoji: '🏠', depth: 'on the market' },
   nearby: { emoji: '🚶', depth: '≤ 1.2 km' },
 };
 const ui = (id) => STRATUM_UI[id] || { emoji: '•', depth: '' };
@@ -402,7 +448,11 @@ function buildDrawer() {
       <label class="chip" data-layer="${r.id}" style="--c:${r.color}">
         <input type="checkbox" value="${r.id}"><span class="emo">${r.icon}</span><span>${esc(r.name)}</span><em class="status"></em>
       </label>`).join('') + '</div>' : '';
-  el.innerHTML = `<h3><span class="dot">🖼️</span>Base map</h3><div class="bases">${baseHtml}</div>${groups}${placeHtml}${routeHtml}`;
+  const homeHtml = `<h3 style="--c:var(--home)"><span class="dot">🏠</span>Home prices (Statbel)</h3>` + Object.entries(HOUSING.types).map(([id, t]) => `
+      <label class="row" data-layer="price_${id}" title="Median sale price per municipality, latest published quarter" style="--c:var(--home)">
+        <input type="checkbox" value="price_${id}"><span class="switch"></span><span class="label">${esc(t.short)}s</span><em class="status"></em>
+      </label>`).join('') + '<p class="legend" id="price-legend" hidden></p>';
+  el.innerHTML = `<h3><span class="dot">🖼️</span>Base map</h3><div class="bases">${baseHtml}</div>${groups}${homeHtml}${placeHtml}${routeHtml}`;
 
   el.addEventListener('change', (e) => {
     const t = e.target;
@@ -413,6 +463,7 @@ function buildDrawer() {
     if (p) return togglePlace(p, t.checked);
     const r = ROUTES.find((x) => x.id === t.value);
     if (r) return toggleRoute(r, t.checked);
+    if (t.value?.startsWith('price_')) return togglePrice(t.value.slice(6), t.checked);
   });
 }
 
@@ -826,6 +877,9 @@ async function drill(lat, lon, { pan = false } = {}) {
     })().catch(() => alive() && c.fail('Lookup failed.'));
   }
 
+  // Home: buying, renting, safety
+  homeCards({ card, esc, lat, lon, alive });
+
   // Nearby
   nearbyCards.lat = lat; nearbyCards.lon = lon; nearbyCards.nb = null; nearbyCards.rc = null;
   $('#st-nearby .cards').insertAdjacentHTML('beforebegin', reachControlsHtml());
@@ -940,7 +994,7 @@ function buildAlmanac() {
       <p>${esc(s.note)}</p>
       <p class="muted">${esc(s.publisher)}</p>
       <span class="tag">${esc(s.licence)}</span> <span class="tag">${esc(s.via)}</span></article>`).join('') +
-    `<p class="muted foot">Everything is fetched live from the publishers when you open the page or click the map; nothing is stored on a server of ours. See <a href="https://github.com/kalfasyan/leuven/blob/main/docs/DATA.md" target="_blank" rel="noopener">docs/DATA.md</a> for the full dataset plan.</p>`;
+    `<p class="muted foot">Everything is fetched live from the publishers when you open the page or click the map, except the home prices, which are saved from Statbel into this site (data/housing.json) because Statbel has no live service for them. See <a href="https://github.com/kalfasyan/leuven/blob/main/docs/DATA.md" target="_blank" rel="noopener">docs/DATA.md</a> for the full dataset plan.</p>`;
 }
 $('#btn-almanac').addEventListener('click', () => $('#almanac').showModal());
 $('#almanac-close').addEventListener('click', () => $('#almanac').close());
