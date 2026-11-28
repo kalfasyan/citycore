@@ -33,6 +33,21 @@ Checked against the live servers on 2026-11-28: GetMap over Leuven, GetFeatureIn
 | Everyday places, city boundary | OpenStreetMap | Overpass: `overpass-api.de`, fallback `overpass.kumi.systems`. Places: dog parks, playgrounds, parks, drinking fountains, toilets, litter bins, recycling points, benches, picnic tables, outdoor fitness, viewpoints, bike repair stations, bike parking, cycle and walking node-network junctions (`rcn_ref`, `rwn_ref`), bus stops, stations, libraries, AEDs | ODbL | no: both hosts are now allowed, but `overpass-api.de` resets the connection and `overpass.kumi.systems` never answers from the test environment. The parsing was tested against sample Overpass replies in a headless browser |
 | Walking, cycle and mountain bike routes | OpenStreetMap | Overpass, route relations (`route=hiking/foot/walking`, `bicycle`, `mtb`) crossing Leuven, geometry clipped to the Leuven box and cached for a week | ODbL | no: same as above |
 | Address search | OpenStreetMap | `nominatim.openstreetmap.org` | ODbL | yes |
+| Home prices per municipality (saved, not live) | Statbel | be.STAT tables `ebb1c75a-…` (houses with 2 or 3 façades), `fa9b51ee-…` (4 or more façades), `cdca21fd-…` (apartments): quarterly median prices from registered sales, drilled down to the municipalities of the Leuven arrondissement and saved in `data/housing.json` by `scripts/fetch-housing.mjs`. Quarters with too few sales are blank in the source and stay blank | Statbel open data, with credit | yes (read 2026-11-28, Q2 2023 to Q2 2026) |
+| Municipality outlines (saved) | Digitaal Vlaanderen | `geo.api.vlaanderen.be/VRBG2025/wfs`, `VRBG2025:RefgemG10`, NIS codes 24xxx, saved in `data/municipalities.geojson` | MLGH | yes |
+
+### Looked for, not available (2026-11-28)
+
+- **Prices per statistical sector**: Statbel publishes a yearly file of sale prices per statistical sector, but
+  `statbel.fgov.be` answers automated requests with a bot challenge, so it cannot be fetched by a script. A person
+  can download it in a browser and save it to `data/`; the Home card would then show the sector instead of the
+  municipality.
+- **Rents**: no official source publishes typical rents for Leuven or its neighbourhoods. The card links to the
+  Flemish rent rules page and the Huurschatter it links to.
+- **Crime**: the Federal Police publish registered crime per municipality only
+  (`politie.be/statistieken/nl/criminaliteit`, under maintenance on 2026-11-28). Leuven's Stadsmonitor survey has
+  feelings of safety for 8 city districts on `leuven.incijfers.be`, but only through its own viewer, with no open
+  download or documented API; the card links to it.
 
 ## Next
 

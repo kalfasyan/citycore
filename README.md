@@ -10,6 +10,7 @@ Click any spot in Leuven and the map drills a **core sample** of public data for
 | Rules | Zoning (Gewestplan), road noise, protected monuments | Departement Omgeving, Onroerend Erfgoed |
 | Water | Flood-prone areas, groundwater level vs normal, groundwater vulnerability | Watertoets (VMM), DOV |
 | Underground | Soil type, texture and drainage | DOV soil map |
+| Home | What homes sell for in this municipality (median price per quarter, three home types, against the arrondissement and Flanders); where to look up rents and crime figures | Statbel (be.STAT), Federal Police, Flemish government |
 | Within reach (choose walking, slower walking, wheelchair, bike, car or a plain radius, and how many minutes or metres) | Nearest dog park, playground, fountain, toilet, litter bin, bench, cycle and walking junction, bus stop, AED, ..., and the nearest walking, cycle and mountain bike routes, plus the area you can actually reach along streets | OpenStreetMap, Valhalla (FOSSGIS) |
 
 Every section names its publisher and licence, and the **Sources** button lists them all. The same layers can be
@@ -55,10 +56,31 @@ and caches answers. Larger datasets are also cached in `localStorage`.
 | [Open-Meteo](https://open-meteo.com/en/terms) (weather, air, elevation) | Non-commercial, < 10 000 calls a day, 5 000 an hour, 600 a minute | ≤ 2 at a time, 0.2 s apart, 3 calls per click, cached 15 min |
 | [RainViewer](https://www.rainviewer.com/api.html) | Free with attribution | Frame list fetched once, cached 5 min |
 | Flemish WMS (Digitaal Vlaanderen, Mercator, DOV, Waterinfo), Terrascope | No published limits for GetFeatureInfo | Mild: ≤ 2 at a time per host, 0.15 s apart, cached 10 min; exact layer names so the big capabilities files are not downloaded |
+| Statbel be.STAT (home prices) | No API for drilled-down tables; the site sits behind bot protection | Not called by visitors at all: the figures are saved in `data/housing.json` by `scripts/fetch-housing.mjs`, run by hand about once a quarter. It opens one table at a time, waits 4 s between clicks and does nothing in parallel |
 | Supabase (mistake reports, votes, comments) | Our own free-tier project | Counts read once per visit; comments only when someone opens them; the database caps each address at 30 reports per 10 minutes |
 | Google Forms / Sheets (mistake reports) | Normal form use | One post per report; the counts CSV is read once per visit |
 
 When adding a source, give its host a rule in `HOSTS` in `js/net.js`, with a link to its policy.
+
+## Home prices: what the figures are, and what they are not
+
+Statbel publishes **median sale prices per municipality, per quarter**, from registered deeds of sale. That is the
+finest official level: the whole city of Leuven (centre, Heverlee, Kessel-Lo, Wilsele, Wijgmaal) is one figure.
+Statbel leaves a quarter blank when a municipality had too few sales; the map shows those as grey, dashed bars or
+areas and never fills them in. There is no price model: estimating a price for a street would need sale-level data
+that is not public, and a model trained on 30 municipal medians would only invent detail that is not in the data.
+
+Rents and crime are not on the map because no official source publishes them below the municipality (crime) or at
+all for Leuven (typical rents). The Home cards say so and link to the official places to look.
+
+To refresh the prices (needs Node and Playwright):
+
+```
+node scripts/fetch-housing.mjs
+```
+
+It rewrites `data/housing.json` (prices and the be.STAT table each came from) and `data/municipalities.geojson`
+(outlines of the 30 municipalities in the Leuven arrondissement, from the Flemish reference boundaries VRBG2025).
 
 ## Status
 
