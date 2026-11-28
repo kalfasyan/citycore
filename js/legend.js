@@ -177,17 +177,24 @@ export const LEGENDS = {
 };
 
 // Things the app itself draws on the map.
-export const MAP_SYMBOLS = [
-  { kind: 'pin', label: 'The spot you picked' },
-  { kind: 'ring', c: '#8b5cf6', label: 'About 15 minutes on foot from that spot' },
-  { kind: 'dash', c: '#ea580c', label: 'Leuven city limits' },
-];
+// `reach` describes the reach drawn around a picked spot: its title (such as "Within a 15-minute
+// walk") and whether the street-following area has arrived.
+export function mapSymbols(reach) {
+  return [
+    ...(reach ? [
+      { kind: 'pin', label: 'The spot you picked' },
+      ...(reach.area ? [{ kind: 'fill', c: '#8b5cf6', o: 0.25, s: '#8b5cf6', label: `${reach.title}, following the streets` }] : []),
+      { kind: 'ring', c: '#8b5cf6', label: `${reach.title}, as the crow flies` },
+    ] : []),
+    { kind: 'dash', c: '#ea580c', label: 'Leuven city limits' },
+  ];
+}
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function swatch(it, opacity = 1) {
   const kind = it.kind || 'fill';
-  const op = Math.max(0.65, opacity);
+  const op = it.o ?? Math.max(0.65, opacity);
   if (['up', 'down', 'diamond', 'dot'].includes(kind)) return `<i class="sw sw-${kind}" aria-hidden="true"></i>`;
   if (kind === 'line' || kind === 'dash' || kind === 'ring') return `<i class="sw sw-${kind}" style="--c:${it.c}" aria-hidden="true"></i>`;
   if (kind === 'pin') return '<i class="sw sw-pin" aria-hidden="true">⛏️</i>';
@@ -216,6 +223,6 @@ export function legendBody(id, cfg = {}) {
 }
 
 // A plain list of symbols, such as the map's own marks or the pins of everyday places.
-export function keyList(items = MAP_SYMBOLS) {
+export function keyList(items) {
   return itemsHtml(items, 1);
 }

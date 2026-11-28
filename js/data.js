@@ -1,5 +1,6 @@
 // Live data from JSON APIs: OpenStreetMap (Overpass: places, routes, boundary), Open-Meteo, RainViewer.
-import { PLACES, ROUTES, LEUVEN } from './config.js';
+import { PLACES, ROUTES, LEUVEN, ROUTING } from './config.js';
+import { politeFetch } from './net.js';
 import { fetchWithTimeout } from './wms.js';
 
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
@@ -160,4 +161,46 @@ export function distance(a, b) {
   const x = (b.lon - a.lon) * k * Math.cos(((a.lat + b.lat) / 2) * k);
   const y = (b.lat - a.lat) * k;
   return Math.sqrt(x * x + y * y) * 6371000;
+}
+
+// The area reachable from a spot in `minutes`, following streets, as a list of polygons; each polygon
+// is a list of rings of [lat, lon] (the first ring is the outline, the rest are holes).
+// The spot is rounded to about 10 m so neighbouring clicks share one answer, and every answer is
+// kept for a week: FOSSGIS asks for at most one request a second.
+export function isochroneUrl(lat, lon, profile, minutes) {
+  const q = {
+    locations: [{ lat: r2(lat), lon: r2(lon) }], costing: profile.costing,
+    ...(profile.options ? { costing_options: profile.options } : {}),
+    contours: [{ time: minutes }], polygons: true, generalize: 15,
+  };
+  return `${ROUTING.isochrone}?json=${encodeURIComponent(JSON.stringify(q))}`;
+}
+export async function isochrone(lat, lon, profile, minutes) {
+  const key = `leuven.reach.v1.${profile.id}.${minutes}.${r2(lat)},${r2(lon)}`;
+  const cached = cacheGet(key, 7 * DAY);
+  if (cached) return cached;
+  const r = await politeFetch(isochroneUrl(lat, lon, profile, minutes), {}, 20000);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const g = (await r.json()).features?.find((f) => f.geometry)?.geometry;
+  if (!g) throw new Error('no area');
+  const polys = g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : [];
+  const out = polys.map((rings) => rings.map((ring) => ring.map(([x, y]) => [y, x])));
+  if (!out.length) throw new Error('no area');
+  cacheSet(key, out);
+  return out;
+}
+
+// Is a point inside one of those polygons (even-odd rule, so holes count as outside)?
+export function insideArea(pt, polys) {
+  let inside = false;
+  for (const rings of polys) {
+    for (const ring of rings) {
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [yi, xi] = ring[i];
+        const [yj, xj] = ring[j];
+        if ((yi > pt.lat) !== (yj > pt.lat) && pt.lon < ((xj - xi) * (pt.lat - yi)) / (yj - yi) + xi) inside = !inside;
+      }
+    }
+  }
+  return inside;
 }

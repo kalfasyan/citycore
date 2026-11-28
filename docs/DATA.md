@@ -52,3 +52,23 @@ Checked against the live servers on 2026-11-28: GetMap over Leuven, GetFeatureIn
 8. **Then and now**: aerial photo swipe 1971 to today (Digitaal Vlaanderen historical orthophotos).
 
 The full inventory of about 60 candidate datasets is in the plan document shared in the project.
+
+## Map key (legends)
+
+Every overlay has a plain-English legend in `js/legend.js`, shown in the stacked "Map key" panel
+while the layer is on. The classes and colours come from each publisher, checked on 2026-11-28:
+
+- DOV and Mercator layers (soil, groundwater, zoning, noise, forests, play zones, monuments):
+  `GetLegendGraphic` with `FORMAT=application/json`. For the soil map (1,300+ classes) and the
+  zoning plan (380+ rules) the key lists only the classes that occur in Leuven, found with one WFS
+  request each over the Leuven bounding box (soil grouped by DOV's own "generalised legend").
+- Waterinfo flood maps: the ArcGIS `MapServer/legend?f=json` swatches.
+- Terrain height (DHMV): the server stretches its colour ramp, so the key's colours were sampled
+  from its own rendering at points whose height was read with `GetFeatureInfo`.
+- Land cover 1 m (BBK) and buildings (GRB): `GetLegendGraphic` (PNG and JSON).
+- ESA WorldCover: the official class colours from the product documentation.
+- RainViewer radar: an approximation of RainViewer's "Universal Blue" scheme (scheme 2), since
+  their colour table could not be fetched from the build environment.
+
+Layers the publisher draws only when zoomed in (flood maps and buildings, from zoom 15) show a
+"zoom in" note with a button in their legend, and a short notice when switched on from further out.

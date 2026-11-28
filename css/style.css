@@ -457,6 +457,20 @@ ul.comments li .muted { display: block; font-size: 11px; }
 .foot-r { flex-wrap: wrap; justify-content: flex-end; }
 .foot-r ul.comments { flex-basis: 100%; }
 
+/* ---------- reach: travel profile and time/radius control on the Nearby section ---------- */
+.reach { margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--nearby) 8%, var(--panel)); border: 1px solid color-mix(in srgb, var(--nearby) 25%, transparent); }
+.reach-modes { display: flex; flex-wrap: wrap; gap: 6px; }
+.reach-modes button { font: inherit; font-size: 12.5px; padding: 5px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--nearby) 30%, transparent); background: var(--panel); color: inherit; cursor: pointer; transition: background .15s, transform .15s; }
+.reach-modes button:hover { transform: translateY(-1px); }
+.reach-modes button[aria-pressed="true"] { background: var(--nearby); border-color: var(--nearby); color: #fff; }
+.reach-range { display: grid; grid-template-columns: auto 1fr 4.2em; align-items: center; gap: 10px; margin-top: 10px; font-size: 12.5px; }
+.reach-range input { width: 100%; accent-color: var(--nearby); }
+.reach-range output { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.reach-what { color: var(--muted); }
+.reach-note { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.reach-note b { color: var(--ink); }
+.reach-note small { font-size: 11px; }
+
 /* ---------- map key: stacked legends for every layer that is on ---------- */
 #legends {
   position: fixed; z-index: 850; right: var(--gap); bottom: 26px; width: 300px;
