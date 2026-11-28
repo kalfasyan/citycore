@@ -51,10 +51,6 @@ export const SOURCES = {
     url: 'https://www.rainviewer.com/api.html', via: 'Tiles (live)',
     note: 'Rain radar of the last two hours. A stand-in until KMI/IRM radar is wired in (see docs/DATA.md).',
   },
-  carto: {
-    title: 'CARTO Positron base map', publisher: 'CARTO, data © OpenStreetMap contributors', licence: 'CC BY 3.0 (tiles), ODbL (data)',
-    url: 'https://carto.com/attributions', via: 'Tiles', note: 'The default light base map.',
-  },
 };
 
 const VL = 'https://geo.api.vlaanderen.be';
@@ -63,7 +59,8 @@ const wmts = (svc, layer, fmt = 'image/png') =>
   `&TILEMATRIXSET=GoogleMapsVL&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`;
 
 export const BASEMAPS = [
-  { id: 'light', name: 'Light', source: 'carto', url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', maxNativeZoom: 20 },
+  // 'Light' is the OSM map with a CSS filter (see .base-light in style.css), so it needs no API key.
+  { id: 'light', name: 'Light', source: 'osm', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maxNativeZoom: 19, className: 'base-light' },
   { id: 'osm', name: 'OpenStreetMap', source: 'osm', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maxNativeZoom: 19 },
   { id: 'grb', name: 'Flemish base map (GRB)', source: 'dv', url: wmts('GRB', 'grb_bsk'), maxNativeZoom: 21 },
   { id: 'ortho', name: 'Aerial photo (latest)', source: 'dv', url: wmts('OMWRGBMRVL', 'omwrgbmrvl', 'image/jpeg'), maxNativeZoom: 21 },

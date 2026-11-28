@@ -35,7 +35,7 @@ map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
 const baseLayers = {};
 for (const b of BASEMAPS) {
   baseLayers[b.id] = L.tileLayer(b.url, {
-    maxZoom: 21, maxNativeZoom: b.maxNativeZoom, subdomains: 'abcd', detectRetina: false,
+    maxZoom: 21, maxNativeZoom: b.maxNativeZoom, className: b.className || '',
     attribution: `${esc(SOURCES[b.source].publisher)} (${esc(SOURCES[b.source].licence)})`,
   });
 }
