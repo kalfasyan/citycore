@@ -22,7 +22,13 @@ export async function overpass(query) {
   for (const ep of OVERPASS) {
     try {
       const r = await fetchWithTimeout(ep, { method: 'POST', body: new URLSearchParams({ data: query }) }, 60000);
-      if (r.ok) return await r.json();
+      if (r.ok) {
+        const j = await r.json();
+        // A busy server can answer 200 with a "runtime error" remark and few or no elements:
+        // that is a failure, not an empty answer, and must not be cached.
+        if (j.remark && /error|timed out|out of memory|too many/i.test(j.remark)) throw new Error(`Overpass: ${j.remark}`);
+        return j;
+      }
       err = new Error(`Overpass HTTP ${r.status}`);
     } catch (e) { err = e; }
   }
@@ -204,3 +210,33 @@ export function insideArea(pt, polys) {
   }
   return inside;
 }
+
+// One kind of OpenStreetMap place near a point, for the "What are you looking for?" search
+// (js/find.js). `selectors` are Overpass element filters such as ['node["amenity"="waste_basket"]'].
+// A small query around the point (1.5 km, then 5 km if that finds fewer than three) is quick and
+// light for Overpass. It is asked only when someone searches, and kept in localStorage for a day
+// for that kind and a 1 km square, so nearby searches share it.
+export async function loadNear(id, selectors, lat, lon) {
+  const key = `leuven.near.${id}.${lat.toFixed(2)},${lon.toFixed(2)}.v1`;
+  const cached = cacheGet(key, DAY);
+  if (cached) return cached;
+  let out = [];
+  for (const radius of [1500, 5000]) {
+    const body = selectors.map((s) => `${s}(around:${radius},${lat.toFixed(4)},${lon.toFixed(4)});`).join('');
+    const j = await overpass(`[out:json][timeout:25];(${body});out center tags 300;`);
+    out = [];
+    for (const el of j.elements || []) {
+      const t = el.tags || {};
+      const elat = el.lat ?? el.center?.lat;
+      const elon = el.lon ?? el.center?.lon;
+      if (elat == null) continue;
+      out.push({ lat: elat, lon: elon, name: t['name:en'] || t.name || t.brand || t.operator || t.rcn_ref || t.rwn_ref || '', tags: pickTags(t), osm: `${el.type}/${el.id}` });
+    }
+    if (out.length >= 3) break;
+  }
+  cacheSet(key, out);
+  return out;
+}
+
+// Overpass element filters for a PLACES entry, for loadNear().
+export const placeSelectors = (p) => [`${p.type || 'nwr'}${tagFilter(p.tag)}`];

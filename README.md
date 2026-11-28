@@ -10,7 +10,17 @@ Click any spot in Leuven and the map drills a **core sample** of public data for
 | Rules | Zoning (Gewestplan), road noise, protected monuments | Departement Omgeving, Onroerend Erfgoed |
 | Water | Flood-prone areas, groundwater level vs normal, groundwater vulnerability | Watertoets (VMM), DOV |
 | Underground | Soil type, texture and drainage | DOV soil map |
+| Home | What homes sell for in this municipality (median price per quarter, three home types, against the arrondissement and Flanders); where to look up rents and crime figures | Statbel (be.STAT), Federal Police, Flemish government |
 | Within reach (choose walking, slower walking, wheelchair, bike, car or a plain radius, and how many minutes or metres) | Nearest dog park, playground, fountain, toilet, litter bin, bench, cycle and walking junction, bus stop, AED, ..., and the nearest walking, cycle and mountain bike routes, plus the area you can actually reach along streets | OpenStreetMap, Valhalla (FOSSGIS) |
+
+The search bar asks **"What are you looking for?"**. Type a kind of place in plain words ("litter bin", "trash can",
+"somewhere to pee", "dog park", "apotheek", "ATM") and it lists the five nearest, numbered on the map, with walking
+distance and directions. When you search, the browser asks for your location and distances are measured from you;
+if you say no or are outside Leuven, they are measured from the spot you drilled or the middle of the map, and the
+list says so. It knows the everyday places above plus pharmacies, supermarkets, cafés, cash machines,
+post boxes, car parks, EV chargers and more, with English, Dutch and some French words for each, and small typos are
+fine. Asking for "flooding", "noise" or "soil" turns that map layer on. Anything else is searched as an address.
+The word list lives in [`js/find.js`](js/find.js); no AI is involved.
 
 Every section names its publisher and licence, and the **Sources** button lists them all. The same layers can be
 switched on as map overlays from the **Layers** panel. The URL keeps the clicked point and layers, so a link shares
@@ -62,13 +72,14 @@ and caches answers. Larger datasets are also cached in `localStorage`.
 
 | Source | Published rule | What the map does |
 |---|---|---|
-| [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) (search, street names) | Max 1 request/s, no bulk or autocomplete, cache results, identify the app | 1 at a time, ≥ 1.1 s apart; search only on Enter; street name only after a click has settled for 0.7 s, rounded to ~10 m and cached for a day. Browsers send the page as Referer, which identifies the app. |
-| [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances) (places, routes, boundary) | A few slots per IP, about 10 000 queries a day | 1 query at a time, ≥ 1 s apart; results kept in `localStorage` (places 1 day, routes 7 days, boundary 30 days) |
+| [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) (search, street names) | Max 1 request/s, no bulk or autocomplete, cache results, identify the app | 1 at a time, ≥ 1.1 s apart; address search only on Enter (suggestions while typing are a local word list, never Nominatim); street name only after a click has settled for 0.7 s, rounded to ~10 m and cached for a day. Browsers send the page as Referer, which identifies the app. |
+| [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances) (places, routes, boundary) | A few slots per IP, about 10 000 queries a day | 1 query at a time, ≥ 1 s apart; results kept in `localStorage` (places 1 day, routes 7 days, boundary 30 days). The search adds a query only when someone searches: one small query around the starting point (1.5 km, else 5 km) for that kind, kept 1 day per kind and 1 km square. Answers carrying an Overpass error remark count as failures and are never cached |
 | [OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/) | Valid Referer, attribution, no bulk downloading or prefetching | Normal Leaflet browsing with attribution; never asks beyond zoom 19 |
 | [Valhalla by FOSSGIS](https://fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) (travel-time areas) | Max 1 request/s, low-traffic and non-commercial sites only, OpenStreetMap attribution with a "fix the map" link, valid Referer | 1 at a time, ≥ 1.1 s apart; asked only after the visitor has settled on a spot and a profile for 0.8 s; spot rounded to ~10 m; answers kept in `localStorage` for 7 days; the "Just distance" profile never calls it. If it does not answer, the card says so and falls back to a straight-line circle. |
 | [Open-Meteo](https://open-meteo.com/en/terms) (weather, air, elevation) | Non-commercial, < 10 000 calls a day, 5 000 an hour, 600 a minute | ≤ 2 at a time, 0.2 s apart, 3 calls per click, cached 15 min |
 | [RainViewer](https://www.rainviewer.com/api.html) | Free with attribution | Frame list fetched once, cached 5 min |
 | Flemish WMS (Digitaal Vlaanderen, Mercator, DOV, Waterinfo), Terrascope | No published limits for GetFeatureInfo | Mild: ≤ 2 at a time per host, 0.15 s apart, cached 10 min; exact layer names so the big capabilities files are not downloaded |
+| Statbel be.STAT (home prices) | No API for drilled-down tables; the site sits behind bot protection | Not called by visitors at all: the figures are saved in `data/housing.json` by `scripts/fetch-housing.mjs`, run by hand about once a quarter. It opens one table at a time, waits 4 s between clicks and does nothing in parallel |
 | Supabase (mistake reports, votes, comments) | Our own free-tier project | Counts read once per visit; comments only when someone opens them; the database caps each address at 30 reports per 10 minutes |
 | Google Forms / Sheets (mistake reports) | Normal form use | One post per report; the counts CSV is read once per visit |
 
@@ -76,12 +87,36 @@ When adding a source, give its host a rule in `HOSTS` in `js/net.js`, with a lin
 CLI in `lib/` and `cli/` use the same `politeFetch()`, so the rules hold there too; outside a browser it also sends
 a generic User-Agent naming this project (apps can set their own) and keeps a disk cache (see [docs/API.md](docs/API.md)).
 
+## Home prices: what the figures are, and what they are not
+
+Statbel publishes **median sale prices per municipality, per quarter**, from registered deeds of sale. That is the
+finest official level: the whole city of Leuven (centre, Heverlee, Kessel-Lo, Wilsele, Wijgmaal) is one figure.
+Statbel leaves a quarter blank when a municipality had too few sales; the map shows those as grey, dashed bars or
+areas and never fills them in. There is no price model: estimating a price for a street would need sale-level data
+that is not public, and a model trained on 30 municipal medians would only invent detail that is not in the data.
+
+Rents and crime are not on the map because no official source publishes them below the municipality (crime) or at
+all for Leuven (typical rents). The Home cards say so and link to the official places to look.
+
+To refresh the prices (needs Node and Playwright):
+
+```
+node scripts/fetch-housing.mjs
+```
+
+It rewrites `data/housing.json` (prices and the be.STAT table each came from) and `data/municipalities.geojson`
+(outlines of the 30 municipalities in the Leuven arrondissement, from the Flemish reference boundaries VRBG2025).
+
 ## Status
 
 First version. The layer names and CORS behaviour of the Flemish services were **not verified** against the live
 servers while building (the build environment could not reach them), so some cards may show "look it up by hand"
 until their `match` / `fallback` entries are corrected. See [docs/DATA.md](docs/DATA.md) for the full dataset plan
 and what comes next.
+
+## Support
+
+The map is free and has no ads. If it is useful to you, you can [buy me a coffee](https://buymeacoffee.com/kalfasyan).
 
 ## Licences
 

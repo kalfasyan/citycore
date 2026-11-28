@@ -1,0 +1,464 @@
+// "What are you looking for?" The search bar understands plain words for everyday places
+// ("litter bin", "trash can", "somewhere to pee", "dog park") and shows the nearest ones.
+// Anything it does not recognise is searched as an address, as before.
+//
+// Matching is a local word list, no AI and no network: each kind of place has the words people
+// use for it (English, some Dutch and French). Kinds from PLACES in config.js reuse the places the
+// map already loaded; the EXTRA kinds below are asked from Overpass only when someone searches
+// for them, one query at a time, and kept for a day. Suggestions while typing are local too
+// (Nominatim forbids autocomplete), so the address search still runs only on Enter.
+import { PLACES, ROUTES, OVERLAYS, LEUVEN } from './config.js';
+import { loadNear, placeSelectors, distance } from './data.js';
+import { politeFetch } from './net.js';
+
+const L = window.L;
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const one = (s) => s.replace(/(ch|sh)es$/, '$1').replace(/ies$/, 'y').replace(/([^s])s$/, '$1');
+
+// Words for the kinds the map already has (PLACES and ROUTES ids).
+const WORDS = {
+  dog_park: ['dog park', 'dog area', 'dog run', 'dog field', 'off leash', 'off lead', 'dog playground', 'place to walk my dog', 'hondenweide', 'losloopweide', 'hondenlosloopweide', 'hondenzone', 'hondenpark'],
+  playground: ['playground', 'play area', 'play ground', 'swing', 'slide', 'sandpit', 'sandbox', 'climbing frame', 'kids play', 'children play', 'speeltuin', 'speelplein', 'speelplaats', 'aire de jeux'],
+  park: ['park', 'green space', 'greenery', 'garden', 'public garden', 'stadspark', 'parc'],
+  drinking_water: ['drinking water', 'drinking fountain', 'water fountain', 'water tap', 'water point', 'tap water', 'fill my bottle', 'refill', 'water', 'drink', 'drinkwater', 'drinkfontein', 'waterpunt', 'kraantjeswater'],
+  toilets: ['toilet', 'public toilet', 'wc', 'loo', 'restroom', 'rest room', 'bathroom', 'washroom', 'lavatory', 'pee', 'urinal', 'plaszuil', 'toiletten', 'openbaar toilet', 'sanitair', 'toilettes'],
+  waste_basket: ['litter bin', 'bin', 'trash', 'trash can', 'trash bin', 'garbage', 'garbage can', 'garbage bin', 'rubbish', 'rubbish bin', 'waste bin', 'waste basket', 'wastebasket', 'dustbin', 'litter', 'dog poo bin', 'poop bag', 'vuilbak', 'vuilnisbak', 'afvalbak', 'afvalbakje', 'vuilbakje', 'poubelle'],
+  recycling: ['recycling', 'recycle', 'recycling bin', 'recycling point', 'bottle bank', 'glass container', 'glass bin', 'glass recycling', 'clothes container', 'textile container', 'glasbol', 'glascontainer', 'kledingcontainer', 'containerpark', 'recyclagepark', 'bulle a verre'],
+  bench: ['bench', 'seat', 'sit down', 'place to sit', 'somewhere to sit', 'sitting', 'zitbank', 'bankje', 'zitbankje', 'banc'],
+  picnic_table: ['picnic table', 'picnic', 'picnic spot', 'picknicktafel', 'picknick'],
+  fitness_station: ['outdoor fitness', 'outdoor gym', 'fitness', 'calisthenics', 'pull up bar', 'workout', 'exercise', 'fitness toestel', 'buitenfitness'],
+  viewpoint: ['viewpoint', 'view', 'lookout', 'panorama', 'scenic view', 'uitzichtpunt', 'uitkijkpunt', 'uitzicht'],
+  bicycle_repair: ['bike repair', 'bicycle repair', 'bike repair station', 'bike pump', 'bicycle pump', 'tyre pump', 'tire pump', 'pump', 'fietspomp', 'fietsherstelpunt', 'fietsrepair'],
+  bicycle_parking: ['bike parking', 'bicycle parking', 'bike rack', 'bicycle rack', 'bike stand', 'park my bike', 'fietsenstalling', 'fietsparking', 'fietsrek', 'fietsenrek'],
+  cycle_node: ['cycle junction', 'cycle node', 'cycling junction', 'fietsknooppunt', 'knooppunt', 'bike junction'],
+  walk_node: ['walking junction', 'walking node', 'hiking junction', 'wandelknooppunt'],
+  bus_stop: ['bus stop', 'bus', 'busstop', 'bus station', 'de lijn', 'bushalte', 'halte', 'public transport', 'arret de bus'],
+  station: ['train station', 'train', 'railway station', 'station', 'rail', 'nmbs', 'sncb', 'treinstation', 'gare'],
+  library: ['library', 'books', 'book', 'bibliotheek', 'bib', 'bibliotheque'],
+  defibrillator: ['defibrillator', 'aed', 'defib', 'heart attack', 'cardiac', 'defibrillatie', 'hartstilstand', 'defibrillateur'],
+  walk_routes: ['walking route', 'walk', 'walking', 'hiking route', 'hike', 'hiking', 'trail', 'footpath route', 'wandelroute', 'wandelen'],
+  cycle_routes: ['cycle route', 'cycling route', 'bike route', 'bicycle route', 'cycling', 'bike ride', 'fietsroute', 'fietsen'],
+  mtb_routes: ['mountain bike', 'mountain bike trail', 'mtb', 'mtb trail', 'mountainbike', 'mountainbikeroute'],
+};
+
+// More kinds of place, looked up on OpenStreetMap only when someone asks for them.
+export const EXTRA = [
+  { id: 'pharmacy', name: 'Pharmacies', icon: '💊', color: '#059669', osm: ['["amenity"="pharmacy"]'], words: ['pharmacy', 'chemist', 'drugstore', 'medicine', 'apotheek', 'pharmacie'] },
+  { id: 'supermarket', name: 'Supermarkets', icon: '🛒', color: '#ea580c', osm: ['["shop"="supermarket"]', '["shop"="convenience"]'], words: ['supermarket', 'grocery', 'groceries', 'grocery store', 'food shop', 'convenience store', 'night shop', 'nachtwinkel', 'supermarkt', 'winkel', 'colruyt', 'delhaize', 'aldi', 'lidl', 'carrefour', 'spar'] },
+  { id: 'bakery', name: 'Bakeries', icon: '🥖', color: '#b45309', osm: ['["shop"="bakery"]'], words: ['bakery', 'bread', 'baker', 'bakker', 'bakkerij', 'boulangerie'] },
+  { id: 'cafe', name: 'Cafés', icon: '☕', color: '#92400e', osm: ['["amenity"="cafe"]'], words: ['cafe', 'coffee', 'coffee shop', 'koffie', 'koffiebar', 'tea room'] },
+  { id: 'bar', name: 'Bars and pubs', icon: '🍺', color: '#a16207', osm: ['["amenity"="bar"]', '["amenity"="pub"]'], words: ['bar', 'pub', 'beer', 'drinks', 'kroeg', 'cafe bar', 'bier', 'biere'] },
+  { id: 'restaurant', name: 'Restaurants', icon: '🍽️', color: '#be123c', osm: ['["amenity"="restaurant"]'], words: ['restaurant', 'eat', 'dinner', 'lunch', 'food', 'eten', 'eethuis'] },
+  { id: 'fast_food', name: 'Fast food and fries', icon: '🍟', color: '#d97706', osm: ['["amenity"="fast_food"]'], words: ['fast food', 'fries', 'chips', 'frituur', 'frietkot', 'snack', 'takeaway', 'take away', 'kebab', 'pizza'] },
+  { id: 'ice_cream', name: 'Ice cream', icon: '🍦', color: '#db2777', osm: ['["amenity"="ice_cream"]', '["shop"="ice_cream"]'], words: ['ice cream', 'gelato', 'ijs', 'ijsje', 'ijssalon', 'glace'] },
+  { id: 'atm', name: 'Cash machines', icon: '🏧', color: '#0f766e', osm: ['["amenity"="atm"]', '["atm"="yes"]'], words: ['atm', 'cash', 'cash machine', 'cashpoint', 'money', 'geldautomaat', 'bancontact', 'geld', 'batopin'] },
+  { id: 'bank', name: 'Banks', icon: '🏦', color: '#1e40af', osm: ['["amenity"="bank"]'], words: ['bank', 'banks', 'kbc', 'belfius', 'ing', 'bnp'] },
+  { id: 'post', name: 'Post offices and post boxes', icon: '📮', color: '#dc2626', osm: ['["amenity"="post_office"]', '["amenity"="post_box"]', '["amenity"="parcel_locker"]'], words: ['post office', 'post box', 'postbox', 'mailbox', 'letter box', 'post', 'mail', 'parcel', 'parcel locker', 'bpost', 'postkantoor', 'brievenbus', 'pakjesautomaat', 'postpunt'] },
+  { id: 'hospital', name: 'Hospitals', icon: '🏥', color: '#dc2626', osm: ['["amenity"="hospital"]'], words: ['hospital', 'emergency', 'emergency room', 'a and e', 'ziekenhuis', 'spoed', 'spoedgevallen', 'gasthuisberg', 'uz leuven', 'hopital'] },
+  { id: 'doctor', name: 'Doctors and health centres', icon: '🩺', color: '#0891b2', osm: ['["amenity"="doctors"]', '["amenity"="clinic"]', '["healthcare"="doctor"]'], words: ['doctor', 'gp', 'general practitioner', 'clinic', 'health centre', 'health center', 'medical', 'huisarts', 'dokter', 'medecin'] },
+  { id: 'dentist', name: 'Dentists', icon: '🦷', color: '#0e7490', osm: ['["amenity"="dentist"]'], words: ['dentist', 'tandarts', 'dentiste', 'teeth'] },
+  { id: 'vet', name: 'Vets', icon: '🐾', color: '#7c3aed', osm: ['["amenity"="veterinary"]'], words: ['vet', 'veterinary', 'veterinarian', 'dierenarts', 'veterinaire'] },
+  { id: 'police', name: 'Police', icon: '👮', color: '#1d4ed8', osm: ['["amenity"="police"]'], words: ['police', 'police station', 'politie', 'commissariaat'] },
+  { id: 'parking', name: 'Car parks', icon: '🚗', color: '#2563eb', osm: ['["amenity"="parking"]["access"!~"private|customers|no"]'], words: ['car park', 'parking', 'parking lot', 'park my car', 'parking garage', 'parkeergarage', 'parkeerplaats', 'parkeren'] },
+  { id: 'charging', name: 'EV charging points', icon: '🔌', color: '#16a34a', osm: ['["amenity"="charging_station"]'], words: ['ev charging', 'charging station', 'charging point', 'charger', 'electric car', 'laadpaal', 'laadpunt', 'oplaadpunt'] },
+  { id: 'fuel', name: 'Petrol stations', icon: '⛽', color: '#ca8a04', osm: ['["amenity"="fuel"]'], words: ['petrol', 'petrol station', 'gas station', 'fuel', 'tankstation', 'benzine', 'diesel'] },
+  { id: 'car_sharing', name: 'Shared cars', icon: '🚙', color: '#0369a1', osm: ['["amenity"="car_sharing"]'], words: ['car sharing', 'shared car', 'cambio', 'autodelen', 'deelauto'] },
+  { id: 'bike_rental', name: 'Bike rental and shared bikes', icon: '🚲', color: '#0d9488', osm: ['["amenity"="bicycle_rental"]'], words: ['bike rental', 'bicycle rental', 'rent a bike', 'shared bike', 'bike share', 'blue bike', 'velo', 'fietsverhuur', 'deelfiets'] },
+  { id: 'taxi', name: 'Taxi ranks', icon: '🚕', color: '#eab308', osm: ['["amenity"="taxi"]'], words: ['taxi', 'cab', 'taxi rank', 'taxistandplaats'] },
+  { id: 'school', name: 'Schools', icon: '🏫', color: '#9333ea', osm: ['["amenity"="school"]'], words: ['school', 'primary school', 'secondary school', 'basisschool', 'middelbare school', 'ecole'] },
+  { id: 'kindergarten', name: 'Nurseries and kindergartens', icon: '🧸', color: '#ec4899', osm: ['["amenity"="kindergarten"]', '["amenity"="childcare"]'], words: ['kindergarten', 'nursery', 'daycare', 'day care', 'childcare', 'creche', 'kinderopvang', 'kleuterschool', 'kribbe'] },
+  { id: 'university', name: 'University buildings', icon: '🎓', color: '#1e3a8a', osm: ['["amenity"="university"]', '["amenity"="college"]'], words: ['university', 'campus', 'ku leuven', 'kuleuven', 'college', 'hogeschool', 'universiteit', 'faculty', 'ucll'] },
+  { id: 'church', name: 'Places of worship', icon: '⛪', color: '#78716c', osm: ['["amenity"="place_of_worship"]'], words: ['church', 'place of worship', 'mosque', 'synagogue', 'temple', 'chapel', 'kerk', 'kapel', 'moskee', 'eglise', 'pray'] },
+  { id: 'museum', name: 'Museums and galleries', icon: '🖼️', color: '#7c2d12', osm: ['["tourism"="museum"]', '["tourism"="gallery"]'], words: ['museum', 'gallery', 'art gallery', 'exhibition', 'm leuven', 'musee'] },
+  { id: 'culture', name: 'Cinemas and theatres', icon: '🎭', color: '#6d28d9', osm: ['["amenity"="cinema"]', '["amenity"="theatre"]', '["amenity"="arts_centre"]'], words: ['cinema', 'movie', 'movies', 'film', 'theatre', 'theater', 'concert hall', 'arts centre', 'bioscoop', 'schouwburg', 'cultuurcentrum'] },
+  { id: 'hotel', name: 'Hotels and hostels', icon: '🏨', color: '#0f766e', osm: ['["tourism"="hotel"]', '["tourism"="hostel"]', '["tourism"="guest_house"]'], words: ['hotel', 'hostel', 'guest house', 'bed and breakfast', 'b and b', 'bnb', 'place to stay', 'sleep', 'accommodation', 'jeugdherberg'] },
+  { id: 'swimming', name: 'Swimming pools', icon: '🏊', color: '#0284c7', osm: ['["leisure"="sports_centre"]["sport"~"swimming"]', '["leisure"="swimming_pool"]["access"!~"private|no|customers"]'], words: ['swimming pool', 'swimming', 'swim', 'pool', 'zwembad', 'zwemmen', 'piscine'] },
+  { id: 'sports', name: 'Sports centres and pitches', icon: '⚽', color: '#15803d', osm: ['["leisure"="sports_centre"]', '["leisure"="pitch"]["access"!~"private|no"]'], words: ['sports centre', 'sports center', 'sport', 'sports', 'football pitch', 'soccer field', 'basketball court', 'tennis court', 'pitch', 'court', 'gym', 'sporthal', 'voetbalveld', 'sportcentrum'] },
+  { id: 'shelter', name: 'Shelters', icon: '⛱️', color: '#64748b', osm: ['["amenity"="shelter"]'], words: ['shelter', 'cover from rain', 'rain shelter', 'schuilhut', 'afdak'] },
+  { id: 'tourist_info', name: 'Tourist information', icon: 'ℹ️', color: '#2563eb', osm: ['["tourism"="information"]["information"="office"]'], words: ['tourist information', 'tourist info', 'tourism office', 'visitor centre', 'information', 'info', 'toerisme', 'visit leuven'] },
+  { id: 'town_hall', name: 'Town hall and city services', icon: '🏛️', color: '#a16207', osm: ['["amenity"="townhall"]'], words: ['town hall', 'city hall', 'stadhuis', 'gemeentehuis', 'city services', 'provinciehuis', 'administration'] },
+];
+
+// The map's own layers: asking for one turns it on.
+const LAYER_WORDS = {
+  flood: ['flood', 'flooding', 'flood risk', 'flood zone', 'flood map', 'overstroming', 'overstromingsgebied', 'watertoets'],
+  floodrain: ['heavy rain flooding', 'rain flooding', 'pluvial flooding', 'water on the street', 'wateroverlast'],
+  noise: ['noise', 'traffic noise', 'road noise', 'loud', 'quiet', 'quiet street', 'geluid', 'lawaai'],
+  zoning: ['zoning', 'land use plan', 'gewestplan', 'bestemming', 'building rules'],
+  heritage: ['monument', 'monuments', 'heritage', 'protected building', 'historic building', 'erfgoed', 'beschermd monument'],
+  soil: ['soil', 'soil type', 'soil map', 'bodem', 'bodemkaart', 'clay', 'sand', 'loam'],
+  gwlevel: ['groundwater', 'groundwater level', 'water table', 'grondwater', 'grondwaterstand'],
+  gwvuln: ['groundwater vulnerability', 'pollution risk'],
+  radar: ['rain', 'rain radar', 'radar', 'weather', 'is it raining', 'regen', 'buienradar'],
+  forests: ['forest', 'woods', 'wood', 'nature reserve', 'nature', 'bos', 'natuur', 'heverleebos', 'meerdaalwoud', 'foret'],
+  playzones: ['play zone', 'play in the woods', 'build a hut', 'free roam', 'speelzone', 'speelbos'],
+  buildings: ['building footprint', 'buildings', 'gebouwen'],
+  dtm: ['height', 'elevation', 'altitude', 'hill', 'hilly', 'terrain', 'hoogte'],
+  worldcover: ['land cover', 'trees', 'tree cover'],
+};
+
+// ---------- matching ----------
+const FILLER = new Set(('a an the some any my me i im we you to for of in at on is are there where wheres what whats which closest nearest ' +
+  'near nearby around close here find show get need want looking look search searching please can could would like go ' +
+  'leuven public one ones good best de het een een dichtstbijzijnde waar is le la les un une').split(' '));
+const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+const stem = (w) => (w.length > 4 ? w.replace(/(ch|sh|x)es$/, '$1').replace(/ies$/, 'y').replace(/([^su])s$/, '$1') : w.replace(/([^su])s$/, '$1'));
+const words = (s) => norm(s).split(' ').filter(Boolean).map(stem);
+
+function lev(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+// Every kind with its words, prepared once.
+const KINDS = [
+  ...PLACES.map((p) => ({ kind: 'place', id: p.id, name: p.name, icon: p.icon, color: p.color, words: WORDS[p.id] || [] })),
+  ...ROUTES.map((r) => ({ kind: 'route', id: r.id, name: r.name, icon: r.icon, color: r.color, words: WORDS[r.id] || [] })),
+  ...EXTRA.map((x) => ({ kind: 'extra', ...x })),
+  ...OVERLAYS.filter((o) => LAYER_WORDS[o.id]).map((o) => ({ kind: 'layer', id: o.id, name: o.name, icon: '🗺️', words: LAYER_WORDS[o.id] })),
+].map((k) => ({ ...k, terms: [...new Set([k.name, one(k.name), ...k.words].map((w) => words(w).filter((x) => !FILLER.has(x)).join(' ')))].filter(Boolean) }));
+
+// How well a query matches a kind: 0 (not at all) to about 100.
+function score(k, qw, q) {
+  let best = 0;
+  for (const t of k.terms) {
+    if (!t) continue;
+    if (t === q) return 100;
+    const tw = t.split(' ');
+    // The term appears as whole words inside the query ("where is a bin" contains "bin").
+    for (let i = 0; i + tw.length <= qw.length; i++) {
+      if (tw.every((w, j) => w === qw[i + j])) best = Math.max(best, 70 + 4 * tw.length - (qw.length - tw.length));
+    }
+    // A small typo in a word of five letters or more ("toillet", "playgroud").
+    if (q.length >= 5 && t.length >= 5) {
+      const d = lev(q, t);
+      if (d <= (q.length >= 9 ? 2 : 1)) best = Math.max(best, 68 - 4 * d);
+    }
+  }
+  return best;
+}
+
+// The kind a query asks for, or null when it reads like an address or a place name.
+export function interpret(text) {
+  const all = words(text);
+  const qw = all.filter((w) => !FILLER.has(w));
+  if (!qw.length) return null;
+  const q = qw.join(' ');
+  let top = null;
+  for (const k of KINDS) {
+    const s = score(k, qw, q);
+    if (s >= 60 && (!top || s > top.s)) top = { k, s };
+  }
+  // Street names with a place word inside ("Parkstraat", "Stationsstraat") never match, since only
+  // whole words count. A house number means an address: "Bus 2" or "Parkstraat 10" go to the address search.
+  if (top && top.s < 100 && /\d/.test(text)) return null;
+  return top?.k || null;
+}
+
+// A single word of four letters or more that starts a kind's word ("toil", "playg"), for Enter
+// pressed before the word is finished.
+function prefixKind(text) {
+  const q = words(text).filter((w) => !FILLER.has(w)).join(' ');
+  if (q.length < 4 || q.includes(' ')) return null;
+  return KINDS.find((k) => k.kind !== 'layer' && k.terms.some((t) => t.startsWith(q))) || null;
+}
+
+// Up to `n` kinds whose words start like what the visitor is typing (all local, no network).
+function suggest(text, n = 5) {
+  const qw = words(text).filter((w) => !FILLER.has(w));
+  const q = qw.join(' ');
+  if (q.length < 2) return [];
+  const hits = [];
+  for (const k of KINDS) {
+    let s = score(k, qw, q);
+    for (const t of k.terms) {
+      if (t.startsWith(q)) s = Math.max(s, 60 + q.length - t.length / 10);
+      else if (t.split(' ').some((w) => w.startsWith(q))) s = Math.max(s, 50);
+    }
+    if (s >= 50) hits.push({ k, s });
+  }
+  return hits.sort((a, b) => b.s - a.s).slice(0, n).map((h) => h.k);
+}
+
+// ---------- the search box ----------
+// `ctx` comes from main.js: { map, placesReady, routesReady, getPlaces, getRoutes, getPoint,
+// showLayer(id), drill(lat, lon, opts), walkLabel(d), travelMode() }. walkLabel follows the travel
+// profile the visitor picked on the Nearby section (walking, bike, ...).
+export function initFind(ctx) {
+  const { map } = ctx;
+  const input = $('#q');
+  const msg = $('#search-msg');
+  const box = $('#find');
+  const found = L.layerGroup().addTo(map);
+  let here = null; // last known position of the visitor, when they shared it
+  let last = null; // the kind on screen, to redo the search from another origin
+  let lastWant;
+  let seq = 0;
+
+  input.placeholder = 'What are you looking for?';
+  input.setAttribute('aria-label', 'What are you looking for? A kind of place, such as litter bin or toilet, or an address in Leuven');
+
+  const say = (t, ms) => { msg.textContent = t; clearTimeout(say.t); if (ms) say.t = setTimeout(() => { msg.textContent = ''; }, ms); };
+  const open = (html) => { box.innerHTML = html; box.hidden = false; document.body.classList.add('find-open'); };
+  const close = () => { box.hidden = true; box.innerHTML = ''; document.body.classList.remove('find-open'); };
+  const clear = () => { found.clearLayers(); last = null; close(); };
+
+  const inLeuven = (p) => distance(p, { lat: LEUVEN.center[0], lon: LEUVEN.center[1] }) < 12000;
+
+  // Where "nearest" is measured from. By default the visitor: the browser asks them once for
+  // their location. If they say no, are outside Leuven or the browser cannot tell, the spot they
+  // drilled stands in, else the middle of the map, and the list says why. `want` forces one.
+  let denied = false;
+  async function origin(want) {
+    const spot = ctx.getPoint();
+    const centre = () => { const c = map.getCenter(); return { lat: c.lat, lon: c.lng, label: 'the middle of the map', key: 'centre' }; };
+    if (want === 'centre') return centre();
+    if (want === 'spot' && spot) return { ...spot, label: 'the spot you picked', key: 'spot' };
+    let note = '';
+    if (want === 'me' || !denied) {
+      say('📍 Asking your browser where you are…');
+      const p = await locate();
+      if (p.pos && inLeuven(p.pos)) return { ...p.pos, label: 'you', key: 'me' };
+      if (p.pos) note = 'You seem to be outside Leuven.';
+      else if (p.denied) { denied = true; note = 'Location is off for this site, so we can’t measure from you. You can allow it in the browser’s address bar.'; }
+      else note = 'Your browser could not tell where you are.';
+    } else {
+      note = 'Location is off for this site.';
+    }
+    if (spot) return { ...spot, label: 'the spot you picked', key: 'spot', note };
+    return { ...centre(), note: `${note} Measuring from the middle of the map instead: drag the map or click a spot to change it.` };
+  }
+
+  // Ask the browser for the visitor's position. Resolves {pos} or {denied} or {} (unavailable).
+  function locate() {
+    if (!navigator.geolocation) return Promise.resolve({});
+    return new Promise((res) => navigator.geolocation.getCurrentPosition(
+      (p) => { here = { lat: p.coords.latitude, lon: p.coords.longitude }; res({ pos: here }); },
+      (e) => res(e.code === 1 ? { denied: true } : {}),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    ));
+  }
+
+
+  // The points of a kind, as [{lat, lon, name, tags, osm}]. Kinds the map already loaded for all
+  // of Leuven come from there; if that load failed or came back empty, and for the extra kinds,
+  // a small query around the starting point asks OpenStreetMap directly.
+  async function pointsOf(k, from) {
+    if (k.kind === 'place') {
+      await ctx.placesReady;
+      const all = ctx.getPlaces()?.[k.id];
+      if (all?.length) return all;
+      const p = PLACES.find((x) => x.id === k.id);
+      const pts = await loadNear(k.id, placeSelectors(p), from.lat, from.lon);
+      pts.own = true; // not on the map layer: draw them here
+      return pts;
+    }
+    if (k.kind === 'extra') {
+      const pts = await loadNear(k.id, k.osm.map((f) => `nwr${f}`), from.lat, from.lon);
+      pts.own = true;
+      return pts;
+    }
+    if (k.kind === 'route') {
+      await ctx.routesReady;
+      const rs = ctx.getRoutes()?.[k.id];
+      if (!rs) return null;
+      // The nearest point of each route.
+      return rs.map((rt) => {
+        let best = null;
+        for (const line of rt.lines) for (const [lat, lon] of line) {
+          const d = distance(from, { lat, lon });
+          if (!best || d < best.d) best = { lat, lon, d };
+        }
+        return best && { lat: best.lat, lon: best.lon, name: rt.name || rt.ref, tags: rt.ref && rt.ref !== rt.name ? { ref: rt.ref } : {}, osm: rt.osm };
+      }).filter(Boolean);
+    }
+    return null;
+  }
+
+  async function findKind(k, want) {
+    const my = ++seq;
+    last = k;
+    if (k.kind === 'layer') {
+      ctx.showLayer(k.id);
+      close();
+      found.clearLayers();
+      say(`🗺️ Turned on “${k.name}”. Click the map to read it for a spot.`, 5000);
+      return;
+    }
+    close();
+    document.body.classList.add('welcome-hidden'); // the visitor has found their way in
+    say(`${k.icon} looking for ${k.name.toLowerCase()}…`);
+    const from = await origin(want);
+    if (my !== seq) return;
+    say(`${k.icon} looking for ${k.name.toLowerCase()}…`);
+    let pts;
+    try { pts = await pointsOf(k, from); } catch { pts = null; }
+    if (my !== seq) return;
+    if (!pts) {
+      say('');
+      open(`<div class="find-head"><span class="find-emo" style="--c:${k.color || '#ea580c'}">${k.icon}</span>
+        <div><b>OpenStreetMap is busy</b><small>We couldn’t get ${esc(k.name.toLowerCase())} just now.</small></div>
+        <button type="button" class="x find-x" aria-label="Close">×</button></div>
+        <div class="find-foot"><button type="button" class="find-me" data-retry="1">↻ Try again</button><span>Data: OpenStreetMap</span></div>`);
+      box.dataset.mode = 'results';
+      lastWant = want;
+      return;
+    }
+    say('');
+    const near = pts.map((p) => ({ ...p, d: distance(from, p) })).sort((a, b) => a.d - b.d);
+    near.own = pts.own;
+    if (k.kind === 'place' && !pts.own) ctx.showLayer(k.id); // the whole layer, so the rest are on the map too
+    list(k, near, from);
+    draw(k, near, from);
+  }
+
+  const ENGINE = { bike: 'fossgis_osrm_bike', car: 'fossgis_osrm_car' };
+  const dirUrl = (from, p) => `https://www.openstreetmap.org/directions?engine=${ENGINE[ctx.travelMode?.()] || 'fossgis_osrm_foot'}&route=${from.lat.toFixed(5)},${from.lon.toFixed(5)};${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
+  const popup = (k, p, from) => `<b>${esc(p.name || one(k.name))}</b><br><small>${esc(ctx.walkLabel(p.d))} from ${esc(from.label)}</small>` +
+    Object.entries(p.tags || {}).slice(0, 4).map(([t, v]) => `<br><small>${esc(t.replace(/_/g, ' '))}: ${esc(v)}</small>`).join('') +
+    `<br><small><a href="${esc(dirUrl(from, p))}" target="_blank" rel="noopener">Directions ↗</a>` +
+    (p.osm ? ` · <a href="https://www.openstreetmap.org/${esc(p.osm)}" target="_blank" rel="noopener">OpenStreetMap ↗</a>` : '') + '</small>';
+
+  const TOP = 5;
+  function draw(k, near, from) {
+    found.clearLayers();
+    // Mark where distances are measured from (the drilled spot already has its own pin).
+    if (from.key === 'me') {
+      L.circleMarker([from.lat, from.lon], { radius: 7, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).bindTooltip('You').addTo(found);
+    } else if (from.key === 'centre') {
+      L.circleMarker([from.lat, from.lon], { radius: 6, color: '#ea580c', weight: 3, fillColor: '#fff', fillOpacity: 1 }).bindTooltip('Measured from here').addTo(found);
+    }
+    // Kinds that are not a map layer of their own get all their markers here.
+    if (near.own) {
+      for (const p of near.slice(TOP)) {
+        L.marker([p.lat, p.lon], { icon: L.divIcon({ className: 'poi', html: `<span style="--c:${k.color}"><b>${k.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }), title: p.name || one(k.name) })
+          .bindPopup(() => popup(k, p, from)).addTo(found);
+      }
+    }
+    near.slice(0, TOP).forEach((p, i) => {
+      p.marker = L.marker([p.lat, p.lon], {
+        zIndexOffset: 1000 - i,
+        icon: L.divIcon({ className: 'poi find-hit', html: `<span style="--c:${k.color || '#ea580c'}"><b>${k.icon}</b></span><i>${i + 1}</i>`, iconSize: [36, 36], iconAnchor: [18, 36], popupAnchor: [0, -34] }),
+        title: p.name || one(k.name),
+      }).bindPopup(() => popup(k, p, from)).addTo(found);
+    });
+    // Fit the start and the three nearest, clear of the header, this list and the core sample panel.
+    const pts = [[from.lat, from.lon], ...near.slice(0, 3).filter((p) => p.d < 3000).map((p) => [p.lat, p.lon])];
+    if (pts.length < 2) return;
+    const phone = matchMedia('(max-width: 760px)').matches;
+    const top = Math.max($('#top').getBoundingClientRect().bottom, box.hidden ? 0 : box.getBoundingClientRect().bottom) + 30;
+    const core = document.body.classList.contains('has-core') ? $('#core') : null;
+    const right = core && !phone ? core.offsetWidth + 40 : 50;
+    const bottom = core && phone ? core.offsetHeight + 30 : 50;
+    map.flyToBounds(pts, { paddingTopLeft: [50, top], paddingBottomRight: [right, bottom], maxZoom: 18, duration: 0.9 });
+  }
+
+  function list(k, near, from) {
+    const rows = near.slice(0, TOP).map((p, i) => `<li><button type="button" data-i="${i}"><i>${i + 1}</i>
+        <span><b>${esc(p.name || one(k.name))}</b><small>${esc(ctx.walkLabel(p.d))}</small></span></button></li>`).join('');
+    const spot = ctx.getPoint();
+    const btns = [
+      from.key !== 'me' && '<button type="button" class="find-me" data-from="me">📍 Near me</button>',
+      spot && from.key !== 'spot' && '<button type="button" class="find-me" data-from="spot">⛏️ Near the spot you picked</button>',
+      from.key !== 'centre' && '<button type="button" class="find-me" data-from="centre">Near the map centre</button>',
+    ].filter(Boolean).join('');
+    open(`<div class="find-head"><span class="find-emo" style="--c:${k.color || '#ea580c'}">${k.icon}</span>
+        <div><b>${near.length ? `Nearest ${esc(k.name.toLowerCase())}` : `No ${esc(k.name.toLowerCase())} found`}</b>
+        <small>from ${esc(from.label)}${near.length > TOP ? ` · ${near.length} found, all on the map` : ''}</small></div>
+        <button type="button" class="x find-x" aria-label="Close results">×</button></div>
+      ${from.note ? `<p class="find-note">${esc(from.note)}</p>` : ''}
+      ${rows ? `<ol class="find-list">${rows}</ol>` : '<p class="muted find-none">OpenStreetMap has none mapped within 5 km.</p>'}
+      <div class="find-foot">${btns}<span>Data: OpenStreetMap</span></div>`);
+    box._near = near;
+    box.dataset.mode = 'results';
+  }
+
+  // Address or place-name search, as before (OpenStreetMap Nominatim, only on Enter).
+  async function findAddress(q) {
+    const my = ++seq;
+    clear();
+    say('searching…');
+    try {
+      const r = await politeFetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=be&viewbox=4.62,50.93,4.79,50.83&bounded=1&q=${encodeURIComponent(q)}`);
+      const j = await r.json();
+      if (my !== seq) return;
+      if (!j.length) { say('not found in Leuven. Try “toilet”, “bench” or a street', 4000); return; }
+      say('');
+      input.blur();
+      ctx.drill(+j[0].lat, +j[0].lon, { pan: true });
+    } catch { say('search unavailable', 4000); }
+  }
+
+  function showSuggestions() {
+    const text = input.value.trim();
+    const ks = suggest(text);
+    if (!ks.length) { if (box.dataset.mode === 'suggest') close(); return; }
+    box.dataset.mode = 'suggest';
+    open(`<ul class="find-sugg" role="listbox">${ks.map((k, i) => `<li><button type="button" role="option" data-kind="${esc(k.kind)}:${esc(k.id)}" ${i === 0 ? 'class="on"' : ''}>
+        <span class="find-emo" style="--c:${k.color || '#ea580c'}">${k.icon}</span><span>${k.kind === 'layer' ? `Show the ${esc(k.name)} layer` : `Nearest ${esc(k.name.toLowerCase())}`}</span></button></li>`).join('')}
+      <li><button type="button" data-address="1"><span class="find-emo">🔎</span><span>Search the address “${esc(text)}”</span></button></li></ul>`);
+  }
+  const kindOf = (ref) => KINDS.find((k) => `${k.kind}:${k.id}` === ref);
+
+  input.addEventListener('input', () => { say(''); showSuggestions(); });
+  input.addEventListener('keydown', (e) => {
+    if (box.hidden || box.dataset.mode !== 'suggest') return;
+    const btns = [...box.querySelectorAll('.find-sugg button')];
+    const i = btns.findIndex((b) => b.classList.contains('on'));
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      btns[i]?.classList.remove('on');
+      btns[(i + (e.key === 'ArrowDown' ? 1 : -1) + btns.length) % btns.length].classList.add('on');
+    } else if (e.key === 'Escape') { close(); }
+  });
+
+  $('#search').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = input.value.trim();
+    if (!q) return;
+    // A highlighted suggestion the visitor moved to with the arrow keys wins.
+    const on = box.dataset.mode === 'suggest' && !box.hidden ? box.querySelector('.find-sugg button.on') : null;
+    box.dataset.mode = '';
+    if (on && on !== box.querySelector('.find-sugg button')) {
+      if (on.dataset.address) return findAddress(q);
+      return findKind(kindOf(on.dataset.kind));
+    }
+    const k = interpret(q) || prefixKind(q);
+    if (k) { input.blur(); return findKind(k); }
+    return findAddress(q);
+  });
+
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.classList.contains('find-x')) return clear();
+    if (b.dataset.kind) { box.dataset.mode = ''; input.value = kindOf(b.dataset.kind).words[0] || kindOf(b.dataset.kind).name; return findKind(kindOf(b.dataset.kind)); }
+    if (b.dataset.address) { box.dataset.mode = ''; return findAddress(input.value.trim()); }
+    if (b.dataset.from && last) return findKind(last, b.dataset.from);
+    if (b.dataset.retry && last) return findKind(last, lastWant);
+    if (b.dataset.i) {
+      const p = box._near?.[+b.dataset.i];
+      if (!p) return;
+      // On phones the list makes way; on wider screens the point lands in the free part below it.
+      const phone = matchMedia('(max-width: 760px)').matches;
+      if (phone) close();
+      const z = Math.max(map.getZoom(), 17);
+      const size = map.getSize();
+      const top = Math.max($('#top').getBoundingClientRect().bottom, box.hidden ? 0 : box.getBoundingClientRect().bottom);
+      const core = document.body.classList.contains('has-core') && !phone ? $('#core').offsetWidth + 12 : 0;
+      const at = L.point((size.x - core) / 2, (top + size.y) / 2 + 20);
+      const c = map.unproject(map.project([p.lat, p.lon], z).add(size.divideBy(2).subtract(at)), z);
+      map.flyTo(c, z, { duration: 0.8 });
+      setTimeout(() => p.marker?.openPopup(), 900);
+    }
+  });
+  document.addEventListener('click', (e) => { if (box.dataset.mode === 'suggest' && !e.target.closest('#search, #find')) close(); });
+  input.addEventListener('search', () => { if (!input.value) clear(); }); // the clear (×) of a search field
+}
