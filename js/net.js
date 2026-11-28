@@ -25,6 +25,9 @@ const HOSTS = {
   'air-quality-api.open-meteo.com': { concurrency: 2, gap: 200, ttl: 15 * 60e3 },
   // RainViewer: the frame list changes every 10 minutes.
   'api.rainviewer.com': { concurrency: 1, gap: 500, ttl: 5 * 60e3 },
+  // Earth Search (Sentinel-2 catalogue, Element 84): no published limit, so stay mild. Asked only
+  // when a visitor turns the satellite image on; answers are also kept 3 hours by satellite.js.
+  'earth-search.aws.element84.com': { concurrency: 1, gap: 1000, ttl: 3600e3 },
   // Supabase (mistake reports, votes, comments): our own free-tier project. Its database
   // also limits how many reports one address can send (docs/supabase.sql).
   '.supabase.co': { concurrency: 2, gap: 250, ttl: 60e3 },

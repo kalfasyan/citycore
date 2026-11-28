@@ -23,10 +23,11 @@ Options for query
   --radius M        metres around the point for places and routes (default ${DEFAULT_RADIUS}, max ${MAX_RADIUS})
   --datasets LIST   comma-separated ids or groups (sky, surface, outdoors, rules, water,
                     underground, home, nearby), or "all". Default: everything except
-                    weather, air, address and reach.
+                    weather, air, address, reach and satellite.
   --places LIST     only these place kinds, e.g. playground,bus_stop,station
   --travel MODE:MIN reachable area along streets, e.g. walk:15 or bike:10
                     (modes: ${listTravelModes().map((t) => t.id).join(', ')}); marks each place reachable or not
+  --max-cloud PCT   satellite: skip Sentinel-2 scenes cloudier than PCT % (default: newest, any cloud)
   --limit N         at most N items per place or route kind (default 10; counts stay complete)
   --compact         one-line JSON instead of indented
 
@@ -53,7 +54,7 @@ const { values: o, positionals } = parseArgs({
   options: {
     lat: { type: 'string' }, lon: { type: 'string' }, x: { type: 'string' }, y: { type: 'string' }, crs: { type: 'string' },
     address: { type: 'string' }, batch: { type: 'string' }, radius: { type: 'string' }, datasets: { type: 'string' },
-    places: { type: 'string' }, travel: { type: 'string' }, limit: { type: 'string' }, compact: { type: 'boolean' },
+    places: { type: 'string' }, 'max-cloud': { type: 'string' }, travel: { type: 'string' }, limit: { type: 'string' }, compact: { type: 'boolean' },
     'user-agent': { type: 'string' }, 'no-cache': { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean' },
   },
 });
@@ -73,6 +74,7 @@ function queryOptions() {
   if (o.limit) opts.limit = num(o.limit, 'limit');
   if (o.datasets) opts.datasets = o.datasets.split(',');
   if (o.places) opts.places = o.places.split(',').map((s) => s.trim());
+  if (o['max-cloud']) opts.maxCloud = num(o['max-cloud'], 'max-cloud');
   if (o.travel) {
     const [mode, minutes] = o.travel.split(':');
     opts.travel = { mode, minutes: minutes ? num(minutes, 'travel minutes') : 15 };
