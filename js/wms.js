@@ -104,6 +104,13 @@ function parseInfo(text, fmt) {
       return { features: (j.features || []).map((f) => f.properties || {}) };
     } catch { return null; }
   }
+  if (fmt === 'text/plain' && /^@\S+ /.test(text)) {
+    // ArcGIS raster style (geo.api.vlaanderen.be): "@LAYER Head A;Head B; value a;value b;"
+    const toks = text.replace(/^@\S+ /, '').trim().replace(/;$/, '').split(';').map((t) => t.trim());
+    if (toks.length < 2 || toks.length % 2) return null;
+    const k = toks.length / 2;
+    return { features: [Object.fromEntries(toks.slice(0, k).map((h, i) => [h, toks[k + i]]))] };
+  }
   if (fmt === 'text/plain') {
     // GeoServer style: "Results for FeatureType 'x':\n----\nkey = value\n..."
     // ArcGIS / MapServer style: "key = 'value'" lines.
