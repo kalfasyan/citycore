@@ -871,7 +871,8 @@ function buildAlmanac() {
       <p>${esc(s.note)}</p>
       <p class="muted">${esc(s.publisher)}</p>
       <span class="tag">${esc(s.licence)}</span> <span class="tag">${esc(s.via)}</span></article>`).join('') +
-    `<p class="muted foot">Everything is fetched live from the publishers when you open the page or click the map, except the home prices, which are saved from Statbel into this site (data/housing.json) because Statbel has no live service for them. See <a href="https://github.com/kalfasyan/leuven/blob/main/docs/DATA.md" target="_blank" rel="noopener">docs/DATA.md</a> for the full dataset plan.</p>`;
+    `<p class="muted foot">Everything is fetched live from the publishers when you open the page or click the map, except the home prices, which are saved from Statbel into this site (data/housing.json) because Statbel has no live service for them. See <a href="https://github.com/kalfasyan/leuven/blob/main/docs/DATA.md" target="_blank" rel="noopener">docs/DATA.md</a> for the full dataset plan.</p>` +
+    `<p class="muted foot">Free and ad-free. If it helps you, you can <a href="https://buymeacoffee.com/kalfasyan" target="_blank" rel="noopener">buy me a coffee ☕</a>.</p>`;
 }
 $('#btn-almanac').addEventListener('click', () => $('#almanac').showModal());
 $('#almanac-close').addEventListener('click', () => $('#almanac').close());

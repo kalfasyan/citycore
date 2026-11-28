@@ -89,6 +89,10 @@ servers while building (the build environment could not reach them), so some car
 until their `match` / `fallback` entries are corrected. See [docs/DATA.md](docs/DATA.md) for the full dataset plan
 and what comes next.
 
+## Support
+
+The map is free and has no ads. If it is useful to you, you can [buy me a coffee](https://buymeacoffee.com/kalfasyan).
+
 ## Licences
 
 Code: MIT. Leaflet is bundled in `vendor/leaflet` under its BSD-2-Clause licence. Data belongs to its publishers,
