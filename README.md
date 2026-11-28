@@ -30,6 +30,20 @@ It is the city-scale sibling of [eu-civ](https://github.com/kalfasyan/eu-civ). e
 JSON at build time. This one fetches live from the services in your browser, because most Flemish data is published
 as live map services (WMS) and changes often (groundwater, rain, permits).
 
+## Use the data in your own app
+
+The same data is available as JSON from a small library and command line, for any point around
+Leuven given as GPS lat/lon or Belgian Lambert 72 / 2008 x/y:
+
+```
+node cli/leuven.js query --lat 50.8798 --lon 4.7005 --radius 800 --datasets places,water,rules
+node cli/leuven.js query --x 173347 --y 174434 --travel walk:15
+```
+
+It uses the map's own source definitions and polite fetch layer, so it obeys the same rate limits,
+and caches answers on disk. See [docs/API.md](docs/API.md) for the reference and
+[`examples/rate-house.js`](examples/rate-house.js) for a toy house rater built on it.
+
 ## Run locally
 
 Static site, no build step:
@@ -69,7 +83,9 @@ and caches answers. Larger datasets are also cached in `localStorage`.
 | Supabase (mistake reports, votes, comments) | Our own free-tier project | Counts read once per visit; comments only when someone opens them; the database caps each address at 30 reports per 10 minutes |
 | Google Forms / Sheets (mistake reports) | Normal form use | One post per report; the counts CSV is read once per visit |
 
-When adding a source, give its host a rule in `HOSTS` in `js/net.js`, with a link to its policy.
+When adding a source, give its host a rule in `HOSTS` in `js/net.js`, with a link to its policy. The library and
+CLI in `lib/` and `cli/` use the same `politeFetch()`, so the rules hold there too; outside a browser it also sends
+a generic User-Agent naming this project (apps can set their own) and keeps a disk cache (see [docs/API.md](docs/API.md)).
 
 ## Home prices: what the figures are, and what they are not
 

@@ -1,0 +1,23 @@
+{
+  "name": "leuven-civ",
+  "version": "0.1.0",
+  "description": "Public data about any point around Leuven (land cover, floods, soil, zoning, noise, nearby places, travel-time areas, ...) as JSON, from a library or a CLI. The same sources as the map site.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./coords": "./lib/coords.js"
+  },
+  "bin": {
+    "leuven": "cli/leuven.js"
+  },
+  "files": ["lib/", "cli/", "js/config.js", "js/data.js", "js/net.js", "js/wms.js", "data/", "docs/API.md"],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": "github:kalfasyan/leuven",
+  "license": "MIT"
+}

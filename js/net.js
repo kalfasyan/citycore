@@ -6,7 +6,9 @@
 // - remembers GET answers for a few minutes, so the same question is not asked twice.
 //
 // Browsers do not let pages set a User-Agent. They send the page address as Referer, which is how
-// Nominatim and Overpass identify the app (both policies accept this for web pages).
+// Nominatim and Overpass identify the app (both policies accept this for web pages). Outside a
+// browser (the library and CLI in lib/ and cli/) there is no Referer, so we send a generic
+// User-Agent that names this project instead; callers can replace it with setUserAgent().
 
 const HOSTS = {
   // Nominatim usage policy: at most 1 request per second, no bulk, cache results.
@@ -31,6 +33,10 @@ const HOSTS = {
 };
 // Flemish and other map services publish no limits for GetFeatureInfo: stay mild.
 const DEFAULT = { concurrency: 2, gap: 150, ttl: 10 * 60e3 };
+
+const IN_BROWSER = typeof window !== 'undefined' && typeof document !== 'undefined';
+let userAgent = 'leuven-civ/0.1 (+https://github.com/kalfasyan/leuven)';
+export function setUserAgent(ua) { if (ua) userAgent = String(ua); }
 
 const queues = new Map();
 const cache = new Map();
@@ -66,7 +72,8 @@ function retryDelay(r, attempt) {
 
 // fetch() with per-host pacing, retries and a short-lived cache. `ms` is the timeout per attempt.
 export async function politeFetch(url, opts = {}, ms = 12000) {
-  const host = new URL(url, location.href).host;
+  const host = new URL(url, globalThis.location?.href).host;
+  if (!IN_BROWSER) opts = { ...opts, headers: { 'User-Agent': userAgent, ...opts.headers } };
   const q = queueFor(host);
   const method = (opts.method || 'GET').toUpperCase();
   // GET answers are cached; so are POST queries (Overpass), unless the caller says no-store.

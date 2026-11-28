@@ -17,7 +17,7 @@ function cacheSet(key, d) {
   try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch { /* full or blocked */ }
 }
 
-async function overpass(query) {
+export async function overpass(query) {
   let err;
   for (const ep of OVERPASS) {
     try {
@@ -38,11 +38,11 @@ async function overpass(query) {
 const AREA = 'area["boundary"="administrative"]["admin_level"="8"]["name"="Leuven"]->.a;';
 
 // Overpass filter for a PLACES entry: `key=value` or a bare `key`.
-function tagFilter(tag) {
+export function tagFilter(tag) {
   const [k, v] = tag.split('=');
   return v === undefined ? `["${k}"]` : `["${k}"="${v}"]`;
 }
-function hasTag(t, tag) {
+export function hasTag(t, tag) {
   const [k, v] = tag.split('=');
   return v === undefined ? t[k] !== undefined : t[k] === v;
 }
@@ -71,7 +71,7 @@ export async function loadPlaces() {
   return out;
 }
 
-function pickTags(t) {
+export function pickTags(t) {
   const keep = ['opening_hours', 'wheelchair', 'fee', 'barrier', 'surface', 'access', 'description', 'website', 'recycling_type', 'indoor', 'route_ref', 'backrest', 'capacity', 'covered', 'bicycle_parking'];
   return Object.fromEntries(keep.filter((k) => t[k]).map((k) => [k, t[k]]));
 }
