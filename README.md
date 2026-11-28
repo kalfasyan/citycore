@@ -54,6 +54,7 @@ and caches answers. Larger datasets are also cached in `localStorage`.
 | [Open-Meteo](https://open-meteo.com/en/terms) (weather, air, elevation) | Non-commercial, < 10 000 calls a day, 5 000 an hour, 600 a minute | ≤ 2 at a time, 0.2 s apart, 3 calls per click, cached 15 min |
 | [RainViewer](https://www.rainviewer.com/api.html) | Free with attribution | Frame list fetched once, cached 5 min |
 | Flemish WMS (Digitaal Vlaanderen, Mercator, DOV, Waterinfo), Terrascope | No published limits for GetFeatureInfo | Mild: ≤ 2 at a time per host, 0.15 s apart, cached 10 min; exact layer names so the big capabilities files are not downloaded |
+| Supabase (mistake reports, votes, comments) | Our own free-tier project | Counts read once per visit; comments only when someone opens them; the database caps each address at 30 reports per 10 minutes |
 | Google Forms / Sheets (mistake reports) | Normal form use | One post per report; the counts CSV is read once per visit |
 
 When adding a source, give its host a rule in `HOSTS` in `js/net.js`, with a link to its policy.
