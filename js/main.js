@@ -1,6 +1,7 @@
 import { LEUVEN, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, STRATA, GLOSSARY, LINKS } from './config.js';
 import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
 import { openReport, initReport, votesHtml, meToo, countsReady } from './report.js';
+import { politeFetch } from './net.js';
 import { loadPlaces, loadRoutes, loadBoundary, weather, airQuality, elevation, radarFrames, distance, API_URLS } from './data.js';
 
 const L = window.L;
@@ -431,8 +432,12 @@ function walkLabel(d) {
 }
 
 // Street name for the clicked spot, from OpenStreetMap Nominatim (one request per drill).
-async function placeName(lat, lon) {
-  const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}`);
+// Nominatim allows one request per second: wait until the visitor settles on a spot, round the
+// point (about 10 m) so nearby clicks share the cached answer, and let politeFetch pace the rest.
+async function placeName(lat, lon, stillWanted) {
+  await new Promise((r) => setTimeout(r, 700));
+  if (!stillWanted()) throw new Error('stale');
+  const r = await politeFetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`);
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const a = (await r.json()).address || {};
   const street = a.road || a.pedestrian || a.footway || a.path || a.square || a.park || a.neighbourhood;
@@ -463,7 +468,7 @@ async function drill(lat, lon, { pan = false } = {}) {
   $('#core-no').textContent = `#${drillCount}`;
   $('#core-place').textContent = 'This spot';
   $('#core-where').textContent = `${lat.toFixed(5)}° N, ${lon.toFixed(5)}° E`;
-  placeName(lat, lon).then((n) => {
+  placeName(lat, lon, () => id === drillId).then((n) => {
     if (id !== drillId || !n.title) return;
     $('#core-place').textContent = n.title;
     $('#core-where').textContent = `${n.area ? `${n.area} · ` : ''}${lat.toFixed(5)}° N, ${lon.toFixed(5)}° E`;
@@ -628,7 +633,7 @@ $('#search').addEventListener('submit', async (e) => {
   const out = $('#search-msg');
   out.textContent = 'searching…';
   try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=be&viewbox=4.62,50.93,4.79,50.83&bounded=1&q=${encodeURIComponent(q)}`);
+    const r = await politeFetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=be&viewbox=4.62,50.93,4.79,50.83&bounded=1&q=${encodeURIComponent(q)}`);
     const j = await r.json();
     if (!j.length) { out.textContent = 'not found in Leuven'; setTimeout(() => { out.textContent = ''; }, 3000); return; }
     out.textContent = '';

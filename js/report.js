@@ -13,6 +13,8 @@
 //
 // Every report carries an `item` key naming the exact thing it is about (a bin, a route, one card
 // at one spot), so several reports on the same thing add up like votes.
+import { politeFetch } from './net.js';
+
 export const REPORT = {
   formPrefill: null,
   googleForm: null,
@@ -60,7 +62,7 @@ function remember(item) {
 export const countsReady = (async () => {
   if (!REPORT.countsCsv) return counts;
   try {
-    const r = await fetch(REPORT.countsCsv, { cache: 'no-store' });
+    const r = await politeFetch(REPORT.countsCsv);
     if (!r.ok) return counts;
     for (const line of (await r.text()).split(/\r?\n/).slice(1)) {
       const m = line.match(/^"?(.*?)"?,\s*"?(\d+)"?\s*$/);
@@ -140,7 +142,7 @@ async function send(p) {
     const body = new URLSearchParams();
     for (const [k, id] of Object.entries(g.fields)) if (p[k]) body.set(id, p[k]);
     // Google Forms sends no CORS headers: the post goes through but the answer is opaque.
-    await fetch(g.action, { method: 'POST', mode: 'no-cors', body });
+    await politeFetch(g.action, { method: 'POST', mode: 'no-cors', body });
     return 'sent';
   }
   const title = `Map mistake: ${p.kind} · ${p.layer}`.slice(0, 120);

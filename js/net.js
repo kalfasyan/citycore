@@ -1,0 +1,93 @@
+// Polite networking. Every request the map makes goes through politeFetch(), which:
+// - follows each host's published usage policy (see HOSTS and the "Being a good API citizen"
+//   section of README.md) and, where a host publishes none, stays mild: one or two requests
+//   at a time with a short gap between them;
+// - retries 429 and 5xx answers at most twice, waiting for Retry-After or backing off (2 s, 4 s);
+// - remembers GET answers for a few minutes, so the same question is not asked twice.
+//
+// Browsers do not let pages set a User-Agent. They send the page address as Referer, which is how
+// Nominatim and Overpass identify the app (both policies accept this for web pages).
+
+const HOSTS = {
+  // Nominatim usage policy: at most 1 request per second, no bulk, cache results.
+  'nominatim.openstreetmap.org': { concurrency: 1, gap: 1100, ttl: 24 * 3600e3 },
+  // Overpass: a couple of slots per IP; run one query at a time. Results are also cached in
+  // localStorage for a day or more by data.js.
+  'overpass-api.de': { concurrency: 1, gap: 1000, ttl: 3600e3 },
+  'overpass.kumi.systems': { concurrency: 1, gap: 1000, ttl: 3600e3 },
+  // Open-Meteo free tier: under 10 000 calls a day, 5 000 an hour, 600 a minute, non-commercial.
+  'api.open-meteo.com': { concurrency: 2, gap: 200, ttl: 15 * 60e3 },
+  'air-quality-api.open-meteo.com': { concurrency: 2, gap: 200, ttl: 15 * 60e3 },
+  // RainViewer: the frame list changes every 10 minutes.
+  'api.rainviewer.com': { concurrency: 1, gap: 500, ttl: 5 * 60e3 },
+  // Google Forms / Sheets (mistake reports and their counts).
+  'docs.google.com': { concurrency: 1, gap: 1000, ttl: 5 * 60e3 },
+};
+// Flemish and other map services publish no limits for GetFeatureInfo: stay mild.
+const DEFAULT = { concurrency: 2, gap: 150, ttl: 10 * 60e3 };
+
+const queues = new Map();
+const cache = new Map();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function queueFor(host) {
+  if (!queues.has(host)) queues.set(host, { rule: HOSTS[host] || DEFAULT, active: 0, last: 0, waiting: [], pausedUntil: 0 });
+  return queues.get(host);
+}
+
+// Wait for a free slot on this host, keeping the gap between request starts.
+async function acquire(q) {
+  while (q.active >= q.rule.concurrency) await new Promise((r) => q.waiting.push(r));
+  q.active++;
+  for (;;) {
+    const wait = Math.max(q.last + q.rule.gap, q.pausedUntil) - Date.now();
+    if (wait <= 0) break;
+    await sleep(wait);
+  }
+  q.last = Date.now();
+}
+function release(q) {
+  q.active--;
+  q.waiting.shift()?.();
+}
+
+function retryDelay(r, attempt) {
+  const ra = r.headers.get('retry-after');
+  const s = ra && (/^\d+$/.test(ra) ? Number(ra) : (Date.parse(ra) - Date.now()) / 1000);
+  return Math.min(60e3, Math.max(1000, Number.isFinite(s) && s > 0 ? s * 1000 : 2000 * 2 ** attempt));
+}
+
+// fetch() with per-host pacing, retries and a short-lived cache. `ms` is the timeout per attempt.
+export async function politeFetch(url, opts = {}, ms = 12000) {
+  const host = new URL(url, location.href).host;
+  const q = queueFor(host);
+  const method = (opts.method || 'GET').toUpperCase();
+  const key = method === 'GET' ? url : method === 'POST' && typeof opts.body?.toString === 'function' && opts.mode !== 'no-cors' ? `${url}\n${opts.body}` : null;
+  const hit = key && cache.get(key);
+  if (hit && Date.now() - hit.t < q.rule.ttl) return new Response(hit.body, { status: hit.status, headers: hit.headers });
+
+  for (let attempt = 0; ; attempt++) {
+    await acquire(q);
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), ms);
+    let r;
+    try {
+      r = await fetch(url, { ...opts, signal: ctl.signal });
+    } finally {
+      clearTimeout(t);
+      release(q);
+    }
+    if ((r.status === 429 || r.status >= 500) && attempt < 2) {
+      const d = retryDelay(r, attempt);
+      q.pausedUntil = Date.now() + d; // the whole host waits, not just this request
+      continue;
+    }
+    if (key && r.ok && r.type !== 'opaque') {
+      const body = await r.text();
+      cache.set(key, { t: Date.now(), body, status: r.status, headers: { 'content-type': r.headers.get('content-type') || '' } });
+      if (cache.size > 300) cache.delete(cache.keys().next().value);
+      return new Response(body, { status: r.status, headers: { 'content-type': r.headers.get('content-type') || '' } });
+    }
+    return r;
+  }
+}

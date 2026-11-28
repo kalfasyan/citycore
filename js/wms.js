@@ -1,16 +1,13 @@
 // WMS helpers: find a layer by pattern in GetCapabilities, and query a point with GetFeatureInfo.
 
+import { politeFetch } from './net.js';
+
 const capsCache = new Map();
 const TIMEOUT = 12000;
 
-export async function fetchWithTimeout(url, opts = {}, ms = TIMEOUT) {
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), ms);
-  try {
-    return await fetch(url, { ...opts, signal: ctl.signal });
-  } finally {
-    clearTimeout(t);
-  }
+// All requests go through politeFetch (js/net.js): per-host pacing, retries on 429/5xx, caching.
+export function fetchWithTimeout(url, opts = {}, ms = TIMEOUT) {
+  return politeFetch(url, opts, ms);
 }
 
 // Returns [{name, title, queryable}] for a WMS endpoint, or null when unreachable.
