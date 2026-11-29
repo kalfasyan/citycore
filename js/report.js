@@ -30,7 +30,7 @@ export const REPORT = {
   //   fields: { kind: 'entry.1', layer: 'entry.2', shown: 'entry.3', details: 'entry.4', where: 'entry.5', link: 'entry.6', contact: 'entry.7', item: 'entry.8' },
   // },
   countsCsv: null,
-  github: 'kalfasyan/leuven',
+  github: 'kalfasyan/citycore',
 };
 
 // Turn a pre-filled link (…/viewform?usp=pp_url&entry.123=kind&…) into {action, fields}.
