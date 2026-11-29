@@ -132,6 +132,11 @@ const FLOOD_CLASSES = {
   },
 };
 
+// Request rules for regional hosts, merged into js/net.js. The Flemish services publish no limits
+// for GetFeatureInfo, so they get the mild default (2 at a time, 0.15 s apart); add a host here
+// when its publisher states a limit: 'host.example': { concurrency, gap (ms), ttl (ms) }.
+export const HOSTS = {};
+
 // ---------- 3. Map layers from regional map services (WMS) ----------
 // `group` is the stratum of the core sample (sky, surface, outdoors, rules, water, underground).
 export const OVERLAYS = [

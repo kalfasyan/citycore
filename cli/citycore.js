@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Command line for the leuven-civ library. Prints JSON, so other programs can read it.
-// Run `node cli/leuven.js help` (or `npx leuven help` after `npm link`) for usage.
+// Command line for the citycore library. Prints JSON, so other programs can read it.
+// Run `node cli/citycore.js help` (or `npx citycore help` after `npm link`) for usage.
 
 import { parseArgs } from 'node:util';
 import { readFile } from 'node:fs/promises';
@@ -8,16 +8,17 @@ import {
   query, queryMany, geocode, listDatasets, listPlaceKinds, listTravelModes, normalizePoint,
   setUserAgent, setCacheDir, DEFAULT_RADIUS, MAX_RADIUS, VERSION,
 } from '../lib/index.js';
+import { CITY } from '../js/config.js';
 
-const HELP = `leuven-civ ${VERSION}: public data about any point around Leuven, as JSON.
+const HELP = `citycore ${VERSION}: public data about any point around ${CITY.name}, as JSON.
 
 Usage
-  leuven query  (--lat N --lon N | --x N --y N [--crs 31370|3812] | --address TEXT) [options]
-  leuven query  --batch FILE|-   [options]     one answer per line (JSON Lines)
-  leuven datasets                              what can be asked, with sources and licences
-  leuven places                                place kinds for --places
+  citycore query  (--lat N --lon N | --x N --y N [--crs 31370|3812] | --address TEXT) [options]
+  citycore query  --batch FILE|-   [options]     one answer per line (JSON Lines)
+  citycore datasets                              what can be asked, with sources and licences
+  citycore places                                place kinds for --places
   leuven convert (--lat N --lon N | --x N --y N [--crs 31370|3812])
-  leuven geocode TEXT                          address to lat/lon (OpenStreetMap Nominatim)
+  citycore geocode TEXT                          address to lat/lon (OpenStreetMap Nominatim)
 
 Options for query
   --radius M        metres around the point for places and routes (default ${DEFAULT_RADIUS}, max ${MAX_RADIUS})
@@ -33,15 +34,15 @@ Options for query
 
 General
   --user-agent UA   identify your app to the sources (recommended for anything beyond a test)
-  --no-cache        do not read or write the disk cache (~/.cache/leuven-civ)
+  --no-cache        do not read or write the disk cache (~/.cache/citycore)
 
 Batch input: JSON Lines ({"id":..,"lat":..,"lon":..} or {"x":..,"y":..,"crs":..} or
 {"address":".."}) or CSV with a header naming lat,lon or x,y (and optionally id, crs, address).
 
 Examples
-  leuven query --lat 50.8798 --lon 4.7005 --radius 800 --datasets places,water,rules
-  leuven query --x 173347 --y 174434 --datasets soil,flood,floodrain
-  leuven query --address "Naamsestraat 22, Leuven" --travel walk:10 --places playground,bus_stop
+  citycore query --lat 50.8798 --lon 4.7005 --radius 800 --datasets places,water,rules
+  citycore query --x 173347 --y 174434 --datasets soil,flood,floodrain
+  citycore query --address "Naamsestraat 22, Leuven" --travel walk:10 --places playground,bus_stop
 `;
 
 function fail(msg, code = 2) {
@@ -120,7 +121,7 @@ async function main() {
     }
     case 'geocode': {
       const text = positionals.slice(1).join(' ') || o.address;
-      if (!text) fail('give an address, e.g. leuven geocode "Grote Markt 9, Leuven"');
+      if (!text) fail('give an address, e.g. citycore geocode "Grote Markt 9, Leuven"');
       const g = await geocode(text);
       return print({ ...normalizePoint(g), display_name: g.display_name });
     }
@@ -138,11 +139,11 @@ async function main() {
       let p = pointFromArgs();
       let geocoded;
       if (!p && o.address) { const g = await geocode(o.address); p = { lat: g.lat, lon: g.lon }; geocoded = g.display_name; }
-      if (!p) fail('give a point: --lat/--lon, --x/--y or --address (see `leuven help`)');
+      if (!p) fail('give a point: --lat/--lon, --x/--y or --address (see `citycore help`)');
       const r = await query(p, opts);
       return print(geocoded ? { geocoded, ...r } : r);
     }
-    default: fail(`unknown command "${cmd}". Run \`leuven help\`.`);
+    default: fail(`unknown command "${cmd}". Run \`citycore help\`.`);
   }
 }
 

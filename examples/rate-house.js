@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A toy house rater built on the leuven-civ library, to show how little an app needs to do.
+// A toy house rater built on the citycore library, to show how little an app needs to do.
 // The weights below are made up for the example: a real app should let people choose them.
 //
 //   node examples/rate-house.js --address "Naamsestraat 22, Leuven"

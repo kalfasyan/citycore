@@ -1,0 +1,107 @@
+# 🌍 Bring it to your city
+
+From zero to a working map in about ten minutes, then one layer at a time for as long as you like.
+AI agent? The same steps with checks to run are in [AGENTS.md](../AGENTS.md).
+
+```
+  ┌──────────── works anywhere (js/config.js) ───────────┐   ┌──── your city (cities/<id>/city.js) ───┐
+  │ OpenStreetMap places, shops, routes, search          │ + │ where it is, its boundary, time zone   │
+  │ Open-Meteo weather and air · RainViewer radar        │   │ regional map layers (zoning, floods…)  │
+  │ Valhalla travel times · Sentinel-2 · ESA WorldCover  │   │ local notes, links, home prices        │
+  └──────────────────────────────────────────────────────┘   └────────────────────────────────────────┘
+```
+
+## 1. Copy the template (2 minutes)
+
+```sh
+cp -r cities/_template cities/porto
+```
+
+Fill in every ✏️ line of `CITY` in `cities/porto/city.js`:
+
+| Field | How to find it |
+|---|---|
+| `center`, `zoom`, `bounds` | Draw a box around the city on [bboxfinder.com](http://bboxfinder.com); bounds are `[[south, west], [north, east]]` |
+| `osmArea` | Search the city on [openstreetmap.org](https://www.openstreetmap.org), open its boundary relation, copy `name` and `admin_level` exactly |
+| `timezone` | The [IANA name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), e.g. `Europe/Lisbon` |
+| `geocoder` | Country code(s) and the same box as `west, north, east, south` |
+| `languages` | `['en', 'pt']`: English first; each needs `locales/<code>.json` (step 4) |
+| `tryHere` | 3 to 5 places everyone knows, with coordinates |
+
+## 2. Switch to it (10 seconds)
+
+```js
+// js/city.js
+export * from '../cities/porto/city.js';
+```
+
+Run `python3 -m http.server 8765`, open the page, click the map. You already have: 28 kinds of
+everyday place, shops with opening hours, walking and cycle routes, plain-words search, weather,
+rain, air, terrain height, travel-time areas and the latest satellite image.
+
+## 3. Add your region's layers (one at a time)
+
+This is where a city gets its character. Look for **open WMS map services** (most European
+governments publish them because of the [INSPIRE](https://inspire.ec.europa.eu/) directive).
+
+| Stratum | Look for | Where it usually lives |
+|---|---|---|
+| 🌱 Surface | Buildings, land cover, terrain height, aerial photos | National mapping agency, cadastre |
+| 🌲 Outdoors | Public forests, nature reserves, play zones | Nature or forestry agency |
+| 📜 Rules | Zoning / land-use plan, noise maps, heritage, traffic zones | Planning department, environment agency, roads agency |
+| 💧 Water | Flood risk, groundwater | Water or environment agency |
+| 🪨 Underground | Soil map, geology | Geological survey |
+| 🏠 Home | Sale prices per municipality | National statistics office |
+
+**Search tips:** `<country> geoportal WMS`, `<region> INSPIRE view service`,
+`<agency> GetCapabilities`, the [INSPIRE Geoportal](https://inspire-geoportal.ec.europa.eu/), or your
+country's open data portal. Outside Europe: national spatial data infrastructure (SDI) portals.
+
+**For each layer:**
+
+1. Open `<service>?SERVICE=WMS&REQUEST=GetCapabilities` and find the layer's exact `Name`.
+2. Check it draws over your city (GetMap) and answers a click (GetFeatureInfo). Note which
+   `INFO_FORMAT` works and which fields carry the useful value.
+3. Check the licence allows reuse, and whether the server sends `Access-Control-Allow-Origin`
+   (without it the layer still draws, but the card shows a "look it up by hand" link).
+4. Add the publisher to `SOURCES` and the layer to `OVERLAYS`. Copy a Leuven layer as a model:
+
+```js
+{ id: 'flood', group: 'water', name: 'Flood-prone areas', kind: 'wms', source: 'apa',
+  url: 'https://example.gov/wms', layer: 'flood_risk', opacity: 0.6, query: true,
+  fields: ['risk_class'], explain: 'Where rivers can flood the land, from the national flood map.' },
+```
+
+5. If the publisher states usage limits, give the host a rule in the city's `HOSTS` (see [HOW-IT-WORKS.md](HOW-IT-WORKS.md#-being-a-good-api-citizen)). Without one it gets a mild default.
+6. Note the endpoint, licence and the date you checked it in `cities/<id>/DATA.md` (Leuven's is [DATA.md](DATA.md)).
+
+A stratum appears in the app as soon as it has one layer.
+
+## 4. Speak the local language
+
+```sh
+cp locales/en.json locales/pt.json      # translate the values, keep the keys
+node scripts/i18n-check.mjs             # lists anything missing
+```
+
+Add `'pt'` to `CITY.languages` and a switcher appears in the header. `{city}` in a text is
+replaced by the city's name. Words the local services answer in (zoning classes, soil types) go in
+the city's `GLOSSARY`, so English readers see a translation and the original side by side.
+
+## 5. Local touches (optional)
+
+* `PLACE_EXTRAS.patch`: local notes on global kinds (the emergency number on AEDs, the pharmacy on duty).
+* `PLACE_EXTRAS.add`: places OpenStreetMap does not know well, kept by hand with their source.
+* `LOOKUP`: your region's official map viewer, for "check by hand" links.
+* `HOUSING`: home prices per municipality. Leave `null` and the Home stratum hides itself.
+* `surprise`: a local joke for the "Surprise me" button. Everyone needs one.
+
+## ✅ Done when
+
+- [ ] `npm test` passes
+- [ ] The page opens on your city, in every language you listed, with no errors in the console
+- [ ] Clicking the map fills Nearby, Sky and Surface; every regional layer draws and answers a click
+- [ ] Every source in the Sources list has a working link and its licence
+- [ ] `cities/<id>/DATA.md` lists each endpoint with the date it was checked
+
+Then share it: open an issue or pull request with a link to your city. 🎉

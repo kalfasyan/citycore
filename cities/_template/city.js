@@ -36,9 +36,12 @@ export const SOURCES = {};
 
 // ---------- 3. Regional map layers (optional) ----------
 // WMS layers from your region's open map services. `group` is a stratum of the core sample:
-// sky, surface, outdoors, rules, water, underground. Shape (see cities/leuven/city.js for 17 examples):
+// sky, surface, outdoors, rules, water, underground. Shape (see cities/leuven/city.js for 16 examples):
 // { id, group, name, kind: 'wms', source, url, layer, opacity, query: true, fields: [...], explain }
 export const BASEMAPS = [];
+// Request rules for these hosts, if the publisher states limits: { 'host': { concurrency, gap, ttl } }.
+// Hosts without a rule get the mild default (2 at a time, 0.15 s apart, cached 10 minutes).
+export const HOSTS = {};
 export const OVERLAYS = [];
 
 // ---------- 4. Local additions to the everyday places (optional) ----------

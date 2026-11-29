@@ -2,7 +2,7 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 
-process.env.LEUVEN_CACHE_DIR = 'off';
+process.env.CITYCORE_CACHE_DIR = 'off';
 const calls = [];
 const json = (v) => new Response(JSON.stringify(v), { status: 200, headers: { 'content-type': 'application/json' } });
 const HERE = { lat: 50.8798, lon: 4.7005 };
@@ -54,7 +54,7 @@ test('query returns structured answers for each dataset', async () => {
   assert.ok(d > 80 && d < 100, `route 0.0008° south should be about 89 m, got ${d}`);
   assert.equal(r.results.reach.area.type, 'MultiPolygon');
   assert.ok(r.sources.osm && r.sources.vmm && r.sources.valhalla);
-  assert.ok(calls.every((c) => c.ua && c.ua.startsWith('leuven-civ')), 'every request names the app');
+  assert.ok(calls.every((c) => c.ua && c.ua.startsWith('citycore')), 'every request names the app');
 });
 
 test('Lambert input gives the same point', async () => {
