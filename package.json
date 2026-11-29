@@ -19,6 +19,6 @@
   "engines": {
     "node": ">=20"
   },
-  "repository": "github:kalfasyan/leuven",
+  "repository": "github:kalfasyan/citycore",
   "license": "MIT"
 }

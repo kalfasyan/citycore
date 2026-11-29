@@ -10,7 +10,7 @@ Click a spot and drill down:
 weather above it · what's built on it · the rules on paper · floods and soil below it ·
 the nearest toilet, playground and bus stop within a 15-minute walk.
 
-[**▶ Try the Leuven map**](https://kalfasyan.github.io/leuven/) · [Bring it to your city](docs/NEW-CITY.md) · [For AI agents](AGENTS.md)
+[**▶ Try the Leuven map**](https://kalfasyan.github.io/citycore/) · [Bring it to your city](docs/NEW-CITY.md) · [For AI agents](AGENTS.md)
 
 <img src="docs/screenshots/after-desktop-nearby.jpg" alt="The Leuven map: layers on the left, a core sample of one street on the right" width="860">
 

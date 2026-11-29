@@ -15,19 +15,19 @@ No dependencies. Node 20 or newer, or any modern browser.
 ## Quick start
 
 ```sh
-git clone https://github.com/kalfasyan/leuven && cd leuven
+git clone https://github.com/kalfasyan/citycore && cd citycore
 node cli/citycore.js query --lat 50.8798 --lon 4.7005 --radius 800
 node cli/citycore.js query --x 173347 --y 174434 --datasets water,underground   # Lambert 72
 node cli/citycore.js query --address "Naamsestraat 22, Leuven" --travel walk:10 --places playground,bus_stop
 node cli/citycore.js datasets      # what you can ask for, with publisher and licence
 ```
 
-`npm link` (or `npm install -g github:kalfasyan/leuven`) puts it on your path as `leuven`.
+`npm link` (or `npm install -g github:kalfasyan/citycore`) puts it on your path as `citycore` (and `leuven`).
 
 ### From code (Node)
 
 ```js
-// npm install github:kalfasyan/leuven
+// npm install github:kalfasyan/citycore
 import { query, geocode, setUserAgent } from 'citycore';
 
 setUserAgent('my-house-app/1.0 (+https://example.org/contact)'); // say who you are
@@ -46,7 +46,7 @@ Pages (or from a copy you host):
 
 ```html
 <script type="module">
-  import { query } from 'https://kalfasyan.github.io/leuven/lib/index.js';
+  import { query } from 'https://kalfasyan.github.io/citycore/lib/index.js';
   const r = await query({ lat: 50.8798, lon: 4.7005 }, { datasets: ['soil', 'zoning'] });
 </script>
 ```

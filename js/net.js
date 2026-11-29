@@ -42,7 +42,7 @@ const HOSTS = { ...GLOBAL_HOSTS, ...(city.HOSTS || {}) };
 const DEFAULT = { concurrency: 2, gap: 150, ttl: 10 * 60e3 };
 
 const IN_BROWSER = typeof window !== 'undefined' && typeof document !== 'undefined';
-let userAgent = 'citycore/0.1 (+https://github.com/kalfasyan/leuven)';
+let userAgent = 'citycore/0.1 (+https://github.com/kalfasyan/citycore)';
 export function setUserAgent(ua) { if (ua) userAgent = String(ua); }
 
 const queues = new Map();
