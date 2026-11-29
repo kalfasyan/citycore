@@ -73,6 +73,7 @@ export async function toggleBusiness(b, on) {
         ctx.writeHash();
         const input = document.querySelector(`input[value="${b.id}"]`);
         if (input) input.checked = false;
+        ctx.renderLegends();
         return;
       }
     }

@@ -39,5 +39,16 @@
   "report.example": "Bijvoorbeeld: deze drinkfontein is vorige lente weggehaald.",
   "report.email": "Je e-mailadres <em>(optioneel, alleen als je een antwoord wilt)</em>",
   "report.send": "Melding versturen",
-  "report.back": "Terug naar de kaart"
+  "report.back": "Terug naar de kaart",
+  "clear.button": "Wissen",
+  "clear.title": "Alles op de kaart uitzetten",
+  "clear.all": "Alles uit",
+  "clear.on_map": "Op de kaart",
+  "clear.hint": "Tik op een item om het van de kaart te halen.",
+  "clear.remove": "{name} van de kaart halen",
+  "clear.spot": "Gekozen plek",
+  "clear.search": "Zoekopdracht: {name}",
+  "clear.done": "🧹 Kaart leeggemaakt",
+  "clear.removed": "{name} van de kaart gehaald",
+  "clear.undo": "Ongedaan maken"
 }

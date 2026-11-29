@@ -49,7 +49,7 @@
 
   <aside id="layers" class="panel" aria-label="Map layers" data-i18n-attr="aria-label:nav.layers.title">
     <div class="grip" aria-hidden="true"></div>
-    <div class="panel-title"><h2 data-i18n="nav.layers">Layers</h2><button id="layers-close" class="x" type="button" aria-label="Close layers" data-i18n-attr="aria-label:layers.close">×</button></div>
+    <div class="panel-title"><h2 data-i18n="nav.layers">Layers</h2><button id="layers-clear" class="clear-btn" type="button" hidden title="Turn off everything on the map" data-i18n-attr="title:clear.title"><span aria-hidden="true">🧹</span> <span data-i18n="clear.all">Turn all off</span></button><button id="layers-close" class="x" type="button" aria-label="Close layers" data-i18n-attr="aria-label:layers.close">×</button></div>
     <div id="layers-body"></div>
   </aside>
 
@@ -67,9 +67,12 @@
   </section>
 
   <aside id="legends" class="panel" hidden aria-label="Map key: what the colours and symbols mean">
-    <button id="legends-toggle" class="lg-head" type="button" aria-expanded="true" aria-controls="legends-body">
-      <span class="lg-head-t"><span aria-hidden="true">🗝️</span> <span data-i18n="legend.title">Map key</span> <em id="legends-count"></em></span><i aria-hidden="true"></i>
-    </button>
+    <div class="lg-bar">
+      <button id="legends-toggle" class="lg-head" type="button" aria-expanded="true" aria-controls="legends-body">
+        <span class="lg-head-t"><span aria-hidden="true">🗝️</span> <span data-i18n="legend.title">Map key</span> <em id="legends-count"></em></span><i aria-hidden="true"></i>
+      </button>
+      <button id="map-clear" class="clear-btn" type="button" hidden title="Turn off everything on the map" data-i18n-attr="title:clear.title"><span aria-hidden="true">🧹</span> <span data-i18n="clear.button">Clear</span></button>
+    </div>
     <div id="legends-body"></div>
   </aside>
 
