@@ -1,10 +1,11 @@
-import { LEUVEN, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, STRATA, GLOSSARY, LINKS, TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES, HOUSING } from './config.js';
+import { LEUVEN, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, BUSINESSES, STRATA, GLOSSARY, LINKS, TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES, HOUSING } from './config.js';
 import { loadHousing, priceLayer, homeCards } from './home.js';
 import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
 import { openReport, initReport, votesHtml, meToo, countsReady, toggleComments } from './report.js';
 import { politeFetch } from './net.js';
 import { legendBody, keyList, mapSymbols } from './legend.js';
 import { initFind } from './find.js';
+import { initBusiness, businessHtml, toggleBusiness, businessOn } from './business.js';
 import { latestScene, vrestoLiteUrl } from './satellite.js';
 import { loadLibs, sentinelLayer, cogLayer, pixelAt } from './satellite-layer.js';
 import { PALETTE as WC_PALETTE, VIEWER as WC_VIEWER, cogUrl as wcCogUrl, cogUrls as wcCogUrls, codeFromText } from './worldcover.js';
@@ -382,6 +383,11 @@ function renderLegends() {
       if (placeOn.length) sec('places', 'Everyday places', `<p class="lg-lead">Pins from OpenStreetMap. Click a pin for its name and details.</p>${keyList(placeOn.map((p) => ({ kind: 'icon', icon: p.icon, c: p.color, label: p.name })))}`, 'OpenStreetMap');
       continue;
     }
+    if (id === 'business') {
+      const on = businessOn(state.layers);
+      if (on.length) sec('business', 'Shops, food and services', `<p class="lg-lead">Businesses mapped on OpenStreetMap by volunteers, refreshed daily. Faded pins are closed right now by their opening hours. Click a pin for its hours, phone and website.</p>${keyList(on.map((b) => ({ kind: 'icon', icon: b.icon, c: b.color, label: b.name })))}`, 'OpenStreetMap');
+      continue;
+    }
     if (id === 'routes') {
       if (routeOn.length) sec('routes', 'Routes and trails', `<p class="lg-lead">Signposted routes from OpenStreetMap. Click a line for its name.</p><ul class="lg-items">${routeOn.map((r) => `<li><i class="sw sw-line" style="--c:${r.color}" aria-hidden="true"></i><span>${esc(r.name)}</span></li>`).join('')}</ul>`, 'OpenStreetMap');
       continue;
@@ -582,7 +588,7 @@ function buildDrawer() {
       <label class="row" data-layer="price_${id}" title="Median sale price per municipality, latest published quarter" style="--c:var(--home)">
         <input type="checkbox" value="price_${id}"><span class="switch"></span><span class="label">${esc(t.short)}s</span><em class="status"></em>
       </label>`).join('') + '<p class="legend" id="price-legend" hidden></p>';
-  el.innerHTML = `<h3><span class="dot">🖼️</span>Base map</h3><div class="bases">${baseHtml}</div>${groups}${homeHtml}${placeHtml}${routeHtml}`;
+  el.innerHTML = `<h3><span class="dot">🖼️</span>Base map</h3><div class="bases">${baseHtml}</div>${groups}${homeHtml}${placeHtml}${businessHtml()}${routeHtml}`;
 
   el.addEventListener('change', (e) => {
     const t = e.target;
@@ -592,6 +598,8 @@ function buildDrawer() {
     if (o) return toggleOverlay(o, t.checked);
     const p = PLACES.find((x) => x.id === t.value);
     if (p) return togglePlace(p, t.checked);
+    const bz = BUSINESSES.find((x) => x.id === t.value);
+    if (bz) return toggleBusiness(bz, t.checked);
     const r = ROUTES.find((x) => x.id === t.value);
     if (r) return toggleRoute(r, t.checked);
     if (t.value?.startsWith('price_')) return togglePrice(t.value.slice(6), t.checked);
@@ -1239,6 +1247,7 @@ buildDrawer();
 buildAlmanac();
 if (isPhone()) setLegendsMin(true); // on a phone the key starts as a small button
 initReport();
+initBusiness({ map, state, reportBtn, writeHash, showLegend, renderLegends });
 setBase(state.base);
 setDrawer(state.layers.size > 0 && !isPhone());
 loadBoundary().then((lines) => {

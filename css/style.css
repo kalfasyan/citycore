@@ -626,3 +626,9 @@ ul.nearby li.on button { outline: 2.5px solid var(--pc); outline-offset: 2px; }
 .sat-ask { margin: 10px 0 0; }
 .sat-ask .pill { padding: 8px 14px; font-size: 13px; box-shadow: none; cursor: pointer; }
 .sat-ask a.pill { text-decoration: none; color: var(--ink); }
+
+/* Shops, food and services: opening hours in popups */
+.open-now, .closed-now { font-size: inherit; }
+.open-now { color: #15803d; }
+.closed-now { color: #b91c1c; }
+@media (prefers-color-scheme: dark) { .open-now { color: #4ade80; } .closed-now { color: #f87171; } }
