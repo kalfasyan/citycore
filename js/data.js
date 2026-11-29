@@ -6,15 +6,17 @@ import { fetchWithTimeout } from './wms.js';
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const DAY = 24 * 3600 * 1000;
 
-function cacheGet(key, maxAge) {
+function cacheEntry(key, maxAge) {
   try {
     const v = JSON.parse(localStorage.getItem(key));
-    if (v && Date.now() - v.t < maxAge) return v.d;
+    if (v && Date.now() - v.t < maxAge) return v;
   } catch { /* storage unavailable */ }
   return null;
 }
-function cacheSet(key, d) {
-  try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch { /* full or blocked */ }
+const cacheGet = (key, maxAge) => cacheEntry(key, maxAge)?.d ?? null;
+// `at` is when the data itself was read from its source, if earlier than now (a saved copy).
+function cacheSet(key, d, at) {
+  try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d, ...(at ? { at } : {}) })); } catch { /* full or blocked */ }
 }
 
 export async function overpass(query) {
@@ -41,6 +43,50 @@ const AREA = `${CITY_REL};map_to_area->.a;`;
 // Browser storage keys are prefixed with the city, so two cities on one domain never mix.
 const K = (key) => `${CITY.id}.${key}`;
 
+// ---------- saved copies of the city-wide OpenStreetMap layers ----------
+// A city-wide Overpass query takes from a few seconds to over a minute, and fails when the public
+// servers are busy. So scripts/fetch-osm.mjs asks Overpass once (a scheduled GitHub Action runs it
+// every week) and saves each layer as data/osm/<city id>/<name>.json, served with the site. The map
+// reads that small file first, and asks Overpass live only when the copy is missing or older than
+// SNAPSHOT_MAX_DAYS. Whatever it got is kept in the browser as before.
+// OSM_DATES[name] is when the data on screen was read from OpenStreetMap (ISO time), for the
+// "as of" line next to each layer.
+export const OSM_DATES = {};
+export const snapshotUrl = (name) => `data/osm/${CITY.id}/${name}.json`;
+const IN_BROWSER = typeof window !== 'undefined' && typeof document !== 'undefined';
+export const SNAPSHOT_MAX_DAYS = CITY.snapshotMaxDays ?? 30;
+let useSnapshots = IN_BROWSER;
+// The refresh script turns saved copies off, so it always asks OpenStreetMap itself.
+export function setSnapshots(on) { useSnapshots = !!on; }
+
+export async function readSnapshot(name) {
+  if (!useSnapshots) return null;
+  try {
+    const r = await politeFetch(new URL(snapshotUrl(name), globalThis.location.href).href, {}, 15000);
+    if (!r.ok) return null;
+    const j = await r.json();
+    const age = Date.now() - Date.parse(j.fetched);
+    if (!(age < SNAPSHOT_MAX_DAYS * DAY) || j.data == null) return null;
+    return j;
+  } catch { return null; }
+}
+
+// Browser storage, then the saved copy, then Overpass live. `live()` throws when Overpass fails.
+async function layered(name, key, maxAge, live) {
+  const hit = cacheEntry(K(key), maxAge);
+  if (hit) { OSM_DATES[name] = new Date(hit.at || hit.t).toISOString(); return hit.d; }
+  const snap = await readSnapshot(name);
+  if (snap) {
+    OSM_DATES[name] = snap.fetched;
+    cacheSet(K(key), snap.data, Date.parse(snap.fetched));
+    return snap.data;
+  }
+  const d = await live();
+  OSM_DATES[name] = new Date().toISOString();
+  cacheSet(K(key), d);
+  return d;
+}
+
 // Overpass filter for one PLACES tag: `key=value`, `key!=value` or a bare `key`, several joined by `;`.
 const conds = (tag) => tag.split(';').map((c) => { const m = /^([^!=]+)(!?=)?(.*)$/.exec(c.trim()); return [m[1], m[2] || '', m[3]]; });
 export function tagFilter(tag) {
@@ -66,13 +112,20 @@ export const isRecyclingPark = (t, pt) => t.amenity === 'recycling' && PARKS.som
 // If OpenStreetMap does not answer, the kinds kept in config.js are still returned, with
 // `failed: true` and nothing cached, so the map can say which layers are missing.
 export async function loadPlaces() {
-  const cached = cacheGet(K('places.v4'), DAY);
-  if (cached) return cached;
   const out = Object.fromEntries(PLACES.map((p) => [p.id, bundledPoints(p)]));
+  let osm;
+  try { osm = await layered('places', 'places.v5', DAY, livePlaces); } catch { return { ...out, failed: true }; }
+  for (const [id, pts] of Object.entries(osm)) if (out[id]) out[id].push(...pts);
+  return out;
+}
+
+// The OpenStreetMap part of loadPlaces(), straight from Overpass: {id: [...]} for kinds without
+// `points`. Throws when Overpass does not answer.
+export async function livePlaces() {
   const osmKinds = PLACES.filter((p) => !p.points);
+  const out = Object.fromEntries(osmKinds.map((p) => [p.id, []]));
   const body = osmKinds.flatMap(placeSelectors).map((s) => `${s}(area.a);`).join('');
-  let j;
-  try { j = await overpass(`[out:json][timeout:90];${AREA}(${body});out center tags;`); } catch { return { ...out, failed: true }; }
+  const j = await overpass(`[out:json][timeout:90];${AREA}(${body});out center tags;`);
   for (const el of j.elements || []) {
     const t = el.tags || {};
     const lat = el.lat ?? el.center?.lat;
@@ -89,7 +142,6 @@ export async function loadPlaces() {
       out[p.id].push({ ...pt, name, tags: pickTags(t) });
     }
   }
-  cacheSet(K('places.v4'), out);
   return out;
 }
 
@@ -132,12 +184,11 @@ export function pickTags(t) {
 }
 
 // Shops, food and services (BUSINESSES in config.js), one group at a time and only when someone
-// switches it on: [{lat, lon, name, tags, osm}], kept in localStorage for a day per group. Overpass
-// is asked once for the whole city, through the same one-at-a-time queue as everything else.
-export async function loadBusinesses(kind) {
-  const key = K(`biz.v1.${kind.id}`);
-  const cached = cacheGet(key, DAY);
-  if (cached) return cached;
+// switches it on: [{lat, lon, name, tags, osm}], kept in localStorage for a day per group. They
+// come from the saved copy when there is one; otherwise Overpass is asked once for the whole city,
+// through the same one-at-a-time queue as everything else.
+export const loadBusinesses = (kind) => layered(kind.id, `biz.v1.${kind.id}`, DAY, () => liveBusinesses(kind));
+export async function liveBusinesses(kind) {
   const body = kind.osm.map((f) => `nwr${f}(area.a);`).join('');
   const j = await overpass(`[out:json][timeout:90];${AREA}(${body});out center tags;`);
   const out = [];
@@ -148,7 +199,6 @@ export async function loadBusinesses(kind) {
     if (lat == null || !(t.name || t.brand)) continue; // unnamed shops say little to a visitor
     out.push({ lat: r5(lat), lon: r5(lon), name: t.name || t.brand, tags: businessTags(t), osm: `${el.type}/${el.id}` });
   }
-  cacheSet(key, out);
   return out;
 }
 
@@ -173,9 +223,8 @@ const r5 = (v) => Math.round(v * 1e5) / 1e5;
 
 // Signposted routes crossing the city, grouped by ROUTES id:
 // {id: [{name, ref, network, lines: [[[lat, lon], ...], ...]}]}. Geometry is clipped to the city box.
-export async function loadRoutes() {
-  const cached = cacheGet(K('routes.v2'), 7 * DAY);
-  if (cached) return cached;
+export const loadRoutes = () => layered('routes', 'routes.v2', 7 * DAY, liveRoutes);
+export async function liveRoutes() {
   const kinds = ROUTES.flatMap((r) => r.route).join('|');
   const [[s, w], [n, e]] = CITY.bounds;
   const j = await overpass(`[out:json][timeout:120];${AREA}rel["type"="route"]["route"~"^(${kinds})$"](area.a);out tags geom(${s},${w},${n},${e});`);
@@ -198,7 +247,6 @@ export async function loadRoutes() {
     if (!lines.length) continue;
     out[kind.id].push({ name: t['name:en'] || t.name || t.ref || '', ref: t.ref || '', network: t.network || '', osm: `relation/${el.id}`, lines });
   }
-  cacheSet(K('routes.v2'), out);
   return out;
 }
 
@@ -224,14 +272,13 @@ export async function loadShape(osm) {
 }
 
 // The municipal boundary as a list of [lat, lon] lines (outer ways, unstitched).
-export async function loadBoundary() {
-  const cached = cacheGet(K('boundary.v1'), 30 * DAY);
-  if (cached) return cached;
+export const loadBoundary = () => layered('boundary', 'boundary.v1', 30 * DAY, liveBoundary);
+export async function liveBoundary() {
   const j = await overpass(`[out:json][timeout:60];${CITY_REL};out geom;`);
   const rel = (j.elements || [])[0];
   const lines = (rel?.members || []).filter((m) => m.type === 'way' && m.role !== 'inner' && m.geometry)
     .map((m) => m.geometry.map((g) => [g.lat, g.lon]));
-  cacheSet(K('boundary.v1'), lines);
+  if (!lines.length) throw new Error('boundary not found');
   return lines;
 }
 

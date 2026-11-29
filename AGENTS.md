@@ -23,6 +23,8 @@ js/legend.js:          Map key. Class tables per overlay id (currently Flemish l
 lib/, cli/:            JSON library and CLI (`node cli/citycore.js help`). Reuse js/ modules.
 locales/:              en.json is the reference. Every other file has the same keys.
 data/, scripts/:       Files saved with the site, and the scripts that refresh them.
+data/osm/<id>/:        Saved copies of the city-wide OpenStreetMap layers (scripts/fetch-osm.mjs, refreshed weekly
+                       by .github/workflows/osm-snapshot.yml). The map reads them first, Overpass is the fallback.
 test/:                 `npm test` (node --test, no dependencies, no network).
 docs/:                 NEW-CITY (recipe), HOW-IT-WORKS (architecture, API rules), DATA (Leuven sources), API, REPORTS.
 ```
@@ -92,7 +94,12 @@ step_5_local_touches:
     PLACE_EXTRAS.add: "places OSM lacks, kept by hand with a source and a check date"
     LOOKUP: "official map viewer URL builder per source, plus default"
     TRANSIT: "providers in order; keep 'transitous' if transitous.org/sources lists the city's operators, add a keyless national one after it, [] if none. Never a keyed API."
+    snapshotMaxDays: "in CITY; how old data/osm copies may be before the map asks Overpass live (default 30)"
     HOUSING: "only if a national statistics office publishes prices per municipality; otherwise null"
+
+step_6_fast_osm:
+  do: "node scripts/fetch-osm.mjs; commit data/osm/<id>/ (the weekly Action keeps it fresh)"
+  check: "every file has data; toggling Restaurants shows pins at once and the map key says 'data from <date>'"
 
 done_when:
   - npm test passes
@@ -124,6 +131,7 @@ done_when:
 ```sh
 npm test                                  # all tests, offline
 node scripts/i18n-check.mjs               # missing translations
+node scripts/fetch-osm.mjs [layer ...]    # save the city-wide OpenStreetMap layers to data/osm/<id>/
 node cli/citycore.js datasets             # what the library can answer, with sources
 node cli/citycore.js query --lat <lat> --lon <lon> --datasets all
 python3 -m http.server 8765               # run the map locally
