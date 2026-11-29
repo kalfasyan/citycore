@@ -6,6 +6,8 @@
 // sense here. To make the map for another city, copy cities/_template/ and point js/city.js at it.
 // See docs/NEW-CITY.md.
 
+import chargingFeed from './feeds/charging.js';
+
 // ---------- 1. Who and where ----------
 export const CITY = {
   id: 'leuven',
@@ -95,6 +97,12 @@ export const SOURCES = {
     title: 'Traffic zones from traffic signs', publisher: 'Agency for Roads and Traffic (Agentschap Wegen en Verkeer)',
     licence: 'Free reuse with attribution (Modellicentie Gratis Hergebruik)', url: 'https://www.wegenenverkeer.be/open-data',
     via: 'WMS (live)', note: 'Zone 30, home zones (woonerf) and bike streets, derived from the traffic signs registered for every road in Flanders. Leuven has no low-emission zone; its car-free centre and circulation-plan sectors are published only as street lists on leuven.be.',
+  },
+  leuven_ev: {
+    title: 'Charging points for electric cars in Leuven', publisher: 'City of Leuven (Stad Leuven)', licence: 'Public information, linked to its source',
+    url: 'https://leuven.be/waar-vind-je-een-laadpunt-voor-je-elektrische-auto',
+    via: `The city's own map of charging points (Google My Maps, exported as KML), saved weekly by scripts/fetch-feeds.mjs (last read ${chargingFeed.fetched.slice(0, 10)})`,
+    note: 'Public charging points on the street and semi-public ones in car parks, shops, companies and campuses, as the city lists them. Points that are announced but not built yet are left out.',
   },
   ecowerf: {
     title: 'Recycling parks (container parks) in Leuven', publisher: 'EcoWerf (waste authority for the Leuven region)', licence: 'Public information, linked to its source',
@@ -222,6 +230,35 @@ export const RECYCLING_PARKS = [
 ].map(({ address, ...p }) => ({ ...p, tags: { address, ...PARK }, link: { text: 'Fees and rules at EcoWerf', href: 'https://www.ecowerf.be/recyclagepark-leuven' } }));
 const RECYCLE = 'amenity=recycling';
 
+// EV charging points from the city's own map (FEEDS below), instead of OpenStreetMap: the city's list
+// is the one it keeps up to date, and OpenStreetMap missed many of the street chargers. The saved
+// file has the placemarks as the city wrote them, in Dutch; here they become map points in plain
+// English. Folders: "Publieke laadpunten", "Semipublieke laadpunten", "Binnenkort" (planned: left out).
+const EV_MAP = 'https://www.google.com/maps/d/viewer?mid=1fhKUnBuydbwIPL3sMEiwBbRvzHQpXJ0';
+const EV_WORDS = [
+  [/(\S),(\S)/g, '$1 $2'], [/\s+,/g, ','],
+  [/\bsemip?l?ubliek(e)?\b/gi, 'semi-public'], [/\bpubliek(e)?\b/gi, 'public'],
+  [/\bultrasnel(le)?\b/gi, 'ultra-fast'], [/\bsnel(le)?\b/gi, 'fast'], [/\bnormaa?l(e)?\b/gi, 'normal'],
+  [/\b(laadpunt autodelen|autodelen laadpunt)\b/gi, 'car-sharing charging point'],
+  [/\b(laadpunten|laadpunte|laadpalen)\b/gi, 'charging points'], [/\b(laadpunt|laadpaal)\b/gi, 'charging point'],
+  [/\bcambio\b/gi, 'Cambio'], [/\bvoor\b/gi, 'for'], [/\ben\b/gi, 'and'],
+];
+export const evWords = (nl) => EV_WORDS.reduce((s, [re, en]) => s.replace(re, en), nl).replace(/\s+/g, ' ').trim();
+const SEMI = 'semi-public: on private ground (a car park, shop, company or campus). Open to others, but opening hours or customer-only rules may apply';
+export function evPoint(pm) {
+  if (/binnenkort/i.test(pm.folder)) return null; // announced, not built yet
+  const semi = /semi/i.test(pm.description) || (/semi/i.test(pm.folder) && !/publiek/i.test(pm.description));
+  const tags = { access: semi ? SEMI : 'public: open to everyone' };
+  if (pm.description) tags.chargers = evWords(pm.description);
+  return { name: pm.name, lat: pm.lat, lon: pm.lon, tags };
+}
+const EV_CHARGERS = chargingFeed.placemarks.map(evPoint).filter(Boolean);
+
+// Point maps the city publishes itself, saved next to the site every week (scripts/fetch-feeds.mjs).
+export const FEEDS = [
+  { id: 'charging', kind: 'kml', url: `${EV_MAP.replace('/viewer?', '/kml?')}&forcekml=1`, file: 'cities/leuven/feeds/charging.js' },
+];
+
 // `add`: kinds only this city has, placed `after` a global kind. `patch`: local notes, names and
 // links for global kinds (merged into the global entry).
 export const PLACE_EXTRAS = {
@@ -232,6 +269,8 @@ export const PLACE_EXTRAS = {
   patch: {
     glass: { note: 'Bottles and jars only, between 07:00 and 22:00. Plate glass and drinking glasses go to a container park.' },
     bike_rental: { name: 'Shared bikes (Velo, Blue-bike)' },
+    charging: { source: 'leuven_ev', points: EV_CHARGERS,
+      note: 'Cambio, Battmobility and car-sharing points are kept for those shared cars.', link: { text: "The city's charging map", href: EV_MAP } },
     second_hand: { note: 'Includes De Kringwinkel shops. Broken appliance? Leuven Fixt runs repair cafés and a weekly repair hub by appointment.', link: { text: 'Leuven Fixt', href: 'https://www.leuvenfixt.be/' } },
     pharmacy: { note: 'Closed? The pharmacy on duty tonight or this Sunday is listed on apotheek.be.', link: { text: 'Pharmacy on duty', href: 'https://www.apotheek.be/' } },
     defibrillator: { note: 'In an emergency call 112 first. The operator can tell you where the nearest AED is.' },

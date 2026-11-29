@@ -54,6 +54,12 @@ export const PLACE_EXTRAS = {
   },
 };
 
+// Point maps your city publishes itself (optional), saved next to the site every week by
+// scripts/fetch-feeds.mjs: { id, kind: 'kml', url, file: 'cities/<id>/feeds/<name>.js' }. Import
+// the saved file here and give a kind `points` and a `source` (see cities/leuven/city.js, EV charging).
+// Before the first run, create the file as `export default { fetched: '', url: '', placemarks: [] };`.
+export const FEEDS = [];
+
 // ---------- 4b. Public transport (optional) ----------
 // Next departures from the stops near a spot. Providers are tried in order (js/transit.js):
 // 'transitous' works in every country Transitous covers (check yours at transitous.org/sources),

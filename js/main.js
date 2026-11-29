@@ -269,7 +269,7 @@ function placeLayer(p) {
     L.marker([pt.lat, pt.lon], {
       icon: L.divIcon({ className: 'poi', html: `<span style="--c:${p.color}"><b>${p.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }),
       title: pt.name || p.name,
-    }).bindPopup(() => `<b>${esc(pt.name || one(p.name))}</b>${placeFacts(p, pt)}${reportBtn({ item: pt.osm ? `${p.id}:${pt.osm}` : `${p.id}@${pt.lat.toFixed(5)},${pt.lon.toFixed(5)}`, layer: p.name, source: p.source ? SOURCES[p.source].publisher : 'OpenStreetMap', shown: `${p.icon} ${pt.name || one(p.name)} here`, lat: pt.lat, lon: pt.lon, osm: true, check: [{ text: 'this item on OpenStreetMap', href: osmLink(pt) }] })}`)
+    }).bindPopup(() => `<b>${esc(pt.name || one(p.name))}</b>${placeFacts(p, pt)}${reportBtn({ item: pt.osm ? `${p.id}:${pt.osm}` : `${p.id}@${pt.lat.toFixed(5)},${pt.lon.toFixed(5)}`, layer: p.name, source: p.source ? SOURCES[p.source].publisher : 'OpenStreetMap', shown: `${p.icon} ${pt.name || one(p.name)} here`, lat: pt.lat, lon: pt.lon, ...placeCheck(p, pt) })}`)
       .addTo(g);
   }
   placeLayers[p.id] = g;
@@ -383,7 +383,12 @@ function renderLegends() {
   const routeOn = ROUTES.filter((r) => state.layers.has(r.id));
   for (const id of legendOrder) {
     if (id === 'places') {
-      if (placeOn.length) sec('places', 'Everyday places', `<p class="lg-lead">Pins from OpenStreetMap. Click a pin for its name and details.</p>${keyList(placeOn.map((p) => ({ kind: 'icon', icon: p.icon, c: p.color, label: p.name })))}`, osmSub(['places']));
+      if (placeOn.length) {
+        // Kinds the city keeps itself name their publisher instead of OpenStreetMap.
+        const own = [...new Set(placeOn.filter((p) => p.source).map((p) => SOURCES[p.source]?.publisher).filter(Boolean))];
+        const from = placeOn.every((p) => p.source) ? own.join(', ') : ['OpenStreetMap', ...own].join(', ');
+        sec('places', 'Everyday places', `<p class="lg-lead">Pins from ${esc(from)}. Click a pin for its name and details.</p>${keyList(placeOn.map((p) => ({ kind: 'icon', icon: p.icon, c: p.color, label: p.name })))}`, placeOn.some((p) => !p.source) ? osmSub(['places']) : '');
+      }
       continue;
     }
     if (id === 'business') {
@@ -716,6 +721,11 @@ function updateProgress() {
 const checkHtml = (links) => (links?.length ? `<p class="check">🔍 Check the source: ${links.map((l) => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.text)} ↗</a>`).join(' · ')}</p>` : '');
 const viewerFor = lookupLink;
 const osmLink = (pt) => (pt.osm ? `https://www.openstreetmap.org/${pt.osm}` : LINKS.osm(pt.lat, pt.lon));
+// Where to check a place by hand: its OpenStreetMap feature, or for a kind the city keeps itself
+// (a `source` and no OpenStreetMap id) the publisher's page, with no "fix it on OpenStreetMap" hint.
+const placeCheck = (p, pt) => (p.source && !pt.osm && SOURCES[p.source]?.url
+  ? { osm: false, check: [{ text: SOURCES[p.source].title, href: SOURCES[p.source].url }] }
+  : { osm: true, check: [{ text: 'this item on OpenStreetMap', href: osmLink(pt) }] });
 
 function card(stratumId, key, title, sourceId, check = []) {
   const box = $(`#st-${stratumId} .cards`);

@@ -82,6 +82,19 @@ copy exists:
   stopped Action never leaves stale pins: the map quietly goes back to asking Overpass.
 * The map key says how old the data on screen is ("OpenStreetMap, data from 24 Nov 2026").
 
+### The city's own point maps
+
+Some cities keep a better list than OpenStreetMap for one kind of place. Leuven's EV charging
+points are one: the city keeps a Google My Maps map of every public and semi-public charging point,
+and OpenStreetMap missed many of them. Such a map is a `FEEDS` entry in the city file.
+[`scripts/fetch-feeds.mjs`](../scripts/fetch-feeds.mjs) downloads the KML, reads it with
+[`lib/kml.js`](../lib/kml.js) and writes `cities/<id>/feeds/<name>.js`, a small module with the
+placemarks as published. The same weekly Action runs it (a failure there never stops the
+OpenStreetMap copies), and the same rule holds: an empty or halved answer keeps the old file. The
+city file imports that module and turns placemarks into `points` in plain words, so a kind with
+`points` and a `source` replaces OpenStreetMap for that kind, in the map, search and the library.
+Google My Maps sends no CORS header, so the browser could not read it live anyway.
+
 This is one weekly query per layer for the whole site instead of one per visitor per day, which is
 also kinder to Overpass. Searches near a point and single place outlines are still asked live,
 because they are small and different for every visitor.

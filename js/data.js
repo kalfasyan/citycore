@@ -115,7 +115,10 @@ export async function loadPlaces() {
   const out = Object.fromEntries(PLACES.map((p) => [p.id, bundledPoints(p)]));
   let osm;
   try { osm = await layered('places', 'places.v5', DAY, livePlaces); } catch { return { ...out, failed: true }; }
-  for (const [id, pts] of Object.entries(osm)) if (out[id]) out[id].push(...pts);
+  // Kinds the city keeps itself (`points`) are not mixed with OpenStreetMap, even when an older
+  // saved copy or browser cache still has them.
+  const own = new Set(PLACES.filter((p) => p.points).map((p) => p.id));
+  for (const [id, pts] of Object.entries(osm)) if (out[id] && !own.has(id)) out[id].push(...pts);
   return out;
 }
 
