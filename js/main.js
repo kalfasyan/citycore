@@ -150,12 +150,14 @@ async function toggleOverlay(cfg, on) {
     if (status) status.textContent = 'loading…';
     const layer = await overlayLayer(cfg);
     if (!layer && cfg._why === 'superseded') return; // turned off, or asked again, while loading
+    if (row && !row.querySelector('input').checked) { if (status) status.textContent = ''; return; } // turned off while loading
     if (!layer) {
       if (status) status.textContent = cfg._why || 'not available right now';
       row?.querySelector('input')?.removeAttribute('checked');
       if (row) row.querySelector('input').checked = false;
       state.layers.delete(cfg.id);
       writeHash();
+      renderLegends();
       return;
     }
     layer.addTo(map);
@@ -280,6 +282,7 @@ async function togglePlace(p, on) {
   if (on) {
     if (status) status.textContent = 'loading…';
     await placesReady;
+    if (row && !row.querySelector('input').checked) { if (status) status.textContent = ''; return; } // turned off while loading
     if (!places || (places.failed && !p.points)) { if (status) status.textContent = 'OpenStreetMap did not answer'; return; }
     placeLayer(p).addTo(map);
     if (status) status.textContent = `${places[p.id].length}`;
@@ -317,6 +320,7 @@ async function toggleRoute(r, on) {
   if (on) {
     if (status) status.textContent = 'loading…';
     await routesReady;
+    if (row && !row.querySelector('input').checked) { if (status) status.textContent = ''; return; } // turned off while loading
     if (!routes) { if (status) status.textContent = 'OpenStreetMap did not answer'; return; }
     routeLayer(r).addTo(map);
     if (status) status.textContent = `${routes[r.id].length}`;
@@ -337,6 +341,7 @@ async function toggleRoute(r, on) {
 const legendOrder = [];
 const legendOpen = new Map();
 let booting = true;
+let find = null; // the search box (js/find.js), set once it is ready
 
 function showLegend(id) {
   const i = legendOrder.indexOf(id);
@@ -396,15 +401,19 @@ function renderLegends() {
   }
   const layerCount = sections.length;
   if (layerCount || state.point) sec('symbols', 'Other marks on the map', keyList(mapSymbols(state.point && { title: reachTitle(), area: !!reach.area })));
-  $('#legends-body').innerHTML = sections.join('');
-  $('#legends-count').textContent = layerCount ? String(layerCount) : '';
-  const has = layerCount > 0;
-  $('#legends').hidden = !has && !state.point;
+  const items = activeItems();
+  $('#legends-body').innerHTML = onMapHtml(items) + sections.join('');
+  $('#legends-count').textContent = items.length ? String(items.length) : '';
+  $('#legends').hidden = !items.length;
   document.body.classList.toggle('has-legends', !$('#legends').hidden);
+  $('#map-clear').hidden = !items.length;
+  $('#layers-clear').hidden = !items.length;
   updateZoomNotes();
 }
 
 $('#legends-body').addEventListener('click', (e) => {
+  const off = e.target.closest('button[data-off]');
+  if (off) return removeItem(off.dataset.off);
   const z = e.target.closest('button[data-zoomto]');
   if (z) {
     const zoom = +z.dataset.zoomto;
@@ -436,6 +445,7 @@ async function togglePrice(typeId, on) {
     if (status) status.textContent = 'loading…';
     try {
       const data = await loadHousing();
+      if (!document.querySelector(`input[value="${id}"]`)?.checked) { if (status) status.textContent = ''; return; } // turned off while loading
       // One price layer at a time: they cover the same areas and share the legend.
       for (const other of Object.keys(priceLayers)) {
         if (other === typeId) continue;
@@ -455,6 +465,7 @@ async function togglePrice(typeId, on) {
       const box = document.querySelector(`input[value="${id}"]`);
       if (box) box.checked = false;
       state.layers.delete(id);
+      renderLegends();
     }
   } else {
     if (priceLayers[typeId]) map.removeLayer(priceLayers[typeId]);
@@ -481,12 +492,26 @@ const ui = (id) => STRATUM_UI[id] || { emoji: '•', depth: '' };
 // Places to start from on the welcome card. Coordinates checked with OpenStreetMap Nominatim.
 const TRY = CITY.tryHere || [];
 
-function toast(msg, ms = 2600) {
-  const t = $('#toast');
-  t.textContent = msg;
-  t.classList.add('show');
+// A short message at the top. With `action` ({label, run}) it carries a button, such as Undo.
+function toast(msg, ms = 2600, action = null) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.toggle('has-action', !!action);
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = action.label;
+    b.addEventListener('click', action.run);
+    el.append(b);
+  }
+  el.classList.add('show');
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => t.classList.remove('show'), ms);
+  toast.t = setTimeout(() => { hideToast(); action?.done?.(); }, ms);
+}
+function hideToast() {
+  const el = $('#toast');
+  el.classList.remove('show', 'has-action');
+  el.querySelector('button')?.remove(); // nothing to tab to once it is gone
 }
 
 const isPhone = () => matchMedia('(max-width: 760px)').matches;
@@ -577,6 +602,7 @@ function buildDrawer() {
       </label>`).join('') + '<p class="legend" id="price-legend" hidden></p>';
   el.innerHTML = `<h3><span class="dot">🖼️</span>Base map</h3><div class="bases">${baseHtml}</div>${groups}${homeHtml}${placeHtml}${businessHtml()}${routeHtml}`;
 
+  el.addEventListener('change', () => renderLegends()); // the "On the map" chips show a layer while it loads
   el.addEventListener('change', (e) => {
     const t = e.target;
     if (t.id === 'sat-cloud') return setSatCloud(t.value);
@@ -1223,7 +1249,7 @@ const locate = initLocate(map, {
 });
 
 // ---------- search: "What are you looking for?" (js/find.js), else an address via Nominatim ----------
-initFind({
+find = initFind({
   map, placesReady, routesReady, walkLabel: travelLabel, travelMode: () => state.reach.profile.id,
   getPlaces: () => places, getRoutes: () => routes, getPoint: () => state.point,
   drill: (lat, lon, opts) => drill(lat, lon, opts),
@@ -1232,6 +1258,7 @@ initFind({
     const input = document.querySelector(`#layers-body input[value="${id}"]`);
     if (input && !input.checked) { input.checked = true; input.dispatchEvent(new Event('change', { bubbles: true })); }
   },
+  changed: () => renderLegends(),
 });
 
 // ---------- surprise me: drill a random spot ----------
@@ -1251,6 +1278,83 @@ $('#try').addEventListener('click', (e) => {
   if (b) { const t = TRY[+b.dataset.i]; drill(t.lat, t.lon, { pan: true }); }
 });
 $('#welcome-close').addEventListener('click', () => document.body.classList.add('welcome-hidden'));
+
+// ---------- clearing the map: what is on, take one off, take all off, undo ----------
+// Everything the visitor put on the map: switched-on layers (also those still loading), the
+// results of a search and the picked spot with its reach area. The map key lists them as chips;
+// a tap takes one off, the Clear button takes them all off, and Undo puts back what was there.
+function activeItems() {
+  const items = [];
+  for (const input of document.querySelectorAll('#layers-body input[type="checkbox"]:checked')) {
+    const id = input.value;
+    const o = OVERLAYS.find((x) => x.id === id);
+    const p = PLACES.find((x) => x.id === id) || BUSINESSES.find((x) => x.id === id) || ROUTES.find((x) => x.id === id);
+    const price = HOUSING && id.startsWith('price_') && HOUSING.types[id.slice(6)];
+    if (o) items.push({ key: `l:${id}`, icon: ui(o.group).emoji, name: o.name, c: `var(--${o.group})` });
+    else if (p) items.push({ key: `l:${id}`, icon: p.icon, name: p.name, c: p.color });
+    else if (price) items.push({ key: `l:${id}`, icon: '🏠', name: `${price.short}s`, c: 'var(--home)' });
+  }
+  const s = find?.active();
+  if (s) items.push({ key: 'search', icon: s.icon, name: t('clear.search', { name: s.name.toLowerCase() }), c: 'var(--accent)' });
+  if (state.point) items.push({ key: 'spot', icon: '📍', name: t('clear.spot'), c: 'var(--nearby)' });
+  return items;
+}
+function onMapHtml(items) {
+  if (!items.length) return '';
+  return `<div class="on-map"><p class="on-map-t">${esc(t('clear.on_map'))} <small>${esc(t('clear.hint'))}</small></p><ul>${items.map((i) => `
+    <li><button type="button" data-off="${esc(i.key)}" style="--c:${i.c}" aria-label="${esc(t('clear.remove', { name: i.name }))}" title="${esc(t('clear.remove', { name: i.name }))}">
+      <span aria-hidden="true">${i.icon}</span><span>${esc(i.name)}</span><i aria-hidden="true">×</i></button></li>`).join('')}</ul></div>`;
+}
+const checkedLayers = () => [...document.querySelectorAll('#layers-body input[type="checkbox"]:checked')].map((i) => i.value);
+function setLayer(id, on) {
+  const input = document.querySelector(`#layers-body input[value="${id}"]`);
+  if (!input || input.checked === on) return;
+  input.checked = on;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+let undoSnap = null;
+const snapshot = () => ({ layers: checkedLayers(), point: state.point && { ...state.point }, search: find?.snapshot() });
+function offerUndo(snap, msg) {
+  undoSnap = snap;
+  toast(msg, 8000, { label: t('clear.undo'), run: undoClear, done: () => { if (undoSnap === snap) undoSnap = null; } });
+}
+function removeItem(key) {
+  const item = activeItems().find((i) => i.key === key);
+  if (!item) return;
+  const snap = snapshot();
+  if (key === 'spot') closeCore();
+  else if (key === 'search') find.clear();
+  else setLayer(key.slice(2), false);
+  renderLegends();
+  offerUndo(snap, t('clear.removed', { name: item.name }));
+}
+function clearMap() {
+  if (!activeItems().length) return;
+  const snap = snapshot();
+  for (const id of snap.layers) setLayer(id, false);
+  if (snap.search) find.clear();
+  if (state.point) closeCore();
+  renderLegends();
+  offerUndo(snap, t('clear.done'));
+}
+// Puts back what was on before the last clear, leaving alone anything switched on since.
+function undoClear() {
+  const snap = undoSnap;
+  if (!snap) return;
+  undoSnap = null;
+  hideToast();
+  for (const id of snap.layers) setLayer(id, true);
+  if (snap.point && !state.point) drill(snap.point.lat, snap.point.lon);
+  if (snap.search && !find.active()) find.restore(snap.search);
+  renderLegends();
+}
+$('#map-clear').addEventListener('click', clearMap);
+$('#layers-clear').addEventListener('click', clearMap);
+document.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 'z' || !(e.ctrlKey || e.metaKey) || e.shiftKey || !undoSnap || e.target.matches('input, textarea, select')) return;
+  e.preventDefault();
+  undoClear();
+});
 
 // ---------- phones: quick searches, sheet sizes, popups clear of the header ----------
 $('#quick').addEventListener('click', (e) => {
