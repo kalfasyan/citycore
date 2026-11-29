@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Review new places</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/review.css">
+</head>
+<body>
+  <header class="top">
+    <h1>➕ Review new places</h1>
+    <p class="who" id="who"></p>
+  </header>
+
+  <section id="signin" class="signin" hidden>
+    <form id="signin-form">
+      <h2>Sign in to review</h2>
+      <p class="muted">Use the reviewer account you made in Supabase (see docs/PLACES.md). Visitors cannot open this page.</p>
+      <label>Email <input name="email" type="email" autocomplete="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <p id="signin-err" class="err" aria-live="polite"></p>
+      <button type="submit" class="btn btn-go">Sign in</button>
+    </form>
+  </section>
+
+  <section id="app" class="app" hidden>
+    <div class="side">
+      <nav class="tabs" id="tabs" aria-label="Which suggestions"></nav>
+      <div class="filters">
+        <input id="q" type="search" placeholder="Search name or details" autocomplete="off">
+        <select id="city" aria-label="City"></select>
+        <button id="reload" class="btn" type="button" title="Load again">↻</button>
+      </div>
+      <div class="bulk" id="bulk">
+        <label><input type="checkbox" id="all"> <span id="sel-count">Select all</span></label>
+        <span class="bulk-act">
+          <button class="btn btn-go" type="button" data-bulk="approved">✓ Approve</button>
+          <button class="btn btn-no" type="button" data-bulk="rejected">✕ Reject</button>
+        </span>
+      </div>
+      <p class="keys muted">Keys: <kbd>j</kbd>/<kbd>k</kbd> next/previous · <kbd>a</kbd> approve · <kbd>r</kbd> reject · <kbd>x</kbd> select</p>
+      <p id="msg" class="msg" aria-live="polite"></p>
+      <ol id="list" class="list"></ol>
+    </div>
+    <div id="map" class="map" aria-label="Map of the suggestions"></div>
+  </section>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="js/review.js"></script>
+</body>
+</html>

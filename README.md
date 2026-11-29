@@ -30,6 +30,7 @@ the nearest toilet, playground and bus stop within a 15-minute walk.
 | 🛍️ **Shops and services** | With "open now" from opening hours | OpenStreetMap |
 | 🏠 **Home** | What homes sell for, and where to look up rents and crime | National statistics |
 | 🚩 **Report a mistake** | Votes, comments, a link to fix it in OpenStreetMap | Your own Supabase |
+| ➕ **Add a missing place** | Visitors suggest places; you approve them on `review.html` | Your own Supabase |
 | 🌐 **Your language** | Switch the interface language; add one with a JSON file | `locales/` |
 
 Every card names its publisher and licence and links to the raw answer. No account, no API key, no
@@ -89,6 +90,7 @@ See [docs/API.md](docs/API.md) and a toy [house rater](examples/rate-house.js).
 | [DATA.md](docs/DATA.md) | Every Leuven dataset, its endpoint, licence and check date |
 | [API.md](docs/API.md) | Library and command line |
 | [REPORTS.md](docs/REPORTS.md) | Mistake reports and their database |
+| [PLACES.md](docs/PLACES.md) | Places added by visitors, and reviewing them |
 
 ## 💛 Credits
 
