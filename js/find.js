@@ -1,6 +1,7 @@
 // "What are you looking for?" The search bar understands plain words for everyday places
 // ("litter bin", "trash can", "somewhere to pee", "dog park") and shows the nearest ones.
-// Anything it does not recognise is searched as an address, as before.
+// It also knows the city's street names (js/streets.js, from the saved OpenStreetMap copy), and
+// suggests them while typing. Anything else, or an address with a house number, goes to Nominatim.
 //
 // Matching is a local word list, no AI and no network: each kind of place has the words people
 // use for it (English, some Dutch and French). Kinds from PLACES in config.js reuse the places the
@@ -8,7 +9,8 @@
 // for them, one query at a time, and kept for a day. Suggestions while typing are local too
 // (Nominatim forbids autocomplete), so the address search still runs only on Enter.
 import { PLACES, ROUTES, OVERLAYS, CITY } from './config.js';
-import { loadNear, placeSelectors, bundledPoints, distance } from './data.js';
+import { loadNear, placeSelectors, bundledPoints, distance, loadStreets } from './data.js';
+import { streetIndex, matchStreets, hasNumber, shortPlace } from './streets.js';
 import { politeFetch } from './net.js';
 import { t } from './i18n.js';
 
@@ -220,6 +222,47 @@ export function initFind(ctx) {
 
   const inCity = (p) => distance(p, { lat: CITY.center[0], lon: CITY.center[1] }) < (CITY.searchRadius || 12000);
 
+  // The street names, read the first time the visitor puts the cursor in the box.
+  let streets = [];
+  let streetsAsked = false;
+  const wantStreets = () => {
+    if (streetsAsked) return;
+    streetsAsked = true;
+    loadStreets().then((list) => {
+      streets = streetIndex(list);
+      if (streets.length && document.activeElement === input && input.value.trim()) showSuggestions();
+    }).catch(() => { /* no street list: suggestions are kinds only */ });
+  };
+  const STREET = { kind: 'street', icon: '🛣️', color: '#475569' };
+
+  // A street picked from the suggestions: its line on the map, and the core sample at its middle.
+  function showStreet(st) {
+    ++seq;
+    found.clearLayers();
+    close();
+    say('');
+    input.value = st.name;
+    input.blur();
+    last = { ...STREET, id: st.osm, name: st.name, street: st };
+    ctx.changed?.();
+    document.body.classList.add('welcome-hidden');
+    const lines = (st.lines || []).filter((l) => l.length > 1);
+    for (const l of lines) L.polyline(l, { color: '#fff', weight: 9, opacity: 0.9, interactive: false }).addTo(found);
+    for (const l of lines) {
+      L.polyline(l, { color: '#ea580c', weight: 5, opacity: 0.95 })
+        .bindTooltip(esc(st.name) + (st.area ? ` · ${esc(st.area)}` : ''), { sticky: true }).addTo(found);
+    }
+    ctx.drill(st.lat, st.lon, { pan: !lines.length });
+    if (lines.length) {
+      const phone = matchMedia('(max-width: 760px)').matches;
+      const top = $('#top').getBoundingClientRect().bottom + 30;
+      const core = $('#core');
+      const right = core && !phone ? core.offsetWidth + 40 : 50;
+      const bottom = core && phone ? core.offsetHeight + 30 : 50;
+      setTimeout(() => map.flyToBounds(lines.flat(), { paddingTopLeft: [50, top], paddingBottomRight: [right, bottom], maxZoom: 18, duration: 0.8 }), 50);
+    }
+  }
+
   // Where "nearest" is measured from. By default the visitor: the browser asks them once for
   // their location. If they say no, are outside the city or the browser cannot tell, the spot they
   // drilled stands in, else the middle of the map, and the list says why. `want` forces one.
@@ -395,34 +438,68 @@ export function initFind(ctx) {
     box.dataset.mode = 'results';
   }
 
-  // Address or place-name search, as before (OpenStreetMap Nominatim, only on Enter).
+  // Address or place-name search (OpenStreetMap Nominatim, only on Enter or a click, never while
+  // typing). One answer: straight there. Several (two "Kerkstraat"s, a name in two villages): a
+  // short list to pick from.
   async function findAddress(q) {
     const my = ++seq;
     clear();
-    say('searching…');
+    say(t('search.searching'));
     try {
-      const r = await politeFetch(`https://nominatim.openstreetmap.org/search?${new URLSearchParams({ format: 'jsonv2', limit: '1', countrycodes: CITY.geocoder.countrycodes, viewbox: CITY.geocoder.viewbox.join(','), bounded: '1', q })}`);
+      const r = await politeFetch(`https://nominatim.openstreetmap.org/search?${new URLSearchParams({ format: 'jsonv2', limit: '5', addressdetails: '1', countrycodes: CITY.geocoder.countrycodes, viewbox: CITY.geocoder.viewbox.join(','), bounded: '1', q })}`);
       const j = await r.json();
       if (my !== seq) return;
-      if (!j.length) { say(`not found in ${CITY.name}. Try “toilet”, “bench” or a street`, 4000); return; }
+      if (!j.length) { say(t('search.not_found', { city: CITY.name }), 5000); return; }
       say('');
-      input.blur();
-      ctx.drill(+j[0].lat, +j[0].lon, { pan: true });
-    } catch { say('search unavailable', 4000); }
+      // The same spot twice (a building and its address) counts once.
+      const hits = j.filter((h, i) => !j.slice(0, i).some((o) => distance({ lat: +o.lat, lon: +o.lon }, { lat: +h.lat, lon: +h.lon }) < 30));
+      if (hits.length === 1) { input.blur(); ctx.drill(+hits[0].lat, +hits[0].lon, { pan: true }); return; }
+      const rows = hits.map((h, i) => { const p = shortPlace(h); return `<li><button type="button" data-hit="${i}"><i>${i + 1}</i>
+        <span><b>${esc(p.title)}</b><small>${esc(p.sub)}</small></span></button></li>`; }).join('');
+      open(`<div class="find-head"><span class="find-emo">🔎</span>
+          <div><b>${esc(t('search.results_title', { q }))}</b><small>${esc(t('search.results_hint'))}</small></div>
+          <button type="button" class="x find-x" aria-label="Close results">×</button></div>
+        <ol class="find-list">${rows}</ol>
+        <div class="find-foot"><span>${esc(t('search.results_source'))}</span></div>`);
+      box._hits = hits;
+      box.dataset.mode = 'results';
+    } catch { say(t('search.unavailable'), 4000); }
+  }
+
+  // What the box offers for the text so far: kinds of place and streets, all local. Streets come
+  // first when the text reads like a street name (it starts one) and no kind matches outright.
+  function suggestions(text) {
+    const strong = interpret(text);
+    const ks = suggest(text);
+    const ss = matchStreets(streets, text, ks.length ? 3 : 5);
+    const number = hasNumber(text);
+    // What Enter does, and so which row comes first: a kind named outright, an address with a
+    // number, a street the text starts, a kind word half typed, any street, else Nominatim.
+    const first = strong ? 'kind' : number ? 'address' : ss[0]?.score >= 75 ? 'street'
+      : prefixKind(text) ? 'kind' : ss.length ? 'street' : ks.length ? 'kind' : 'address';
+    return { strong, ks, ss, first, number };
   }
 
   function showSuggestions() {
     const text = input.value.trim();
-    const ks = suggest(text);
-    if (!ks.length) { if (box.dataset.mode === 'suggest') close(); return; }
+    const { ks, ss, first, number } = suggestions(text);
+    if (!ks.length && !ss.length) { if (box.dataset.mode === 'suggest') close(); return; }
     box.dataset.mode = 'suggest';
-    open(`<ul class="find-sugg" role="listbox">${ks.map((k, i) => `<li><button type="button" role="option" data-kind="${esc(k.kind)}:${esc(k.id)}" ${i === 0 ? 'class="on"' : ''}>
-        <span class="find-emo" style="--c:${k.color || '#ea580c'}">${k.icon}</span><span>${k.kind === 'layer' ? `Show the ${esc(k.name)} layer` : `Nearest ${esc(k.name.toLowerCase())}`}</span></button></li>`).join('')}
-      <li><button type="button" data-address="1"><span class="find-emo">🔎</span><span>Search the address “${esc(text)}”</span></button></li></ul>`);
+    box._streets = ss;
+    const kRows = ks.map((k) => `<li><button type="button" role="option" data-kind="${esc(k.kind)}:${esc(k.id)}">
+        <span class="find-emo" style="--c:${k.color || '#ea580c'}">${k.icon}</span><span>${k.kind === 'layer' ? `Show the ${esc(k.name)} layer` : `Nearest ${esc(k.name.toLowerCase())}`}</span></button></li>`);
+    const sRows = ss.map((st, i) => `<li><button type="button" role="option" data-street="${i}">
+        <span class="find-emo" style="--c:${STREET.color}">${STREET.icon}</span><span>${esc(st.name)}<small>${esc(st.area ? t('search.street_in', { area: st.area }) : t('search.street'))}</small></span></button></li>`);
+    const aRow = `<li><button type="button" data-address="1"><span class="find-emo">${number ? '📍' : '🔎'}</span><span>${esc(t('search.address_row', { q: text }))}</span></button></li>`;
+    // With a house number the address itself is what the visitor wants: offer it first.
+    const rows = first === 'address' ? [aRow, ...sRows, ...kRows] : first === 'street' ? [...sRows, ...kRows, aRow] : [...kRows, ...sRows, aRow];
+    open(`<ul class="find-sugg" role="listbox">${rows.join('')}</ul>`);
+    box.querySelector('.find-sugg button')?.classList.add('on');
   }
   const kindOf = (ref) => KINDS.find((k) => `${k.kind}:${k.id}` === ref);
 
-  input.addEventListener('input', () => { say(''); showSuggestions(); });
+  input.addEventListener('focus', wantStreets);
+  input.addEventListener('input', () => { wantStreets(); say(''); showSuggestions(); });
   input.addEventListener('keydown', (e) => {
     if (box.hidden || box.dataset.mode !== 'suggest') return;
     const btns = [...box.querySelectorAll('.find-sugg button')];
@@ -443,9 +520,13 @@ export function initFind(ctx) {
     box.dataset.mode = '';
     if (on && on !== box.querySelector('.find-sugg button')) {
       if (on.dataset.address) return findAddress(q);
+      if (on.dataset.street) return showStreet(box._streets[+on.dataset.street]);
       return findKind(kindOf(on.dataset.kind));
     }
-    const k = interpret(q) || prefixKind(q);
+    // The first row of the suggestions (see suggestions()), also when the list was closed.
+    const { strong, ss, first } = suggestions(q);
+    if (first === 'street') return showStreet(ss[0]);
+    const k = first === 'kind' && (strong || prefixKind(q));
     if (k) { input.blur(); return findKind(k); }
     return findAddress(q);
   });
@@ -456,6 +537,19 @@ export function initFind(ctx) {
     if (b.classList.contains('find-x')) return clear();
     if (b.dataset.kind) { box.dataset.mode = ''; input.value = kindOf(b.dataset.kind).words[0] || kindOf(b.dataset.kind).name; return findKind(kindOf(b.dataset.kind)); }
     if (b.dataset.address) { box.dataset.mode = ''; return findAddress(input.value.trim()); }
+    if (b.dataset.street) {
+      const st = box._streets?.[+b.dataset.street];
+      box.dataset.mode = '';
+      if (st) showStreet(st);
+      return;
+    }
+    if (b.dataset.hit) {
+      const h = box._hits?.[+b.dataset.hit];
+      if (!h) return;
+      close();
+      input.blur();
+      return ctx.drill(+h.lat, +h.lon, { pan: true });
+    }
     if (b.dataset.from && last) return findKind(last, b.dataset.from);
     if (b.dataset.retry && last) return findKind(last, lastWant);
     if (b.dataset.i) {
@@ -483,7 +577,7 @@ export function initFind(ctx) {
   return {
     active: () => shown() && { icon: shown().icon, name: shown().name },
     snapshot: () => shown() && { k: shown(), want: lastWant, q: input.value },
-    restore: (s) => { input.value = s.q; findKind(s.k, s.want); },
+    restore: (s) => { input.value = s.q; if (s.k.street) showStreet(s.k.street); else findKind(s.k, s.want); },
     clear: () => { seq++; input.value = ''; say(''); clear(); },
   };
 }

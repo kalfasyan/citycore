@@ -2,6 +2,7 @@
 import { PLACES, ROUTES, CITY, ROUTING } from './config.js';
 import { politeFetch } from './net.js';
 import { fetchWithTimeout } from './wms.js';
+import { buildStreets, AREA_PLACES } from './streets.js';
 
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const DAY = 24 * 3600 * 1000;
@@ -276,6 +277,25 @@ export async function loadShape(osm) {
     .map((pts) => ({ closed: pts.length > 3 && pts[0][0] === pts.at(-1)[0] && pts[0][1] === pts.at(-1)[1], pts }));
   cacheSet(key, out);
   return out;
+}
+
+// The city's named streets, for the search box (js/streets.js has the shape). Only from the saved
+// copy: a city-wide street query is too heavy to send from every visitor's browser, so a city with
+// no data/osm/<id>/streets.json yet simply offers no street suggestions, and Enter still asks
+// Nominatim. Read once per page, and only when the visitor starts typing.
+let streetsOnce;
+export function loadStreets() {
+  streetsOnce ||= readSnapshot('streets').then((snap) => {
+    if (!snap) return [];
+    OSM_DATES.streets = snap.fetched;
+    return Array.isArray(snap.data) ? snap.data : [];
+  });
+  return streetsOnce;
+}
+export async function liveStreets() {
+  const places = AREA_PLACES.join('|');
+  const j = await overpass(`[out:json][timeout:180];${AREA}(way["highway"]["name"](area.a);node["place"~"^(${places})$"]["name"](area.a););out geom;`);
+  return buildStreets(j.elements, { langs: CITY.languages || [] });
 }
 
 // The municipal boundary as a list of [lat, lon] lines (outer ways, unstitched).

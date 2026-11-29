@@ -16,7 +16,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CITY, BUSINESSES } from '../js/config.js';
-import { setSnapshots, snapshotUrl, livePlaces, liveBusinesses, liveRoutes, liveBoundary } from '../js/data.js';
+import { setSnapshots, snapshotUrl, livePlaces, liveBusinesses, liveRoutes, liveBoundary, liveStreets } from '../js/data.js';
 
 setSnapshots(false);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,6 +25,7 @@ const LAYERS = {
   boundary: liveBoundary,
   places: livePlaces,
   routes: liveRoutes,
+  streets: liveStreets,
   ...Object.fromEntries(BUSINESSES.map((b) => [b.id, () => liveBusinesses(b)])),
 };
 const count = (d) => (Array.isArray(d) ? d.length : Object.values(d).reduce((n, v) => n + (Array.isArray(v) ? v.length : 0), 0));
