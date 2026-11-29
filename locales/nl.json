@@ -63,5 +63,6 @@
   "transit.none": "Geen bus-, tram- of treinhalte binnen {m} m.",
   "transit.quiet": "Hier vertrekt binnenkort niets.",
   "transit.explain": "Een groen bolletje betekent dat de tijd live van de vervoerder komt; de andere zijn de dienstregeling.",
-  "transit.failed": "De dienst voor het openbaar vervoer antwoordde niet."
+  "transit.failed": "De dienst voor het openbaar vervoer antwoordde niet.",
+  "legend.osmAsOf": "OpenStreetMap, gegevens van {date}"
 }

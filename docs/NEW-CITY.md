@@ -95,6 +95,8 @@ the city's `GLOSSARY`, so English readers see a translation and the original sid
 * `LOOKUP`: your region's official map viewer, for "check by hand" links.
 * `HOUSING`: home prices per municipality. Leave `null` and the Home stratum hides itself.
 * `TRANSIT`: public transport departures near a clicked spot (see below).
+* `snapshotMaxDays`: in `CITY`, how old the saved OpenStreetMap copies may be before the map asks
+  Overpass live instead (default 30). See "Fast OpenStreetMap layers" below.
 * `surprise`: a local joke for the "Surprise me" button. Everyone needs one.
 
 ## 🚌 Public transport
@@ -125,12 +127,26 @@ export const TRANSIT = { providers: ['transitous'], radius: 400 }; // metres
 * **Never put an API key in the site.** If an operator only offers keyed access (De Lijn's own API does),
   a static site cannot use it safely: use Transitous, or save the timetable to `data/` with a script run where the key is kept.
 
+## ⚡ Fast OpenStreetMap layers
+
+Restaurants, cafés, everyday places and routes are asked from OpenStreetMap for the whole city at
+once, which can take a minute. Save a copy with the site so the map shows them straight away:
+
+```sh
+node scripts/fetch-osm.mjs          # writes data/osm/<your city id>/*.json
+```
+
+Commit the files. In your fork, the **Refresh OpenStreetMap copies** Action then keeps them fresh
+every week (enable Actions on the fork if GitHub asks). Without the files everything still works,
+just slower: the map asks Overpass live. Details: [How it works](HOW-IT-WORKS.md#saved-copies-of-openstreetmap-layers).
+
 ## ✅ Done when
 
 - [ ] `npm test` passes
 - [ ] The page opens on your city, in every language you listed, with no errors in the console
 - [ ] Clicking the map fills Nearby, Sky and Surface; every regional layer draws and answers a click
 - [ ] Every source in the Sources list has a working link and its licence
+- [ ] `data/osm/<id>/` holds fresh copies (`node scripts/fetch-osm.mjs`), so layers load at once
 - [ ] `cities/<id>/DATA.md` lists each endpoint with the date it was checked
 
 Then share it: open an issue or pull request with a link to your city. 🎉

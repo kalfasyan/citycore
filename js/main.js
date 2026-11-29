@@ -11,7 +11,7 @@ import { latestScene, vrestoLiteUrl } from './satellite.js';
 import { loadLibs, sentinelLayer, cogLayer, pixelAt } from './satellite-layer.js';
 import { PALETTE as WC_PALETTE, VIEWER as WC_VIEWER, FILE as WC_FILE_PATH, BOUNDS as WC_BOUNDS } from './worldcover.js';
 const WC_FILE = WC_FILE_PATH && new URL(`../${WC_FILE_PATH}`, import.meta.url).href;
-import { loadPlaces, loadRoutes, loadBoundary, loadShape, weather, airQuality, elevation, radarFrames, distance, isochrone, isochroneUrl, insideArea, API_URLS } from './data.js';
+import { loadPlaces, loadRoutes, loadBoundary, OSM_DATES, loadShape, weather, airQuality, elevation, radarFrames, distance, isochrone, isochroneUrl, insideArea, API_URLS } from './data.js';
 import { initLocate } from './locate.js';
 import { initSheet } from './sheet.js';
 import { initI18n, t, lang } from './i18n.js';
@@ -374,20 +374,25 @@ function renderLegends() {
       <button type="button" class="lg-title" aria-expanded="${open}"><span>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><i aria-hidden="true"></i></button>
       <div class="lg-content"${open ? '' : ' hidden'}>${body}</div></section>`);
   };
+  // "OpenStreetMap, data from 24 Nov": the oldest copy among the layers shown.
+  const osmSub = (names) => {
+    const d = names.map((n) => OSM_DATES[n]).filter(Boolean).sort()[0];
+    return d ? t('legend.osmAsOf', { date: new Date(d).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' }) }) : 'OpenStreetMap';
+  };
   const placeOn = PLACES.filter((p) => state.layers.has(p.id));
   const routeOn = ROUTES.filter((r) => state.layers.has(r.id));
   for (const id of legendOrder) {
     if (id === 'places') {
-      if (placeOn.length) sec('places', 'Everyday places', `<p class="lg-lead">Pins from OpenStreetMap. Click a pin for its name and details.</p>${keyList(placeOn.map((p) => ({ kind: 'icon', icon: p.icon, c: p.color, label: p.name })))}`, 'OpenStreetMap');
+      if (placeOn.length) sec('places', 'Everyday places', `<p class="lg-lead">Pins from OpenStreetMap. Click a pin for its name and details.</p>${keyList(placeOn.map((p) => ({ kind: 'icon', icon: p.icon, c: p.color, label: p.name })))}`, osmSub(['places']));
       continue;
     }
     if (id === 'business') {
       const on = businessOn(state.layers);
-      if (on.length) sec('business', 'Shops, food and services', `<p class="lg-lead">Businesses mapped on OpenStreetMap by volunteers, refreshed daily. Faded pins are closed right now by their opening hours. Click a pin for its hours, phone and website.</p>${keyList(on.map((b) => ({ kind: 'icon', icon: b.icon, c: b.color, label: b.name })))}`, 'OpenStreetMap');
+      if (on.length) sec('business', 'Shops, food and services', `<p class="lg-lead">Businesses mapped on OpenStreetMap by volunteers, copied here every week. Faded pins are closed right now by their opening hours. Click a pin for its hours, phone and website.</p>${keyList(on.map((b) => ({ kind: 'icon', icon: b.icon, c: b.color, label: b.name })))}`, osmSub(on.map((b) => b.id)));
       continue;
     }
     if (id === 'routes') {
-      if (routeOn.length) sec('routes', 'Routes and trails', `<p class="lg-lead">Signposted routes from OpenStreetMap. Click a line for its name.</p><ul class="lg-items">${routeOn.map((r) => `<li><i class="sw sw-line" style="--c:${r.color}" aria-hidden="true"></i><span>${esc(r.name)}</span></li>`).join('')}</ul>`, 'OpenStreetMap');
+      if (routeOn.length) sec('routes', 'Routes and trails', `<p class="lg-lead">Signposted routes from OpenStreetMap. Click a line for its name.</p><ul class="lg-items">${routeOn.map((r) => `<li><i class="sw sw-line" style="--c:${r.color}" aria-hidden="true"></i><span>${esc(r.name)}</span></li>`).join('')}</ul>`, osmSub(['routes']));
       continue;
     }
     if (id === 'price') {

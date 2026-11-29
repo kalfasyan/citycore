@@ -1,0 +1,46 @@
+# Refreshes the saved copies of the city-wide OpenStreetMap layers (data/osm/<city id>/), so the
+# map can show restaurants, cafés, everyday places and routes without waiting for Overpass.
+# See scripts/fetch-osm.mjs and "Saved copies of OpenStreetMap layers" in docs/HOW-IT-WORKS.md.
+name: Refresh OpenStreetMap copies
+
+on:
+  schedule:
+    - cron: '17 3 * * 1' # Mondays 03:17 UTC: quiet hours for Overpass, off the full hour
+  # A change to what is fetched refreshes the copies straight away.
+  push:
+    branches: [main]
+    paths: [scripts/fetch-osm.mjs, .github/workflows/osm-snapshot.yml, js/config.js, cities/**]
+  workflow_dispatch:
+    inputs:
+      layers:
+        description: 'Layer names, space-separated (empty = all)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: osm-snapshot
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ask Overpass, one layer at a time
+        env:
+          LAYERS: ${{ github.event.inputs.layers }}
+        run: node scripts/fetch-osm.mjs $LAYERS
+      - name: Commit the new copies
+        run: |
+          git add data/osm
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Refresh OpenStreetMap copies ($(date -u +%Y-%m-%d))"
+          git push

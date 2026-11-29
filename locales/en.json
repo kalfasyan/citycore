@@ -63,5 +63,6 @@
   "transit.none": "No bus, tram or train stop within {m} m.",
   "transit.quiet": "Nothing leaves here soon.",
   "transit.explain": "A green dot means the time is live from the operator; the others are the timetable.",
-  "transit.failed": "The public transport service did not answer."
+  "transit.failed": "The public transport service did not answer.",
+  "legend.osmAsOf": "OpenStreetMap, data from {date}"
 }
