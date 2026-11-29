@@ -6,7 +6,14 @@
 const UA = 'citycore-research/0.1 (+https://github.com/kalfasyan/citycore)';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function probe(id, url, { method = 'GET', body, headers = {}, excerpt = 1200 } = {}) {
+async function probe(id, url, opts = {}, tries = 3) {
+  for (let i = 0; ; i++) {
+    const res = await once(id, url, opts);
+    if (![429, 502, 503, 504].includes(res.status) || i >= tries - 1) return res;
+    await sleep(15000 * 2 ** i); // Overpass answers 502 "at capacity": back off, as it asks
+  }
+}
+async function once(id, url, { method = 'GET', body, headers = {}, excerpt = 1200 } = {}) {
   await sleep(1200);
   const t0 = Date.now();
   try {
@@ -32,8 +39,11 @@ const els = json(r.text)?.elements || [];
 const keys = {};
 for (const e of els) for (const k of Object.keys(e.tags || {})) if (/hours|check_date|dispensing/.test(k)) keys[k] = (keys[k] || 0) + 1;
 console.log(`--- ${els.length} objects; hour-related keys ${JSON.stringify(keys)}`);
+const ph = els.filter((e) => e.tags?.amenity === 'pharmacy');
+console.log(`--- pharmacies ${ph.length}, with opening_hours ${ph.filter((e) => e.tags.opening_hours).length}; samples with a check date:`);
+for (const e of ph.filter((e) => e.tags['check_date:opening_hours']).slice(0, 3)) console.log(JSON.stringify({ id: `${e.type}/${e.id}`, ...e.tags }));
 for (const cc of ['BE', 'NL'])
-  await overpass(`[out:json][timeout:120];area["ISO3166-1"="${cc}"][admin_level=2]->.c;nwr(area.c)["amenity"="pharmacy"]->.p;.p out count;nwr.p["opening_hours"];out count;nwr.p["check_date:opening_hours"];out count;`);
+  await overpass(`[out:json][timeout:120];area["ISO3166-1"="${cc}"][admin_level=2]->.c;nwr(area.c)["amenity"="pharmacy"]->.p;.p out count;nwr.p["opening_hours"];out count;nwr.p["check_date:opening_hours"];out count;`).then((x) => console.log(`--- ${cc} totals (all, with opening_hours, with check date): ${(json(x.text)?.elements || []).map((c) => c.tags.total).join(', ')}`));
 await probe('taginfo', 'https://taginfo.openstreetmap.org/api/4/tag/combinations?key=amenity&value=pharmacy&filter=all&sortname=together_count&sortorder=desc&rp=15&page=1');
 
 // Holiday calendars.
@@ -45,9 +55,10 @@ await probe('openholidays-school', 'https://openholidaysapi.org/SchoolHolidays?c
 const atp = json((await probe('atp-latest', 'https://data.alltheplaces.xyz/runs/latest.json')).text);
 if (atp?.stats_url) {
   const stats = json((await probe('atp-stats', atp.stats_url, { excerpt: 300 })).text);
-  const names = Object.keys(stats?.results || stats || {}).filter((s) => /_(be|nl)$|colruyt|delhaize|albert_heijn|jumbo|kruidvat|etos|multipharma|medi_market/.test(s));
-  console.log(`--- ATP spiders for BE/NL:\n${names.join(' ')}`);
-  for (const s of names.slice(0, 3)) {
+  const all = (stats?.results || []).filter((x) => x.features > 0);
+  const names = all.map((x) => x.spider).filter((s) => /_(be|nl|benelux)$|colruyt|delhaize|albert_heijn|jumbo|kruidvat|etos|multipharma|medi_market/.test(s));
+  console.log(`--- ATP: ${all.length} spiders with data; BE/NL ones:\n${names.join(' ')}`);
+  for (const s of names.filter((n) => /colruyt|delhaize|albert_heijn|kruidvat|multipharma|lidl_be|aldi.*be|jumbo/.test(n)).slice(0, 8)) {
     const fc = json((await probe(`atp-${s}`, `https://data.alltheplaces.xyz/runs/latest/output/${s}.geojson`, { excerpt: 0 })).text);
     const f = fc?.features || [];
     console.log(`--- ${s}: ${f.length} features, ${f.filter((x) => x.properties?.opening_hours).length} with opening_hours`);
@@ -56,7 +67,10 @@ if (atp?.stats_url) {
 
 // Pharmacies on duty (expected: HTML only or refused).
 await probe('apotheek-be', 'https://www.apotheek.be/PharmacySearch?Query=3000&OnDuty=true', { excerpt: 400 });
-await probe('madrid-guardia', 'https://datos.gob.es/apidata/catalog/dataset/l01280796-farmacias-de-guardia1.json', { excerpt: 2500 });
+const mad = json((await probe('madrid-guardia', 'https://datos.gob.es/apidata/catalog/dataset/l01280796-farmacias-de-guardia1.json', { excerpt: 0 })).text);
+const csv = mad?.result?.items?.[0]?.distribution?.map((d) => d.accessURL).filter((u) => /csv$/.test(u)) || [];
+console.log(`--- Madrid CSV distributions:\n${csv.join('\n')}`);
+if (csv[0]) await probe('madrid-guardia-csv', csv[0], { excerpt: 1500 });
 
 // Open-data search.
 await probe('europa', 'https://data.europa.eu/api/hub/search/search?q=%22farmacias%20de%20guardia%22%20OR%20wachtdienst%20OR%20notdienst&filter=dataset&limit=10', { excerpt: 2000 });
