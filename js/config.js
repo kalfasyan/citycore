@@ -84,6 +84,16 @@ export const SOURCES = {
     url: 'https://fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/', via: 'Isochrone API (live, max 1 request a second)',
     note: 'The area you can reach in a few minutes on foot, by wheelchair, bike or car, following real streets and paths. Run by volunteers; asked once per spot and profile, then remembered.',
   },
+  awv: {
+    title: 'Traffic zones from traffic signs', publisher: 'Agency for Roads and Traffic (Agentschap Wegen en Verkeer)',
+    licence: 'Free reuse with attribution (Modellicentie Gratis Hergebruik)', url: 'https://www.wegenenverkeer.be/open-data',
+    via: 'WMS (live)', note: 'Zone 30, home zones (woonerf) and bike streets, derived from the traffic signs registered for every road in Flanders. Leuven has no low-emission zone; its car-free centre and circulation-plan sectors are published only as street lists on leuven.be.',
+  },
+  ecowerf: {
+    title: 'Recycling parks (container parks) in Leuven', publisher: 'EcoWerf (waste authority for the Leuven region)', licence: 'Public information, linked to its source',
+    url: 'https://www.ecowerf.be/recyclagepark-leuven', via: 'Addresses, opening hours, what is free and the fees, copied by hand into js/config.js (checked 2026-11-28)',
+    note: 'The three recycling parks Leuven residents can use, with what they take and what it costs. Fees and hours change now and then: the popup links to the EcoWerf page.',
+  },
   rainviewer: {
     title: 'RainViewer radar mosaic', publisher: 'RainViewer', licence: 'Free API, attribution required',
     url: 'https://www.rainviewer.com/api.html', via: 'Tiles (live)',
@@ -106,6 +116,7 @@ export const BASEMAPS = [
 
 const MERCATOR = 'https://www.mercator.vlaanderen.be/raadpleegdienstenmercatorpubliek/wms';
 const DOV = 'https://www.dov.vlaanderen.be/geoserver/wms';
+const AWV = 'https://opendata.apps.mow.vlaanderen.be/opendata-geoserver/awv/wms';
 const WATERINFO = 'https://inspirepub.waterinfo.be/arcgis/services/informatieplicht';
 
 // The Waterinfo flood maps return only a `gridcode`; these are its legend classes.
@@ -171,13 +182,45 @@ export const OVERLAYS = [
   { id: 'noise', group: 'rules', name: 'Road traffic noise', kind: 'wms', source: 'omgeving',
     url: MERCATOR, layer: 'hh:hh_weg_aan_lden_2021_c', opacity: 0.55, query: true, fields: ['categorie'],
     explain: 'Average road noise over day, evening and night, in decibels (2021 strategic noise map).' },
+  // Traffic zones from the Flemish roads agency, derived from the traffic signs it registers for
+  // every road (municipal roads too). Layer names from the dataset metadata on metadata.vlaanderen.be.
+  { id: 'zone30', group: 'rules', name: 'Zone 30 (speed limit 30 km/h)', kind: 'wms', source: 'awv',
+    url: AWV, layer: 'Afgeleide_zones_zone30', opacity: 0.45,
+    explain: 'Streets inside a signposted 30 km/h zone, worked out from the traffic signs at its edges. Single 30 km/h streets outside a zone are not included.' },
+  { id: 'woonerf', group: 'rules', name: 'Home zones (woonerf, walking pace)', kind: 'wms', source: 'awv',
+    url: AWV, layer: 'Afgeleide_zones_woonerf', opacity: 0.6,
+    explain: 'Home and play streets ("woonerf"): pedestrians may use the whole road, children may play, and cars drive at walking pace (20 km/h).' },
+  { id: 'bikestreet', group: 'rules', name: 'Bike streets (fietsstraat)', kind: 'wms', source: 'awv',
+    url: AWV, layer: 'Afgeleide_zones_fietsstraten', opacity: 0.7,
+    explain: 'Streets where bikes may use the full width and cars may not overtake them; 30 km/h at most.' },
   { id: 'heritage', group: 'rules', name: 'Protected monuments', kind: 'wms', source: 'erfgoed',
     url: MERCATOR, layer: 'ps:ps_bes_monument', opacity: 0.8, query: true, radius: 25, fields: ['naam', 'type_naam', 'locatie', 'geld_start'],
     explain: 'Buildings and sites protected as heritage.' },
 ];
 
-// Everyday places from OpenStreetMap. `tag` is `key=value`, or just `key` for "has this key".
+// Leuven's three recycling parks ("containerparken"), run by EcoWerf. OpenStreetMap does not tell
+// them apart from ordinary glass banks reliably (many street containers are tagged as a "centre"),
+// so they are kept here by hand from ecowerf.be (checked 2026-11-28). Positions are the parks'
+// OpenStreetMap features. Only Leuven residents (eID) and students (temporary card) get in.
+const PARK = {
+  'open': 'Tue to Fri 12:30 to 19:30, Sat 09:00 to 16:00 (closed Sun, Mon and public holidays)',
+  'free': 'electrical appliances, paint, chemicals and batteries, mattresses, tyres, cork, candles',
+  'fee': 'per visit: €1.00 by bike, €3.04 by car, €9.13 with a trailer, €24.33 by van, for sorted glass, paper, PMD, plastics, metal, wood, garden waste, rubble, textiles; bulky waste €10.65 per half m³ extra',
+  'not taken': 'rubbish bags and food and garden waste (GFT)',
+  'who': 'Leuven residents with their eID, students with a temporary city card; pay by card, no cash',
+};
+export const RECYCLING_PARKS = [
+  { name: 'Recycling park Wilsele', address: 'Aarschotsesteenweg 212, 3012 Wilsele', lat: 50.90383, lon: 4.71084, osm: 'node/1672536494' },
+  { name: 'Recycling park Heverlee (Grauwmeer)', address: 'Grauwmeer 19, 3001 Heverlee', lat: 50.84487, lon: 4.72582, osm: 'way/90613914' },
+  { name: 'Recycling park Kessel-Lo', address: 'Diestsesteenweg 504, 3010 Kessel-Lo', lat: 50.88558, lon: 4.74429, osm: 'way/138601716' },
+].map(({ address, ...p }) => ({ ...p, tags: { address, ...PARK }, link: { text: 'Fees and rules at EcoWerf', href: 'https://www.ecowerf.be/recyclagepark-leuven' } }));
+
+// Everyday places. Most come from OpenStreetMap: `tag` is `key=value`, `key!=value` or just `key`
+// for "has this key", several joined by `;` must all hold, and a list means any of them.
 // `type` limits the OSM element type (default: nodes, ways and relations, shown at their centre).
+// A kind with `points` is kept in this file instead (`source` names where it came from).
+// `note` is a line added to every popup of that kind.
+const RECYCLE = 'amenity=recycling';
 export const PLACES = [
   { id: 'dog_park', name: 'Dog parks', icon: '🐕', color: '#b45309', tag: 'leisure=dog_park' },
   { id: 'playground', name: 'Playgrounds', icon: '🛝', color: '#db2777', tag: 'leisure=playground' },
@@ -185,19 +228,34 @@ export const PLACES = [
   { id: 'drinking_water', name: 'Drinking fountains', icon: '🚰', color: '#0284c7', tag: 'amenity=drinking_water' },
   { id: 'toilets', name: 'Public toilets', icon: '🚻', color: '#7c3aed', tag: 'amenity=toilets' },
   { id: 'waste_basket', name: 'Litter bins', icon: '🗑️', color: '#475569', tag: 'amenity=waste_basket', type: 'node' },
-  { id: 'recycling', name: 'Recycling points', icon: '♻️', color: '#16a34a', tag: 'amenity=recycling' },
+  { id: 'recycling_park', name: 'Container parks (recycling parks)', icon: '🏗️', color: '#166534', source: 'ecowerf', points: RECYCLING_PARKS,
+    note: 'Bulky waste can also be picked up at home: book it with the city cleaning service, 016 27 40 10.', link: { text: 'Leuven waste collection calendars', href: 'https://www.ecowerf.be/leuven' } },
+  { id: 'glass', name: 'Glass bottle banks', icon: '🍾', color: '#0d9488', tag: [`${RECYCLE};recycling:glass_bottles=yes`, `${RECYCLE};recycling:glass=yes`],
+    note: 'Bottles and jars only, between 07:00 and 22:00. Plate glass and drinking glasses go to a container park.' },
+  { id: 'clothes', name: 'Clothes and shoe containers', icon: '👕', color: '#9333ea', tag: [`${RECYCLE};recycling:clothes=yes`, `${RECYCLE};recycling:shoes=yes`, `${RECYCLE};recycling:textiles=yes`],
+    note: 'Clean, dry clothes, shoes tied in pairs and household textiles, in a closed bag.' },
+  { id: 'recycling', name: 'All recycling points', icon: '♻️', color: '#16a34a', tag: RECYCLE },
   { id: 'bench', name: 'Benches', icon: '🪑', color: '#a16207', tag: 'amenity=bench', type: 'node' },
   { id: 'picnic_table', name: 'Picnic tables', icon: '🧺', color: '#65a30d', tag: 'leisure=picnic_table' },
   { id: 'fitness_station', name: 'Outdoor fitness', icon: '🤸', color: '#e11d48', tag: 'leisure=fitness_station' },
   { id: 'viewpoint', name: 'Viewpoints', icon: '🔭', color: '#4f46e5', tag: 'tourism=viewpoint' },
   { id: 'bicycle_repair', name: 'Bike repair stations', icon: '🔧', color: '#0f766e', tag: 'amenity=bicycle_repair_station' },
   { id: 'bicycle_parking', name: 'Bike parking', icon: '🅿️', color: '#0369a1', tag: 'amenity=bicycle_parking' },
+  { id: 'bike_rental', name: 'Shared bikes (Velo, Blue-bike)', icon: '🚲', color: '#0d9488', tag: 'amenity=bicycle_rental' },
+  { id: 'charging', name: 'EV charging points', icon: '🔌', color: '#16a34a', tag: 'amenity=charging_station' },
   { id: 'cycle_node', name: 'Cycle network junctions', icon: '🚲', color: '#c2410c', tag: 'rcn_ref', type: 'node' },
   { id: 'walk_node', name: 'Walking network junctions', icon: '🥾', color: '#166534', tag: 'rwn_ref', type: 'node' },
   { id: 'bus_stop', name: 'Bus stops', icon: '🚌', color: '#ca8a04', tag: 'highway=bus_stop', type: 'node' },
   { id: 'station', name: 'Train stations', icon: '🚆', color: '#1d4ed8', tag: 'railway=station' },
   { id: 'library', name: 'Libraries', icon: '📚', color: '#9333ea', tag: 'amenity=library' },
-  { id: 'defibrillator', name: 'Defibrillators (AED)', icon: '❤️', color: '#dc2626', tag: 'emergency=defibrillator', type: 'node' },
+  { id: 'book_exchange', name: 'Free book and give-away boxes', icon: '📦', color: '#a16207', tag: ['amenity=public_bookcase', 'amenity=give_box'] },
+  { id: 'second_hand', name: 'Second-hand shops and repair cafés', icon: '🔁', color: '#7c3aed', tag: ['shop=second_hand', 'shop=charity', 'repair_cafe=yes'],
+    note: 'Includes De Kringwinkel shops. Broken appliance? Leuven Fixt runs repair cafés and a weekly repair hub by appointment.', link: { text: 'Leuven Fixt', href: 'https://www.leuvenfixt.be/' } },
+  { id: 'community_centre', name: 'Neighbourhood and community centres', icon: '🏘️', color: '#ea580c', tag: 'amenity=community_centre' },
+  { id: 'pharmacy', name: 'Pharmacies', icon: '💊', color: '#059669', tag: 'amenity=pharmacy',
+    note: 'Closed? The pharmacy on duty tonight or this Sunday is listed on apotheek.be.', link: { text: 'Pharmacy on duty', href: 'https://www.apotheek.be/' } },
+  { id: 'defibrillator', name: 'Defibrillators (AED)', icon: '❤️', color: '#dc2626', tag: 'emergency=defibrillator', type: 'node',
+    note: 'In an emergency call 112 first. The operator can tell you where the nearest AED is.' },
 ];
 
 // Signposted routes from OpenStreetMap route relations, drawn as lines. `route` matches the

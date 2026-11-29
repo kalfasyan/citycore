@@ -8,7 +8,7 @@
 // for them, one query at a time, and kept for a day. Suggestions while typing are local too
 // (Nominatim forbids autocomplete), so the address search still runs only on Enter.
 import { PLACES, ROUTES, OVERLAYS, LEUVEN } from './config.js';
-import { loadNear, placeSelectors, distance } from './data.js';
+import { loadNear, placeSelectors, bundledPoints, distance } from './data.js';
 import { politeFetch } from './net.js';
 
 const L = window.L;
@@ -24,7 +24,16 @@ const WORDS = {
   drinking_water: ['drinking water', 'drinking fountain', 'water fountain', 'water tap', 'water point', 'tap water', 'fill my bottle', 'refill', 'water', 'drink', 'drinkwater', 'drinkfontein', 'waterpunt', 'kraantjeswater'],
   toilets: ['toilet', 'public toilet', 'wc', 'loo', 'restroom', 'rest room', 'bathroom', 'washroom', 'lavatory', 'pee', 'urinal', 'plaszuil', 'toiletten', 'openbaar toilet', 'sanitair', 'toilettes'],
   waste_basket: ['litter bin', 'bin', 'trash', 'trash can', 'trash bin', 'garbage', 'garbage can', 'garbage bin', 'rubbish', 'rubbish bin', 'waste bin', 'waste basket', 'wastebasket', 'dustbin', 'litter', 'dog poo bin', 'poop bag', 'vuilbak', 'vuilnisbak', 'afvalbak', 'afvalbakje', 'vuilbakje', 'poubelle'],
-  recycling: ['recycling', 'recycle', 'recycling bin', 'recycling point', 'bottle bank', 'glass container', 'glass bin', 'glass recycling', 'clothes container', 'textile container', 'glasbol', 'glascontainer', 'kledingcontainer', 'containerpark', 'recyclagepark', 'bulle a verre'],
+  recycling: ['recycling', 'recycle', 'recycling bin', 'recycling point', 'batteries', 'battery', 'cooking oil', 'sorteerstraat', 'recyclagepunt'],
+  recycling_park: ['container park', 'containerpark', 'recycling park', 'recyclagepark', 'recycling centre', 'recycling center', 'dump', 'waste disposal', 'bulky waste', 'grofvuil', 'electronics recycling', 'old furniture', 'mattress', 'paint', 'chemical waste', 'garden waste', 'rubble', 'puin', 'snoeihout', 'ecowerf', 'parc a conteneurs', 'dechetterie'],
+  glass: ['glass', 'bottle bank', 'glass container', 'glass bin', 'glass recycling', 'bottles', 'jars', 'empty bottles', 'glasbol', 'glascontainer', 'glasbak', 'bulle a verre'],
+  clothes: ['clothes container', 'textile container', 'old clothes', 'clothes', 'donate clothes', 'shoes', 'textiles', 'kledingcontainer', 'textielcontainer', 'kleding', 'oude kleren', 'kledij'],
+  bike_rental: ['bike rental', 'bicycle rental', 'rent a bike', 'shared bike', 'bike share', 'blue bike', 'blue-bike', 'velo', 'fietsverhuur', 'deelfiets'],
+  charging: ['ev charging', 'charging station', 'charging point', 'charger', 'electric car', 'laadpaal', 'laadpunt', 'oplaadpunt'],
+  book_exchange: ['book exchange', 'free books', 'little free library', 'book box', 'bookcase', 'public bookcase', 'give box', 'give away box', 'free stuff', 'minibieb', 'boekenruilkast', 'boekenkast', 'weggeefkast', 'ruilkast'],
+  second_hand: ['second hand', 'second-hand', 'secondhand', 'thrift shop', 'thrift store', 'charity shop', 'kringwinkel', 'de kringwinkel', 'tweedehands', 'vintage', 'repair cafe', 'repair café', 'herstel', 'leuven fixt', 'herstelcafe'],
+  community_centre: ['community centre', 'community center', 'neighbourhood centre', 'neighborhood center', 'buurtcentrum', 'buurthuis', 'dienstencentrum', 'ontmoetingscentrum', 'wijkcentrum', 'casablanca', 'centre communautaire'],
+  pharmacy: ['pharmacy', 'chemist', 'drugstore', 'medicine', 'apotheek', 'apotheek van wacht', 'pharmacy on duty', 'pharmacie'],
   bench: ['bench', 'seat', 'sit down', 'place to sit', 'somewhere to sit', 'sitting', 'zitbank', 'bankje', 'zitbankje', 'banc'],
   picnic_table: ['picnic table', 'picnic', 'picnic spot', 'picknicktafel', 'picknick'],
   fitness_station: ['outdoor fitness', 'outdoor gym', 'fitness', 'calisthenics', 'pull up bar', 'workout', 'exercise', 'fitness toestel', 'buitenfitness'],
@@ -44,7 +53,6 @@ const WORDS = {
 
 // More kinds of place, looked up on OpenStreetMap only when someone asks for them.
 export const EXTRA = [
-  { id: 'pharmacy', name: 'Pharmacies', icon: '💊', color: '#059669', osm: ['["amenity"="pharmacy"]'], words: ['pharmacy', 'chemist', 'drugstore', 'medicine', 'apotheek', 'pharmacie'] },
   { id: 'supermarket', name: 'Supermarkets', icon: '🛒', color: '#ea580c', osm: ['["shop"="supermarket"]', '["shop"="convenience"]'], words: ['supermarket', 'grocery', 'groceries', 'grocery store', 'food shop', 'convenience store', 'night shop', 'nachtwinkel', 'supermarkt', 'winkel', 'colruyt', 'delhaize', 'aldi', 'lidl', 'carrefour', 'spar'] },
   { id: 'bakery', name: 'Bakeries', icon: '🥖', color: '#b45309', osm: ['["shop"="bakery"]'], words: ['bakery', 'bread', 'baker', 'bakker', 'bakkerij', 'boulangerie'] },
   { id: 'cafe', name: 'Cafés', icon: '☕', color: '#92400e', osm: ['["amenity"="cafe"]'], words: ['cafe', 'coffee', 'coffee shop', 'koffie', 'koffiebar', 'tea room'] },
@@ -61,10 +69,8 @@ export const EXTRA = [
   { id: 'vet', name: 'Vets', icon: '🐾', color: '#7c3aed', osm: ['["amenity"="veterinary"]'], words: ['vet', 'veterinary', 'veterinarian', 'dierenarts', 'veterinaire'] },
   { id: 'police', name: 'Police', icon: '👮', color: '#1d4ed8', osm: ['["amenity"="police"]'], words: ['police', 'police station', 'politie', 'commissariaat'] },
   { id: 'parking', name: 'Car parks', icon: '🚗', color: '#2563eb', osm: ['["amenity"="parking"]["access"!~"private|customers|no"]'], words: ['car park', 'parking', 'parking lot', 'park my car', 'parking garage', 'parkeergarage', 'parkeerplaats', 'parkeren'] },
-  { id: 'charging', name: 'EV charging points', icon: '🔌', color: '#16a34a', osm: ['["amenity"="charging_station"]'], words: ['ev charging', 'charging station', 'charging point', 'charger', 'electric car', 'laadpaal', 'laadpunt', 'oplaadpunt'] },
   { id: 'fuel', name: 'Petrol stations', icon: '⛽', color: '#ca8a04', osm: ['["amenity"="fuel"]'], words: ['petrol', 'petrol station', 'gas station', 'fuel', 'tankstation', 'benzine', 'diesel'] },
   { id: 'car_sharing', name: 'Shared cars', icon: '🚙', color: '#0369a1', osm: ['["amenity"="car_sharing"]'], words: ['car sharing', 'shared car', 'cambio', 'autodelen', 'deelauto'] },
-  { id: 'bike_rental', name: 'Bike rental and shared bikes', icon: '🚲', color: '#0d9488', osm: ['["amenity"="bicycle_rental"]'], words: ['bike rental', 'bicycle rental', 'rent a bike', 'shared bike', 'bike share', 'blue bike', 'velo', 'fietsverhuur', 'deelfiets'] },
   { id: 'taxi', name: 'Taxi ranks', icon: '🚕', color: '#eab308', osm: ['["amenity"="taxi"]'], words: ['taxi', 'cab', 'taxi rank', 'taxistandplaats'] },
   { id: 'school', name: 'Schools', icon: '🏫', color: '#9333ea', osm: ['["amenity"="school"]'], words: ['school', 'primary school', 'secondary school', 'basisschool', 'middelbare school', 'ecole'] },
   { id: 'kindergarten', name: 'Nurseries and kindergartens', icon: '🧸', color: '#ec4899', osm: ['["amenity"="kindergarten"]', '["amenity"="childcare"]'], words: ['kindergarten', 'nursery', 'daycare', 'day care', 'childcare', 'creche', 'kinderopvang', 'kleuterschool', 'kribbe'] },
@@ -257,6 +263,7 @@ export function initFind(ctx) {
       const all = ctx.getPlaces()?.[k.id];
       if (all?.length) return all;
       const p = PLACES.find((x) => x.id === k.id);
+      if (p.points) return bundledPoints(p);
       const pts = await loadNear(k.id, placeSelectors(p), from.lat, from.lon);
       pts.own = true; // not on the map layer: draw them here
       return pts;
@@ -323,7 +330,8 @@ export function initFind(ctx) {
   const ENGINE = { bike: 'fossgis_osrm_bike', car: 'fossgis_osrm_car' };
   const dirUrl = (from, p) => `https://www.openstreetmap.org/directions?engine=${ENGINE[ctx.travelMode?.()] || 'fossgis_osrm_foot'}&route=${from.lat.toFixed(5)},${from.lon.toFixed(5)};${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
   const popup = (k, p, from) => `<b>${esc(p.name || one(k.name))}</b><br><small>${esc(ctx.walkLabel(p.d))} from ${esc(from.label)}</small>` +
-    Object.entries(p.tags || {}).slice(0, 4).map(([t, v]) => `<br><small>${esc(t.replace(/_/g, ' '))}: ${esc(v)}</small>`).join('') +
+    Object.entries(p.tags || {}).slice(0, k.kind === 'place' && PLACES.find((x) => x.id === k.id)?.points ? 3 : 4).map(([t, v]) => `<br><small>${esc(t.replace(/_/g, ' '))}: ${esc(v)}</small>`).join('') +
+    [p.link, PLACES.find((x) => x.id === k.id)?.link].filter(Boolean).map((l) => `<br><small><a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.text)} ↗</a></small>`).join('') +
     `<br><small><a href="${esc(dirUrl(from, p))}" target="_blank" rel="noopener">Directions ↗</a>` +
     (p.osm ? ` · <a href="https://www.openstreetmap.org/${esc(p.osm)}" target="_blank" rel="noopener">OpenStreetMap ↗</a>` : '') + '</small>';
 

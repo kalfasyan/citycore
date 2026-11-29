@@ -37,43 +37,94 @@ export async function overpass(query) {
 
 const AREA = 'area["boundary"="administrative"]["admin_level"="8"]["name"="Leuven"]->.a;';
 
-// Overpass filter for a PLACES entry: `key=value` or a bare `key`.
+// Overpass filter for one PLACES tag: `key=value`, `key!=value` or a bare `key`, several joined by `;`.
+const conds = (tag) => tag.split(';').map((c) => { const m = /^([^!=]+)(!?=)?(.*)$/.exec(c.trim()); return [m[1], m[2] || '', m[3]]; });
 export function tagFilter(tag) {
-  const [k, v] = tag.split('=');
-  return v === undefined ? `["${k}"]` : `["${k}"="${v}"]`;
+  return conds(tag).map(([k, op, v]) => (op ? `["${k}"${op}"${v}"]` : `["${k}"]`)).join('');
 }
 export function hasTag(t, tag) {
-  const [k, v] = tag.split('=');
-  return v === undefined ? t[k] !== undefined : t[k] === v;
+  return conds(tag).every(([k, op, v]) => (op === '=' ? t[k] === v : op === '!=' ? t[k] !== v : t[k] !== undefined));
 }
+// A PLACES entry's `tag` may be one tag or a list of alternatives.
+const tagsOf = (p) => [].concat(p.tag || []);
+export const matchesPlace = (t, p) => tagsOf(p).some((tag) => hasTag(t, tag));
+// Overpass element filters for a PLACES entry, e.g. ['node["amenity"="waste_basket"]'].
+export const placeSelectors = (p) => tagsOf(p).map((tag) => `${p.type || 'nwr'}${tagFilter(tag)}`);
 
-// All everyday places inside Leuven, grouped by PLACES id: {id: [{lat, lon, name, tags}]}
+// Kinds kept in config.js (`points`), in the same shape as OpenStreetMap places.
+export const bundledPoints = (p) => (p.points || []).map(({ lat, lon, name, tags, osm, link }) => ({ lat, lon, name, tags: { ...tags }, osm, link }));
+// The recycling parks are mapped on OpenStreetMap too, sometimes with glass or clothes tags: those
+// are not street containers, so they are left out of the container layers.
+const PARKS = PLACES.filter((p) => p.points && p.id === 'recycling_park').flatMap((p) => p.points);
+export const isRecyclingPark = (t, pt) => t.amenity === 'recycling' && PARKS.some((k) => (pt.osm && k.osm === pt.osm) || (t.recycling_type === 'centre' && distance(k, pt) < 150));
+
+// All everyday places inside Leuven, grouped by PLACES id: {id: [{lat, lon, name, tags}]}.
+// If OpenStreetMap does not answer, the kinds kept in config.js are still returned, with
+// `failed: true` and nothing cached, so the map can say which layers are missing.
 export async function loadPlaces() {
-  const cached = cacheGet('leuven.places.v3', DAY);
+  const cached = cacheGet('leuven.places.v4', DAY);
   if (cached) return cached;
-  const body = PLACES.map((p) => `${p.type || 'nwr'}${tagFilter(p.tag)}(area.a);`).join('');
-  const j = await overpass(`[out:json][timeout:90];${AREA}(${body});out center tags;`);
-  const out = Object.fromEntries(PLACES.map((p) => [p.id, []]));
+  const out = Object.fromEntries(PLACES.map((p) => [p.id, bundledPoints(p)]));
+  const osmKinds = PLACES.filter((p) => !p.points);
+  const body = osmKinds.flatMap(placeSelectors).map((s) => `${s}(area.a);`).join('');
+  let j;
+  try { j = await overpass(`[out:json][timeout:90];${AREA}(${body});out center tags;`); } catch { return { ...out, failed: true }; }
   for (const el of j.elements || []) {
     const t = el.tags || {};
     const lat = el.lat ?? el.center?.lat;
     const lon = el.lon ?? el.center?.lon;
     if (lat == null) continue;
+    const pt = { lat, lon, osm: `${el.type}/${el.id}` };
+    const park = isRecyclingPark(t, pt);
     // One element can be several things at once (a bench that is also a viewpoint).
-    for (const p of PLACES) {
+    for (const p of osmKinds) {
       if ((p.type || 'nwr') !== 'nwr' && p.type !== el.type) continue;
-      if (!hasTag(t, p.tag)) continue;
+      if (!matchesPlace(t, p)) continue;
+      if (park) continue;
       const name = t['name:en'] || t.name || t.rcn_ref || t.rwn_ref || '';
-      out[p.id].push({ lat, lon, name, tags: pickTags(t), osm: `${el.type}/${el.id}` });
+      out[p.id].push({ ...pt, name, tags: pickTags(t) });
     }
   }
-  cacheSet('leuven.places.v3', out);
+  cacheSet('leuven.places.v4', out);
+  return out;
+}
+
+// What a recycling point takes, in plain words, from OpenStreetMap's recycling:*=yes tags.
+const MATERIALS = {
+  glass_bottles: 'glass bottles and jars', glass: 'glass', clothes: 'clothes', shoes: 'shoes', textiles: 'textiles',
+  batteries: 'batteries', paper: 'paper', cardboard: 'cardboard', cans: 'cans', plastic_packaging: 'plastic packaging',
+  plastic_bottles: 'plastic bottles', metal_packaging: 'metal packaging', cartons: 'drink cartons', plastic: 'plastic',
+  organic: 'food and garden waste', food_waste: 'food waste', green_waste: 'garden waste', waste: 'household rubbish', rest: 'household rubbish',
+  cooking_oil: 'cooking oil', kitchen_oil: 'cooking oil', vegetable_oil: 'cooking oil', oil: 'oil', engine_oil: 'engine oil',
+  scrap_metal: 'scrap metal', metal: 'metal', iron: 'iron', steel: 'steel', electrical_appliances: 'electrical appliances',
+  small_appliances: 'small appliances', low_energy_bulbs: 'energy-saving bulbs', printer_cartridges: 'printer cartridges',
+  books: 'books', corks: 'corks', cork: 'corks', mobile_phones: 'mobile phones', bulky_waste: 'bulky waste', wood: 'wood',
+};
+const PLUGS = { type2: 'Type 2', type2_combo: 'CCS fast', chademo: 'CHAdeMO', type2_cable: 'Type 2 cable', schuko: 'household socket' };
+export function recyclingTakes(t) {
+  const out = [];
+  for (const [k, v] of Object.entries(t)) {
+    if (!k.startsWith('recycling:') || v !== 'yes') continue;
+    const m = k.slice(10);
+    const word = MATERIALS[m] || m.replace(/_/g, ' ');
+    if (!out.includes(word)) out.push(word);
+  }
+  // "glass" next to "glass bottles and jars" says nothing more.
+  if (out.includes('glass bottles and jars')) return out.filter((w) => w !== 'glass');
   return out;
 }
 
 export function pickTags(t) {
-  const keep = ['opening_hours', 'wheelchair', 'fee', 'barrier', 'surface', 'access', 'description', 'website', 'recycling_type', 'indoor', 'route_ref', 'backrest', 'capacity', 'covered', 'bicycle_parking'];
-  return Object.fromEntries(keep.filter((k) => t[k]).map((k) => [k, t[k]]));
+  const keep = ['opening_hours', 'wheelchair', 'fee', 'barrier', 'surface', 'access', 'description', 'website', 'indoor', 'route_ref', 'backrest', 'capacity', 'covered', 'bicycle_parking', 'network', 'operator'];
+  const out = {};
+  if (t.amenity === 'recycling') out.takes = recyclingTakes(t).join(', ') || 'not recorded on OpenStreetMap';
+  if (t.amenity === 'charging_station') {
+    const plugs = Object.entries(PLUGS).filter(([k]) => t[`socket:${k}`] && t[`socket:${k}`] !== 'no')
+      .map(([k, name]) => (/^\d+$/.test(t[`socket:${k}`]) ? `${name} ×${t[`socket:${k}`]}` : name));
+    if (plugs.length) out.plugs = plugs.join(', ');
+  }
+  for (const k of keep) if (t[k]) out[k] = t[k];
+  return out;
 }
 
 const r5 = (v) => Math.round(v * 1e5) / 1e5;
@@ -259,5 +310,3 @@ export async function loadNear(id, selectors, lat, lon) {
   return out;
 }
 
-// Overpass element filters for a PLACES entry, for loadNear().
-export const placeSelectors = (p) => [`${p.type || 'nwr'}${tagFilter(p.tag)}`];
