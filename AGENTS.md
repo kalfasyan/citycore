@@ -215,6 +215,8 @@ js/main.js:              The app (map, layers panel, core sample cards).
 js/data.js:              Overpass (OSM), Open-Meteo, Valhalla, RainViewer.
 js/transit.js:           Public transport providers (Transitous worldwide, iRail Belgian trains).
 js/wms.js:               WMS GetCapabilities / GetFeatureInfo.
+js/find.js:              The search box: kinds of place, streets (suggested while typing), addresses (Nominatim).
+js/streets.js:           Street list from the OSM copy (data/osm/<id>/streets.json) and its matching.
 js/net.js:               politeFetch(): per-host pacing, retries, caching.
 js/i18n.js:              t(), language pick, switcher. Texts in locales/<code>.json.
 js/home.js:              Home prices (Belgian Statbel shape). Used only when the city has HOUSING.

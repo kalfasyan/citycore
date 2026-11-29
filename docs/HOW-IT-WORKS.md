@@ -71,8 +71,8 @@ opens, with Overpass not reachable at all. So these layers are not asked live an
 copy exists:
 
 * [`scripts/fetch-osm.mjs`](../scripts/fetch-osm.mjs) asks Overpass the same queries the map would,
-  one at a time, and writes `data/osm/<city id>/<layer>.json` (`boundary`, `places`, `routes` and
-  one file per `BUSINESSES` group). Each file is `{fetched, source, licence, data}`. A layer that
+  one at a time, and writes `data/osm/<city id>/<layer>.json` (`boundary`, `places`, `routes`,
+  `streets` and one file per `BUSINESSES` group). Each file is `{fetched, source, licence, data}`. A layer that
   fails, or comes back with less than half of what it had, keeps its previous file.
 * The [Refresh OpenStreetMap copies](../.github/workflows/osm-snapshot.yml) GitHub Action runs it
   every Monday at 03:17 UTC, on any change to the script, the workflow, `js/config.js` or
@@ -102,7 +102,7 @@ because they are small and different for every visitor.
 
 | Source | Published rule | What the map does |
 |---|---|---|
-| [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) (search, street names) | Max 1 request/s, no bulk or autocomplete, cache results, identify the app | 1 at a time, ≥ 1.1 s apart; address search only on Enter (suggestions while typing are a local word list, never Nominatim); street name only after a click has settled for 0.7 s, rounded to ~10 m and cached for a day. Browsers send the page as Referer, which identifies the app. |
+| [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) (search, street names) | Max 1 request/s, no bulk or autocomplete, cache results, identify the app | 1 at a time, ≥ 1.1 s apart; address search only on Enter or a click, up to 5 answers to pick from (suggestions while typing are a local word list and the saved street list, never Nominatim); street name only after a click has settled for 0.7 s, rounded to ~10 m and cached for a day. Browsers send the page as Referer, which identifies the app. |
 | [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances) (places, routes, boundary) | A few slots per IP, about 10 000 queries a day | City-wide layers come from saved copies made once a week (see below), so visitors normally send no Overpass query for them. Live, as a fallback: 1 query at a time, ≥ 1 s apart; results kept in `localStorage` (places 1 day, routes 7 days, boundary 30 days). The search adds a query only when someone searches: one small query around the starting point (1.5 km, else 5 km) for that kind, kept 1 day per kind and 1 km square. Tapping a place in the Nearby list asks for that one place's outline (a single way or relation), only for areas, kept 30 days per place. Shops, food and services: one query for the whole city per group, only when that group is switched on, kept 1 day. Answers carrying an Overpass error remark count as failures and are never cached |
 | [OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/) | Valid Referer, attribution, no bulk downloading or prefetching | Normal Leaflet browsing with attribution; never asks beyond zoom 19 |
 | [Valhalla by FOSSGIS](https://fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) (travel-time areas) | Max 1 request/s, low-traffic and non-commercial sites only, OpenStreetMap attribution with a "fix the map" link, valid Referer | 1 at a time, ≥ 1.1 s apart; asked only after the visitor has settled on a spot and a profile for 0.8 s; spot rounded to ~10 m; answers kept in `localStorage` for 7 days; the "Just distance" profile never calls it. If it does not answer, the card says so and falls back to a straight-line circle. |

@@ -23,7 +23,7 @@ the nearest toilet, playground and bus stop within a 15-minute walk.
 | | | |
 |---|---|---|
 | 🚶 **Within reach** | Nearest of 28 kinds of everyday place, on foot, by wheelchair, bike or car, following real streets | OpenStreetMap, Valhalla |
-| 🔎 **Plain-words search** | "somewhere to pee", "dog park", "apotheek": the five nearest, numbered on the map | OpenStreetMap |
+| 🔎 **Plain-words search** | "somewhere to pee", "dog park", "apotheek": the five nearest, numbered on the map. Street names are suggested as you type; an address with a house number goes straight there | OpenStreetMap |
 | ☁️ **Sky** | Weather now, rain hour by hour, air quality, rain radar | Open-Meteo, CAMS, RainViewer |
 | 🛰️ **Surface** | Height, land cover, buildings, the latest satellite picture | Copernicus, ESA WorldCover, Sentinel-2 |
 | 📜 **Rules** · 💧 **Water** · 🪨 **Underground** | Zoning, noise, heritage, floods, groundwater, soil | Your region's open map services |
