@@ -1,0 +1,89 @@
+// Interface language. Small on purpose: no library, no build step.
+//
+// - Texts live in locales/<code>.json, one flat object of "key": "text". English (en.json) is the
+//   reference and the fallback: a key missing from another language shows in English.
+// - `{city}` and other {names} in a text are filled in from `vars`.
+// - In index.html, `data-i18n="key"` sets an element's text, `data-i18n-html="key"` its HTML
+//   (locale files are ours, so this is safe), and `data-i18n-attr="placeholder:key;title:key2"`
+//   its attributes.
+// - The language is, in order: ?lang= in the URL, the visitor's last pick, the browser's
+//   languages, then the city's first language. The switcher appears when the city lists more
+//   than one (CITY.languages); picking one reloads the page so every card is drawn in it.
+//
+// To add a language: copy locales/en.json to locales/<code>.json, translate the values, add the
+// code to CITY.languages. Run `node scripts/i18n-check.mjs` to list missing keys.
+
+const STORE = 'ui.lang';
+let dict = {};
+let fallback = {};
+let vars0 = {};
+export let lang = 'en';
+
+// Native names for the switcher. Add a line when you add a language.
+export const LANGUAGE_NAMES = { en: 'English', nl: 'Nederlands', fr: 'Français', de: 'Deutsch', es: 'Español', it: 'Italiano', pt: 'Português', pl: 'Polski', el: 'Ελληνικά', tr: 'Türkçe', ar: 'العربية', uk: 'Українська', zh: '中文', ja: '日本語' };
+const RTL = new Set(['ar', 'he', 'fa', 'ur']);
+
+export function pickLanguage(available, { url = globalThis.location?.href, stored, browser = globalThis.navigator?.languages } = {}) {
+  const ok = (c) => c && available.includes(c) ? c : null;
+  const short = (c) => String(c || '').toLowerCase().split('-')[0];
+  try { stored ??= globalThis.localStorage?.getItem(STORE); } catch { /* storage blocked */ }
+  const fromUrl = url ? new URL(url).searchParams.get('lang') : null;
+  return ok(short(fromUrl)) || ok(short(stored)) || (browser || []).map(short).find(ok) || available[0] || 'en';
+}
+
+export function t(key, vars = {}) {
+  const s = dict[key] ?? fallback[key] ?? key;
+  return s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : k in vars0 ? vars0[k] : m));
+}
+
+async function load(code) {
+  const r = await fetch(new URL(`../locales/${code}.json`, import.meta.url));
+  if (!r.ok) throw new Error(`locale ${code}: HTTP ${r.status}`);
+  return r.json();
+}
+
+// Fill every marked element under `root`.
+export function translate(root = document) {
+  root.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  root.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); });
+  root.querySelectorAll('[data-i18n-attr]').forEach((el) => {
+    for (const pair of el.dataset.i18nAttr.split(';')) {
+      const [attr, key] = pair.split(':').map((x) => x.trim());
+      if (attr && key) el.setAttribute(attr, t(key));
+    }
+  });
+}
+
+function switcher(available) {
+  const nav = document.querySelector('#top nav');
+  if (!nav || available.length < 2) return;
+  const sel = document.createElement('select');
+  sel.id = 'lang';
+  sel.className = 'pill lang';
+  sel.setAttribute('aria-label', t('lang.label'));
+  // Short codes keep the pill small on a phone; the full native name is in the tooltip and list.
+  sel.title = LANGUAGE_NAMES[lang] || lang;
+  sel.innerHTML = available.map((c) => `<option value="${c}" label="🌐 ${c.toUpperCase()}"${c === lang ? ' selected' : ''}>${LANGUAGE_NAMES[c] || c}</option>`).join('');
+  sel.addEventListener('change', () => {
+    try { localStorage.setItem(STORE, sel.value); } catch { /* storage blocked */ }
+    const u = new URL(location.href);
+    u.searchParams.delete('lang');
+    location.replace(u);
+  });
+  nav.append(sel);
+}
+
+// Pick the language, load its texts and translate the page. Never throws: on any failure the
+// page stays in English.
+export async function initI18n(available = ['en'], vars = {}) {
+  vars0 = vars;
+  lang = pickLanguage(available);
+  try { fallback = await load('en'); } catch { fallback = {}; }
+  try { dict = lang === 'en' ? fallback : await load(lang); } catch { dict = fallback; lang = 'en'; }
+  document.documentElement.lang = lang;
+  document.documentElement.dir = RTL.has(lang) ? 'rtl' : 'ltr';
+  translate();
+  document.title = t('app.title');
+  switcher(available);
+  return lang;
+}

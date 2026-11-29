@@ -4,6 +4,7 @@
 // for its accuracy appears and the map follows it as they walk. Drag the map and following stops
 // (the button turns hollow); tap again to jump back and follow. Nothing is asked until the first
 // tap, the position never leaves the browser, and watching pauses while the tab is hidden.
+import { CITY } from './config.js';
 const L = window.L;
 
 const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" class="lc-core"/><circle cx="12" cy="12" r="7.5" class="lc-ring"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3" class="lc-ticks"/></svg>';
@@ -112,7 +113,7 @@ export function initLocate(map, ctx) {
     if (mode === 'locating') {
       if (!ctx.inArea(last)) {
         setMode('shown');
-        ctx.toast('📍 You seem to be outside the Leuven area this map covers.', 4500);
+        ctx.toast(`📍 You seem to be outside the ${CITY.name} area this map covers.`, 4500);
         return;
       }
       setMode('follow');

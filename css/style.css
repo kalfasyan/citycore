@@ -99,6 +99,8 @@ nav { display: flex; gap: 8px; }
   background: var(--panel); box-shadow: var(--shadow); font-size: 14px; white-space: nowrap; transition: transform .2s var(--ease-bounce), background .2s;
 }
 .pill b { font-weight: 600; }
+/* Language switcher (js/i18n.js): a pill-shaped select, shown only when the city has 2+ languages. */
+select.pill.lang { appearance: none; padding: 11px 14px; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
 .pill:hover { transform: translateY(-2px); }
 .pill:active { transform: translateY(1px) scale(.97); }
 .pill[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
@@ -665,6 +667,7 @@ body.find-open #search-msg { display: none; }
   #top > nav .pill { width: 36px; padding: 0; justify-content: center; }
   #top > nav .pill-hot { background: var(--accent); border-color: transparent; }
   #top > nav .pill b { display: none; }
+  #top > nav select.pill.lang { width: auto; padding: 0 10px; font-size: 13px; }
   #quick button:active { transform: scale(.96); }
   body.find-open #quick { visibility: hidden; }
 

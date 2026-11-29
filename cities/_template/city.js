@@ -1,0 +1,66 @@
+// Template for a new city. Copy this folder to cities/<your-city>/, change every value marked ✏️,
+// then point js/city.js at it. Step-by-step guide: docs/NEW-CITY.md.
+//
+// It runs as it is: it is filled in for Utrecht (the Netherlands) as a worked example, using only
+// the global sources every city gets for free (OpenStreetMap places, shops and routes, weather and
+// air quality, travel-time areas, the latest satellite image). Regional layers (zoning, floods,
+// soil...) are added in step 3 once you have found your region's map services.
+
+// ---------- 1. Who and where (required) ----------
+export const CITY = {
+  id: 'utrecht', // ✏️ lowercase, no spaces: used for browser storage keys
+  name: 'Utrecht', // ✏️ as people write it
+  country: 'NL', // ✏️ ISO 3166-1 alpha-2
+  region: 'the Netherlands', // ✏️ where the regional layers below apply, for messages
+  center: [52.0907, 5.1214], zoom: 13, // ✏️ start view: [lat, lon] and Leaflet zoom
+  bounds: [[52.03, 5.0], [52.14, 5.2]], // ✏️ [[south, west], [north, east]] around the city
+  // ✏️ The city's boundary in OpenStreetMap: its exact `name` tag and `admin_level` (8 for most
+  // municipalities in Europe; check the boundary relation on openstreetmap.org).
+  osmArea: { name: 'Utrecht', adminLevel: 8 },
+  timezone: 'Europe/Amsterdam', // ✏️ IANA time zone
+  geocoder: { countrycodes: 'nl', viewbox: [5.0, 52.14, 5.2, 52.03] }, // ✏️ west, north, east, south
+  languages: ['en', 'nl'], // ✏️ interface languages; each needs locales/<code>.json
+  tryHere: [ // ✏️ 3 to 5 well-known spots for the welcome card
+    { name: '⛪ Dom Tower', lat: 52.09075, lon: 5.12133 },
+    { name: '🚆 Utrecht Centraal', lat: 52.08897, lon: 5.11023 },
+    { name: '🌳 Wilhelminapark', lat: 52.08417, lon: 5.13472 },
+  ],
+  surprise: '🚲 Cycling along the Oudegracht…', // ✏️ optional local joke for "Surprise me"
+  // Optional: weatherFallback: { text, href }, worldcover: { file, bounds }, surpriseBounds, searchRadius (m).
+};
+
+// ---------- 2. Local and regional publishers (optional) ----------
+// One entry per publisher, shown in the Sources list. Layers and places point at these ids.
+// { title, publisher, licence, url, via, note }
+export const SOURCES = {};
+
+// ---------- 3. Regional map layers (optional) ----------
+// WMS layers from your region's open map services. `group` is a stratum of the core sample:
+// sky, surface, outdoors, rules, water, underground. Shape (see cities/leuven/city.js for 17 examples):
+// { id, group, name, kind: 'wms', source, url, layer, opacity, query: true, fields: [...], explain }
+export const BASEMAPS = [];
+export const OVERLAYS = [];
+
+// ---------- 4. Local additions to the everyday places (optional) ----------
+// add:   kinds only this city has, kept by hand: { after, id, name, icon, color, source, points: [{ name, lat, lon, tags }] }
+// patch: local notes and links on global kinds: { pharmacy: { note, link: { text, href } } }
+export const PLACE_EXTRAS = {
+  add: [],
+  patch: {
+    defibrillator: { note: 'In an emergency call 112 first.' }, // ✏️ your emergency number
+  },
+};
+
+// ---------- 5. Home prices (optional) ----------
+// null hides the Home stratum. See cities/leuven/city.js and js/home.js for the Belgian version.
+export const HOUSING = null;
+
+// ---------- 6. Glossary (optional) ----------
+// Translates words that your region's map services answer in the local language:
+// { 'woongebied': 'residential area' }. Keys are lowercase.
+export const GLOSSARY = {};
+
+// ---------- 7. Where to look things up by hand (optional) ----------
+// `default` is the official map viewer for your region; add one per source id if useful.
+// { default: { text: 'PDOK viewer', url: (lat, lon) => `https://...` } }
+export const LOOKUP = {};

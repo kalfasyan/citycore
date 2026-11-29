@@ -11,7 +11,7 @@
   "bin": {
     "leuven": "cli/leuven.js"
   },
-  "files": ["lib/", "cli/", "js/config.js", "js/data.js", "js/net.js", "js/satellite.js", "js/worldcover.js", "js/wms.js", "data/", "docs/API.md"],
+  "files": ["lib/", "cli/", "js/config.js", "js/city.js", "cities/", "js/data.js", "js/net.js", "js/satellite.js", "js/worldcover.js", "js/wms.js", "data/", "docs/API.md"],
   "scripts": {
     "test": "node --test"
   },
