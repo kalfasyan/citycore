@@ -1,6 +1,6 @@
 // Polite networking. Every request the map makes goes through politeFetch(), which:
 // - follows each host's published usage policy (see HOSTS and the "Being a good API citizen"
-//   section of README.md) and, where a host publishes none, stays mild: one or two requests
+//   section of docs/HOW-IT-WORKS.md) and, where a host publishes none, stays mild: one or two requests
 //   at a time with a short gap between them;
 // - retries 429 and 5xx answers at most twice, waiting for Retry-After or backing off (2 s, 4 s);
 // - remembers GET answers for a few minutes, so the same question is not asked twice.
@@ -10,7 +10,9 @@
 // browser (the library and CLI in lib/ and cli/) there is no Referer, so we send a generic
 // User-Agent that names this project instead; callers can replace it with setUserAgent().
 
-const HOSTS = {
+import * as city from './city.js';
+
+const GLOBAL_HOSTS = {
   // Nominatim usage policy: at most 1 request per second, no bulk, cache results.
   'nominatim.openstreetmap.org': { concurrency: 1, gap: 1100, ttl: 24 * 3600e3 },
   // Overpass: a couple of slots per IP; run one query at a time. Results are also cached in
@@ -34,11 +36,13 @@ const HOSTS = {
   // Google Forms / Sheets (mistake reports and their counts).
   'docs.google.com': { concurrency: 1, gap: 1000, ttl: 5 * 60e3 },
 };
-// Flemish and other map services publish no limits for GetFeatureInfo: stay mild.
+// Hosts the city adds (its regional services), with their published rules.
+const HOSTS = { ...GLOBAL_HOSTS, ...(city.HOSTS || {}) };
+// Regional map services mostly publish no limits for GetFeatureInfo: stay mild.
 const DEFAULT = { concurrency: 2, gap: 150, ttl: 10 * 60e3 };
 
 const IN_BROWSER = typeof window !== 'undefined' && typeof document !== 'undefined';
-let userAgent = 'leuven-civ/0.1 (+https://github.com/kalfasyan/leuven)';
+let userAgent = 'citycore/0.1 (+https://github.com/kalfasyan/leuven)';
 export function setUserAgent(ua) { if (ua) userAgent = String(ua); }
 
 const queues = new Map();

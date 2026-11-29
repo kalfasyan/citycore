@@ -1,4 +1,4 @@
-import { LEUVEN, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, BUSINESSES, STRATA, GLOSSARY, LINKS, TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES, HOUSING } from './config.js';
+import { CITY, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, BUSINESSES, STRATA, GLOSSARY, LINKS, LOOKUP, lookupLink, TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES, HOUSING } from './config.js';
 import { loadHousing, priceLayer, homeCards } from './home.js';
 import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
 import { openReport, initReport, votesHtml, meToo, countsReady, toggleComments } from './report.js';
@@ -9,10 +9,14 @@ import { initBusiness, businessHtml, toggleBusiness, businessOn } from './busine
 import { latestScene, vrestoLiteUrl } from './satellite.js';
 import { loadLibs, sentinelLayer, cogLayer, pixelAt } from './satellite-layer.js';
 import { PALETTE as WC_PALETTE, VIEWER as WC_VIEWER, FILE as WC_FILE_PATH, BOUNDS as WC_BOUNDS } from './worldcover.js';
-const WC_FILE = new URL(`../${WC_FILE_PATH}`, import.meta.url).href;
+const WC_FILE = WC_FILE_PATH && new URL(`../${WC_FILE_PATH}`, import.meta.url).href;
 import { loadPlaces, loadRoutes, loadBoundary, loadShape, weather, airQuality, elevation, radarFrames, distance, isochrone, isochroneUrl, insideArea, API_URLS } from './data.js';
 import { initLocate } from './locate.js';
 import { initSheet } from './sheet.js';
+import { initI18n, t } from './i18n.js';
+
+// Interface language first, so everything drawn below can use t().
+await initI18n(CITY.languages || ['en'], { city: CITY.name });
 
 const L = window.L;
 const $ = (s, el = document) => el.querySelector(s);
@@ -53,8 +57,10 @@ function writeHash() {
 }
 
 // ---------- map ----------
-const map = L.map('map', { zoomControl: false, minZoom: 11, maxBounds: [[50.6, 4.2], [51.15, 5.2]] })
-  .setView(LEUVEN.center, LEUVEN.zoom);
+// The city box with `m` degrees around it: how far the map lets you pan.
+const pad = ([[s, w], [n, e]], m) => [[s - m, w - m], [n + m, e + m]];
+const map = L.map('map', { zoomControl: false, minZoom: 11, maxBounds: CITY.maxBounds || pad(CITY.bounds, 0.25) })
+  .setView(CITY.center, CITY.zoom);
 L.control.zoom({ position: 'bottomleft' }).addTo(map);
 L.control.scale({ position: 'bottomleft', imperial: false }).addTo(map);
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
@@ -88,7 +94,7 @@ async function overlayLayer(cfg) {
         layer = L.tileLayer(`${host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`, {
           opacity: cfg.opacity, maxNativeZoom: 7, maxZoom: 21, attribution: 'Radar: RainViewer',
         });
-        layer._label = new Date(f.time * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
+        layer._label = new Date(f.time * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: CITY.timezone });
       }
     } catch { /* handled below */ }
   } else if (cfg.kind === 'sentinel') {
@@ -206,7 +212,7 @@ function satLegend() {
   const s = sat.scene;
   if (!s) return '';
   const c = map.getCenter();
-  const when = new Date(s.datetime).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
+  const when = new Date(s.datetime).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: CITY.timezone });
   return `<p class="lg-note">🛰️ Taken ${esc(niceDate(s.date))} at ${esc(when)} by ${esc(s.platform || 'Sentinel-2')}, tile ${esc(s.tile)}. ${s.cloud != null ? `${Math.round(s.cloud)}% of the scene is cloud.` : ''}
     ${state.satCloud != null ? `Cloud limit ${state.satCloud}%.` : 'Newest image, whatever the clouds.'}</p>
     <p class="lg-note"><a href="${esc(vrestoLiteUrl(c.lat, c.lng, map.getZoom(), s, state.satCloud))}" target="_blank" rel="noopener">Compare dates in Vresto Lite ↗</a> · <a href="${esc(s.item)}" target="_blank" rel="noopener">scene record ↗</a></p>`;
@@ -472,13 +478,7 @@ const STRATUM_UI = {
 const ui = (id) => STRATUM_UI[id] || { emoji: '•', depth: '' };
 
 // Places to start from on the welcome card. Coordinates checked with OpenStreetMap Nominatim.
-const TRY = [
-  { name: '🏛️ Grote Markt (main square)', lat: 50.87911, lon: 4.70109 },
-  { name: '🏰 Arenberg Castle', lat: 50.86333, lon: 4.68362 },
-  { name: '⛪ Park Abbey', lat: 50.86451, lon: 4.71775 },
-  { name: '🌳 Kessel-Lo park', lat: 50.89553, lon: 4.72447 },
-  { name: '🌲 Heverlee woods', lat: 50.83617, lon: 4.68515 },
-];
+const TRY = CITY.tryHere || [];
 
 function toast(msg, ms = 2600) {
   const t = $('#toast');
@@ -570,7 +570,7 @@ function buildDrawer() {
       <label class="chip" data-layer="${r.id}" style="--c:${r.color}">
         <input type="checkbox" value="${r.id}"><span class="emo">${r.icon}</span><span>${esc(r.name)}</span><em class="status"></em>
       </label>`).join('') + '</div>' : '';
-  const homeHtml = `<h3 style="--c:var(--home)"><span class="dot">🏠</span>Home prices (Statbel)</h3>` + Object.entries(HOUSING.types).map(([id, t]) => `
+  const homeHtml = !HOUSING ? '' : `<h3 style="--c:var(--home)"><span class="dot">🏠</span>Home prices (Statbel)</h3>` + Object.entries(HOUSING.types).map(([id, t]) => `
       <label class="row" data-layer="price_${id}" title="Median sale price per municipality, latest published quarter" style="--c:var(--home)">
         <input type="checkbox" value="price_${id}"><span class="switch"></span><span class="label">${esc(t.short)}s</span><em class="status"></em>
       </label>`).join('') + '<p class="legend" id="price-legend" hidden></p>';
@@ -682,12 +682,7 @@ function updateProgress() {
 
 // Links that let anyone double-check a card against the publisher: the raw answer and a viewer.
 const checkHtml = (links) => (links?.length ? `<p class="check">🔍 Check the source: ${links.map((l) => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.text)} ↗</a>`).join(' · ')}</p>` : '');
-function viewerFor(sourceId, lat, lon) {
-  if (sourceId === 'dov') return { text: 'DOV viewer', href: LINKS.dov(lat, lon) };
-  if (sourceId === 'erfgoed') return { text: 'Heritage inventory', href: LINKS.erfgoed(lat, lon) };
-  if (sourceId === 'osm') return { text: 'OpenStreetMap', href: LINKS.osm(lat, lon) };
-  return { text: 'Geopunt map', href: LINKS.geopunt(lat, lon) };
-}
+const viewerFor = lookupLink;
 const osmLink = (pt) => (pt.osm ? `https://www.openstreetmap.org/${pt.osm}` : LINKS.osm(pt.lat, pt.lon));
 
 function card(stratumId, key, title, sourceId, check = []) {
@@ -1006,7 +1001,7 @@ async function drill(lat, lon, { pan = false } = {}) {
     $('#core-place').textContent = n.title;
     $('#core-where').textContent = `${n.area ? `${n.area} · ` : ''}${lat.toFixed(5)}° N, ${lon.toFixed(5)}° E`;
   }).catch(() => {});
-  $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button> 🔎 Check by hand: <a target="_blank" rel="noopener" href="${LINKS.geopunt(lat, lon)}">Geopunt</a> · <a target="_blank" rel="noopener" href="${LINKS.dov(lat, lon)}">Underground (DOV)</a> · <a target="_blank" rel="noopener" href="${LINKS.erfgoed(lat, lon)}">Heritage</a> · <a target="_blank" rel="noopener" href="${LINKS.osm(lat, lon)}">OSM</a>`;
+  $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button> 🔎 Check by hand: ${[...new Map(Object.values(LOOKUP).map((l) => [l.text, l])).values()].map((l) => `<a target="_blank" rel="noopener" href="${esc(l.url(lat, lon))}">${esc(l.text)}</a>`).join(' · ')}`;
   $('#core-nav').innerHTML = STRATA.map((s) => `<button type="button" data-go="${s.id}" style="--c:var(--${s.id})">${ui(s.id).emoji} ${esc(s.id === 'nearby' ? 'Nearby' : s.name)}</button>`).join('');
   $('#strata').innerHTML = STRATA.map(section).join('');
   $('#st-sky .cards')?.insertAdjacentHTML('afterend', VRESTO_BTN);
@@ -1018,7 +1013,7 @@ async function drill(lat, lon, { pan = false } = {}) {
   const alive = () => id === drillId;
 
   // Sky
-  const w = card('sky', 'weather', 'Weather now and rain in the next 24 hours', 'openmeteo', [{ text: 'raw forecast', href: API_URLS.weather(lat, lon) }, { text: 'KMI forecast', href: 'https://www.meteo.be/en/leuven' }]);
+  const w = card('sky', 'weather', 'Weather now and rain in the next 24 hours', 'openmeteo', [{ text: 'raw forecast', href: API_URLS.weather(lat, lon) }, ...(CITY.weatherFallback ? [CITY.weatherFallback] : [])]);
   weather(lat, lon).then((j) => {
     if (!alive()) return;
     const c = j.current;
@@ -1037,7 +1032,7 @@ async function drill(lat, lon, { pan = false } = {}) {
       <p>${verdict}${next3 > 0 ? ` About ${next3.toFixed(1)} mm expected in the next 3 hours.` : ''}</p>
       <div class="bars" aria-label="Chance of rain per hour">${bars}</div>
       <div class="bars-axis"><span>now</span><span>+12 h</span><span>+24 h</span></div>`);
-  }).catch(() => alive() && w.fail('The forecast service did not answer.', { href: 'https://www.meteo.be/en/leuven', text: 'KMI forecast for Leuven' }));
+  }).catch(() => alive() && w.fail('The forecast service did not answer.', CITY.weatherFallback));
 
   const aq = card('sky', 'air', 'Air quality', 'openmeteo', [{ text: 'raw model values', href: API_URLS.air(lat, lon) }, { text: 'IRCEL measurements', href: 'https://www.irceline.be/en' }]);
   airQuality(lat, lon).then((j) => {
@@ -1074,22 +1069,22 @@ async function drill(lat, lon, { pan = false } = {}) {
         let code = null;
         try { code = await landCoverAt(lat, lon); } catch { if (alive()) c.fail('The land cover map could not be read. Try reloading the page.', { href: WC_VIEWER, text: 'Look it up in the Terrascope viewer' }); return; }
         if (!alive()) return;
-        if (!code) return c.set('<p class="muted">This spot is outside the land cover map we keep for the Leuven area.</p>');
+        if (!code) return c.set(`<p class="muted">This spot is outside the land cover map we keep for the ${esc(CITY.name)} area.</p>`);
         return c.set(propsHtml([{ class_code: code }], cfg) + (cfg.explain ? `<p class="explain">${esc(cfg.explain)}</p>` : ''));
       }
       const res = await resolveLayer(cfg);
       if (!alive()) return;
-      if (!res.name) return c.fail('This layer could not be found on the service today.', { href: LINKS.geopunt(lat, lon), text: 'Look it up on Geopunt' });
+      if (!res.name) return c.fail('This layer could not be found on the service today.', lookupLink(cfg.source, lat, lon));
       const info = await featureInfo(cfg.url, res.name, lat, lon, cfg.radius || 15, cfg.infoFormat ? [].concat(cfg.infoFormat) : undefined);
       if (!alive()) return;
-      if (info.error) return c.fail(`Live lookup ${info.error}.`, { href: cfg.source === 'dov' ? LINKS.dov(lat, lon) : LINKS.geopunt(lat, lon), text: 'Look it up by hand' });
+      if (info.error) return c.fail(`Live lookup ${info.error}.`, { ...lookupLink(cfg.source, lat, lon), text: 'Look it up by hand' });
       if (!info.features.length) return c.set(`<p class="muted">${cfg.radius ? `Nothing within about ${cfg.radius} m.` : 'Nothing mapped at this spot.'}</p>`);
       c.set(propsHtml(info.features, cfg) + (cfg.explain ? `<p class="explain">${esc(cfg.explain)}</p>` : ''));
     })().catch(() => alive() && c.fail('Lookup failed.'));
   }
 
   // Home: buying, renting, safety
-  homeCards({ card, esc, lat, lon, alive });
+  if (HOUSING) homeCards({ card, esc, lat, lon, alive });
 
   // Nearby
   nearbyCards.lat = lat; nearbyCards.lon = lon; nearbyCards.nb = null; nearbyCards.rc = null;
@@ -1206,9 +1201,9 @@ initFind({
 });
 
 // ---------- surprise me: drill a random spot ----------
-const SURPRISE = ['🎲 Rolling the dice…', '🎯 Throwing a dart at the map…', '🪂 Parachuting in…', '🐿️ Following a squirrel…', '🍺 Wandering home from the Oude Markt…'];
+const SURPRISE = ['🎲 Rolling the dice…', '🎯 Throwing a dart at the map…', '🪂 Parachuting in…', '🐿️ Following a squirrel…', ...(CITY.surprise ? [CITY.surprise] : [])];
 $('#btn-surprise').addEventListener('click', () => {
-  const [[s, w], [n, e]] = [[50.855, 4.665], [50.905, 4.745]];
+  const [[s, w], [n, e]] = CITY.surpriseBounds || CITY.bounds;
   const lat = s + Math.random() * (n - s);
   const lon = w + Math.random() * (e - w);
   toast(SURPRISE[Math.floor(Math.random() * SURPRISE.length)]);
@@ -1252,7 +1247,7 @@ function syncLayout() {
   const phone = isPhone();
   const top = Math.ceil($('#top').getBoundingClientRect().bottom);
   if (phone) root.setProperty('--top', `${top}px`); else root.removeProperty('--top');
-  $('#q').placeholder = phone ? 'Search Leuven…' : 'What are you looking for?';
+  $('#q').placeholder = t(phone ? 'search.placeholder.phone' : 'search.placeholder');
   const w = $('#welcome');
   root.setProperty('--welcome-h', `${w.offsetHeight ? w.offsetHeight + 8 : 0}px`);
   const bottom = !$('#core').hidden && phone ? $('#core').offsetHeight : 0;
@@ -1272,7 +1267,7 @@ function buildAlmanac() {
       <p>${esc(s.note)}</p>
       <p class="muted">${esc(s.publisher)}</p>
       <span class="tag">${esc(s.licence)}</span> <span class="tag">${esc(s.via)}</span></article>`).join('') +
-    `<p class="muted foot">Everything is fetched live from the publishers when you open the page or click the map, except the home prices, which are saved from Statbel into this site (data/housing.json) because Statbel has no live service for them. See <a href="https://github.com/kalfasyan/leuven/blob/main/docs/DATA.md" target="_blank" rel="noopener">docs/DATA.md</a> for the full dataset plan.</p>` +
+    `<p class="muted foot">Everything is fetched live from the publishers when you open the page or click the map, ${HOUSING ? 'except the home prices, which are saved from Statbel into this site (data/housing.json) because Statbel has no live service for them' : 'except the files saved with the site, which the Sources list names'}. See <a href="https://github.com/kalfasyan/leuven/blob/main/docs/DATA.md" target="_blank" rel="noopener">docs/DATA.md</a> for the full dataset plan.</p>` +
     `<p class="muted foot">Free and ad-free. If it helps you, you can <a href="https://buymeacoffee.com/kalfasyan" target="_blank" rel="noopener">buy me a coffee ☕</a>.</p>`;
 }
 $('#btn-almanac').addEventListener('click', () => $('#almanac').showModal());

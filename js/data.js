@@ -1,5 +1,5 @@
 // Live data from JSON APIs: OpenStreetMap (Overpass: places, routes, boundary), Open-Meteo, RainViewer.
-import { PLACES, ROUTES, LEUVEN, ROUTING } from './config.js';
+import { PLACES, ROUTES, CITY, ROUTING } from './config.js';
 import { politeFetch } from './net.js';
 import { fetchWithTimeout } from './wms.js';
 
@@ -35,7 +35,11 @@ export async function overpass(query) {
   throw err;
 }
 
-const AREA = 'area["boundary"="administrative"]["admin_level"="8"]["name"="Leuven"]->.a;';
+// The city in OpenStreetMap, as an Overpass filter. Every city-wide query runs inside it.
+const CITY_REL = `rel["boundary"="administrative"]["admin_level"="${CITY.osmArea.adminLevel}"]["name"="${CITY.osmArea.name}"]`;
+const AREA = `${CITY_REL};map_to_area->.a;`;
+// Browser storage keys are prefixed with the city, so two cities on one domain never mix.
+const K = (key) => `${CITY.id}.${key}`;
 
 // Overpass filter for one PLACES tag: `key=value`, `key!=value` or a bare `key`, several joined by `;`.
 const conds = (tag) => tag.split(';').map((c) => { const m = /^([^!=]+)(!?=)?(.*)$/.exec(c.trim()); return [m[1], m[2] || '', m[3]]; });
@@ -58,11 +62,11 @@ export const bundledPoints = (p) => (p.points || []).map(({ lat, lon, name, tags
 const PARKS = PLACES.filter((p) => p.points && p.id === 'recycling_park').flatMap((p) => p.points);
 export const isRecyclingPark = (t, pt) => t.amenity === 'recycling' && PARKS.some((k) => (pt.osm && k.osm === pt.osm) || (t.recycling_type === 'centre' && distance(k, pt) < 150));
 
-// All everyday places inside Leuven, grouped by PLACES id: {id: [{lat, lon, name, tags}]}.
+// All everyday places inside the city, grouped by PLACES id: {id: [{lat, lon, name, tags}]}.
 // If OpenStreetMap does not answer, the kinds kept in config.js are still returned, with
 // `failed: true` and nothing cached, so the map can say which layers are missing.
 export async function loadPlaces() {
-  const cached = cacheGet('leuven.places.v4', DAY);
+  const cached = cacheGet(K('places.v4'), DAY);
   if (cached) return cached;
   const out = Object.fromEntries(PLACES.map((p) => [p.id, bundledPoints(p)]));
   const osmKinds = PLACES.filter((p) => !p.points);
@@ -85,7 +89,7 @@ export async function loadPlaces() {
       out[p.id].push({ ...pt, name, tags: pickTags(t) });
     }
   }
-  cacheSet('leuven.places.v4', out);
+  cacheSet(K('places.v4'), out);
   return out;
 }
 
@@ -131,7 +135,7 @@ export function pickTags(t) {
 // switches it on: [{lat, lon, name, tags, osm}], kept in localStorage for a day per group. Overpass
 // is asked once for the whole city, through the same one-at-a-time queue as everything else.
 export async function loadBusinesses(kind) {
-  const key = `leuven.biz.v1.${kind.id}`;
+  const key = K(`biz.v1.${kind.id}`);
   const cached = cacheGet(key, DAY);
   if (cached) return cached;
   const body = kind.osm.map((f) => `nwr${f}(area.a);`).join('');
@@ -167,13 +171,13 @@ export function businessTags(t) {
 
 const r5 = (v) => Math.round(v * 1e5) / 1e5;
 
-// Signposted routes crossing Leuven, grouped by ROUTES id:
-// {id: [{name, ref, network, lines: [[[lat, lon], ...], ...]}]}. Geometry is clipped to the Leuven box.
+// Signposted routes crossing the city, grouped by ROUTES id:
+// {id: [{name, ref, network, lines: [[[lat, lon], ...], ...]}]}. Geometry is clipped to the city box.
 export async function loadRoutes() {
-  const cached = cacheGet('leuven.routes.v2', 7 * DAY);
+  const cached = cacheGet(K('routes.v2'), 7 * DAY);
   if (cached) return cached;
   const kinds = ROUTES.flatMap((r) => r.route).join('|');
-  const [[s, w], [n, e]] = LEUVEN.bounds;
+  const [[s, w], [n, e]] = CITY.bounds;
   const j = await overpass(`[out:json][timeout:120];${AREA}rel["type"="route"]["route"~"^(${kinds})$"](area.a);out tags geom(${s},${w},${n},${e});`);
   const out = Object.fromEntries(ROUTES.map((r) => [r.id, []]));
   for (const el of j.elements || []) {
@@ -194,7 +198,7 @@ export async function loadRoutes() {
     if (!lines.length) continue;
     out[kind.id].push({ name: t['name:en'] || t.name || t.ref || '', ref: t.ref || '', network: t.network || '', osm: `relation/${el.id}`, lines });
   }
-  cacheSet('leuven.routes.v2', out);
+  cacheSet(K('routes.v2'), out);
   return out;
 }
 
@@ -204,7 +208,7 @@ export async function loadRoutes() {
 export async function loadShape(osm) {
   const m = /^(way|relation)\/(\d+)$/.exec(osm || '');
   if (!m) return [];
-  const key = `leuven.shape.v1.${osm}`;
+  const key = K(`shape.v1.${osm}`);
   const cached = cacheGet(key, 30 * DAY);
   if (cached) return cached;
   const j = await overpass(`[out:json][timeout:25];${m[1] === 'way' ? 'way' : 'rel'}(${m[2]});out geom;`);
@@ -221,13 +225,13 @@ export async function loadShape(osm) {
 
 // The municipal boundary as a list of [lat, lon] lines (outer ways, unstitched).
 export async function loadBoundary() {
-  const cached = cacheGet('leuven.boundary.v1', 30 * DAY);
+  const cached = cacheGet(K('boundary.v1'), 30 * DAY);
   if (cached) return cached;
-  const j = await overpass('[out:json][timeout:60];rel["boundary"="administrative"]["admin_level"="8"]["name"="Leuven"];out geom;');
+  const j = await overpass(`[out:json][timeout:60];${CITY_REL};out geom;`);
   const rel = (j.elements || [])[0];
   const lines = (rel?.members || []).filter((m) => m.type === 'way' && m.role !== 'inner' && m.geometry)
     .map((m) => m.geometry.map((g) => [g.lat, g.lon]));
-  cacheSet('leuven.boundary.v1', lines);
+  cacheSet(K('boundary.v1'), lines);
   return lines;
 }
 
@@ -236,12 +240,12 @@ const r2 = (v) => Math.round(v * 1e4) / 1e4;
 // The exact API calls behind the Sky and Surface cards, so visitors can open the raw answer.
 export const API_URLS = {
   weather: (lat, lon) => `https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
-    latitude: r2(lat), longitude: r2(lon), timezone: 'Europe/Brussels', forecast_hours: '24',
+    latitude: r2(lat), longitude: r2(lon), timezone: CITY.timezone, forecast_hours: '24',
     current: 'temperature_2m,precipitation,weather_code,wind_speed_10m,cloud_cover',
     hourly: 'precipitation_probability,precipitation,temperature_2m',
   })}`,
   air: (lat, lon) => `https://air-quality-api.open-meteo.com/v1/air-quality?${new URLSearchParams({
-    latitude: r2(lat), longitude: r2(lon), timezone: 'Europe/Brussels', current: 'european_aqi,pm2_5,pm10,nitrogen_dioxide,ozone',
+    latitude: r2(lat), longitude: r2(lon), timezone: CITY.timezone, current: 'european_aqi,pm2_5,pm10,nitrogen_dioxide,ozone',
   })}`,
   elevation: (lat, lon) => `https://api.open-meteo.com/v1/elevation?latitude=${r2(lat)}&longitude=${r2(lon)}`,
 };
@@ -292,7 +296,7 @@ export function isochroneUrl(lat, lon, profile, minutes) {
   return `${ROUTING.isochrone}?json=${encodeURIComponent(JSON.stringify(q))}`;
 }
 export async function isochrone(lat, lon, profile, minutes) {
-  const key = `leuven.reach.v1.${profile.id}.${minutes}.${r2(lat)},${r2(lon)}`;
+  const key = K(`reach.v1.${profile.id}.${minutes}.${r2(lat)},${r2(lon)}`);
   const cached = cacheGet(key, 7 * DAY);
   if (cached) return cached;
   const r = await politeFetch(isochroneUrl(lat, lon, profile, minutes), {}, 20000);
@@ -327,7 +331,7 @@ export function insideArea(pt, polys) {
 // light for Overpass. It is asked only when someone searches, and kept in localStorage for a day
 // for that kind and a 1 km square, so nearby searches share it.
 export async function loadNear(id, selectors, lat, lon) {
-  const key = `leuven.near.${id}.${lat.toFixed(2)},${lon.toFixed(2)}.v1`;
+  const key = K(`near.${id}.${lat.toFixed(2)},${lon.toFixed(2)}.v1`);
   const cached = cacheGet(key, DAY);
   if (cached) return cached;
   let out = [];

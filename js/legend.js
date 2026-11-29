@@ -6,6 +6,8 @@
 // actually occur in Leuven). Dutch class names are translated; the Dutch original is kept in
 // `nl` so people can match what they see in the official viewers. See docs/DATA.md.
 
+import { CITY } from './config.js';
+
 // kind: 'fill' (default), 'hatch' (diagonal lines over the fill), 'grid' (thin squares), 'dots', 'cross',
 // 'line', 'dash' (dotted line), 'up' / 'down' / 'diamond' / 'dot' (point symbols), 'outline'.
 export const LEGENDS = {
@@ -186,7 +188,7 @@ export function mapSymbols(reach) {
       ...(reach.area ? [{ kind: 'fill', c: '#8b5cf6', o: 0.25, s: '#8b5cf6', label: `${reach.title}, following the streets` }] : []),
       { kind: 'ring', c: '#8b5cf6', label: `${reach.title}, as the crow flies` },
     ] : []),
-    { kind: 'dash', c: '#ea580c', label: 'Leuven city limits' },
+    { kind: 'dash', c: '#ea580c', label: `${CITY.name} city limits` },
   ];
 }
 

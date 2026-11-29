@@ -14,61 +14,61 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <main id="map" aria-label="Map of Leuven"></main>
+  <main id="map" aria-label="Map of Leuven" data-i18n-attr="aria-label:map.aria"></main>
 
   <header id="top">
-    <a class="brand" href="./" aria-label="Leuven, top to bottom: start over">
+    <a class="brand" href="./" aria-label="Leuven, top to bottom: start over" data-i18n-attr="aria-label:brand.home">
       <span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
       <span class="brand-text">
-        <h1>Leuven, <em>top to bottom</em></h1>
-        <p>Drill a core sample of public data anywhere in town</p>
+        <h1 data-i18n-html="brand.title">Leuven, <em>top to bottom</em></h1>
+        <p data-i18n="brand.tagline">Drill a core sample of public data anywhere in town</p>
       </span>
     </a>
     <form id="search" role="search">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input id="q" type="search" placeholder="What are you looking for?" aria-label="What are you looking for? A kind of place, such as litter bin or toilet, or an address in Leuven" aria-controls="find" autocomplete="off" enterkeyhint="search">
+      <input id="q" type="search" placeholder="What are you looking for?" aria-label="What are you looking for? A kind of place, such as litter bin or toilet, or an address in Leuven" aria-controls="find" data-i18n-attr="placeholder:search.placeholder;aria-label:search.aria" autocomplete="off" enterkeyhint="search">
       <span id="search-msg" aria-live="polite"></span>
       <div id="find" class="panel" hidden aria-live="polite"></div>
     </form>
     <nav>
-      <button id="btn-surprise" class="pill pill-hot" type="button" title="Drill a random spot in Leuven"><span aria-hidden="true">🎲</span><b>Surprise me</b></button>
-      <button id="btn-layers" class="pill" type="button" aria-controls="layers" title="Map layers"><span aria-hidden="true">🗺️</span><b>Layers</b></button>
-      <button id="btn-almanac" class="pill" type="button" title="Where the data comes from"><span aria-hidden="true">📚</span><b>Sources</b></button>
+      <button id="btn-surprise" class="pill pill-hot" type="button" title="Drill a random spot in Leuven" data-i18n-attr="title:nav.surprise.title"><span aria-hidden="true">🎲</span><b data-i18n="nav.surprise">Surprise me</b></button>
+      <button id="btn-layers" class="pill" type="button" aria-controls="layers" title="Map layers" data-i18n-attr="title:nav.layers.title"><span aria-hidden="true">🗺️</span><b data-i18n="nav.layers">Layers</b></button>
+      <button id="btn-almanac" class="pill" type="button" title="Where the data comes from" data-i18n-attr="title:nav.sources.title"><span aria-hidden="true">📚</span><b data-i18n="nav.sources">Sources</b></button>
     </nav>
-    <div id="quick" aria-label="Find the nearest">
-      <button type="button" data-q="toilet"><span aria-hidden="true">🚻</span> Toilets</button>
-      <button type="button" data-q="drinking water"><span aria-hidden="true">🚰</span> Water</button>
-      <button type="button" data-q="litter bin"><span aria-hidden="true">🗑️</span> Bins</button>
-      <button type="button" data-q="bench"><span aria-hidden="true">🪑</span> Benches</button>
-      <button type="button" data-q="playground"><span aria-hidden="true">🛝</span> Playgrounds</button>
-      <button type="button" data-q="dog park"><span aria-hidden="true">🐕</span> Dog parks</button>
-      <button type="button" data-q="bus stop"><span aria-hidden="true">🚌</span> Bus stops</button>
-      <button type="button" data-q="aed"><span aria-hidden="true">❤️</span> AED</button>
+    <div id="quick" aria-label="Find the nearest" data-i18n-attr="aria-label:quick.aria">
+      <button type="button" data-q="toilet"><span aria-hidden="true">🚻</span> <span data-i18n="quick.toilet">Toilets</span></button>
+      <button type="button" data-q="drinking water"><span aria-hidden="true">🚰</span> <span data-i18n="quick.drinking_water">Water</span></button>
+      <button type="button" data-q="litter bin"><span aria-hidden="true">🗑️</span> <span data-i18n="quick.litter_bin">Bins</span></button>
+      <button type="button" data-q="bench"><span aria-hidden="true">🪑</span> <span data-i18n="quick.bench">Benches</span></button>
+      <button type="button" data-q="playground"><span aria-hidden="true">🛝</span> <span data-i18n="quick.playground">Playgrounds</span></button>
+      <button type="button" data-q="dog park"><span aria-hidden="true">🐕</span> <span data-i18n="quick.dog_park">Dog parks</span></button>
+      <button type="button" data-q="bus stop"><span aria-hidden="true">🚌</span> <span data-i18n="quick.bus_stop">Bus stops</span></button>
+      <button type="button" data-q="aed"><span aria-hidden="true">❤️</span> <span data-i18n="quick.aed">AED</span></button>
     </div>
   </header>
 
-  <aside id="layers" class="panel" aria-label="Map layers">
+  <aside id="layers" class="panel" aria-label="Map layers" data-i18n-attr="aria-label:nav.layers.title">
     <div class="grip" aria-hidden="true"></div>
-    <div class="panel-title"><h2>Layers</h2><button id="layers-close" class="x" type="button" aria-label="Close layers">×</button></div>
+    <div class="panel-title"><h2 data-i18n="nav.layers">Layers</h2><button id="layers-close" class="x" type="button" aria-label="Close layers" data-i18n-attr="aria-label:layers.close">×</button></div>
     <div id="layers-body"></div>
   </aside>
 
-  <section id="welcome" class="panel" aria-label="Getting started">
+  <section id="welcome" class="panel" aria-label="Getting started" data-i18n-attr="aria-label:welcome.aria">
     <div class="welcome-art" aria-hidden="true">
       <div class="mini-core"><i></i><i></i><i></i><i></i><i></i></div>
       <div class="mini-drill">⛏️</div>
     </div>
     <div class="welcome-text">
-      <h2>Pick a spot, any spot.</h2>
-      <p>Click the map to see what you can reach in a few minutes on foot, by wheelchair, bike or car, then drill straight down: weather and air above the spot, what covers the ground, what the rules say, floods and groundwater, and the soil under your feet. Switch on map layers and the map key explains every colour.</p>
-      <div class="try" id="try"><span>Try</span></div>
+      <h2 data-i18n="welcome.title">Pick a spot, any spot.</h2>
+      <p data-i18n="welcome.text">Click the map to see what you can reach in a few minutes on foot, by wheelchair, bike or car, then drill straight down: weather and air above the spot, what covers the ground, what the rules say, floods and groundwater, and the soil under your feet. Switch on map layers and the map key explains every colour.</p>
+      <div class="try" id="try"><span data-i18n="welcome.try">Try</span></div>
     </div>
-    <button id="welcome-close" class="x" type="button" aria-label="Hide this tip">×</button>
+    <button id="welcome-close" class="x" type="button" aria-label="Hide this tip" data-i18n-attr="aria-label:welcome.close">×</button>
   </section>
 
   <aside id="legends" class="panel" hidden aria-label="Map key: what the colours and symbols mean">
     <button id="legends-toggle" class="lg-head" type="button" aria-expanded="true" aria-controls="legends-body">
-      <span class="lg-head-t"><span aria-hidden="true">🗝️</span> Map key <em id="legends-count"></em></span><i aria-hidden="true"></i>
+      <span class="lg-head-t"><span aria-hidden="true">🗝️</span> <span data-i18n="legend.title">Map key</span> <em id="legends-count"></em></span><i aria-hidden="true"></i>
     </button>
     <div id="legends-body"></div>
   </aside>
@@ -77,7 +77,7 @@
     <div class="grip" id="core-grip" aria-hidden="true"></div>
     <div class="core-head">
       <div class="core-title">
-        <p class="kicker">Core sample <span id="core-no"></span></p>
+        <p class="kicker"><span data-i18n="core.kicker">Core sample</span> <span id="core-no"></span></p>
         <h2 id="core-place">This spot</h2>
         <p id="core-where"></p>
       </div>
@@ -92,26 +92,26 @@
   <div id="toast" role="status" aria-live="polite"></div>
 
   <dialog id="almanac">
-    <div class="dlg-head"><div><p class="kicker">The almanac</p><h2>Where the data comes from</h2></div><button id="almanac-close" class="x" type="button" aria-label="Close">×</button></div>
+    <div class="dlg-head"><div><p class="kicker" data-i18n="almanac.kicker">The almanac</p><h2 data-i18n="nav.sources.title">Where the data comes from</h2></div><button id="almanac-close" class="x" type="button" aria-label="Close">×</button></div>
     <div id="almanac-body"></div>
   </dialog>
 
   <dialog id="report" aria-labelledby="report-title">
-    <div class="dlg-head"><div><p class="kicker">🚩 Spotted a mistake?</p><h2 id="report-title">Tell us what's off</h2></div><button id="report-close" class="x" type="button" aria-label="Close">×</button></div>
+    <div class="dlg-head"><div><p class="kicker" data-i18n="report.kicker">🚩 Spotted a mistake?</p><h2 id="report-title" data-i18n="report.title">Tell us what's off</h2></div><button id="report-close" class="x" type="button" aria-label="Close">×</button></div>
     <form id="report-form" novalidate>
       <dl id="report-ctx" class="report-ctx"></dl>
       <p id="report-check" class="report-check">🔍 Worth a quick check first, in case the mistake is ours: <span></span></p>
-      <fieldset><legend>What's wrong?</legend><div id="report-kinds" class="kinds"></div></fieldset>
-      <label class="field"><span>What should it say?</span>
-        <textarea id="report-details" name="details" rows="3" maxlength="1000" placeholder="For example: this fountain was removed last spring."></textarea></label>
-      <label class="field" id="report-contact-row"><span>Your email <em>(optional, only if you'd like an answer)</em></span>
+      <fieldset><legend data-i18n="report.what">What's wrong?</legend><div id="report-kinds" class="kinds"></div></fieldset>
+      <label class="field"><span data-i18n="report.should">What should it say?</span>
+        <textarea id="report-details" name="details" rows="3" maxlength="1000" placeholder="For example: this fountain was removed last spring." data-i18n-attr="placeholder:report.example"></textarea></label>
+      <label class="field" id="report-contact-row"><span data-i18n-html="report.email">Your email <em>(optional, only if you'd like an answer)</em></span>
         <input name="contact" type="email" maxlength="200" autocomplete="email"></label>
       <p id="report-public" class="report-osm" hidden>💬 Your words are shown to other visitors next to this item. Your email is never shown.</p>
       <p id="report-osm" class="report-osm" hidden>🗺️ This comes from OpenStreetMap, which anyone can fix. You can also <a target="_blank" rel="noopener">leave a note for OSM mappers</a>.</p>
       <p id="report-err" class="report-err" aria-live="polite"></p>
-      <div class="report-actions"><button id="report-send" class="pill pill-hot" type="submit">Send report</button></div>
+      <div class="report-actions"><button id="report-send" class="pill pill-hot" type="submit" data-i18n="report.send">Send report</button></div>
     </form>
-    <div id="report-done" class="report-done" hidden><div class="party" aria-hidden="true">🎉</div><p></p><button class="pill" type="button">Back to the map</button></div>
+    <div id="report-done" class="report-done" hidden><div class="party" aria-hidden="true">🎉</div><p></p><button class="pill" type="button" data-i18n="report.back">Back to the map</button></div>
   </dialog>
 
   <script src="vendor/leaflet/leaflet.js"></script>

@@ -1,7 +1,7 @@
 {
-  "name": "leuven-civ",
+  "name": "citycore",
   "version": "0.1.0",
-  "description": "Public data about any point around Leuven (land cover, floods, soil, zoning, noise, nearby places, travel-time areas, ...) as JSON, from a library or a CLI. The same sources as the map site.",
+  "description": "CityCore: drill a core sample of any city's public data. Weather, land cover, floods, soil, zoning, noise, nearby places and travel-time areas for any point, as a map for citizens and as JSON from a library or CLI. Ships with Leuven.",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -9,9 +9,10 @@
     "./coords": "./lib/coords.js"
   },
   "bin": {
-    "leuven": "cli/leuven.js"
+    "citycore": "cli/citycore.js",
+    "leuven": "cli/citycore.js"
   },
-  "files": ["lib/", "cli/", "js/config.js", "js/data.js", "js/net.js", "js/satellite.js", "js/worldcover.js", "js/wms.js", "data/", "docs/API.md"],
+  "files": ["lib/", "cli/", "js/config.js", "js/city.js", "cities/", "js/data.js", "js/net.js", "js/satellite.js", "js/worldcover.js", "js/wms.js", "data/", "docs/API.md"],
   "scripts": {
     "test": "node --test"
   },

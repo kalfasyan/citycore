@@ -7,9 +7,10 @@
 // map already loaded; the EXTRA kinds below are asked from Overpass only when someone searches
 // for them, one query at a time, and kept for a day. Suggestions while typing are local too
 // (Nominatim forbids autocomplete), so the address search still runs only on Enter.
-import { PLACES, ROUTES, OVERLAYS, LEUVEN } from './config.js';
+import { PLACES, ROUTES, OVERLAYS, CITY } from './config.js';
 import { loadNear, placeSelectors, bundledPoints, distance } from './data.js';
 import { politeFetch } from './net.js';
+import { t } from './i18n.js';
 
 const L = window.L;
 const $ = (s, el = document) => el.querySelector(s);
@@ -210,17 +211,17 @@ export function initFind(ctx) {
   let seq = 0;
 
   input.placeholder = 'What are you looking for?';
-  input.setAttribute('aria-label', 'What are you looking for? A kind of place, such as litter bin or toilet, or an address in Leuven');
+  input.setAttribute('aria-label', t('search.aria'));
 
   const say = (t, ms) => { msg.textContent = t; clearTimeout(say.t); if (ms) say.t = setTimeout(() => { msg.textContent = ''; }, ms); };
   const open = (html) => { box.innerHTML = html; box.hidden = false; document.body.classList.add('find-open'); };
   const close = () => { box.hidden = true; box.innerHTML = ''; document.body.classList.remove('find-open'); };
   const clear = () => { found.clearLayers(); last = null; close(); };
 
-  const inLeuven = (p) => distance(p, { lat: LEUVEN.center[0], lon: LEUVEN.center[1] }) < 12000;
+  const inCity = (p) => distance(p, { lat: CITY.center[0], lon: CITY.center[1] }) < (CITY.searchRadius || 12000);
 
   // Where "nearest" is measured from. By default the visitor: the browser asks them once for
-  // their location. If they say no, are outside Leuven or the browser cannot tell, the spot they
+  // their location. If they say no, are outside the city or the browser cannot tell, the spot they
   // drilled stands in, else the middle of the map, and the list says why. `want` forces one.
   let denied = false;
   async function origin(want) {
@@ -232,8 +233,8 @@ export function initFind(ctx) {
     if (want === 'me' || !denied) {
       say('📍 Asking your browser where you are…');
       const p = await locate();
-      if (p.pos && inLeuven(p.pos)) return { ...p.pos, label: 'you', key: 'me' };
-      if (p.pos) note = 'You seem to be outside Leuven.';
+      if (p.pos && inCity(p.pos)) return { ...p.pos, label: 'you', key: 'me' };
+      if (p.pos) note = `You seem to be outside ${CITY.name}.`;
       else if (p.denied) { denied = true; note = 'Location is off for this site, so we can’t measure from you. You can allow it in the browser’s address bar.'; }
       else note = 'Your browser could not tell where you are.';
     } else {
@@ -259,7 +260,7 @@ export function initFind(ctx) {
 
 
   // The points of a kind, as [{lat, lon, name, tags, osm}]. Kinds the map already loaded for all
-  // of Leuven come from there; if that load failed or came back empty, and for the extra kinds,
+  // of the city come from there; if that load failed or came back empty, and for the extra kinds,
   // a small query around the starting point asks OpenStreetMap directly.
   async function pointsOf(k, from) {
     if (k.kind === 'place') {
@@ -399,10 +400,10 @@ export function initFind(ctx) {
     clear();
     say('searching…');
     try {
-      const r = await politeFetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=be&viewbox=4.62,50.93,4.79,50.83&bounded=1&q=${encodeURIComponent(q)}`);
+      const r = await politeFetch(`https://nominatim.openstreetmap.org/search?${new URLSearchParams({ format: 'jsonv2', limit: '1', countrycodes: CITY.geocoder.countrycodes, viewbox: CITY.geocoder.viewbox.join(','), bounded: '1', q })}`);
       const j = await r.json();
       if (my !== seq) return;
-      if (!j.length) { say('not found in Leuven. Try “toilet”, “bench” or a street', 4000); return; }
+      if (!j.length) { say(`not found in ${CITY.name}. Try “toilet”, “bench” or a street`, 4000); return; }
       say('');
       input.blur();
       ctx.drill(+j[0].lat, +j[0].lon, { pan: true });

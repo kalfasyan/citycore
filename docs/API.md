@@ -1,4 +1,4 @@
-# Leuven data for other apps: library and CLI
+# CityCore data for other apps: library and CLI
 
 Give a point around Leuven (GPS lat/lon or Belgian Lambert x/y), a radius and the datasets you want,
 and get structured JSON back: land cover, terrain height, buildings, floods, groundwater, soil, zoning,
@@ -16,10 +16,10 @@ No dependencies. Node 20 or newer, or any modern browser.
 
 ```sh
 git clone https://github.com/kalfasyan/leuven && cd leuven
-node cli/leuven.js query --lat 50.8798 --lon 4.7005 --radius 800
-node cli/leuven.js query --x 173347 --y 174434 --datasets water,underground   # Lambert 72
-node cli/leuven.js query --address "Naamsestraat 22, Leuven" --travel walk:10 --places playground,bus_stop
-node cli/leuven.js datasets      # what you can ask for, with publisher and licence
+node cli/citycore.js query --lat 50.8798 --lon 4.7005 --radius 800
+node cli/citycore.js query --x 173347 --y 174434 --datasets water,underground   # Lambert 72
+node cli/citycore.js query --address "Naamsestraat 22, Leuven" --travel walk:10 --places playground,bus_stop
+node cli/citycore.js datasets      # what you can ask for, with publisher and licence
 ```
 
 `npm link` (or `npm install -g github:kalfasyan/leuven`) puts it on your path as `leuven`.
@@ -28,7 +28,7 @@ node cli/leuven.js datasets      # what you can ask for, with publisher and lice
 
 ```js
 // npm install github:kalfasyan/leuven
-import { query, geocode, setUserAgent } from 'leuven-civ';
+import { query, geocode, setUserAgent } from 'citycore';
 
 setUserAgent('my-house-app/1.0 (+https://example.org/contact)'); // say who you are
 const home = await geocode('Naamsestraat 22, Leuven');
@@ -71,7 +71,7 @@ Options for `query(where, options)`:
 |---|---|---|
 | `radius` | 500 | Metres around the point for `places` and `routes`. At most 5000. |
 | `datasets` | all marked *default* below | Ids or group names (`sky`, `surface`, `place`, `outdoors`, `rules`, `water`, `underground`, `home`, `nearby`), `'all'` or `'default'`. |
-| `places` | all kinds | Only these place kinds, e.g. `['playground', 'bus_stop']`. `leuven places` lists them. |
+| `places` | all kinds | Only these place kinds, e.g. `['playground', 'bus_stop']`. `citycore places` lists them. |
 | `limit` | 10 | At most this many items per place or route kind. `count` always covers all of them. |
 | `travel` | none | `{ mode, minutes }` with mode `walk`, `slow`, `wheel`, `bike` or `car`. Adds the reachable area (`reach`) and a `reachable` flag on every place. |
 
@@ -144,7 +144,7 @@ README). Concretely:
   time, at least 1.1 s apart; Overpass one at a time, 1 s apart; Open-Meteo two at a time; Flemish
   services two at a time, 0.15 s apart. `429` and `5xx` answers are retried at most twice,
   honouring `Retry-After`. You can fire many queries at once; they queue.
-- **A disk cache** in `~/.cache/leuven-civ` (or `$LEUVEN_CACHE_DIR`; `off` disables it):
+- **A disk cache** in `~/.cache/citycore` (or `$CITYCORE_CACHE_DIR`; `off` disables it):
   addresses and elevation 30 days, routes and travel areas 7 days, places 1 day, map layers 1 hour,
   weather and air 15 minutes. Points are rounded to about 10 m for OpenStreetMap, Valhalla and
   Open-Meteo so neighbouring houses share answers. In a browser it uses `localStorage`.
@@ -192,8 +192,8 @@ made up; a real app should let people set their own.
 ## Batch
 
 ```sh
-printf '{"id":"a","lat":50.8798,"lon":4.7005}\n{"id":"b","x":173347,"y":174434}\n' | leuven query --batch - --datasets flood,soil
-leuven query --batch houses.csv --datasets places --places bus_stop,playground --compact   # CSV header: id,lat,lon or id,x,y,crs or id,address
+printf '{"id":"a","lat":50.8798,"lon":4.7005}\n{"id":"b","x":173347,"y":174434}\n' | citycore query --batch - --datasets flood,soil
+citycore query --batch houses.csv --datasets places --places bus_stop,playground --compact   # CSV header: id,lat,lon or id,x,y,crs or id,address
 ```
 
 One JSON answer per line, as each is ready. Points are asked one after another.

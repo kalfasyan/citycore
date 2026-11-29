@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-process.env.LEUVEN_CACHE_DIR = 'off';
+process.env.CITYCORE_CACHE_DIR = 'off';
 const bodies = [];
 const item = (id, datetime, cloud) => ({
   type: 'Feature', id, bbox: [4.4, 50.4, 5.9, 51.4],

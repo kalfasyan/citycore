@@ -1,0 +1,115 @@
+# ⚙️ How it works
+
+A static site: HTML, CSS and ES modules, no build step, no server of its own. Every visitor's
+browser asks the publishers directly, politely.
+
+```mermaid
+flowchart LR
+  subgraph city["cities/&lt;id&gt;/city.js"]
+    C1[CITY: box, boundary,<br/>time zone, languages]
+    C2[Regional SOURCES<br/>and OVERLAYS]
+    C3[PLACE_EXTRAS, HOUSING,<br/>GLOSSARY, LOOKUP]
+  end
+  pick[js/city.js<br/>picks one city] --> city
+  city --> cfg[js/config.js<br/>global core + city]
+  cfg --> ui[js/main.js and friends<br/>the map]
+  cfg --> lib[lib/ + cli/<br/>JSON for other apps]
+  ui --> net[js/net.js<br/>politeFetch]
+  lib --> net
+  net --> pub[(Publishers:<br/>OSM, Open-Meteo,<br/>WMS services, ...)]
+  loc[locales/*.json] --> i18n[js/i18n.js] --> ui
+```
+
+| Folder | What lives there |
+|---|---|
+| `cities/` | One folder per city. The only place a city is named. |
+| `js/config.js` | The global core (sources that work anywhere) merged with the city. Everything else imports from here. |
+| `js/` | The map: `main.js` (app), `data.js` (Overpass, Open-Meteo, Valhalla), `wms.js` (map services), `net.js` (polite fetch), `find.js` (search), `legend.js` (map key), `i18n.js` (languages), ... |
+| `lib/`, `cli/` | The same data as JSON for other programs ([API.md](API.md)). |
+| `locales/` | Interface texts, one JSON file per language. |
+| `data/` | Files saved with the site when a source has no live service (home prices, land cover copy). |
+| `scripts/` | One-off fetchers that refresh `data/`, and `i18n-check.mjs`. |
+| `test/` | `node --test`, no dependencies. |
+
+## 🌐 Languages
+
+Interface texts live in `locales/<code>.json` (flat `"key": "text"`, English is the reference and
+fallback). In `index.html` an element carries `data-i18n="key"` (text), `data-i18n-html` (HTML)
+or `data-i18n-attr="placeholder:key;title:key2"`; in code, `t('key', { vars })`. The language
+comes from `?lang=`, then the visitor's last pick, then the browser, then the city's first
+language. A switcher appears when `CITY.languages` has more than one.
+
+**Status:** the page shell (header, search, welcome, panels, report form) is translated; the cards
+drawn by `main.js` are still English. Move their strings into `locales/en.json` one card at a
+time, run `node scripts/i18n-check.mjs`, and translate.
+
+## 🗺️ How map service layers are found
+
+Each overlay in the city file names its WMS layer exactly (`layer`), checked against the live
+server. Layer names do change now and then, so an overlay may give a pattern instead (`match`): the
+app reads the service's GetCapabilities and picks the first layer whose name or title matches, with
+`fallback` used when that lookup fails. Exact names are preferred because some capabilities files are
+huge. If a service does not allow cross-origin requests, the layer still draws (tiles need no CORS),
+and its card shows a "look it up by hand" link from the city's `LOOKUP` instead of the value.
+
+## 🤝 Being a good API citizen
+
+The map calls public services straight from the visitor's browser, so every visitor adds load. The
+rule: **follow each source's published limits and terms; where none are published, be mild.**
+All requests go through `politeFetch()` in [`js/net.js`](../js/net.js), which paces each host,
+retries `429` and `5xx` answers at most twice (honouring `Retry-After`, otherwise waiting 2 s and then 4 s),
+and caches answers. Larger datasets are also cached in `localStorage`.
+
+| Source | Published rule | What the map does |
+|---|---|---|
+| [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) (search, street names) | Max 1 request/s, no bulk or autocomplete, cache results, identify the app | 1 at a time, ≥ 1.1 s apart; address search only on Enter (suggestions while typing are a local word list, never Nominatim); street name only after a click has settled for 0.7 s, rounded to ~10 m and cached for a day. Browsers send the page as Referer, which identifies the app. |
+| [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances) (places, routes, boundary) | A few slots per IP, about 10 000 queries a day | 1 query at a time, ≥ 1 s apart; results kept in `localStorage` (places 1 day, routes 7 days, boundary 30 days). The search adds a query only when someone searches: one small query around the starting point (1.5 km, else 5 km) for that kind, kept 1 day per kind and 1 km square. Tapping a place in the Nearby list asks for that one place's outline (a single way or relation), only for areas, kept 30 days per place. Shops, food and services: one query for the whole city per group, only when that group is switched on, kept 1 day. Answers carrying an Overpass error remark count as failures and are never cached |
+| [OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/) | Valid Referer, attribution, no bulk downloading or prefetching | Normal Leaflet browsing with attribution; never asks beyond zoom 19 |
+| [Valhalla by FOSSGIS](https://fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) (travel-time areas) | Max 1 request/s, low-traffic and non-commercial sites only, OpenStreetMap attribution with a "fix the map" link, valid Referer | 1 at a time, ≥ 1.1 s apart; asked only after the visitor has settled on a spot and a profile for 0.8 s; spot rounded to ~10 m; answers kept in `localStorage` for 7 days; the "Just distance" profile never calls it. If it does not answer, the card says so and falls back to a straight-line circle. |
+| [Open-Meteo](https://open-meteo.com/en/terms) (weather, air, elevation) | Non-commercial, < 10 000 calls a day, 5 000 an hour, 600 a minute | ≤ 2 at a time, 0.2 s apart, 3 calls per click, cached 15 min |
+| [RainViewer](https://www.rainviewer.com/api.html) | Free with attribution | Frame list fetched once, cached 5 min |
+| [Earth Search](https://element84.com/earth-search/) (Sentinel-2 catalogue) and [Sentinel-2 COGs on AWS Open Data](https://registry.opendata.aws/sentinel-2-l2a-cogs/) | No published limit; open data, no account; Copernicus data must be credited | Never called until a visitor asks for the satellite image. Then one search (1 at a time, ≥ 1 s apart), point rounded to ~1 km and kept 3 hours in `localStorage`; the image is read with HTTP range requests for the visible tiles only, never beyond zoom 15 (10 m pixels), and credited "Contains modified Copernicus Sentinel data" |
+| Flemish WMS (Digitaal Vlaanderen, Mercator, DOV, Waterinfo, Wegen en Verkeer), Terrascope | No published limits for GetFeatureInfo | Mild: ≤ 2 at a time per host, 0.15 s apart, cached 10 min; exact layer names so the big capabilities files are not downloaded |
+| [ESA WorldCover](https://esa-worldcover.org/) (10 m land cover) | CC BY 4.0, credit ESA | Not called by visitors at all: the map reads `data/worldcover-leuven.tif` (7.6 MB), the map's area cut once from ESA's files on AWS Open Data by `scripts/clip-worldcover.py`. ESA's bucket sends no CORS headers, so a page cannot read it directly, and the 2021 map never changes. It is a Cloud-Optimised GeoTIFF, so a visitor downloads only the parts on screen (about 0.3 MB for a view of town). The library still asks Terrascope's map service |
+| Statbel be.STAT (home prices) | No API for drilled-down tables; the site sits behind bot protection | Not called by visitors at all: the figures are saved in `data/housing.json` by `scripts/fetch-housing.mjs`, run by hand about once a quarter. It opens one table at a time, waits 4 s between clicks and does nothing in parallel |
+| Supabase (mistake reports, votes, comments) | Our own free-tier project | Counts read once per visit; comments only when someone opens them; the database caps each address at 30 reports per 10 minutes |
+| Google Forms / Sheets (mistake reports) | Normal form use | One post per report; the counts CSV is read once per visit |
+
+When adding a source whose publisher states limits, give its host a rule in `HOSTS`: in the city file for regional services, in `js/net.js` for global ones, with a link to the policy. Other hosts get the mild default. The library and
+CLI in `lib/` and `cli/` use the same `politeFetch()`, so the rules hold there too; outside a browser it also sends
+a generic User-Agent naming this project (apps can set their own) and keeps a disk cache (see [docs/API.md](API.md)).
+
+## 🏠 Home prices (Leuven): what the figures are, and what they are not
+
+Statbel publishes **median sale prices per municipality, per quarter**, from registered deeds of sale. That is the
+finest official level: the whole city of Leuven (centre, Heverlee, Kessel-Lo, Wilsele, Wijgmaal) is one figure.
+Statbel leaves a quarter blank when a municipality had too few sales; the map shows those as grey, dashed bars or
+areas and never fills them in. There is no price model: estimating a price for a street would need sale-level data
+that is not public, and a model trained on 30 municipal medians would only invent detail that is not in the data.
+
+Rents and crime are not on the map because no official source publishes them below the municipality (crime) or at
+all for Leuven (typical rents). The Home cards say so and link to the official places to look.
+
+To refresh the prices (needs Node and Playwright):
+
+```
+node scripts/fetch-housing.mjs
+```
+
+It rewrites `data/housing.json` (prices and the be.STAT table each came from) and `data/municipalities.geojson`
+(outlines of the 30 municipalities in the Leuven arrondissement, from the Flemish reference boundaries VRBG2025).
+
+## 🛰️ Latest satellite image (via vresto)
+
+Ask for it and the map shows the newest Sentinel-2 picture of the area, in true colour at 10 m: switch on
+**Layers → Surface → Latest satellite image**, press **🛰️ Show the latest satellite image here** in a core sample,
+or type "satellite" in the search bar. It takes the newest image whatever the clouds; pick a limit under the switch
+(**Clouds: at most 5 to 50 %**) for a clearer one. The map key gives the date, time and cloud cover and links to
+[Vresto Lite](https://vresto-yannis20.vercel.app/) on the same scene, to compare dates or download the bands.
+
+It uses no account, key or token: the catalogue is Element 84's public Earth Search and the images are the
+Cloud-Optimised GeoTIFFs on AWS Open Data. The search ([`js/satellite.js`](../js/satellite.js)) and the in-browser
+renderer ([`js/satellite-layer.js`](../js/satellite-layer.js)) are ported from Vresto Lite
+([kalfasyan/vresto](https://github.com/kalfasyan/vresto), `web/stac.js` and `web/cog.js`). They are copied rather than
+imported because Vresto Lite draws with MapLibre and this map with Leaflet, and because importing code from another
+live site would let a change there break this one. The library has it too, as the opt-in `satellite` dataset.
