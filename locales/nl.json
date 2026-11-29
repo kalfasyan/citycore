@@ -39,5 +39,18 @@
   "report.example": "Bijvoorbeeld: deze drinkfontein is vorige lente weggehaald.",
   "report.email": "Je e-mailadres <em>(optioneel, alleen als je een antwoord wilt)</em>",
   "report.send": "Melding versturen",
-  "report.back": "Terug naar de kaart"
+  "report.back": "Terug naar de kaart",
+  "transit.title": "Volgende vertrekken in de buurt",
+  "transit.now": "nu",
+  "transit.in": "over {n} min",
+  "transit.cancelled": "afgeschaft",
+  "transit.live": "live tijd van de vervoerder",
+  "transit.track": "perron {n}",
+  "transit.check": "Controleer de bron:",
+  "transit.raw": "ruw antwoord",
+  "transit.via": "Van {source}: de hoofdbron antwoordde niet.",
+  "transit.none": "Geen bus-, tram- of treinhalte binnen {m} m.",
+  "transit.quiet": "Hier vertrekt binnenkort niets.",
+  "transit.explain": "Een groen bolletje betekent dat de tijd live van de vervoerder komt; de andere zijn de dienstregeling.",
+  "transit.failed": "De dienst voor het openbaar vervoer antwoordde niet."
 }

@@ -54,6 +54,12 @@ export const PLACE_EXTRAS = {
   },
 };
 
+// ---------- 4b. Public transport (optional) ----------
+// Next departures from the stops near a spot. Providers are tried in order (js/transit.js):
+// 'transitous' works in every country Transitous covers (check yours at transitous.org/sources),
+// 'irail' is Belgian trains. [] hides the card. radius in metres.
+export const TRANSIT = { providers: ['transitous'], radius: 400 };
+
 // ---------- 5. Home prices (optional) ----------
 // null hides the Home stratum. See cities/leuven/city.js and js/home.js for the Belgian version.
 export const HOUSING = null;

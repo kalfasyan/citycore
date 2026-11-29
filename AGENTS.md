@@ -14,6 +14,7 @@ js/city.js:            One line, `export * from '../cities/<id>/city.js'`. Picks
 js/config.js:          Global core (works anywhere) merged with the city. All code imports from here.
 js/main.js:            The app (map, layers panel, core sample cards).
 js/data.js:            Overpass (OSM), Open-Meteo, Valhalla, RainViewer.
+js/transit.js:         Public transport departures. Providers (Transitous worldwide, iRail Belgian trains) the city picks in TRANSIT.
 js/wms.js:             WMS GetCapabilities / GetFeatureInfo.
 js/net.js:             politeFetch(): per-host pacing, retries, caching. Global HOSTS rules + the city's HOSTS.
 js/i18n.js:            t(), language pick, switcher. Texts in locales/<code>.json.
@@ -90,6 +91,7 @@ step_5_local_touches:
     PLACE_EXTRAS.patch: "local notes on global kinds: emergency number, pharmacy on duty"
     PLACE_EXTRAS.add: "places OSM lacks, kept by hand with a source and a check date"
     LOOKUP: "official map viewer URL builder per source, plus default"
+    TRANSIT: "providers in order; keep 'transitous' if transitous.org/sources lists the city's operators, add a keyless national one after it, [] if none. Never a keyed API."
     HOUSING: "only if a national statistics office publishes prices per municipality; otherwise null"
 
 done_when:
@@ -114,6 +116,7 @@ done_when:
 | Soil, geology, groundwater | Geological survey | WMS |
 | Heritage | Heritage agency | WMS |
 | Traffic zones, speed limits | Roads agency, or OSM | WMS / Overpass |
+| Public transport times | Transitous (global, already wired); national open APIs (e.g. iRail) | MOTIS / JSON; GTFS + GTFS-RT behind it |
 | Home prices, statistics | National statistics office | Tables (save to `data/` with a script) |
 
 ## Commands

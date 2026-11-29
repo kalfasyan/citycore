@@ -1,0 +1,182 @@
+// Public transport: the next departures from the stops near a spot.
+//
+// A transit provider is a small adapter that turns one publisher's API into the same plain shape,
+// so the map, the library and the CLI never care where the times come from. A city picks its
+// providers in `TRANSIT` (cities/<id>/city.js):
+//
+//   export const TRANSIT = { providers: ['transitous', 'irail'], radius: 400 };
+//
+// The providers are tried in order and the first one that finds stops near the spot answers. Put
+// the one with the widest cover first and a national or local one after it as a fallback (or the
+// other way round, if the local one is better). `providers: []` hides the departures card.
+//
+// Every provider here is keyless and allowed for a public, non-commercial, open-source site: the
+// site is static, so it cannot keep a key secret. Each has a SOURCES entry (its `source`) and,
+// where the publisher states limits, a rule in HOSTS (js/net.js).
+//
+// To add a provider (another country's open API, a city's own feed): add an entry to PROVIDERS
+// with the same shape as the ones below, a SOURCES entry and a HOSTS rule, and a test with a saved
+// answer in test/transit.test.js. Recipe: docs/NEW-CITY.md, "Public transport".
+//
+// The shape every provider returns:
+//   { provider, stops: [{ id, name, lat, lon, distance_m, departures: [Departure] }] }
+//   Departure = { line, headsign, mode, color, textColor, agency, scheduled, expected,
+//                 delay_min, realtime, cancelled, track }
+// `scheduled` and `expected` are ISO date-times (UTC). `expected` is null when there is no live
+// data for that ride; `delay_min` is then null too. `mode` is one of MODES below.
+
+import { politeFetch } from './net.js';
+import { distance } from './data.js';
+
+export const MODES = {
+  bus: '🚌', tram: '🚋', metro: '🚇', rail: '🚆', coach: '🚍', ferry: '⛴️', cable: '🚡', air: '✈️', other: '🚏',
+};
+
+const iso = (v) => (v ? new Date(v).toISOString() : null);
+const minutesBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 60e3);
+const hex = (c) => (c && /^#?[0-9a-f]{6}$/i.test(c) ? `#${c.replace('#', '')}` : null);
+
+// Group departures by stop, nearest stop first, each stop's departures in time order.
+export function groupByStop(rows, point, { stops = 3, perStop = 4 } = {}) {
+  const by = new Map();
+  for (const { stop, dep } of rows) {
+    const key = stop.name.toLowerCase();
+    if (!by.has(key)) by.set(key, { ...stop, distance_m: Math.round(distance(point, stop)), departures: [] });
+    const s = by.get(key);
+    // A stop with several bays (one per direction) is one stop for a citizen: keep the nearest bay's place.
+    const d = Math.round(distance(point, stop));
+    if (d < s.distance_m) Object.assign(s, { id: stop.id, lat: stop.lat, lon: stop.lon, distance_m: d });
+    s.departures.push(dep);
+  }
+  const t = (d) => Date.parse(d.expected || d.scheduled);
+  return [...by.values()]
+    .sort((a, b) => a.distance_m - b.distance_m)
+    .slice(0, stops)
+    .map((s) => ({ ...s, departures: s.departures.sort((a, b) => t(a) - t(b)).slice(0, perStop) }));
+}
+
+// ---------- Transitous (MOTIS 2): worldwide, many feeds with live data ----------
+// https://transitous.org/api/ : free for open-source, non-commercial, light use; no key. Browsers
+// identify the app by Referer; outside a browser politeFetch sends a User-Agent with the project URL.
+// Attribution: a visible link to https://transitous.org/sources/ (the card footer).
+const TRANSITOUS = 'https://api.transitous.org';
+const TRANSITOUS_MODE = {
+  BUS: 'bus', TROLLEYBUS: 'bus', TRAM: 'tram', SUBWAY: 'metro', METRO: 'metro', COACH: 'coach', FERRY: 'ferry',
+  AIRPLANE: 'air', CABLE_CAR: 'cable', AERIAL_LIFT: 'cable', FUNICULAR: 'cable', ODM: 'bus', FLEX: 'bus',
+  RAIL: 'rail', HIGHSPEED_RAIL: 'rail', LONG_DISTANCE: 'rail', NIGHT_RAIL: 'rail', REGIONAL_FAST_RAIL: 'rail',
+  REGIONAL_RAIL: 'rail', SUBURBAN: 'rail',
+};
+
+export function parseTransitous(j) {
+  return (j?.stopTimes || []).map((st) => {
+    const p = st.place || {};
+    const scheduled = iso(p.scheduledDeparture || p.departure);
+    const expected = st.realTime && p.departure ? iso(p.departure) : null;
+    return {
+      stop: { id: p.parentId || p.stopId || '', name: p.name || '', lat: p.lat, lon: p.lon },
+      dep: {
+        line: st.routeShortName || st.displayName || st.tripShortName || '',
+        headsign: st.headsign || '',
+        mode: TRANSITOUS_MODE[st.mode] || 'other',
+        color: hex(st.routeColor), textColor: hex(st.routeTextColor),
+        agency: st.agencyName || '',
+        scheduled, expected,
+        delay_min: expected ? minutesBetween(scheduled, expected) : null,
+        realtime: !!st.realTime,
+        cancelled: !!(st.cancelled || st.tripCancelled || p.cancelled),
+        track: p.track || p.scheduledTrack || '',
+      },
+    };
+  }).filter((r) => r.stop.name && r.dep.scheduled && Number.isFinite(r.stop.lat));
+}
+
+const transitous = {
+  id: 'transitous', source: 'transitous', modes: Object.keys(MODES),
+  url: ({ lat, lon, radius, n = 40 }) => `${TRANSITOUS}/api/v6/stoptimes?${new URLSearchParams({
+    center: `${lat.toFixed(5)},${lon.toFixed(5)}`, radius: String(Math.round(radius)), exactRadius: 'true', n: String(n), withAlerts: 'false',
+  })}`,
+  async departures(q) {
+    const r = await politeFetch(this.url(q));
+    if (!r.ok) throw new Error(`Transitous HTTP ${r.status}`);
+    return parseTransitous(await r.json());
+  },
+};
+
+// ---------- iRail: Belgian trains (NMBS/SNCB), live ----------
+// https://docs.irail.be/ : no key; at most 3 requests a second per address (HOSTS in js/net.js).
+// Trains only, so it suits Belgian cities as a fallback or as the train part of a city's setup.
+const IRAIL = 'https://api.irail.be/v1';
+let irailStations = null;
+async function stations(lang) {
+  irailStations ||= (async () => {
+    const r = await politeFetch(`${IRAIL}/stations/?format=json&lang=${lang}`);
+    if (!r.ok) throw new Error(`iRail HTTP ${r.status}`);
+    return parseIrailStations(await r.json());
+  })().catch((e) => { irailStations = null; throw e; });
+  return irailStations;
+}
+export const parseIrailStations = (j) => (j?.station || []).map((s) => ({ id: s.id, name: s.name || s.standardname, lat: Number(s.locationY), lon: Number(s.locationX) }))
+  .filter((s) => s.id && Number.isFinite(s.lat) && Number.isFinite(s.lon));
+
+export function parseIrailLiveboard(j, stop) {
+  return (j?.departures?.departure || []).map((d) => {
+    const scheduled = iso(Number(d.time) * 1000);
+    const delay = Number(d.delay) || 0;
+    const v = d.vehicleinfo || {};
+    return {
+      stop,
+      dep: {
+        line: v.shortname || String(d.vehicle || '').replace(/^BE\.NMBS\./, ''),
+        headsign: d.station || '',
+        mode: 'rail', color: null, textColor: null, agency: 'NMBS/SNCB',
+        scheduled,
+        expected: iso(Date.parse(scheduled) + delay * 1000),
+        delay_min: Math.round(delay / 60),
+        // The liveboard always carries NMBS's live delay (0 when on time).
+        realtime: true,
+        cancelled: d.canceled === '1' || d.canceled === 1 || d.canceled === true,
+        track: d.platform || '',
+      },
+    };
+  });
+}
+
+const irail = {
+  id: 'irail', source: 'irail', modes: ['rail'],
+  url: ({ stopId, lang = 'en' }) => `${IRAIL}/liveboard/?${new URLSearchParams({ id: stopId || '', format: 'json', lang, alerts: 'false' })}`,
+  async departures({ lat, lon, radius, lang = 'en' }) {
+    const lg = ['nl', 'fr', 'en', 'de'].includes(lang) ? lang : 'en';
+    const near = (await stations(lg)).map((s) => ({ ...s, d: distance({ lat, lon }, s) })).filter((s) => s.d <= radius).sort((a, b) => a.d - b.d).slice(0, 2);
+    const out = [];
+    for (const s of near) {
+      const r = await politeFetch(this.url({ stopId: s.id, lang: lg }));
+      if (!r.ok) throw new Error(`iRail HTTP ${r.status}`);
+      out.push(...parseIrailLiveboard(await r.json(), { id: s.id, name: s.name, lat: s.lat, lon: s.lon }));
+    }
+    return out;
+  },
+};
+
+export const PROVIDERS = { transitous, irail };
+
+// The next departures near a point, from the city's providers in order. Throws only when every
+// provider failed; an answer with no stops means none of them knows a stop within the radius.
+export async function nearbyDepartures({ lat, lon }, { providers = ['transitous'], radius = 400, stops = 3, perStop = 4, lang = 'en' } = {}) {
+  const errors = [];
+  let tried = 0;
+  for (const id of providers) {
+    const p = PROVIDERS[id];
+    if (!p) { errors.push(`unknown transit provider "${id}"`); continue; }
+    tried++;
+    try {
+      const rows = await p.departures({ lat, lon, radius, lang });
+      const grouped = groupByStop(rows, { lat, lon }, { stops, perStop });
+      if (grouped.length) return { provider: id, source: p.source, radius_m: radius, stops: grouped, check: p.url({ lat, lon, radius, stopId: grouped[0].id, lang }) };
+    } catch (e) {
+      errors.push(`${id}: ${e.message}`);
+    }
+  }
+  if (tried && errors.length >= tried) throw new Error(errors.join('; '));
+  const first = PROVIDERS[providers.find((id) => PROVIDERS[id])];
+  return { provider: first?.id || null, source: first?.source || null, radius_m: radius, stops: [], check: first?.url({ lat, lon, radius, lang }) };
+}
