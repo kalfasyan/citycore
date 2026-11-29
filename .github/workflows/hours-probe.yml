@@ -1,0 +1,17 @@
+# Temporary: runs docs/research/probe-hours-sources.mjs once from a research branch. Deleted afterwards.
+name: Probe opening-hours sources
+on:
+  push:
+    branches: [research/opening-hours-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node docs/research/probe-hours-sources.mjs
