@@ -39,5 +39,16 @@
   "report.example": "For example: this fountain was removed last spring.",
   "report.email": "Your email <em>(optional, only if you'd like an answer)</em>",
   "report.send": "Send report",
-  "report.back": "Back to the map"
+  "report.back": "Back to the map",
+  "clear.button": "Clear",
+  "clear.title": "Turn off everything on the map",
+  "clear.all": "Turn all off",
+  "clear.on_map": "On the map",
+  "clear.hint": "Tap one to take it off the map.",
+  "clear.remove": "Take {name} off the map",
+  "clear.spot": "Picked spot",
+  "clear.search": "Search: {name}",
+  "clear.done": "🧹 Map cleared",
+  "clear.removed": "{name} taken off the map",
+  "clear.undo": "Undo"
 }

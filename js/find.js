@@ -216,7 +216,7 @@ export function initFind(ctx) {
   const say = (t, ms) => { msg.textContent = t; clearTimeout(say.t); if (ms) say.t = setTimeout(() => { msg.textContent = ''; }, ms); };
   const open = (html) => { box.innerHTML = html; box.hidden = false; document.body.classList.add('find-open'); };
   const close = () => { box.hidden = true; box.innerHTML = ''; document.body.classList.remove('find-open'); };
-  const clear = () => { found.clearLayers(); last = null; close(); };
+  const clear = () => { found.clearLayers(); last = null; close(); ctx.changed?.(); };
 
   const inCity = (p) => distance(p, { lat: CITY.center[0], lon: CITY.center[1] }) < (CITY.searchRadius || 12000);
 
@@ -298,6 +298,8 @@ export function initFind(ctx) {
   async function findKind(k, want) {
     const my = ++seq;
     last = k;
+    lastWant = want;
+    ctx.changed?.();
     if (k.kind === 'layer') {
       ctx.showLayer(k.id);
       close();
@@ -321,7 +323,6 @@ export function initFind(ctx) {
         <button type="button" class="x find-x" aria-label="Close">×</button></div>
         <div class="find-foot"><button type="button" class="find-me" data-retry="1">↻ Try again</button><span>Data: OpenStreetMap</span></div>`);
       box.dataset.mode = 'results';
-      lastWant = want;
       return;
     }
     say('');
@@ -475,4 +476,14 @@ export function initFind(ctx) {
   });
   document.addEventListener('click', (e) => { if (box.dataset.mode === 'suggest' && !e.target.closest('#search, #find')) close(); });
   input.addEventListener('search', () => { if (!input.value) clear(); }); // the clear (×) of a search field
+
+  // For the map's "Clear" button (main.js): what the search has on the map, and a way to take it
+  // off and put it back. A layer asked for by name is not counted here: it is a layer like any other.
+  const shown = () => (last && last.kind !== 'layer' ? last : null);
+  return {
+    active: () => shown() && { icon: shown().icon, name: shown().name },
+    snapshot: () => shown() && { k: shown(), want: lastWant, q: input.value },
+    restore: (s) => { input.value = s.q; findKind(s.k, s.want); },
+    clear: () => { seq++; input.value = ''; say(''); clear(); },
+  };
 }
