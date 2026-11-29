@@ -92,6 +92,11 @@ the city's `GLOSSARY`, so English readers see a translation and the original sid
 
 * `PLACE_EXTRAS.patch`: local notes on global kinds (the emergency number on AEDs, the pharmacy on duty).
 * `PLACE_EXTRAS.add`: places OpenStreetMap does not know well, kept by hand with their source.
+* `FEEDS`: a point map the city publishes itself (a KML, such as a Google My Maps export:
+  `https://www.google.com/maps/d/kml?mid=<id>&forcekml=1`), saved weekly by
+  `scripts/fetch-feeds.mjs`. Import the saved file in the city file and give a kind `points` and a
+  `source`, through `PLACE_EXTRAS.patch` to replace an OpenStreetMap kind or `.add` for a new one.
+  Leuven does this for EV charging points. Check that the city publishes the map for anyone to use.
 * `LOOKUP`: your region's official map viewer, for "check by hand" links.
 * `HOUSING`: home prices per municipality. Leave `null` and the Home stratum hides itself.
 * `TRANSIT`: public transport departures near a clicked spot (see below).

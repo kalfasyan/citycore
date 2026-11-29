@@ -23,6 +23,8 @@ js/legend.js:          Map key. Class tables per overlay id (currently Flemish l
 lib/, cli/:            JSON library and CLI (`node cli/citycore.js help`). Reuse js/ modules.
 locales/:              en.json is the reference. Every other file has the same keys.
 data/, scripts/:       Files saved with the site, and the scripts that refresh them.
+cities/<id>/feeds/:    The city's own point maps (FEEDS, e.g. Leuven's EV chargers from its Google My Maps KML), saved
+                       weekly by scripts/fetch-feeds.mjs in the same Action. lib/kml.js reads the KML.
 data/osm/<id>/:        Saved copies of the city-wide OpenStreetMap layers (scripts/fetch-osm.mjs, refreshed weekly
                        by .github/workflows/osm-snapshot.yml). The map reads them first, Overpass is the fallback.
 test/:                 `npm test` (node --test, no dependencies, no network).
@@ -132,6 +134,7 @@ done_when:
 npm test                                  # all tests, offline
 node scripts/i18n-check.mjs               # missing translations
 node scripts/fetch-osm.mjs [layer ...]    # save the city-wide OpenStreetMap layers to data/osm/<id>/
+node scripts/fetch-feeds.mjs [feed ...]   # save the city's own point maps (FEEDS) to cities/<id>/feeds/
 node cli/citycore.js datasets             # what the library can answer, with sources
 node cli/citycore.js query --lat <lat> --lon <lon> --datasets all
 python3 -m http.server 8765               # run the map locally

@@ -126,6 +126,10 @@ function withCityPlaces(list, extras = {}) {
 }
 export const PLACES = withCityPlaces(GLOBAL_PLACES, city.PLACE_EXTRAS);
 export const RECYCLING_PARKS = city.RECYCLING_PARKS || [];
+// The city's own point maps (a KML a city publishes, say), saved next to the site every week by
+// scripts/fetch-feeds.mjs: { id, kind: 'kml', url, file }. The city file imports the saved file
+// and turns it into `points` for a kind above.
+export const FEEDS = city.FEEDS || [];
 
 // Shops, food and services from OpenStreetMap. Unlike the everyday places these are many, so each
 // group is asked from Overpass only when someone switches it on, for the whole city, and kept
