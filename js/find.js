@@ -244,10 +244,14 @@ export function initFind(ctx) {
   }
 
   // Ask the browser for the visitor's position. Resolves {pos} or {denied} or {} (unavailable).
+  // A fresh fix from the my-location button is used as is; a new one is shared with it, so the
+  // blue dot shows where the distances are measured from.
   function locate() {
+    const fix = ctx.myFix?.();
+    if (fix && Date.now() - fix.time < 60000) { here = { lat: fix.lat, lon: fix.lon }; return Promise.resolve({ pos: here }); }
     if (!navigator.geolocation) return Promise.resolve({});
     return new Promise((res) => navigator.geolocation.getCurrentPosition(
-      (p) => { here = { lat: p.coords.latitude, lon: p.coords.longitude }; res({ pos: here }); },
+      (p) => { here = { lat: p.coords.latitude, lon: p.coords.longitude }; ctx.sawFix?.(p.coords); res({ pos: here }); },
       (e) => res(e.code === 1 ? { denied: true } : {}),
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     ));

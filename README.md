@@ -23,6 +23,15 @@ post boxes, car parks, EV chargers and more, with English, Dutch and some French
 fine. Asking for "flooding", "noise" or "soil" turns that map layer on. Anything else is searched as an address.
 The word list lives in [`js/find.js`](js/find.js); no AI is involved.
 
+The round button with a target (bottom right on a phone, above the zoom buttons on a computer) shows **where you
+are**, like on Google Maps: a blue dot with a pale circle for how accurate the position is. The map follows you as
+you walk until you drag it; tap the button again to jump back. Tap the dot to drill a core sample where you stand.
+The browser only asks for your location when you tap it, and the position never leaves your browser.
+
+On a phone the header folds into one search row with a row of chips under it (Surprise me, Layers, Sources, and
+quick searches such as toilets, water and bins). The core sample is a sheet you drag between a peek, half the screen
+and almost full screen; the layers open as a sheet from the bottom that closes when you tap the map above it.
+
 Every section names its publisher and licence, and the **Sources** button lists them all. The same layers can be
 switched on as map overlays from the **Layers** panel. The URL keeps the clicked point and layers, so a link shares
 exactly what you see.
