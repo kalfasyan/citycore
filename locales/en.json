@@ -50,5 +50,18 @@
   "clear.search": "Search: {name}",
   "clear.done": "🧹 Map cleared",
   "clear.removed": "{name} taken off the map",
-  "clear.undo": "Undo"
+  "clear.undo": "Undo",
+  "transit.title": "Next departures nearby",
+  "transit.now": "now",
+  "transit.in": "in {n} min",
+  "transit.cancelled": "cancelled",
+  "transit.live": "live time from the operator",
+  "transit.track": "platform {n}",
+  "transit.check": "Check the source:",
+  "transit.raw": "raw answer",
+  "transit.via": "From {source}: the main source did not answer.",
+  "transit.none": "No bus, tram or train stop within {m} m.",
+  "transit.quiet": "Nothing leaves here soon.",
+  "transit.explain": "A green dot means the time is live from the operator; the others are the timetable.",
+  "transit.failed": "The public transport service did not answer."
 }

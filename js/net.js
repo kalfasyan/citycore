@@ -30,6 +30,11 @@ const GLOBAL_HOSTS = {
   // Earth Search (Sentinel-2 catalogue, Element 84): no published limit, so stay mild. Asked only
   // when a visitor turns the satellite image on; answers are also kept 3 hours by satellite.js.
   'earth-search.aws.element84.com': { concurrency: 1, gap: 1000, ttl: 3600e3 },
+  // Transitous (public transport times): free for light, non-commercial use, no hard limit stated;
+  // asked once per spot. https://transitous.org/api/
+  'api.transitous.org': { concurrency: 1, gap: 1000, ttl: 60e3 },
+  // iRail (Belgian trains): at most 3 requests a second per address, burst 5. https://docs.irail.be/
+  'api.irail.be': { concurrency: 1, gap: 400, ttl: 60e3 },
   // Supabase (mistake reports, votes, comments): our own free-tier project. Its database
   // also limits how many reports one address can send (docs/supabase.sql).
   '.supabase.co': { concurrency: 2, gap: 250, ttl: 60e3 },

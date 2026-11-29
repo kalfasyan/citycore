@@ -101,6 +101,11 @@ export const SOURCES = {
     url: 'https://www.ecowerf.be/recyclagepark-leuven', via: 'Addresses, opening hours, what is free and the fees, copied by hand into js/config.js (checked 2026-11-28)',
     note: 'The three recycling parks Leuven residents can use, with what they take and what it costs. Fees and hours change now and then: the popup links to the EcoWerf page.',
   },
+  irail: {
+    title: 'iRail train times', publisher: 'iRail (open-source API on NMBS/SNCB open data)', licence: 'NMBS/SNCB open data, via iRail',
+    url: 'https://docs.irail.be/', via: 'Liveboard API (live, keyless, max 3 requests a second)',
+    note: 'Departures of Belgian trains with live delays and platforms. Used when Transitous does not answer.',
+  },
 };
 
 const VL = 'https://geo.api.vlaanderen.be';
@@ -232,6 +237,12 @@ export const PLACE_EXTRAS = {
     defibrillator: { note: 'In an emergency call 112 first. The operator can tell you where the nearest AED is.' },
   },
 };
+
+// ---------- 4b. Public transport (see js/transit.js and docs/DATA.md) ----------
+// Transitous carries De Lijn's buses and trams and the NMBS/SNCB trains, with live data, keyless.
+// iRail (NMBS trains only) is the fallback. De Lijn's own API needs a subscription key, which a
+// static site cannot keep secret, so it is not used directly.
+export const TRANSIT = { providers: ['transitous', 'irail'], radius: 400 };
 
 // ---------- 5. Home prices (optional: leave HOUSING null and the Home stratum is hidden) ----------
 // Buying and renting (see js/home.js). Prices come from data/housing.json; the urls are the

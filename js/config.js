@@ -43,6 +43,11 @@ const GLOBAL_SOURCES = {
     url: 'https://fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/', via: 'Isochrone API (live, max 1 request a second)',
     note: 'The area you can reach in a few minutes on foot, by wheelchair, bike or car, following real streets and paths. Run by volunteers; asked once per spot and profile, then remembered.',
   },
+  transitous: {
+    title: 'Transitous public transport', publisher: 'Transitous (community-run, on public GTFS feeds)', licence: 'Each feed\'s own open licence; non-commercial use only',
+    url: 'https://transitous.org/sources/', via: 'MOTIS stop times API (live, keyless)',
+    note: 'The next buses, trams and trains from the stops near a spot, with live delays where the operator shares them. Transitous gathers the open timetables and live feeds of operators worldwide; the list of feeds and their licences is behind the link.',
+  },
   rainviewer: {
     title: 'RainViewer radar mosaic', publisher: 'RainViewer', licence: 'Free API, attribution required',
     url: 'https://www.rainviewer.com/api.html', via: 'Tiles (live)',
@@ -178,6 +183,10 @@ export const TRAVEL_METRES = [250, 500, 1000, 1500, 2000, 3000];
 // Travel-time areas (isochrones). FOSSGIS e.V. runs this for free on donations; their terms allow
 // low-traffic non-commercial sites, at most 1 request a second, with OpenStreetMap attribution.
 export const ROUTING = { isochrone: 'https://valhalla1.openstreetmap.de/isochrone' };
+
+// Public transport departures near a spot (js/transit.js). The city picks its providers, tried in
+// order; the global default is Transitous, which covers many countries. `providers: []` hides it.
+export const TRANSIT = { providers: ['transitous'], radius: 400, stops: 3, perStop: 4, ...(city.TRANSIT || {}) };
 
 // Optional city parts: home prices, a glossary for what local services answer, lookup links.
 export const HOUSING = city.HOUSING || null;

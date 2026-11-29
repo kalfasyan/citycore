@@ -69,7 +69,7 @@ Options for `query(where, options)`:
 
 | Option | Default | |
 |---|---|---|
-| `radius` | 500 | Metres around the point for `places` and `routes`. At most 5000. |
+| `radius` | 500 | Metres around the point for `places`, `routes` and `departures`. At most 5000 (1000 for `departures`). |
 | `datasets` | all marked *default* below | Ids or group names (`sky`, `surface`, `place`, `outdoors`, `rules`, `water`, `underground`, `home`, `nearby`), `'all'` or `'default'`. |
 | `places` | all kinds | Only these place kinds, e.g. `['playground', 'bus_stop']`. `citycore places` lists them. |
 | `limit` | 10 | At most this many items per place or route kind. `count` always covers all of them. |
@@ -133,6 +133,7 @@ Options for `query(where, options)`:
 | `air` | sky | Air quality now (CAMS) | Open-Meteo.com | no |
 | `address` | place | Nearest street address | Nominatim, OpenStreetMap (ODbL) | no |
 | `reach` | nearby | Area reachable along streets in N minutes | FOSSGIS Valhalla (ODbL data) | no, needs `travel` |
+| `departures` | nearby | Next buses, trams and trains from the stops within the radius (max 1000 m), live where the operator shares it. Uses the city's `TRANSIT` providers in order | Transitous (each feed's open licence, non-commercial); iRail for Belgian trains | no |
 | `satellite` | surface | Newest Sentinel-2 scene over the point: date, cloud cover, true-colour COG link, Vresto Lite link. Any cloud unless `maxCloud` (CLI `--max-cloud`) | Copernicus Sentinel-2 via Earth Search (free and open) | no |
 
 ## Being a good API citizen

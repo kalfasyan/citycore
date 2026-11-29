@@ -1,4 +1,5 @@
-import { CITY, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, BUSINESSES, STRATA, GLOSSARY, LINKS, LOOKUP, lookupLink, TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES, HOUSING } from './config.js';
+import { CITY, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, BUSINESSES, STRATA, GLOSSARY, LINKS, LOOKUP, lookupLink, TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES, HOUSING, TRANSIT } from './config.js';
+import { nearbyDepartures, MODES, PROVIDERS } from './transit.js';
 import { loadHousing, priceLayer, homeCards } from './home.js';
 import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
 import { openReport, initReport, votesHtml, meToo, countsReady, toggleComments } from './report.js';
@@ -13,7 +14,7 @@ const WC_FILE = WC_FILE_PATH && new URL(`../${WC_FILE_PATH}`, import.meta.url).h
 import { loadPlaces, loadRoutes, loadBoundary, loadShape, weather, airQuality, elevation, radarFrames, distance, isochrone, isochroneUrl, insideArea, API_URLS } from './data.js';
 import { initLocate } from './locate.js';
 import { initSheet } from './sheet.js';
-import { initI18n, t } from './i18n.js';
+import { initI18n, t, lang } from './i18n.js';
 
 // Interface language first, so everything drawn below can use t().
 await initI18n(CITY.languages || ['en'], { city: CITY.name });
@@ -1130,7 +1131,40 @@ async function drill(lat, lon, { pan = false } = {}) {
     nearbyCards.rc = rc;
     refreshNearby();
   });
+  if (TRANSIT.providers.length) transitCard(lat, lon, alive);
   updateReach();
+}
+
+// ---------- public transport: next departures from the stops near the spot ----------
+function departureTime(d, now = Date.now()) {
+  const when = Date.parse(d.expected || d.scheduled);
+  const mins = Math.round((when - now) / 60e3);
+  if (mins <= 0) return t('transit.now');
+  if (mins < 60) return t('transit.in', { n: mins });
+  return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', timeZone: CITY.timezone }).format(when);
+}
+function departureRow(d) {
+  const style = d.color ? ` style="background:${d.color};color:${d.textColor || '#fff'}"` : '';
+  const late = d.cancelled ? `<small class="tx-late">${esc(t('transit.cancelled'))}</small>`
+    : d.delay_min > 0 ? `<small class="tx-late">+${d.delay_min}′</small>` : '';
+  const live = d.realtime ? `<i class="tx-live" title="${esc(t('transit.live'))}"></i>` : '';
+  return `<li${d.cancelled ? ' class="tx-off"' : ''}><span class="tx-line"${style}>${MODES[d.mode] || MODES.other} ${esc(d.line)}</span>
+    <span class="tx-head">${esc(d.headsign)}${d.track ? ` <small class="muted">· ${esc(t('transit.track', { n: d.track }))}</small>` : ''}</span>
+    <span class="tx-time">${live}${esc(departureTime(d))}${late}</span></li>`;
+}
+function transitCard(lat, lon, alive) {
+  const r = TRANSIT.radius;
+  const c = card('nearby', 'transit', t('transit.title'), PROVIDERS[TRANSIT.providers[0]]?.source);
+  nearbyDepartures({ lat, lon }, { ...TRANSIT, lang }).then((ans) => {
+    if (!alive()) return;
+    const check = ans.check ? `<p class="check">🔍 ${esc(t('transit.check'))} <a href="${esc(ans.check)}" target="_blank" rel="noopener">${esc(t('transit.raw'))} ↗</a></p>` : '';
+    const src = SOURCES[ans.source];
+    const via = ans.provider !== TRANSIT.providers[0] && src ? `<p class="explain">${esc(t('transit.via', { source: src.title }))}</p>` : '';
+    if (!ans.stops.length) return c.set(`<p class="muted">${esc(t('transit.none', { m: r }))}</p>${check}`);
+    c.set(ans.stops.map((s) => `<div class="tx-stop"><p><b>🚏 ${esc(s.name)}</b> <small class="muted">· ${metres(s.distance_m)}</small></p>
+      ${s.departures.length ? `<ul class="tx-list">${s.departures.map(departureRow).join('')}</ul>` : `<p class="muted">${esc(t('transit.quiet'))}</p>`}</div>`).join('')
+      + `<p class="explain">${esc(t('transit.explain'))}</p>${via}${check}`);
+  }).catch(() => alive() && c.fail(t('transit.failed')));
 }
 
 function markNav() {

@@ -94,7 +94,36 @@ the city's `GLOSSARY`, so English readers see a translation and the original sid
 * `PLACE_EXTRAS.add`: places OpenStreetMap does not know well, kept by hand with their source.
 * `LOOKUP`: your region's official map viewer, for "check by hand" links.
 * `HOUSING`: home prices per municipality. Leave `null` and the Home stratum hides itself.
+* `TRANSIT`: public transport departures near a clicked spot (see below).
 * `surprise`: a local joke for the "Surprise me" button. Everyone needs one.
+
+## 🚌 Public transport
+
+The Nearby stratum shows the next departures from the stops near a clicked spot. Where the times come
+from is a **transit provider** (`js/transit.js`), picked per city:
+
+```js
+// cities/<id>/city.js
+export const TRANSIT = { providers: ['transitous'], radius: 400 }; // metres
+```
+
+1. **Check Transitous first.** It is keyless, worldwide and carries live data where operators share it.
+   Look for your operators on [transitous.org/sources](https://transitous.org/sources/). If they are there,
+   you are done: the template already uses it. (Only for non-commercial, open-source sites.)
+2. **Add a national or local provider** after it as a fallback, or before it if it is better (Belgium:
+   `irail` for trains). Providers are tried in order; the first that finds stops answers.
+3. **No cover at all?** Set `providers: []` and the card hides; bus stops and stations from
+   OpenStreetMap stay on the map.
+
+**Writing a new provider** (your operator has an open, keyless API with CORS):
+
+* Add an entry to `PROVIDERS` in `js/transit.js`: `{ id, source, modes, url(q), async departures({ lat, lon, radius, lang }) }`.
+  `departures` returns rows of `{ stop: { id, name, lat, lon }, dep: { line, headsign, mode, color, textColor, agency, scheduled, expected, delay_min, realtime, cancelled, track } }`;
+  times are ISO strings, `expected` and `delay_min` are `null` without live data. Keep the parsing in its own exported function.
+* Add its `SOURCES` entry (in the city file if it is national or local) and a `HOSTS` rule if the publisher states limits.
+* Add a test in `test/transit.test.js` with a trimmed answer saved from the live service.
+* **Never put an API key in the site.** If an operator only offers keyed access (De Lijn's own API does),
+  a static site cannot use it safely: use Transitous, or save the timetable to `data/` with a script run where the key is kept.
 
 ## ✅ Done when
 
