@@ -8,7 +8,8 @@ import { initFind } from './find.js';
 import { initBusiness, businessHtml, toggleBusiness, businessOn } from './business.js';
 import { latestScene, vrestoLiteUrl } from './satellite.js';
 import { loadLibs, sentinelLayer, cogLayer, pixelAt } from './satellite-layer.js';
-import { PALETTE as WC_PALETTE, VIEWER as WC_VIEWER, cogUrl as wcCogUrl, cogUrls as wcCogUrls, codeFromText } from './worldcover.js';
+import { PALETTE as WC_PALETTE, VIEWER as WC_VIEWER, FILE as WC_FILE_PATH, BOUNDS as WC_BOUNDS } from './worldcover.js';
+const WC_FILE = new URL(`../${WC_FILE_PATH}`, import.meta.url).href;
 import { loadPlaces, loadRoutes, loadBoundary, loadShape, weather, airQuality, elevation, radarFrames, distance, isochrone, isochroneUrl, insideArea, API_URLS } from './data.js';
 import { initLocate } from './locate.js';
 import { initSheet } from './sheet.js';
@@ -92,6 +93,8 @@ async function overlayLayer(cfg) {
     } catch { /* handled below */ }
   } else if (cfg.kind === 'sentinel') {
     return satelliteLayer(cfg); // not kept in overlayLayers: a new cloud limit or a failure asks again
+  } else if (cfg.kind === 'worldcover') {
+    try { layer = await landCoverLayer(cfg); } catch { cfg._why = 'could not be read'; }
   } else {
     const res = await resolveLayer(cfg);
     if (res.name) {
@@ -99,57 +102,38 @@ async function overlayLayer(cfg) {
         layers: res.name, format: 'image/png', transparent: true, version: '1.3.0', opacity: cfg.opacity,
         maxZoom: 21, minZoom: cfg.minZoom || 0, attribution: esc(SOURCES[cfg.source].publisher),
       });
-      if (cfg.cogFallback) watchTiles(cfg, layer);
     }
   }
   overlayLayers[cfg.id] = layer;
   return layer;
 }
 
-// Land cover: if Terrascope's tiles keep failing, draw the same map from ESA's GeoTIFFs on AWS
-// instead, and if those fail too, say so plainly rather than showing an empty map.
-function watchTiles(cfg, layer, onFail = () => swapToCog(cfg, layer)) {
-  let ok = 0, bad = 0;
-  layer.on('tileload', () => { ok++; });
-  layer.on('tileerror', () => { if (++bad === 3 && !ok && map.hasLayer(layer)) onFail(); });
-}
+// Land cover (ESA WorldCover 2021), drawn and read from our own copy of the map around Leuven
+// (data/worldcover-leuven.tif, cut from ESA's files on AWS: see js/worldcover.js). No outside
+// service is involved, so it cannot go down; if the file cannot be read, say so plainly.
 function setStatus(cfg, text) {
   const status = document.querySelector(`[data-layer="${cfg.id}"] .status`);
   if (status) status.textContent = text;
 }
-async function swapToCog(cfg, wms) {
-  setStatus(cfg, 'trying another copy…');
-  try {
-    await loadLibs();
-    if (!map.hasLayer(wms)) return; // switched off meanwhile
-    const parts = wcCogUrls([[50.6, 4.2], [51.15, 5.2]]).map((href) => cogLayer(L, { href, epsg: 4326, palette: WC_PALETTE }, {
-      opacity: cfg.opacity, maxNativeZoom: 14, attribution: `${esc(SOURCES[cfg.source].publisher)} (AWS Open Data copy)`,
-    }));
-    const group = L.layerGroup(parts);
-    map.removeLayer(wms);
-    overlayLayers[cfg.id] = group;
-    group.addTo(map);
-    setStatus(cfg, 'via AWS copy');
-    parts.forEach((p) => watchTiles(cfg, p, () => cogFailed(cfg)));
-  } catch { cogFailed(cfg); }
+async function landCoverLayer(cfg) {
+  await loadLibs();
+  const layer = cogLayer(L, { href: WC_FILE, epsg: 4326, palette: WC_PALETTE }, {
+    opacity: cfg.opacity, maxNativeZoom: 15, bounds: WC_BOUNDS, attribution: '© ESA WorldCover project 2021 (CC BY 4.0)',
+  });
+  let ok = 0, bad = 0;
+  layer.on('tileload', () => { ok++; });
+  layer.on('tileerror', () => {
+    if (++bad !== 3 || ok || !map.hasLayer(layer)) return;
+    setStatus(cfg, 'could not be read');
+    toast(`😕 ${cfg.name} could not be loaded. Try reloading the page.`, 6000);
+  });
+  return layer;
 }
-function cogFailed(cfg) {
-  setStatus(cfg, 'service down right now');
-  toast(`😕 ${cfg.name} is not available right now: neither Terrascope nor the AWS copy is answering. Try again later.`, 6000);
-}
-
-// The land cover class at a point: Terrascope first, then the GeoTIFF on AWS. Null if both fail.
-async function landCoverAt(cfg, lat, lon) {
-  try {
-    const r = await politeFetch(featureInfoUrl(cfg.url, cfg.layer, lat, lon, 5, 'text/html'));
-    if (r.ok) { const code = codeFromText(await r.text()); if (code) return code; }
-  } catch { /* try the copy */ }
-  try {
-    await loadLibs();
-    const v = await pixelAt(wcCogUrl(lat, lon), 4326, lat, lon);
-    if (WORLDCOVER[v]) return v;
-  } catch { /* both failed */ }
-  return null;
+// The land cover class at a point, or null if the point is outside our copy or it cannot be read.
+async function landCoverAt(lat, lon) {
+  await loadLibs();
+  const v = await pixelAt(WC_FILE, 4326, lat, lon);
+  return WORLDCOVER[v] ? v : null;
 }
 
 async function toggleOverlay(cfg, on) {
@@ -228,7 +212,7 @@ function satLegend() {
     <p class="lg-note"><a href="${esc(vrestoLiteUrl(c.lat, c.lng, map.getZoom(), s, state.satCloud))}" target="_blank" rel="noopener">Compare dates in Vresto Lite ↗</a> · <a href="${esc(s.item)}" target="_blank" rel="noopener">scene record ↗</a></p>`;
 }
 // Vresto Lite (the satellite image browser) opened on the spot or the middle of the map.
-const VRESTO_BTN = '<p class="sat-ask"><a class="pill" data-vresto target="_blank" rel="noopener" href="https://vresto-yannis20.vercel.app/" title="Browse every Sentinel-2 image of this place, compare dates, download bands">🛰️ Open Vresto Lite here ↗</a></p>';
+const VRESTO_BTN = '<p class="sat-ask"><a class="pill" data-vresto target="_blank" rel="noopener" href="https://vresto-yannis20.vercel.app/" title="See this place in recent satellite pictures, compare dates (opens Vresto Lite)">🛰️ Look from space <small>(using vresto)</small> ↗</a></p>';
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[data-vresto]');
   if (!a) return;
@@ -1083,13 +1067,14 @@ async function drill(lat, lon, { pan = false } = {}) {
   for (const cfg of OVERLAYS.filter((o) => o.query)) {
     const lyr = cfg.layer || cfg.fallback;
     const c = card(cfg.group, cfg.id, cfg.name, cfg.source, [
-      ...(lyr ? [{ text: 'raw answer', href: featureInfoUrl(cfg.url, lyr, lat, lon, cfg.radius || 15) }] : []),
+      ...(lyr && cfg.kind !== 'worldcover' ? [{ text: 'raw answer', href: featureInfoUrl(cfg.url, lyr, lat, lon, cfg.radius || 15) }] : []),
       viewerFor(cfg.source, lat, lon)]);
     (async () => {
-      if (cfg.cogFallback) {
-        const code = await landCoverAt(cfg, lat, lon);
+      if (cfg.kind === 'worldcover') {
+        let code = null;
+        try { code = await landCoverAt(lat, lon); } catch { if (alive()) c.fail('The land cover map could not be read. Try reloading the page.', { href: WC_VIEWER, text: 'Look it up in the Terrascope viewer' }); return; }
         if (!alive()) return;
-        if (!code) return c.fail('The land cover services (Terrascope and its copy on AWS) are not answering right now.', { href: WC_VIEWER, text: 'Look it up in the Terrascope viewer' });
+        if (!code) return c.set('<p class="muted">This spot is outside the land cover map we keep for the Leuven area.</p>');
         return c.set(propsHtml([{ class_code: code }], cfg) + (cfg.explain ? `<p class="explain">${esc(cfg.explain)}</p>` : ''));
       }
       const res = await resolveLayer(cfg);
