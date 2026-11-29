@@ -14,4 +14,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node docs/research/probe-hours-sources.mjs
+      - run: node docs/research/probe2.mjs
