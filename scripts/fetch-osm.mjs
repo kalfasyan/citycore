@@ -10,7 +10,8 @@
 //
 // It is polite on purpose: the queries go one at a time through politeFetch() with Overpass's
 // rule (one at a time, a second apart), each one the same query a visitor's browser would send.
-// A layer that fails keeps its previous file, so a busy Overpass never empties the map.
+// A layer that fails, comes back empty or shrinks by more than half keeps its previous file,
+// so a busy Overpass never empties the map.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,6 +51,9 @@ for (const name of names) {
   let before = 0;
   try { before = count(JSON.parse(readFileSync(file, 'utf8')).data); } catch { /* no file yet */ }
   const n = count(data);
+  // Nothing at all is more often a cut-short answer than a real empty city; with no file the map
+  // simply asks Overpass live, which is the honest fallback.
+  if (n === 0) { failed++; console.error(`${name}: empty answer; ${before ? 'kept the previous file' : 'no file written'}`); continue; }
   if (before > 20 && n < before / 2) { failed++; console.error(`${name}: ${n} items, was ${before}; kept the previous file`); continue; }
   mkdirSync(dirname(file), { recursive: true });
   const body = JSON.stringify({

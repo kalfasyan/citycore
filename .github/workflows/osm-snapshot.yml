@@ -8,7 +8,7 @@ on:
     - cron: '17 3 * * 1' # Mondays 03:17 UTC: quiet hours for Overpass, off the full hour
   # A change to what is fetched refreshes the copies straight away.
   push:
-    branches: [main, claude/project-thread-76yvh9]
+    branches: [main]
     paths: [scripts/fetch-osm.mjs, .github/workflows/osm-snapshot.yml, js/config.js, cities/**]
   workflow_dispatch:
     inputs:

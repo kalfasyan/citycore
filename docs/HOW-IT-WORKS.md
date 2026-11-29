@@ -64,8 +64,10 @@ and caches answers. Larger datasets are also cached in `localStorage`.
 
 A city-wide Overpass query (all restaurants, all cafés and bars, every everyday place) takes from a
 few seconds to over a minute, and the public servers often answer "busy" (measured from a browser
-on 29 Nov 2026: restaurants took 40.6 s, cafés and bars failed with HTTP 502). So these layers are
-not asked live any more when a saved copy exists:
+on 29 Nov 2026: restaurants took 40.6 s, cafés and bars failed with HTTP 502; from GitHub's servers
+each layer took 31 to 49 s). With the saved copies, a layer is on the map about 0.5 s after the page
+opens, with Overpass not reachable at all. So these layers are not asked live any more when a saved
+copy exists:
 
 * [`scripts/fetch-osm.mjs`](../scripts/fetch-osm.mjs) asks Overpass the same queries the map would,
   one at a time, and writes `data/osm/<city id>/<layer>.json` (`boundary`, `places`, `routes` and
