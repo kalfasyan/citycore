@@ -1,6 +1,11 @@
 // The whole query path with the network replaced by canned answers, so it runs offline.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { CITY } from '../js/config.js';
+
+// These canned answers are Leuven's (Flemish flood, zoning and soil services).
+// Leuven-only checks run when the selected city is leuven (the default); other cities skip them.
+const LEUVEN_ONLY = { skip: CITY.id !== 'leuven' && 'Leuven-only: run with the default city' };
 
 process.env.CITYCORE_CACHE_DIR = 'off';
 const calls = [];
@@ -35,7 +40,7 @@ before(() => {
   };
 });
 
-test('query returns structured answers for each dataset', async () => {
+test('query returns structured answers for each dataset', LEUVEN_ONLY, async () => {
   const { query } = await import('../lib/index.js');
   const r = await query(HERE, { radius: 500, datasets: ['elevation', 'flood', 'soil', 'places', 'routes'], places: ['playground', 'bus_stop'], travel: { mode: 'walk', minutes: 5 } });
   assert.equal(r.results.elevation.value, 29);
@@ -63,14 +68,14 @@ test('Lambert input gives the same point', async () => {
   assert.ok(Math.abs(r.point.lat - HERE.lat) < 1e-5);
 });
 
-test('a failing source is reported, not thrown', async () => {
+test('a failing source is reported, not thrown', LEUVEN_ONLY, async () => {
   const { query } = await import('../lib/index.js');
   const r = await query(HERE, { datasets: ['zoning'] });
   assert.equal(r.results.zoning.ok, false);
   assert.match(r.results.zoning.error, /HTTP 404|live lookup/);
 });
 
-test('groups expand and unknown names are rejected', async () => {
+test('groups expand and unknown names are rejected', LEUVEN_ONLY, async () => {
   const { resolveDatasets } = await import('../lib/index.js');
   assert.deepEqual(resolveDatasets('water'), ['flood', 'floodrain', 'gwlevel', 'gwvuln']);
   assert.throws(() => resolveDatasets('nope'), /Unknown dataset/);

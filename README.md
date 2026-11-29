@@ -48,13 +48,13 @@ The core only knows things that work anywhere on Earth. A city is **one file**.
 ```
 cities/
 ├── leuven/city.js      ← a full city: 16 regional layers, home prices, local notes
-└── _template/city.js   ← copy me (runs as-is, filled in for Utrecht)
-js/city.js              ← one line picks the city
+└── _template/city.js   ← what new cities start from (runs as-is, filled in for Utrecht)
+js/city.js              ← picks the city: ?city=<id>, CITYCORE_CITY=<id>, or the default
 ```
 
-1. `cp -r cities/_template cities/porto` and fill in the ✏️ lines (name, box, OSM boundary, time zone).
-2. Point `js/city.js` at it. You now have a working map: places, shops, routes, weather, travel times, satellite.
-3. Add your region's open map services, layer by layer. [docs/NEW-CITY.md](docs/NEW-CITY.md) shows where to look.
+1. `npm run new-city -- porto --name Porto --country PT` writes `cities/porto/city.js`, with the boundary, box and time zone looked up for you.
+2. Open the map with `?city=porto`. You now have a working map: places, shops, routes, weather, travel times, satellite.
+3. Add your region's open map services, layer by layer. `npm run check-city -- porto` tells you what is missing and how to fix it. [docs/NEW-CITY.md](docs/NEW-CITY.md) shows where to look.
 
 Handing it to an AI agent? Point it at [AGENTS.md](AGENTS.md): a step-by-step recipe with checks it can run.
 
@@ -62,7 +62,8 @@ Handing it to an AI agent? Point it at [AGENTS.md](AGENTS.md): a step-by-step re
 
 ```sh
 python3 -m http.server 8765      # then open http://localhost:8765
-npm test                         # 29 tests, no dependencies
+npm test                         # all tests, offline, no dependencies
+npm run smoke -- leuven          # headless browser check (needs Playwright)
 ```
 
 Publish with GitHub Pages (Settings → Pages → deploy from branch, root). That's it.

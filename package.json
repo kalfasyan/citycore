@@ -12,9 +12,32 @@
     "citycore": "cli/citycore.js",
     "leuven": "cli/citycore.js"
   },
-  "files": ["lib/", "cli/", "js/config.js", "js/city.js", "cities/", "js/data.js", "js/net.js", "js/transit.js", "js/satellite.js", "js/worldcover.js", "js/wms.js", "data/", "docs/API.md"],
+  "files": [
+    "lib/",
+    "cli/",
+    "js/config.js",
+    "js/city.js",
+    "cities/",
+    "js/data.js",
+    "js/net.js",
+    "js/transit.js",
+    "js/satellite.js",
+    "js/worldcover.js",
+    "js/wms.js",
+    "data/",
+    "docs/API.md"
+  ],
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "check": "node --test && node scripts/i18n-check.mjs && node scripts/check-city.mjs --all",
+    "new-city": "node scripts/new-city.mjs",
+    "check-city": "node scripts/check-city.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "fetch-osm": "node scripts/fetch-osm.mjs",
+    "fetch-feeds": "node scripts/fetch-feeds.mjs",
+    "i18n": "node scripts/i18n-check.mjs",
+    "serve": "python3 -m http.server 8765",
+    "cities": "node scripts/list-cities.mjs"
   },
   "engines": {
     "node": ">=20"

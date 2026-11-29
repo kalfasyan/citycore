@@ -18,6 +18,7 @@
 // Every report carries an `item` key naming the exact thing it is about (a bin, a route, one card
 // at one spot), so several reports on the same thing add up like votes.
 import { politeFetch } from './net.js';
+import { CITY } from './config.js';
 
 export const REPORT = {
   // The publishable key is meant to be public: the database rules (docs/supabase.sql) only let
@@ -69,7 +70,7 @@ let ctx = null;
 // ---------- votes: how many reports each item already has ----------
 const counts = new Map();
 const nComments = new Map();
-const MINE = 'leuven.reported.v1';
+const MINE = `${CITY.id}.reported.v1`; // per city, so two cities on one site keep their own
 const mine = new Set((() => { try { return JSON.parse(localStorage.getItem(MINE)) || []; } catch { return []; } })());
 function remember(item) {
   mine.add(item);

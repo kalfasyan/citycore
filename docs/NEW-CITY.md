@@ -11,33 +11,46 @@ AI agent? The same steps with checks to run are in [AGENTS.md](../AGENTS.md).
   └──────────────────────────────────────────────────────┘   └────────────────────────────────────────┘
 ```
 
-## 1. Copy the template (2 minutes)
+## 1. Make the city file (1 minute)
 
 ```sh
-cp -r cities/_template cities/porto
+npm run new-city -- porto --name Porto --country PT
 ```
 
-Fill in every ✏️ line of `CITY` in `cities/porto/city.js`:
+This writes `cities/porto/city.js` and `cities/porto/DATA.md`, looking up the city's boundary, box,
+centre, time zone and a few landmarks in OpenStreetMap, and the emergency number and languages for
+the country. It ends with a check of the new file. Picked the wrong Porto? Find the boundary on
+[openstreetmap.org](https://www.openstreetmap.org) and add `--relation <id> --force`.
+
+Without internet the file is still written, with `TODO(new-city)` marks on what to fill in by hand:
 
 | Field | How to find it |
 |---|---|
 | `center`, `zoom`, `bounds` | Draw a box around the city on [bboxfinder.com](http://bboxfinder.com); bounds are `[[south, west], [north, east]]` |
-| `osmArea` | Search the city on [openstreetmap.org](https://www.openstreetmap.org), open its boundary relation, copy `name` and `admin_level` exactly |
+| `osmArea` | Search the city on [openstreetmap.org](https://www.openstreetmap.org), open its boundary relation, copy `name`, `admin_level` and the relation id |
 | `timezone` | The [IANA name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), e.g. `Europe/Lisbon` |
 | `geocoder` | Country code(s) and the same box as `west, north, east, south` |
-| `languages` | `['en', 'pt']`: English first; each needs `locales/<code>.json` (step 4) |
 | `tryHere` | 3 to 5 places everyone knows, with coordinates |
 
-## 2. Switch to it (10 seconds)
+Check it any time; every problem comes with its fix:
 
-```js
-// js/city.js
-export * from '../cities/porto/city.js';
+```sh
+npm run check-city -- porto
 ```
 
-Run `python3 -m http.server 8765`, open the page, click the map. You already have: 28 kinds of
-everyday place, shops with opening hours, walking and cycle routes, plain-words search, weather,
-rain, air, terrain height, travel-time areas and the latest satellite image.
+## 2. See it (10 seconds)
+
+No need to change any code: open the map with `?city=porto`.
+
+```sh
+npm run serve          # then open http://localhost:8765/?city=porto
+npm run smoke -- porto # or let a headless browser check it for you
+```
+
+Click the map. You already have: 28 kinds of everyday place, shops with opening hours, walking and
+cycle routes, plain-words search, weather, rain, air, terrain height, travel-time areas and the
+latest satellite image. (To make Porto what the site shows without `?city=`, set `DEFAULT_CITY` in
+`js/city.js`.)
 
 ## 3. Add your region's layers (one at a time)
 
@@ -138,16 +151,17 @@ Restaurants, cafés, everyday places and routes are asked from OpenStreetMap for
 once, which can take a minute. Save a copy with the site so the map shows them straight away:
 
 ```sh
-node scripts/fetch-osm.mjs          # writes data/osm/<your city id>/*.json
+CITYCORE_CITY=porto node scripts/fetch-osm.mjs     # writes data/osm/porto/*.json
 ```
 
-Commit the files. In your fork, the **Refresh OpenStreetMap copies** Action then keeps them fresh
-every week (enable Actions on the fork if GitHub asks). Without the files everything still works,
+Commit the files. The **Refresh OpenStreetMap copies** Action then keeps them fresh every week, for
+every city that has a `data/osm/<id>/` folder (enable Actions on the fork if GitHub asks). Without the files everything still works,
 just slower: the map asks Overpass live. Details: [How it works](HOW-IT-WORKS.md#saved-copies-of-openstreetmap-layers).
 
 ## ✅ Done when
 
-- [ ] `npm test` passes
+- [ ] `npm run check-city -- <id>` shows no errors, and `CITYCORE_CITY=<id> npm test` passes
+- [ ] `npm run smoke -- <id>` passes
 - [ ] The page opens on your city, in every language you listed, with no errors in the console
 - [ ] Clicking the map fills Nearby, Sky and Surface; every regional layer draws and answers a click
 - [ ] Every source in the Sources list has a working link and its licence

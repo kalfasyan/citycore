@@ -2,7 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseKml, kmlText } from '../lib/kml.js';
 import { evPoint, evWords, FEEDS } from '../cities/leuven/city.js';
-import { PLACES } from '../js/config.js';
+import { PLACES, CITY } from '../js/config.js';
+
+// Leuven-only checks run when the selected city is leuven (the default); other cities skip them.
+const LEUVEN_ONLY = { skip: CITY.id !== 'leuven' && 'Leuven-only: run with the default city' };
 
 // Shaped like a Google My Maps export: free text first, then the fields repeated; one placemark
 // with only fields, one in a folder of planned points, one line that must be skipped.
@@ -53,7 +56,7 @@ test('Leuven charging points become plain-English map points', () => {
   assert.equal(planned, null, 'planned points are left out');
 });
 
-test('the charging kind uses the saved city map, not OpenStreetMap', () => {
+test('the charging kind uses the saved city map, not OpenStreetMap', LEUVEN_ONLY, () => {
   const kind = PLACES.find((p) => p.id === 'charging');
   assert.equal(kind.source, 'leuven_ev');
   const EV_CHARGERS = kind.points;
