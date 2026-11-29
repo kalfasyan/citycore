@@ -45,11 +45,11 @@ function fromPrefill(link) {
   } catch { return null; }
 }
 if (!REPORT.googleForm && REPORT.formPrefill) REPORT.googleForm = fromPrefill(REPORT.formPrefill);
-const SB = REPORT.supabase;
+export const SB = REPORT.supabase;
 const backend = SB ? 'supabase' : REPORT.googleForm ? 'form' : 'github';
 
-// Supabase's REST API (PostgREST).
-function sb(path, opts = {}) {
+// Supabase's REST API (PostgREST). Also used by js/suggest.js.
+export function sb(path, opts = {}) {
   return politeFetch(`${SB.url}/rest/v1/${path}`, {
     ...opts, headers: { apikey: SB.anonKey, Authorization: `Bearer ${SB.anonKey}`, 'Content-Type': 'application/json', ...opts.headers },
   });

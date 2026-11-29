@@ -117,6 +117,35 @@
     <div id="report-done" class="report-done" hidden><div class="party" aria-hidden="true">🎉</div><p></p><button class="pill" type="button" data-i18n="report.back">Back to the map</button></div>
   </dialog>
 
+  <dialog id="suggest" aria-labelledby="suggest-title">
+    <div class="dlg-head"><div><p class="kicker" data-i18n="suggest.kicker">➕ Something missing?</p><h2 id="suggest-title" data-i18n="suggest.title">Add a place to the map</h2></div><button id="suggest-close" class="x" type="button" aria-label="Close">×</button></div>
+    <form id="suggest-form" novalidate>
+      <dl id="suggest-ctx" class="report-ctx"></dl>
+      <p class="report-osm" data-i18n="suggest.spot_hint">Not quite the right spot? Close this, click the exact spot on the map and press ➕ again.</p>
+      <label class="field"><span data-i18n="suggest.name">Name</span>
+        <input name="name" maxlength="120" required autocomplete="off" placeholder="For example: Water fountain by the church" data-i18n-attr="placeholder:suggest.name_example"></label>
+      <label class="field"><span data-i18n="suggest.category">What kind of place?</span>
+        <select name="category" id="suggest-category" required></select></label>
+      <label class="field" id="suggest-other-row" hidden><span data-i18n="suggest.other">In a word or two</span>
+        <input name="other" maxlength="120" autocomplete="off"></label>
+      <label class="field"><span data-i18n-html="suggest.details">Anything worth knowing? <em>(optional)</em></span>
+        <textarea name="details" rows="3" maxlength="1000" placeholder="For example: free, open in summer, wheelchair accessible." data-i18n-attr="placeholder:suggest.details_example"></textarea></label>
+      <div class="field-pair">
+        <label class="field"><span data-i18n-html="suggest.hours">Opening hours <em>(optional)</em></span>
+          <input name="hours" maxlength="200" autocomplete="off" placeholder="Mo-Fr 09:00-18:00" data-i18n-attr="placeholder:suggest.hours_example"></label>
+        <label class="field"><span data-i18n-html="suggest.website">Website <em>(optional)</em></span>
+          <input name="website" type="url" maxlength="300" autocomplete="off" inputmode="url"></label>
+      </div>
+      <label class="field" id="suggest-contact-row"><span data-i18n-html="report.email">Your email <em>(optional, only if you'd like an answer)</em></span>
+        <input name="contact" type="email" maxlength="200" autocomplete="email"></label>
+      <label class="hp" aria-hidden="true">Leave this empty <input name="hp" tabindex="-1" autocomplete="off"></label>
+      <p class="report-osm" data-i18n="suggest.review_note">👀 Someone checks every place before it shows on the map. Your email is never shown.</p>
+      <p id="suggest-err" class="report-err" aria-live="polite"></p>
+      <div class="report-actions"><button id="suggest-send" class="pill pill-hot" type="submit" data-i18n="suggest.send">Send for review</button></div>
+    </form>
+    <div id="suggest-done" class="report-done" hidden><div class="party" aria-hidden="true">🎉</div><p></p><button class="pill" type="button" data-i18n="report.back">Back to the map</button></div>
+  </dialog>
+
   <script src="vendor/leaflet/leaflet.js"></script>
   <script type="module" src="js/main.js"></script>
 </body>

@@ -228,7 +228,9 @@ data/osm/<id>/:          Saved OpenStreetMap layers per city, refreshed weekly b
 scripts/:                new-city, check-city, smoke, fetch-osm, fetch-feeds, list-cities, i18n-check,
                          clip-worldcover.py (land cover copy), fetch-housing (Leuven only).
 test/:                   npm test (node --test, no dependencies, no network).
-docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, DATA (Leuven's sources), API, REPORTS.
+js/suggest.js:           "Add a missing place" form and the approved-places layer (docs/PLACES.md).
+review.html, js/review.js: The keeper's page for approving visitors' places.
+docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, DATA (Leuven's sources), API, REPORTS, PLACES.
 ```
 
 ## 4. Troubleshooting
@@ -278,6 +280,7 @@ Do not try these inside a city task; mention them to the human instead.
   layers still draw and answer clicks; they just show the service's own legend.
 - **Mistake reports.** `js/report.js` sends every city's reports to one Supabase project (with
   coordinates). A fork that wants its own inbox changes `REPORT` there (docs/REPORTS.md).
+  Places added by visitors use the same project (docs/PLACES.md).
 - **Publishing another city as the default site.** Change `DEFAULT_CITY` in `js/city.js` and the static
   `<title>` and `<meta name="description">` in `index.html` (the page fixes the visible texts on load).
 

@@ -3,6 +3,7 @@ import { nearbyDepartures, MODES, PROVIDERS } from './transit.js';
 import { loadHousing, priceLayer, homeCards } from './home.js';
 import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
 import { openReport, initReport, votesHtml, meToo, countsReady, toggleComments } from './report.js';
+import { openSuggest, initSuggest, suggestLayerHtml, toggleSuggestLayer, SUGGEST_LAYER } from './suggest.js';
 import { politeFetch } from './net.js';
 import { legendBody, keyList, mapSymbols } from './legend.js';
 import { initFind } from './find.js';
@@ -400,6 +401,10 @@ function renderLegends() {
       if (routeOn.length) sec('routes', 'Routes and trails', `<p class="lg-lead">Signposted routes from OpenStreetMap. Click a line for its name.</p><ul class="lg-items">${routeOn.map((r) => `<li><i class="sw sw-line" style="--c:${r.color}" aria-hidden="true"></i><span>${esc(r.name)}</span></li>`).join('')}</ul>`, osmSub(['routes']));
       continue;
     }
+    if (id === 'visitor') {
+      if (state.layers.has(SUGGEST_LAYER)) sec('visitor', t('suggest.layer.name'), `<p class="lg-lead">${esc(t('suggest.legend'))}</p>`, t('suggest.popup.source'));
+      continue;
+    }
     if (id === 'price') {
       const t = Object.keys(HOUSING.types).find((k) => state.layers.has(`price_${k}`));
       if (t) sec('price', `Home prices: ${HOUSING.types[t].short.toLowerCase()}s`, `<p class="lg-lead">Median sale price per municipality. Darker red means more expensive.</p><div class="legend">${$('#price-legend').innerHTML}</div>`, 'Statbel (Statistics Belgium)');
@@ -574,6 +579,10 @@ document.addEventListener('click', (e) => {
     if (state.point) return meToo(cardCtx(v.closest('.card')), v);
     return;
   }
+  if (e.target.closest('[data-suggest]') && state.point) {
+    const where = $('#core-place').textContent;
+    return openSuggest({ lat: state.point.lat, lon: state.point.lon, where: where === 'This spot' ? '' : where });
+  }
   const b = e.target.closest('[data-report], [data-report-card]');
   if (!b) return;
   if (b.dataset.report) return openReport({ ...reportCtx.get(b.dataset.report), where: '' });
@@ -610,7 +619,7 @@ function buildDrawer() {
       <label class="row" data-layer="price_${id}" title="Median sale price per municipality, latest published quarter" style="--c:var(--home)">
         <input type="checkbox" value="price_${id}"><span class="switch"></span><span class="label">${esc(t.short)}s</span><em class="status"></em>
       </label>`).join('') + '<p class="legend" id="price-legend" hidden></p>';
-  el.innerHTML = `<h3><span class="dot">🖼️</span>Base map</h3><div class="bases">${baseHtml}</div>${groups}${homeHtml}${placeHtml}${businessHtml()}${routeHtml}`;
+  el.innerHTML = `<h3><span class="dot">🖼️</span>Base map</h3><div class="bases">${baseHtml}</div>${groups}${homeHtml}${placeHtml}${suggestLayerHtml()}${businessHtml()}${routeHtml}`;
 
   el.addEventListener('change', () => renderLegends()); // the "On the map" chips show a layer while it loads
   el.addEventListener('change', (e) => {
@@ -625,6 +634,7 @@ function buildDrawer() {
     if (bz) return toggleBusiness(bz, t.checked);
     const r = ROUTES.find((x) => x.id === t.value);
     if (r) return toggleRoute(r, t.checked);
+    if (t.value === SUGGEST_LAYER) return toggleSuggestLayer(t.checked);
     if (t.value?.startsWith('price_')) return togglePrice(t.value.slice(6), t.checked);
   });
 }
@@ -1043,7 +1053,7 @@ async function drill(lat, lon, { pan = false } = {}) {
     $('#core-place').textContent = n.title;
     $('#core-where').textContent = `${n.area ? `${n.area} · ` : ''}${lat.toFixed(5)}° N, ${lon.toFixed(5)}° E`;
   }).catch(() => {});
-  $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button> 🔎 Check by hand: ${[...new Map(Object.values(LOOKUP).map((l) => [l.text, l])).values()].map((l) => `<a target="_blank" rel="noopener" href="${esc(l.url(lat, lon))}">${esc(l.text)}</a>`).join(' · ')}`;
+  $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button><button type="button" class="flag flag-add" data-suggest>${esc(t('suggest.button'))}</button> 🔎 Check by hand: ${[...new Map(Object.values(LOOKUP).map((l) => [l.text, l])).values()].map((l) => `<a target="_blank" rel="noopener" href="${esc(l.url(lat, lon))}">${esc(l.text)}</a>`).join(' · ')}`;
   $('#core-nav').innerHTML = STRATA.map((s) => `<button type="button" data-go="${s.id}" style="--c:var(--${s.id})">${ui(s.id).emoji} ${esc(s.id === 'nearby' ? 'Nearby' : s.name)}</button>`).join('');
   $('#strata').innerHTML = STRATA.map(section).join('');
   $('#st-sky .cards')?.insertAdjacentHTML('afterend', VRESTO_BTN);
@@ -1307,6 +1317,7 @@ function activeItems() {
     const price = HOUSING && id.startsWith('price_') && HOUSING.types[id.slice(6)];
     if (o) items.push({ key: `l:${id}`, icon: ui(o.group).emoji, name: o.name, c: `var(--${o.group})` });
     else if (p) items.push({ key: `l:${id}`, icon: p.icon, name: p.name, c: p.color });
+    else if (id === SUGGEST_LAYER) items.push({ key: `l:${id}`, icon: '🙋', name: t('suggest.layer.name'), c: '#0f766e' });
     else if (price) items.push({ key: `l:${id}`, icon: '🏠', name: `${price.short}s`, c: 'var(--home)' });
   }
   const s = find?.active();
@@ -1440,6 +1451,7 @@ buildAlmanac();
 if (isPhone()) setLegendsMin(true); // on a phone the key starts as a small button
 initReport();
 initBusiness({ map, state, reportBtn, writeHash, showLegend, renderLegends });
+initSuggest({ map, state, reportBtn, writeHash, showLegend, renderLegends });
 setBase(state.base);
 setDrawer(state.layers.size > 0 && !isPhone());
 loadBoundary().then((lines) => {

@@ -1,0 +1,111 @@
+-- "Add a missing place": suggestions from visitors, and the keeper's review of them.
+-- Run this once in the same Supabase project as docs/supabase.sql:
+-- Dashboard > SQL Editor > New query > paste > Run. Running it again is safe.
+--
+-- Who can do what:
+-- - Visitors (the public "anon" key) can only ADD a suggestion. It always starts as 'pending'.
+--   They can read approved places through the `visitor_places` view, never the table itself,
+--   so emails and pending or rejected suggestions stay private.
+-- - Reviewers (people signed in whose email is in `place_reviewers`) can read, approve, reject,
+--   edit and delete suggestions, on review.html or in the table editor.
+-- - Nothing here writes to OpenStreetMap.
+-- Works for every city on one site: each row carries the city id.
+
+create table if not exists public.place_suggestions (
+  id             bigint generated always as identity primary key,
+  created_at     timestamptz not null default now(),
+  city           text not null check (city ~ '^[a-z0-9_-]{1,60}$'),
+  name           text not null check (char_length(name) between 2 and 120),
+  category       text not null check (category ~ '^[a-z0-9_]{1,60}$'),
+  category_label text check (char_length(category_label) <= 160),
+  details        text check (char_length(details) <= 1000),
+  opening_hours  text check (char_length(opening_hours) <= 200),
+  website        text check (char_length(website) <= 300 and website ~* '^https?://'),
+  lat            double precision not null check (lat between -90 and 90),
+  lon            double precision not null check (lon between -180 and 180),
+  link           text check (char_length(link) <= 300),
+  contact        text check (char_length(contact) <= 200), -- private: only reviewers see it
+  ip_hash        text,                                      -- for rate limiting only
+  status         text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  reviewed_at    timestamptz,
+  review_note    text check (char_length(review_note) <= 500),
+  in_osm         boolean not null default false             -- tick once it is on OpenStreetMap: the map then stops showing our copy
+);
+create index if not exists place_suggestions_status on public.place_suggestions (status, created_at desc);
+create index if not exists place_suggestions_city on public.place_suggestions (city, status);
+create index if not exists place_suggestions_ip_time on public.place_suggestions (ip_hash, created_at);
+
+-- Who may review. Add yourself once (the email you sign in with on review.html):
+--   insert into public.place_reviewers (email) values ('you@example.com');
+create table if not exists public.place_reviewers (email text primary key);
+alter table public.place_reviewers enable row level security; -- no policies: not readable through the API
+
+create or replace function public.is_place_reviewer() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.place_reviewers where lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+$$;
+grant execute on function public.is_place_reviewer() to anon, authenticated;
+
+alter table public.place_suggestions enable row level security;
+
+-- Visitors: add only, and only the columns a visitor fills in.
+revoke all on public.place_suggestions from anon;
+grant insert (city, name, category, category_label, details, opening_hours, website, lat, lon, link, contact)
+  on public.place_suggestions to anon;
+drop policy if exists "visitors can suggest places" on public.place_suggestions;
+create policy "visitors can suggest places" on public.place_suggestions
+  for insert to anon with check (status = 'pending');
+
+-- Reviewers: everything else.
+grant select, update, delete on public.place_suggestions to authenticated;
+drop policy if exists "reviewers can read suggestions" on public.place_suggestions;
+create policy "reviewers can read suggestions" on public.place_suggestions
+  for select to authenticated using (public.is_place_reviewer());
+drop policy if exists "reviewers can review suggestions" on public.place_suggestions;
+create policy "reviewers can review suggestions" on public.place_suggestions
+  for update to authenticated using (public.is_place_reviewer()) with check (public.is_place_reviewer());
+drop policy if exists "reviewers can delete suggestions" on public.place_suggestions;
+create policy "reviewers can delete suggestions" on public.place_suggestions
+  for delete to authenticated using (public.is_place_reviewer());
+
+-- New suggestions: always pending, and at most 20 per address per hour (enough for a keen
+-- neighbour, not for a script).
+create or replace function public.place_suggestions_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  ip text := split_part(coalesce(current_setting('request.headers', true)::json ->> 'x-forwarded-for', ''), ',', 1);
+begin
+  new.ip_hash := md5(ip || ':citycore-places');
+  new.status := 'pending';
+  new.reviewed_at := null;
+  new.review_note := null;
+  new.in_osm := false;
+  if (select count(*) from public.place_suggestions where ip_hash = new.ip_hash and created_at > now() - interval '1 hour') >= 20 then
+    raise exception 'Too many suggestions from this address. Please try again later.' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+drop trigger if exists place_suggestions_guard on public.place_suggestions;
+create trigger place_suggestions_guard before insert on public.place_suggestions
+  for each row execute function public.place_suggestions_guard();
+
+-- Note when a suggestion was reviewed.
+create or replace function public.place_suggestions_reviewed() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.status is distinct from old.status then
+    new.reviewed_at := case when new.status = 'pending' then null else now() end;
+  end if;
+  return new;
+end $$;
+drop trigger if exists place_suggestions_reviewed on public.place_suggestions;
+create trigger place_suggestions_reviewed before update on public.place_suggestions
+  for each row execute function public.place_suggestions_reviewed();
+
+-- What the map shows: approved places that are not on OpenStreetMap yet, without private columns.
+-- The view runs as its owner, so visitors see these columns and these rows only.
+create or replace view public.visitor_places as
+  select id, city, created_at, reviewed_at, name, category, category_label, details, opening_hours, website, lat, lon
+  from public.place_suggestions
+  where status = 'approved' and not in_osm;
+grant select on public.visitor_places to anon, authenticated;
