@@ -12,22 +12,21 @@ opening hours.
 
 | Mark | Meaning |
 |---|---|
-| **LIVE** | Real response data examined. For OpenStreetMap this is the repo's own Overpass copy for Leuven in `data/osm/leuven/`, written by the weekly Action on 2026-11-29 (09:42 and 09:47 UTC). |
+| **LIVE** | Called and the real response examined on 2026-11-29: by [`probe-hours-sources.mjs`](probe-hours-sources.mjs) run three times from a temporary GitHub Actions job (11:28 to 11:45 UTC), and, for OpenStreetMap, also the repo's own Overpass copies in `data/osm/leuven/` written by the weekly Action that morning. |
 | **DOC** | The provider's own documentation or catalogue page was read on 2026-11-29. Endpoint shape and terms come from there; the endpoint itself was not called. |
 | **REFUSED** | An automated fetch of the endpoint was refused (robots.txt or a client error). |
 | **UNTESTED** | Named for completeness; neither called nor documented in a page we read. |
 
-Why so much is DOC rather than LIVE: the research session's network blocks most outside hosts,
-and a one-off probe through a GitHub Action was not run without the owner's go-ahead. The probe is
-ready in [`probe-hours-sources.mjs`](probe-hours-sources.mjs) (one polite request per source, prints
-status, CORS and cache headers and an excerpt). Running it once turns most DOC marks into LIVE:
-`node docs/research/probe-hours-sources.mjs > probe.log`.
+The probe makes one polite request per source (1.2 s apart, backing off on 429/5xx) and prints the
+status, the CORS and cache headers and an excerpt. Re-run it any time to see whether a source still
+answers: `node docs/research/probe-hours-sources.mjs > probe.log`.
 
 ## Summary
 
 1. **OpenStreetMap stays the backbone.** It is the only free, open, worldwide source of regular
-   opening hours, and CityCore already fetches it. In Leuven 58 % of pharmacies and 79 % of
-   supermarkets carry `opening_hours` (LIVE). Two cheap wins: read the full syntax with
+   opening hours, and CityCore already fetches it. Pharmacies with `opening_hours` (LIVE): Leuven 28
+   of 48, Belgium 1 496 of 3 566 (42 %), the Netherlands 1 113 of 1 760 (63 %), worldwide 28 %. In
+   Leuven 79 % of supermarkets have them. Two cheap wins: read the full syntax with
    opening_hours.js (it already knows Belgian and Dutch public holidays) and keep the
    `check_date:opening_hours` tag so the card can say how fresh the hours are.
 2. **Public holidays need a calendar.** 63 places in Leuven mention `PH`; today's parser skips
@@ -35,22 +34,23 @@ status, CORS and cache headers and an excerpt). Running it once turns most DOC m
    in opening_hours.js (Belgium and the Netherlands included), or a keyless holiday API (Nager,
    OpenHolidays), fix this without any city-specific code.
 3. **Pharmacies on duty have no open feed in Belgium or the Netherlands.** The official Belgian
-   source (APB, apotheek.be "Geowacht") is an HTML search with an anti-forgery token; automated
-   fetches were refused. In Germany the data is licensed for a fee. A few cities publish duty rosters
-   as open data (Madrid). So duty pharmacies must stay a per-country **link** (as Leuven already
+   source (APB, apotheek.be "Geowacht") is an HTML search behind CloudFront bot protection: 2 of 3
+   automated requests got `403 Request blocked`. In Germany the data is licensed for a fee. A few cities publish duty rosters
+   as open data (Madrid, but the file checked covers 2018 only). So duty pharmacies must stay a per-country **link** (as Leuven already
    does), with an optional per-country adapter only where an open feed exists.
-4. **All the Places** (brand store-locator scrapes, CC0) is the best second source for chains
-   (supermarkets, drugstores, pharmacy chains): same `opening_hours` syntax as OSM, one GeoJSON
-   file per brand, refreshed weekly. Use it to fill gaps and flag disagreements, not to overwrite OSM.
-5. **Commercial APIs (Google, Foursquare, HERE, TomTom, Yelp) all need a key and forbid or limit
-   storing results.** They break rule 2 of AGENTS.md (no API keys) on a static site and are listed
+4. **All the Places** (brand store-locator scrapes, CC0) is the best second source for chains:
+   same `opening_hours` syntax as OSM, one GeoJSON file per brand, refreshed weekly. LIVE: Delhaize
+   803 of 803 stores with hours, Albert Heijn NL 1 093 of 1 099, Jumbo NL 753 of 754, Aldi BE 449
+   of 462, but Colruyt 0 of 273, and no `PH` rules at all in the Delhaize file. Use it to fill gaps and flag disagreements, not to overwrite OSM.
+5. **Commercial APIs (Google, Foursquare, HERE, TomTom, Yelp) all need a key** (LIVE for Google
+   403, HERE 401, TomTom 401 without one) **and limit storing results.** They break rule 2 of AGENTS.md (no API keys) on a static site and are listed
    only for comparison.
 
 ## Inventory
 
 ### A. OpenStreetMap (global, already wired)
 
-**A1. Overpass API** (LIVE, via the repo's copies)
+**A1. Overpass API** (LIVE)
 
 | | |
 |---|---|
@@ -61,7 +61,7 @@ status, CORS and cache headers and an excerpt). Running it once turns most DOC m
 | Hours fields | `opening_hours` (full OSM syntax, incl. `PH`, `SH`, dates, months, `off`, comments), `opening_hours:pharmacy`, `opening_hours:covid19` (stale), `check_date:opening_hours`, `check_date`, `lastcheck`; plus `dispensing=yes/no` for pharmacies, `brand`, `brand:wikidata`, `website`, `phone` |
 | Format | JSON (`[out:json]`), XML, CSV |
 | Auth / price | None, free |
-| Limits | Fair use: a couple of slots per IP, timeouts; heavy users are asked to run their own instance. Already handled by the `overpass-api.de` rule in `js/net.js` and by the weekly copies |
+| Limits | Fair use: a couple of slots per IP, timeouts. LIVE: 3 of 8 probe calls to `overpass-api.de` got `502` "This Overpass API server is currently at capacity … retry using exponential backoff"; one call failed outright. Retrying after 20 s worked each time. Country-wide counts take 45 to 55 s. Already handled by the `overpass-api.de` rule in `js/net.js` and by the weekly copies |
 | Licence | ODbL 1.0, attribution "© OpenStreetMap contributors" |
 | Update | Minutely diffs; the repo snapshots weekly |
 | Automation | Yes (already used by `scripts/fetch-osm.mjs`) |
@@ -75,6 +75,15 @@ area["name"="Leuven"]["admin_level"="8"]->.a;
 ( nwr(area.a)["amenity"="pharmacy"];
   nwr(area.a)["shop"~"^(supermarket|convenience|chemist)$"]; );
 out tags center;
+```
+
+A live answer for the same pharmacy, with the tags the app currently drops (probe, 2026-11-29):
+
+```json
+{"id":"node/452587818","amenity":"pharmacy","healthcare":"pharmacy","dispensing":"yes",
+ "name":"Apotheek Medi-Market","addr:street":"Bondgenotenlaan","addr:housenumber":"88","addr:postcode":"3000",
+ "opening_hours":"Mo-Fr 09:00-18:30; Sa 10:00-18:00","check_date:opening_hours":"2025-06-01",
+ "phone":"+32 16 22 23 37","operator":"Medi-Market Group"}
 ```
 
 Representative records from `data/osm/leuven/places.json` (fetched 2026-11-29, trimmed to what the
@@ -102,6 +111,15 @@ Measured coverage in Leuven (repo copies, 2026-11-29):
 | Hotels | 0 of 24 |
 | All business and place layers | 1 044 of 8 994 objects; 955 of those 1 044 (91 %) are read by `js/hours.js` |
 
+Pharmacies country-wide (LIVE, Overpass `out count`, 2026-11-29):
+
+| Area | Pharmacies | With `opening_hours` | With `check_date:opening_hours` |
+|---|---|---|---|
+| Leuven | 48 | 28 | 6 |
+| Belgium | 3 566 | 1 496 (42 %) | 116 |
+| Netherlands | 1 760 | 1 113 (63 %) | 115 |
+| World (taginfo) | ≈ 445 000 | 28 % | — |
+
 What `js/hours.js` cannot read today (89 values in Leuven), for example:
 
 ```
@@ -115,10 +133,10 @@ And what it reads but gets wrong: it skips every `PH` rule, so `Mo-Sa 08:30-18:0
 Jodenstraat) shows "Open now" on 25 December. 63 places in Leuven say something about public holidays.
 
 Two notes on the repo: `pickTags()` and `businessTags()` in `js/data.js` drop `check_date:opening_hours`
-and `opening_hours:pharmacy`, so the freshness signal is lost before the card sees it. And the
-earlier research probe saw `HTTP 406` from `overpass-api.de` when called from a desktop-app browser
-page, while the GitHub Action fetched fine the same morning; keep the second instance
-(`overpass.kumi.systems`, already in `HOSTS`) as a fallback.
+(present on 6 Leuven pharmacies) and `opening_hours:pharmacy` (none in Leuven), so the freshness signal is lost before the
+card sees it. And a request from a desktop-app browser page got `HTTP 406` from `overpass-api.de`
+the same morning; with the `502 at capacity` answers above, this is one more reason the weekly
+copies and the second instance (`overpass.kumi.systems`, already in `HOSTS`) matter.
 
 **A2. Nominatim `lookup` with `extratags=1`** (DOC)
 
@@ -126,30 +144,34 @@ page, while the GitHub Action fetched fine the same morning; keep the second ins
 object with `extratags.opening_hours`. Useful for one place at a time (a search result), never for
 bulk; 1 request per second (already in `HOSTS`). ODbL.
 
-**A3. taginfo** (DOC) `https://taginfo.openstreetmap.org/api/4/tag/combinations?key=amenity&value=pharmacy&filter=all`
-gives worldwide shares of tag combinations (how many pharmacies have `opening_hours`). For research
+**A3. taginfo** (LIVE: `200`, CORS `*`, cached about 20 h) `https://taginfo.openstreetmap.org/api/4/tag/combinations?key=amenity&value=pharmacy&filter=all`
+gives worldwide shares of tag combinations: of all `amenity=pharmacy` objects, 28 % have
+`opening_hours`, 34 % `dispensing`, 74 % `healthcare=pharmacy` (data of 2026-11-29). For research
 and for an agent deciding whether OSM is good enough in a new country; not for the app.
 
 ### B. Holiday calendars (global, needed to read `PH` and `SH`)
 
-**B1. OpenHolidays API** (UNTESTED: named as the school-holiday source in the opening_hours.js README; endpoint and fields below are from prior knowledge and must be confirmed by the probe)
+**B1. OpenHolidays API** (LIVE)
 
 | | |
 |---|---|
 | Provider | OpenHolidays project (non-profit, openholidaysapi.org) |
 | Coverage | About 35 countries, mostly Europe, with subdivisions (regions, Länder, Belgian communities) |
 | Endpoints | `GET https://openholidaysapi.org/PublicHolidays?countryIsoCode=BE&languageIsoCode=NL&validFrom=2026-01-01&validTo=2026-12-31`; `GET /SchoolHolidays?...&subdivisionCode=…`; `GET /Countries`, `/Subdivisions?countryIsoCode=BE` |
-| Fields | `id`, `startDate`, `endDate`, `type` (Public, Bank, School, …), `name[{language,text}]`, `nationwide`, `subdivisions[{code,shortName}]` |
+| Fields | `id`, `startDate`, `endDate`, `type` (Public, School, …), `name[{language,text}]`, `regionalScope`, `temporalScope`, `nationwide`, `subdivisions[{code,shortName}]` |
 | Format | JSON (also iCal) |
-| Auth / limits | None; no published rate limit (stay at the mild default, cache for a day) |
+| Auth / limits | None; no published rate limit, no cache headers (stay at the mild default, cache for a day) |
+| Example | `GET /PublicHolidays?countryIsoCode=BE&languageIsoCode=NL&validFrom=2026-12-01&validTo=2027-01-31` → `200`: `[{"startDate":"2026-12-25","endDate":"2026-12-25","type":"Public","name":[{"language":"NL","text":"Kerstmis"}],"regionalScope":"National","temporalScope":"FullDay","nationwide":true}, {… "Nieuwjaarsdag" …}]`. `SchoolHolidays` for NL returns `Kerstvakantie` 2026-12-19 to 2027-01-03 with the regions it applies to |
 | Licence | Stated as open data; exact licence not confirmed in this research |
 | Note | opening_hours.js takes its school holidays from this API |
 
-**B2. Nager.Date** (DOC) Now served at `https://nagerholidays.com/api/v4/Holidays/{CountryCode}/{Year}`
+**B2. Nager.Date** (LIVE: `200`, `Cache-Control: public,max-age=604800`) Now served at `https://nagerholidays.com/api/v4/Holidays/{CountryCode}/{Year}`
 (the old `https://date.nager.at/api/v3/PublicHolidays/{year}/{country}` redirects there). Fields
 `date`, `name`, `countryCode`, `subdivisionCodes`, `nationalHoliday`, `holidayTypes`. Keyless, CORS
 enabled, "no rate limits" per the page; open-source project (nager/Nager.Date); the API's terms page was not read. 100+ countries.
-Public holidays only; school holidays are not covered for most countries.
+Public holidays only; school holidays are not covered for most countries. Sample from
+`/api/v4/Holidays/BE/2026`: `{"date":"2026-05-14","name":"Ascension Day","countryCode":"BE","nationalHoliday":true,"subdivisionCodes":null,"holidayTypes":["Public"]}`.
+Note that it lists Good Friday as `Bank`, not `Public`, in Belgium: filter on `holidayTypes`.
 
 **B3. Bundled holiday tables in opening_hours.js** (DOC) The library ships public-holiday
 definitions for Belgium, the Netherlands, Germany, France, Switzerland, Poland and others, and
@@ -158,23 +180,44 @@ at run time at all. See section F.
 
 ### C. Brand store locators
 
-**C1. All the Places (ATP)** (DOC)
+**C1. All the Places (ATP)** (LIVE)
 
 | | |
 |---|---|
 | Provider | alltheplaces.xyz, open-source spiders (MIT) that read each chain's own store locator |
-| Coverage | Worldwide chains only (supermarkets, drugstores, pharmacy chains, banks, fuel, fast food). ~19 million records, ~2 700 brands, 4 367 GeoJSON files in the Nov 2025 run |
-| Endpoints | `GET https://data.alltheplaces.xyz/runs/latest.json` (fields `run_id`, `output_url`, `pmtiles_url`, `stats_url`, `start_time`, `spiders`, `total_lines`); `GET https://data.alltheplaces.xyz/runs/latest/output/{spider}.geojson` (302 to the latest non-empty file); full zip 1.4 GB |
-| Fields | GeoJSON `properties` use OSM keys: `name`, `brand`, `brand:wikidata`, `addr:*`, `phone`, `website`, `opening_hours` (OSM syntax), `ref`, `@spider`, `nsi_id` |
+| Coverage | Worldwide chains only (supermarkets, drugstores, pharmacy chains, banks, fuel, fast food). Run of 2026-11-14: 5 843 spiders (5 413 with data), 41.7 million records, 3.0 GB |
+| Endpoints | `GET https://data.alltheplaces.xyz/runs/latest.json` (fields `run_id`, `output_url`, `pmtiles_url`, `parquet_url`, `stats_url`, `insights_url`, `start_time`, `end_time`, `size_bytes`, `spiders`, `total_lines`); `GET https://data.alltheplaces.xyz/runs/latest/output/{spider}.geojson` (redirects to the newest non-empty file, here from the 2026-11-21 run); `stats_url` lists every spider with its feature count |
+| Fields | GeoJSON `properties` use OSM keys: `name`, `branch`, `brand`, `brand:wikidata`, `shop`, `addr:*`, `phone`, `website`, `opening_hours` (OSM syntax), `ref`, `@spider`, `@source_uri`, `nsi_id` |
 | Auth / price | None, free |
 | Licence | Data CC0 1.0; code MIT |
-| Update | Weekly run |
+| Update | Weekly run (files served with `max-age=432000`, 5 days) |
 | Reliability | Matches the chain's website, which is usually current for regular hours but often omits `PH off` and exceptional days; parsing errors happen (OSM community review, 2024). Spider names change; files can be empty for a week when a site changes |
 | Automation | Easy: one file per brand, filter by the city bbox in a save script |
 
-Spider names for Belgian and Dutch chains (Colruyt, Delhaize, Aldi, Lidl, Albert Heijn, Jumbo,
-Kruidvat, Etos, Multipharma, Medi-Market, …) must be read from `runs/latest.json` → `stats_url`
-rather than guessed; the probe lists which exist.
+Measured per spider (LIVE, 2026-11-29):
+
+| Spider | Stores | With `opening_hours` |
+|---|---|---|
+| `delhaize` | 803 (735 in BE) | 803 |
+| `aldi_nord_be` | 462 | 449 |
+| `albert_heijn_be` | 90 | 89 |
+| `albert_heijn_nl` | 1 099 | 1 093 |
+| `jumbo_nl` | 754 | 753 |
+| `colruyt` | 273 | 0 |
+
+Sample feature (Delhaize, Leuven):
+
+```json
+{"type":"Feature","geometry":{"type":"Point","coordinates":[4.7130358,50.8819134]},
+ "properties":{"@spider":"delhaize","shop":"convenience","brand":"Delhaize","brand:wikidata":"Q1184173",
+  "name":"Shop & Go","branch":"Leuven Diestsestraat","addr:street_address":"Diestsestraat, 228",
+  "addr:postcode":"3000","addr:city":"Leuven","addr:country":"BE","phone":"+32 16 90 85 70",
+  "opening_hours":"Mo-Fr 08:00-20:00; Sa 09:00-19:00; Su 08:00-19:00",
+  "website":"https://stores.delhaize.be/fr/shop-and-go-delhaize-leuven-diestsestraat"}}
+```
+
+Spider names are not uniform (`delhaize` and `colruyt` without a country suffix, `aldi_nord_be`,
+`albert_heijn_nl`), so a city should list them explicitly after reading `stats_url`.
 
 **C2. Chains' own locator APIs** (UNTESTED, by design) Delhaize, Colruyt, Albert Heijn and others run
 JSON endpoints behind their store finders. They are undocumented, often behind bot protection, and
@@ -188,13 +231,13 @@ association, and they are almost never open data.
 
 | Source | Coverage | Access | Status | Verdict |
 |---|---|---|---|---|
-| **apotheek.be / pharmacie.be "Geowacht"** (APB, Algemene Pharmaceutische Bond) | Belgium, all zones | HTML search `https://www.apotheek.be/PharmacySearch?Query=3000&OnDuty=true`, POST with an anti-forgery token; phone 0903 99 000 (€1.50/min) | REFUSED to an automated fetch; no documented API; no reuse licence | **Link only** (Leuven already does this). A commercial scraper on Apify exists, which shows it is technically possible but not allowed by rule 4 |
+| **apotheek.be / pharmacie.be "Geowacht"** (APB, Algemene Pharmaceutische Bond) | Belgium, all zones | HTML search `https://www.apotheek.be/PharmacySearch?Query=3000&OnDuty=true`, POST with an anti-forgery token; phone 0903 99 000 (€1.50/min) | REFUSED: CloudFront `403 Request blocked` on 2 of 3 automated requests (and on `robots.txt`), an HTML search page on the third; no documented API; no reuse licence | **Link only** (Leuven already does this). A commercial scraper on Apify exists, which shows it is technically possible but not allowed by rule 4 |
 | wachtdienst.be, apothekenvanwacht.be | Belgium | HTML; both just send people to apotheek.be | DOC | No data of their own |
 | **AFMPS / FAMHP pharmacy register** | Belgium | Excel list of all public pharmacies (authorisation number, name, address, municipality, status, Lambert-2008 X/Y); daily JSON mirror at github.com/jy95/pharmacies_BE (CC BY-NC-SA, non-commercial) | DOC | Good for **completeness checks** of OSM pharmacies; no hours, no duty |
 | **apotheek.nl** (KNMP) | Netherlands | HTML profile per pharmacy, regular hours shown (e.g. Zuilense Apotheek, Utrecht: Mon–Fri 08:00–17:30) | DOC | No duty data, no API, no reuse terms. Dutch evening/night service is mostly a fixed "dienstapotheek" per region (often at a hospital), which is stable enough to add by hand in `PLACE_EXTRAS.add` with a source and check date |
 | **aponet.de Notdienstsuche** (Avoxa, data from the Bundesapothekerkammer) | Germany | HTML search by PLZ, 14 days ahead; "Download service" and "Premium" at apotheken-notdienstdaten.de | DOC | Licensed for a fee (ABDA in 2017: no free use; €250 one-off plus monthly fees). A few chambers (Westfalen-Lippe, Nordrhein, Schleswig-Holstein, now Bavaria/BLAK with an XML API after registration) offered free interfaces; terms need checking per chamber |
 | apotheken-notdienst-api.netlify.app | Bavaria | `?lat=&lon=&date=` | DOC | Archived April 2026, upstream gone; do not use |
-| **Madrid "Farmacias de guardia"** (Ayuntamiento de Madrid, data from the Colegio Oficial de Farmacéuticos) | Madrid | Open-data catalogue entry `datos.gob.es/…/l01280796-farmacias-de-guardia` | DOC (distribution URLs not readable from the catalogue page) | The one real open duty roster found; check format and freshness with the probe |
+| **Madrid "Farmacias de guardia"** (Ayuntamiento de Madrid, data from the Colegio Oficial de Farmacéuticos) | Madrid | Catalogue API `https://datos.gob.es/apidata/catalog/dataset/l01280796-farmacias-de-guardia1.json` (CORS `*`) lists XLSX and CSV files on `datos.madrid.es`, `accrualPeriodicity` MONTHLY. CSV columns `Localidad;Barrio;Fecha;Farmacia;Direccion;Duración;Teléfono`, e.g. `Madrid;ARAVACA;01/01/2018;1295;CL BLANCA DE CASTILLA, 11;SERVICIO 24 HORAS (DE 9'30 A 9'30);…` | LIVE | The one real open duty roster found, with day-by-day duty and hours. But the CSV checked (`214440-15-…csv`, 28 157 rows) covers 2018 only; a current file was not found. A shape to copy, not a source to rely on |
 | Barcelona pharmacies (Ajuntament de Barcelona) | Barcelona | JSON/CSV downloads, CC BY 4.0 | DOC | Directory, last updated 2023; no duty data confirmed |
 | France: FINESS-based pharmacy maps on data.gouv.fr (Région Île-de-France, Licence Ouverte) | France by département | CSV/JSON | DOC | Directory only; duty is the paid 3237 service |
 | Phone/URL per country | Any | Static text | — | Always available, always correct |
@@ -208,7 +251,7 @@ which opens the right zone without CityCore fetching anything.
 
 | Portal | Result |
 |---|---|
-| data.europa.eu (`https://data.europa.eu/api/hub/search/search?q=...`) | Search API (UNTESTED). Useful for an agent setting up a new city to look for local duty rosters or municipal service hours |
+| data.europa.eu (`https://data.europa.eu/api/hub/search/search?q=...`) | Search API, keyless, CORS `*` (LIVE: 124 datasets for `"farmacias de guardia" OR wachtdienst OR notdienst`, mostly Spanish). Useful for an agent setting up a new city to look for local duty rosters or municipal service hours |
 | data.gov.be, metadata.vlaanderen.be | Web searches found no opening-hours or duty datasets for pharmacies or shops (catalogue APIs not queried) |
 | data.overheid.nl | Web searches found only pharmacy statistics (CBS), no hours |
 | opendata.swiss: SBB "Öffnungszeiten Shops" | GeoJSON export `https://data.sbb.ch/api/v2/catalog/datasets/offnungszeiten-shops/exports/geojson`, shops in Swiss stations, commercial use allowed with attribution (DOC). A pattern worth searching for: transport operators publish shop hours for stations |
@@ -229,7 +272,7 @@ They belong in a city's `PLACE_EXTRAS.add` or `FEEDS`, like Leuven's container p
 
 ### G. Commercial APIs (comparison only; all keyed)
 
-Google's row is DOC (pricing and SKU pages read). The other rows are from prior knowledge of their public docs and were not re-read in this research; treat field names and terms as to-be-confirmed.
+Google's pricing is DOC (pricing and SKU pages read). Without a key, Google answered `403 PERMISSION_DENIED`, HERE `401 "No credentials found"` and TomTom `401 "missing valid authentication credentials"` (LIVE). Field names and terms for Foursquare, HERE, TomTom and Yelp are from prior knowledge of their public docs, not re-read in this research.
 
 | API | Hours fields | Exceptional days | Price | Storage terms | Fit with CityCore |
 |---|---|---|---|---|---|
@@ -331,12 +374,10 @@ step_x_hours:
 
 ## Open questions and what to test next
 
-- Run `probe-hours-sources.mjs` once to record live status codes, CORS headers and sample bodies for
-  OpenHolidays, Nager, ATP, the Madrid roster and the commercial "key required" answers, and to list
-  the ATP spider names for Belgium and the Netherlands.
 - Check the Overpass `406` seen from a desktop browser page against the app as served on GitHub Pages.
 - Confirm OpenHolidays' licence wording and whether BE and NL school holidays are among the 33
   countries opening_hours.js bundles.
+- Look for a current Madrid duty file (the probe found only 2018) and for other cities' rosters via data.europa.eu.
 - Ask APB (apotheek.be) whether a reuse licence or feed for Geowacht exists; the same for KNMP.
 - Recheck Overture Places for populated `opening_hours` in its next release.
 
