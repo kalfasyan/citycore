@@ -39,7 +39,19 @@ let pool = null; // decoder workers, so decoding never blocks panning
 export function openCog(href) {
   if (!cogs.has(href)) {
     const opened = (async () => {
-      const tiff = await window.GeoTIFF.fromUrl(href, { allowFullFile: false });
+      // Our own file may be served by a dev server without range requests (python -m http.server):
+      // then read it whole. Real hosts (GitHub Pages, S3) answer ranges.
+      const own = new URL(href, location.href).origin === location.origin;
+      let tiff;
+      try {
+        tiff = await window.GeoTIFF.fromUrl(href, { allowFullFile: false });
+        await tiff.getImage(0);
+      } catch (e) {
+        if (!own) throw e;
+        const r = await fetch(href);
+        if (!r.ok) throw e;
+        tiff = await window.GeoTIFF.fromArrayBuffer(await r.arrayBuffer());
+      }
       const count = await tiff.getImageCount();
       const images = await Promise.all([...Array(count).keys()].map((i) => tiff.getImage(i)));
       const base = images[0];

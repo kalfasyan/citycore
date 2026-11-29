@@ -1,11 +1,17 @@
-// ESA WorldCover helpers: which AWS file holds a point, and reading the class out of an answer.
+// ESA WorldCover: the copy kept in the repo covers the map, and class codes are read from answers.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cogUrl, cogUrls, codeFromText } from '../js/worldcover.js';
+import { statSync, readFileSync } from 'node:fs';
+import { FILE, BOUNDS, codeFromText } from '../js/worldcover.js';
+import { LEUVEN } from '../js/config.js';
 
-test('Leuven is in the N48E003 file; the north of the map is in N51E003', () => {
-  assert.match(cogUrl(50.8798, 4.7005), /\/v200\/2021\/map\/ESA_WorldCover_10m_2021_v200_N48E003_Map\.tif$/);
-  assert.deepEqual(cogUrls([[50.6, 4.2], [51.15, 5.2]]).map((u) => u.match(/_(N\d+E\d+)_/)[1]), ['N48E003', 'N51E003']);
+test('the land cover copy is there and covers the middle of the map', () => {
+  const head = readFileSync(new URL(`../${FILE}`, import.meta.url)).subarray(0, 4);
+  assert.deepEqual([...head], [0x49, 0x49, 0x2a, 0x00], 'a little-endian GeoTIFF');
+  assert.ok(statSync(new URL(`../${FILE}`, import.meta.url)).size < 10e6, 'small enough for the repository');
+  const [[s, w], [n, e]] = BOUNDS;
+  const [lat, lon] = LEUVEN.center;
+  assert.ok(lat > s && lat < n && lon > w && lon < e);
 });
 
 test('class codes are read from any answer, but not from layer names or years', () => {
