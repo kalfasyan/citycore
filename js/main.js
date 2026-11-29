@@ -15,6 +15,7 @@ const WC_FILE = WC_FILE_PATH && new URL(`../${WC_FILE_PATH}`, import.meta.url).h
 import { loadPlaces, loadRoutes, loadBoundary, OSM_DATES, loadShape, weather, airQuality, elevation, radarFrames, distance, isochrone, isochroneUrl, insideArea, API_URLS } from './data.js';
 import { initLocate } from './locate.js';
 import { initSheet } from './sheet.js';
+import { initQuickZoom, singleTap } from './gestures.js';
 import { initI18n, t, lang } from './i18n.js';
 
 // Interface language first, so everything drawn below can use t().
@@ -1257,7 +1258,10 @@ function closeCore() {
 }
 $('#core-close').addEventListener('click', closeCore);
 initSheet({ panel: $('#core'), handles: [$('#core-grip'), $('.core-head')], isPhone });
-map.on('click', (e) => {
+// Double-tap zooms in and double-tap-and-drag zooms in and out (js/gestures.js), so a tap on the
+// map drills only once it is clear it was not the first half of a double-tap.
+initQuickZoom(map);
+singleTap(map, (e) => {
   // On a phone the layers sheet covers most of the map: a tap on what is left of it closes the
   // sheet, like tapping outside any other sheet, instead of drilling a spot by accident.
   if (isPhone() && document.body.classList.contains('drawer-open')) return setDrawer(false);
