@@ -125,6 +125,10 @@ function withCityPlaces(list, extras = {}) {
   return out;
 }
 export const PLACES = withCityPlaces(GLOBAL_PLACES, city.PLACE_EXTRAS);
+/** Ids of the global overlays, which a city must not reuse. */
+export const GLOBAL_OVERLAY_IDS = GLOBAL_OVERLAYS.map((o) => o.id);
+/** Ids of the global place kinds, for `PLACE_EXTRAS.patch` keys and `add[].after` (see lib/validate-city.js). */
+export const GLOBAL_PLACE_IDS = GLOBAL_PLACES.map((p) => p.id);
 export const RECYCLING_PARKS = city.RECYCLING_PARKS || [];
 // The city's own point maps (a KML a city publishes, say), saved next to the site every week by
 // scripts/fetch-feeds.mjs: { id, kind: 'kml', url, file }. The city file imports the saved file
@@ -169,6 +173,8 @@ const ALL_STRATA = [
 // A stratum shows only when something fills it: the Home stratum needs the city's HOUSING,
 // Nearby, Sky and Surface always have global cards; the others need a city layer in them.
 const ALWAYS = new Set(['nearby', 'sky', 'surface']);
+/** Every stratum id a layer's `group` may use. */
+export const STRATUM_IDS = ALL_STRATA.map((s) => s.id);
 export const STRATA = ALL_STRATA.filter((s) => (s.id === 'home' ? city.HOUSING : ALWAYS.has(s.id) || (city.OVERLAYS || []).some((o) => o.group === s.id)));
 
 // How people get around, for the "how far can I get" control on the Nearby cards.

@@ -1,5 +1,6 @@
-// Template for a new city. Copy this folder to cities/<your-city>/, change every value marked ✏️,
-// then point js/city.js at it. Step-by-step guide: docs/NEW-CITY.md.
+// Template for a new city. Do not copy it by hand: `npm run new-city -- <id> --name <Name> --country <CC>`
+// writes cities/<id>/city.js from it with the profile looked up for you. Then follow AGENTS.md.
+// Preview this template itself with ?city=_template or CITYCORE_CITY=_template.
 //
 // It runs as it is: it is filled in for Utrecht (the Netherlands) as a worked example, using only
 // the global sources every city gets for free (OpenStreetMap places, shops and routes, weather and
@@ -15,7 +16,8 @@ export const CITY = {
   center: [52.0907, 5.1214], zoom: 13, // ✏️ start view: [lat, lon] and Leaflet zoom
   bounds: [[52.03, 5.0], [52.14, 5.2]], // ✏️ [[south, west], [north, east]] around the city
   // ✏️ The city's boundary in OpenStreetMap: its exact `name` tag and `admin_level` (8 for most
-  // municipalities in Europe; check the boundary relation on openstreetmap.org).
+  // municipalities in Europe; check the boundary relation on openstreetmap.org). Add
+  // `relation: <id>` (from openstreetmap.org/relation/<id>) to make it exact; new-city does this.
   osmArea: { name: 'Utrecht', adminLevel: 8 },
   timezone: 'Europe/Amsterdam', // ✏️ IANA time zone
   geocoder: { countrycodes: 'nl', viewbox: [5.0, 52.14, 5.2, 52.03] }, // ✏️ west, north, east, south

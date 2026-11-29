@@ -3,14 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync, readFileSync } from 'node:fs';
 import { FILE, BOUNDS, codeFromText } from '../js/worldcover.js';
-import { LEUVEN } from '../js/config.js';
+import { CITY } from '../js/config.js';
 
-test('the land cover copy is there and covers the middle of the map', () => {
+test('the land cover copy is there and covers the middle of the map', { skip: !FILE && 'this city has no CITY.worldcover copy' }, () => {
   const head = readFileSync(new URL(`../${FILE}`, import.meta.url)).subarray(0, 4);
   assert.deepEqual([...head], [0x49, 0x49, 0x2a, 0x00], 'a little-endian GeoTIFF');
   assert.ok(statSync(new URL(`../${FILE}`, import.meta.url)).size < 10e6, 'small enough for the repository');
   const [[s, w], [n, e]] = BOUNDS;
-  const [lat, lon] = LEUVEN.center;
+  const [lat, lon] = CITY.center;
   assert.ok(lat > s && lat < n && lon > w && lon < e);
 });
 

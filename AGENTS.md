@@ -1,116 +1,256 @@
 # AGENTS.md: CityCore for AI agents
 
 You are working on **CityCore**: a static web map that gathers a city's public data and shows it to
-its citizens, plus a JSON library and CLI over the same sources. This file tells you how the repo is
-laid out, the rules that hold everywhere, and the exact recipe for setting it up for a new city.
+its citizens, plus a JSON library and CLI over the same sources. This file is everything you need.
+You do not need any earlier conversation. Read it top to bottom once, then follow the runbook.
+
 Humans: the friendlier version is [docs/NEW-CITY.md](docs/NEW-CITY.md).
 
-## Repo map
+## 0. Start here (2 minutes)
 
-```yaml
-cities/<id>/city.js:   Everything about one city. The ONLY place a city is named.
-cities/_template/:     Copy this for a new city. Runs as-is (Utrecht, global sources only).
-js/city.js:            One line, `export * from '../cities/<id>/city.js'`. Picks the city.
-js/config.js:          Global core (works anywhere) merged with the city. All code imports from here.
-js/main.js:            The app (map, layers panel, core sample cards).
-js/data.js:            Overpass (OSM), Open-Meteo, Valhalla, RainViewer.
-js/transit.js:         Public transport departures. Providers (Transitous worldwide, iRail Belgian trains) the city picks in TRANSIT.
-js/wms.js:             WMS GetCapabilities / GetFeatureInfo.
-js/net.js:             politeFetch(): per-host pacing, retries, caching. Global HOSTS rules + the city's HOSTS.
-js/i18n.js:            t(), language pick, switcher. Texts in locales/<code>.json.
-js/home.js:            Home prices (Belgian Statbel shape). Used only when the city has HOUSING.
-js/legend.js:          Map key. Class tables per overlay id (currently Flemish layers).
-lib/, cli/:            JSON library and CLI (`node cli/citycore.js help`). Reuse js/ modules.
-locales/:              en.json is the reference. Every other file has the same keys.
-data/, scripts/:       Files saved with the site, and the scripts that refresh them.
-cities/<id>/feeds/:    The city's own point maps (FEEDS, e.g. Leuven's EV chargers from its Google My Maps KML), saved
-                       weekly by scripts/fetch-feeds.mjs in the same Action. lib/kml.js reads the KML.
-data/osm/<id>/:        Saved copies of the city-wide OpenStreetMap layers (scripts/fetch-osm.mjs, refreshed weekly
-                       by .github/workflows/osm-snapshot.yml). The map reads them first, Overpass is the fallback.
-test/:                 `npm test` (node --test, no dependencies, no network).
-docs/:                 NEW-CITY (recipe), HOW-IT-WORKS (architecture, API rules), DATA (Leuven sources), API, REPORTS.
+```sh
+node --version              # must be 20 or newer
+npm test                    # all tests, offline, no install step. Must pass before you change anything.
+npm run cities              # the cities that exist (one id per line)
 ```
 
-## Rules (always)
+Then pick your task:
 
-1. **No city names outside `cities/`.** Code reads `CITY.name`, `CITY.bounds`, `CITY.timezone`, ... from `js/config.js`.
+| Task | Go to |
+|---|---|
+| Add a new city | [Runbook](#2-runbook-add-a-new-city) |
+| Add a layer to an existing city | Runbook step 4 only |
+| Something fails | [Troubleshooting](#4-troubleshooting) |
+| Change shared code in `js/`, `lib/` | [Rules](#1-rules-always), then `npm run check` |
+
+## 1. Rules (always)
+
+1. **No city names outside `cities/`.** Shared code reads `CITY.name`, `CITY.bounds`, ... from `js/config.js`.
 2. **No build step, no dependencies, no API keys.** Plain ES modules; vendored libraries live in `vendor/`.
-3. **Every network call goes through `politeFetch()`.** A host whose publisher states limits gets a
-   rule in the city's `HOSTS` (or the global one in `js/net.js` for global services), with a link
-   to the policy. Hosts without a rule get the mild default: 2 at a time, 0.15 s apart, cached.
+3. **Every network call goes through `politeFetch()`** (`js/net.js`). A host whose publisher states
+   limits gets a rule in the city's `HOSTS`, with a link to the policy.
 4. **Only open data with a licence that allows reuse.** Every layer and place points at a `SOURCES`
-   entry with `title, publisher, licence, url, via, note`. Never scrape behind logins or bot protection live.
-5. **Never invent data.** If a source has nothing at a spot, the card says so. Blank stays blank.
+   entry with `title, publisher, licence, url, via, note`. Never scrape behind logins or bot protection.
+5. **Never invent data.** No made-up layer names, coordinates, licences or check dates. A layer name comes
+   from the service's GetCapabilities; a coordinate from Nominatim or OpenStreetMap. If you could not
+   check something, say so in the city's `DATA.md` and leave the layer out.
 6. **User-facing text in plain words**, for citizens, not GIS experts. Every layer has an `explain`.
-7. **New interface text goes in `locales/en.json`** and is read with `t('key')`. Add the key to every
-   locale file (English text is fine as a placeholder); `node scripts/i18n-check.mjs` must pass.
-8. **Verify against the live service** before claiming a layer works, and record the date in the city's data notes (`cities/<id>/DATA.md`; Leuven's are in `docs/DATA.md`).
+7. **New interface text goes in `locales/en.json`** and every other locale; `npm run i18n` must pass.
+8. **Verify against the live service** before adding a layer, and record the date in the city's `DATA.md`.
+9. **Do not change `DEFAULT_CITY` in `js/city.js`** unless the human asks: it is what the published
+   site shows. Use `?city=<id>` and `CITYCORE_CITY=<id>` to work on another city.
 
-## Recipe: set up a new city
+## 2. Runbook: add a new city
 
-Inputs you need: the city name and country. Ask the human only for things you cannot look up.
+**Inputs:** the city name and its country (ISO code, e.g. `PT`). Nothing else. Ask the human only if
+the name is ambiguous (two municipalities with that name in that country).
 
-```yaml
-step_1_profile:
-  do: cp -r cities/_template cities/<id>; fill every line marked ✏️ in CITY.
-  find:
-    bounds: "[[south, west], [north, east]] around the municipality"
-    osmArea: "exact name and admin_level of the boundary relation (Nominatim or openstreetmap.org)"
-    timezone: "IANA name"
-    geocoder: "ISO country code(s); viewbox = west, north, east, south"
-    languages: "['en', <local language codes>]"
-    tryHere: "3-5 landmarks with coordinates (Nominatim)"
-  check: npm test
+**The id** is the name in lowercase ASCII, accents removed, spaces as dashes: `São Paulo` → `sao-paulo`.
 
-step_2_switch:
-  do: "set js/city.js to export * from '../cities/<id>/city.js'"
-  check:
-    - npm test
-    - "serve the folder (python3 -m http.server), open it, click the map: Nearby, Sky and Surface cards fill, no console errors"
+Each step ends with a **checkpoint**: a command and what it must print. Do not go on until it does.
+In every command below, replace `<id>`, `<Name>` and `<CC>`.
 
-step_3_regional_layers:
-  repeat_for_each: [surface, outdoors, rules, water, underground]
-  find: "open WMS services from national/regional agencies (search '<country> geoportal WMS', INSPIRE view services, national SDI)"
-  for_each_layer:
-    - "GetCapabilities: exact layer Name, CRS support (EPSG:3857 or 4326)"
-    - "GetMap over the city draws something"
-    - "GetFeatureInfo at a known point answers; note INFO_FORMAT and the useful fields"
-    - "Access-Control-Allow-Origin present? (if not: layer draws, card links to LOOKUP)"
-    - "licence allows reuse with attribution"
-  add:
-    - "SOURCES entry for the publisher"
-    - "OVERLAYS entry: { id, group, name, kind: 'wms', source, url, layer, opacity, query, fields, explain }"
-    - "HOSTS rule in the city file, if the publisher states limits"
-    - "GLOSSARY entries for values in the local language"
-    - "a line in cities/<id>/DATA.md (Leuven's is docs/DATA.md): endpoint, layer, licence, verified date"
-  check: npm test; the layer draws, its card shows a value in plain words
+### Step 1. Scaffold (1 minute)
 
-step_4_languages:
-  for_each: "code in CITY.languages except en"
-  do: "cp locales/en.json locales/<code>.json and translate the values (keep keys and {placeholders})"
-  check: node scripts/i18n-check.mjs; open ?lang=<code>
-
-step_5_local_touches:
-  optional:
-    PLACE_EXTRAS.patch: "local notes on global kinds: emergency number, pharmacy on duty"
-    PLACE_EXTRAS.add: "places OSM lacks, kept by hand with a source and a check date"
-    LOOKUP: "official map viewer URL builder per source, plus default"
-    TRANSIT: "providers in order; keep 'transitous' if transitous.org/sources lists the city's operators, add a keyless national one after it, [] if none. Never a keyed API."
-    snapshotMaxDays: "in CITY; how old data/osm copies may be before the map asks Overpass live (default 30)"
-    HOUSING: "only if a national statistics office publishes prices per municipality; otherwise null"
-
-step_6_fast_osm:
-  do: "node scripts/fetch-osm.mjs; commit data/osm/<id>/ (the weekly Action keeps it fresh)"
-  check: "every file has data; toggling Restaurants shows pins at once and the map key says 'data from <date>'"
-
-done_when:
-  - npm test passes
-  - the page opens on the city in every listed language with no console errors
-  - every SOURCES link works and states a licence
-  - each regional layer was checked live, with the date recorded
+```sh
+npm run new-city -- <id> --name "<Name>" --country <CC>
 ```
 
-## Where public city data usually lives
+This writes `cities/<id>/city.js` and `cities/<id>/DATA.md`. It looks up the boundary, box, centre,
+zoom, time zone and landmarks in OpenStreetMap and Open-Meteo, and fills the emergency number and
+languages from `lib/countries.js`. It ends by running the city check.
+
+- If the lookup picked the wrong place, find the boundary on openstreetmap.org and run again with
+  `--relation <id> --force`.
+- If the lookup failed (no network), the file is still written with `TODO(new-city)` marks. Go to step 2.
+
+**Checkpoint:** the files exist, and the output ends with a "Next" list.
+
+### Step 2. Finish the profile (0 to 10 minutes)
+
+```sh
+npm run check-city -- <id>
+```
+
+Every `ERROR` line has a `fix:` line under it. Do exactly what it says, edit `cities/<id>/city.js`,
+and run the check again. Repeat until it says `0 error(s)`. `TODO(new-city)` lines are errors on
+purpose: each one names the value to look up. Delete the `TODO(new-city)` comment when the value is set.
+
+If you have network access, also run the live check once:
+
+```sh
+npm run check-city -- <id> --live      # boundary resolves to one relation, layers exist, links answer
+```
+
+**Checkpoint:** `npm run check-city -- <id>` prints `0 error(s)`. Warnings are fine for now.
+
+### Step 3. See it work (2 minutes)
+
+```sh
+CITYCORE_CITY=<id> npm test
+npm run smoke -- <id>                  # headless browser: page boots, title, core sample opens
+```
+
+`smoke` prints `pass` or `FAIL` with a fix for each failure. Failed requests to outside services are
+warnings (expected in a sandbox without internet); add `--offline` to check only the app itself.
+If smoke says `SKIPPED` (no Playwright), run `npm run serve`, open
+`http://localhost:8765/?city=<id>`, click a spot, and check the browser console has no red errors.
+
+**Checkpoint:** tests pass (some say `skipped`: those are Leuven-only and that is correct), smoke says `pass`.
+
+At this point the city works with everything global: 28 kinds of everyday places, shops, routes,
+search, weather, air, travel-time areas, public transport (where Transitous covers it) and satellite.
+
+### Step 4. Regional layers (time-boxed: about 20 minutes per stratum)
+
+Do the strata in this order, and stop a stratum after **3 candidate services** if none is usable:
+`rules` (zoning, noise, heritage) → `water` (floods) → `surface` (buildings, aerial photo, terrain) →
+`underground` (soil, geology) → `outdoors` (forests, nature). A city with no regional layers is still
+a valid city. A stratum appears in the app once it has one layer.
+
+**Where to search** (in this order): the country's national geoportal or spatial data
+infrastructure (search `<country> geoportal WMS`), the [INSPIRE Geoportal](https://inspire-geoportal.ec.europa.eu/)
+for EU countries (`<topic> view service`), the region's or city's open data portal. The table in
+[section 5](#5-where-public-city-data-usually-lives) says which agency usually publishes what.
+
+**For each candidate layer, check all five, in this order. Any "no" except CORS: drop it.**
+
+| # | Check | How | Record in DATA.md |
+|---|---|---|---|
+| 1 | Layer exists | `<url>?SERVICE=WMS&REQUEST=GetCapabilities`; copy the exact `<Name>` | endpoint, layer name |
+| 2 | Draws in Web Mercator | `<CRS>EPSG:3857</CRS>` (or `EPSG:900913`) is listed for the layer | |
+| 3 | Answers a click | `REQUEST=GetFeatureInfo` at a known point in town; try `INFO_FORMAT` `application/json`, then `text/plain`, then `text/html` | the format that works, the useful field names |
+| 4 | Licence allows reuse | the publisher's licence page (look for CC BY, CC0, an open government licence) | licence + link |
+| 5 | CORS | does the answer carry `Access-Control-Allow-Origin`? If not, keep the layer: it draws, and its card links to `LOOKUP` instead | yes / no |
+
+**Add it** to `cities/<id>/city.js`, copying the shapes from `cities/leuven/city.js`:
+
+```js
+// SOURCES: one entry per publisher
+apa: { title: 'Flood risk maps', publisher: 'Portuguese Environment Agency (APA)', licence: 'CC BY 4.0',
+       url: 'https://<the licence page>', via: 'WMS (live)', note: 'What it covers, in one sentence.' },
+// OVERLAYS: one entry per layer
+{ id: 'flood', group: 'water', name: 'Flood-prone areas', kind: 'wms', source: 'apa',
+  url: 'https://<service>/wms', layer: '<exact Name>', opacity: 0.6, query: true,
+  infoFormat: 'text/html', fields: ['<field>'], explain: 'Where rivers can flood the land, from the national flood map.' },
+```
+
+Also, when they apply: a `HOSTS` rule if the publisher states usage limits; `GLOSSARY` entries
+(lowercase keys) for local-language values the service answers in; a `LOOKUP` link to the
+publisher's own map viewer, keyed by the source id.
+
+**Checkpoint:** `npm run check-city -- <id>` has 0 errors and no "is not mentioned" warning (every layer
+is in `DATA.md`); `npm run smoke -- <id>` passes. Searched and found nothing? Add a row under
+"Searched, nothing usable" in `DATA.md` so nobody searches again.
+
+### Step 5. Fast OpenStreetMap layers (5 to 15 minutes, needs network)
+
+```sh
+CITYCORE_CITY=<id> npm run fetch-osm
+```
+
+Writes `data/osm/<id>/*.json`. Committing this folder also opts the city into the weekly refresh
+(`.github/workflows/osm-snapshot.yml`). Overpass is often busy: the script retries on its own; a layer
+that still fails can be fetched later with `CITYCORE_CITY=<id> npm run fetch-osm -- <layer>`.
+No network? Skip this step and say so: the map works without it, just slower.
+
+**Checkpoint:** `npm run check-city -- <id>` no longer warns about `data/osm/<id>/`.
+
+### Step 6. Local language (10 minutes per language)
+
+`check-city` warns when no local language is offered. For each language code `<lc>`:
+
+```sh
+cp locales/en.json locales/<lc>.json   # skip if it exists; translate the values, keep keys and {placeholders}
+npm run i18n                           # lists missing keys
+```
+
+Then add `'<lc>'` to `CITY.languages` (English stays first), and its native name to
+`LANGUAGE_NAMES` in `js/i18n.js` if it is not there.
+
+**Checkpoint:** `npm run i18n` exits 0; `npm run smoke -- <id>` passes.
+
+### Step 7. Optional local touches
+
+Only with a source you can name. Each is described next to its export in `cities/_template/city.js`.
+
+| Export | When |
+|---|---|
+| `PLACE_EXTRAS.patch` | a local note on a global kind (emergency number is prefilled) |
+| `PLACE_EXTRAS.add` | places OpenStreetMap lacks, kept by hand with a `source` and a check date |
+| `FEEDS` | the city publishes its own point map (KML); see docs/NEW-CITY.md "Local touches" |
+| `TRANSIT` | keep `['transitous']` if [transitous.org/sources](https://transitous.org/sources/) lists the city's operators; `[]` if nothing covers it. Never a keyed API |
+| `CITY.worldcover` | 10 m land cover: run the command `check-city` prints (needs Python + rasterio) |
+| `HOUSING` | leave `null`: the price code only understands Belgium (see "Out of scope") |
+
+### Step 8. Finish
+
+```sh
+npm run check                          # all tests + translations + every city
+CITYCORE_CITY=<id> npm test
+npm run smoke -- <id>
+```
+
+**Done when:**
+
+- [ ] `npm run check-city -- <id>` prints 0 errors; every remaining warning is explained in `DATA.md`
+- [ ] `npm run check` and `CITYCORE_CITY=<id> npm test` pass
+- [ ] `npm run smoke -- <id>` says `pass`
+- [ ] `cities/<id>/DATA.md` lists each layer with endpoint, licence and check date, and what was searched without result
+- [ ] the commit holds only `cities/<id>/`, `data/osm/<id>/`, new `locales/*.json`, and `data/worldcover-<id>.tif` if made
+
+Report to the human: the preview link `…/?city=<id>`, the strata filled, the strata searched without
+result, and anything you could not verify (for example, no network).
+
+## 3. Repo map
+
+```yaml
+cities/<id>/city.js:     Everything about one city. The ONLY place a city is named.
+cities/<id>/DATA.md:     The city's sources: endpoint, licence, check date; what was searched without result.
+cities/<id>/feeds/:      The city's own point maps (FEEDS), saved by scripts/fetch-feeds.mjs.
+cities/_template/:       What new-city copies. Runs as-is (Utrecht, global sources only): ?city=_template.
+js/city.js:              Picks the city: ?city=<id>, then CITYCORE_CITY=<id>, then DEFAULT_CITY.
+js/config.js:            Global core (works anywhere) merged with the city. All code imports from here.
+js/main.js:              The app (map, layers panel, core sample cards).
+js/data.js:              Overpass (OSM), Open-Meteo, Valhalla, RainViewer.
+js/transit.js:           Public transport providers (Transitous worldwide, iRail Belgian trains).
+js/wms.js:               WMS GetCapabilities / GetFeatureInfo.
+js/net.js:               politeFetch(): per-host pacing, retries, caching.
+js/i18n.js:              t(), language pick, switcher. Texts in locales/<code>.json.
+js/home.js:              Home prices (Belgian Statbel shape). Used only when the city has HOUSING.
+js/legend.js:            Map key. Class tables per overlay id (currently Flemish layers).
+lib/, cli/:              JSON library and CLI (node cli/citycore.js help).
+lib/validate-city.js:    Every rule a city file must follow, with its fix. Used by check-city and the tests.
+lib/new-city.js:         The lookups and file writing behind new-city.
+lib/countries.js:        Languages, emergency number and time zone per country. Add a line for a new country.
+locales/:                en.json is the reference. Every other file has the same keys.
+data/osm/<id>/:          Saved OpenStreetMap layers per city, refreshed weekly by the Action.
+scripts/:                new-city, check-city, smoke, fetch-osm, fetch-feeds, list-cities, i18n-check,
+                         clip-worldcover.py (land cover copy), fetch-housing (Leuven only).
+test/:                   npm test (node --test, no dependencies, no network).
+docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, DATA (Leuven's sources), API, REPORTS.
+```
+
+## 4. Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `CityCore: could not load cities/<id>/city.js` | wrong id, or a syntax error in the file | `ls cities/`; `node --check cities/<id>/city.js` |
+| `new-city`: `could not reach nominatim.openstreetmap.org` | no internet in your sandbox | the file is written with `TODO(new-city)` marks: fill them by hand, or pass known values with `--profile values.json` |
+| `new-city`: `no administrative boundary called ...` | the OSM name differs (official name, other language) | find the boundary on openstreetmap.org and pass `--relation <id>` |
+| `check-city --live`: `N relations match` | several boundaries share the name | set `osmArea.relation` to the right id |
+| `CITY.center: lies outside CITY.bounds` | lat and lon swapped | lat comes first everywhere except `geocoder.viewbox` (west, north, east, south) |
+| Tests marked `skipped` with `CITYCORE_CITY=<id>` | Leuven-only tests | expected; they run with the default city |
+| `cities/<id> passes the city check` fails in `npm test` | the city file broke a rule | `npm run check-city -- <id>` shows the fix |
+| `smoke`: `missing file /cities/...` or `/locales/...` | a path in the city file is wrong, or a language has no locale file | fix the path; create the locale (step 6) |
+| `smoke`: many `outside request failed` warnings | no internet in your sandbox | expected; run with `--offline` to check the app itself |
+| A layer draws but its card says to look it up by hand | the service sends no CORS header | expected; keep the layer, add a `LOOKUP` link, note "CORS: no" in `DATA.md` |
+| A layer draws nothing | wrong layer name, no EPSG:3857, or the service only draws when zoomed in | check GetCapabilities; set `minZoom` on the overlay for scale-limited services |
+| `fetch-osm`: `attempt N failed` / `too busy` | Overpass is overloaded | wait; it retries 3 times. Run later for the failed layer only |
+| `fetch-osm`: `empty answer; no file written` | the boundary does not match (`osmArea`) | `npm run check-city -- <id> --live` |
+| `i18n` lists missing keys | a locale lacks keys added to `en.json` | add them (English text is fine as a placeholder) |
+
+## 5. Where public city data usually lives
 
 | Kind | Typical publisher | Format to look for |
 |---|---|---|
@@ -125,17 +265,36 @@ done_when:
 | Soil, geology, groundwater | Geological survey | WMS |
 | Heritage | Heritage agency | WMS |
 | Traffic zones, speed limits | Roads agency, or OSM | WMS / Overpass |
-| Public transport times | Transitous (global, already wired); national open APIs (e.g. iRail) | MOTIS / JSON; GTFS + GTFS-RT behind it |
-| Home prices, statistics | National statistics office | Tables (save to `data/` with a script) |
+| Public transport times | Transitous (global, already wired); national open APIs (e.g. iRail) | MOTIS / JSON |
+| Home prices, statistics | National statistics office | Tables (out of scope outside Belgium, see below) |
 
-## Commands
+## 6. Out of scope for a new city (needs shared code first)
+
+Do not try these inside a city task; mention them to the human instead.
+
+- **Home prices outside Belgium.** `js/home.js` and `scripts/fetch-housing.mjs` read Statbel's tables
+  only. Another country needs a new reader; until then `HOUSING = null`.
+- **Map key colours for new layers.** `js/legend.js` has class tables for Flemish layers only. New
+  layers still draw and answer clicks; they just show the service's own legend.
+- **Mistake reports.** `js/report.js` sends every city's reports to one Supabase project (with
+  coordinates). A fork that wants its own inbox changes `REPORT` there (docs/REPORTS.md).
+- **Publishing another city as the default site.** Change `DEFAULT_CITY` in `js/city.js` and the static
+  `<title>` and `<meta name="description">` in `index.html` (the page fixes the visible texts on load).
+
+## 7. Commands
 
 ```sh
-npm test                                  # all tests, offline
-node scripts/i18n-check.mjs               # missing translations
-node scripts/fetch-osm.mjs [layer ...]    # save the city-wide OpenStreetMap layers to data/osm/<id>/
-node scripts/fetch-feeds.mjs [feed ...]   # save the city's own point maps (FEEDS) to cities/<id>/feeds/
-node cli/citycore.js datasets             # what the library can answer, with sources
+npm test                                   # all tests, offline (default city)
+CITYCORE_CITY=<id> npm test                # all tests against another city
+npm run check                              # tests + translations + every city
+npm run new-city -- <id> --name "<Name>" --country <CC> [--relation N] [--profile f.json] [--offline] [--force]
+npm run check-city -- <id> [--live]        # every problem, each with its fix
+npm run check-city -- --all
+npm run smoke -- <id> [--offline] [--shot file.png]
+CITYCORE_CITY=<id> npm run fetch-osm [-- layer ...]
+CITYCORE_CITY=<id> npm run fetch-feeds
+npm run i18n                               # missing translations
+npm run cities                             # city ids
+npm run serve                              # then http://localhost:8765/?city=<id>
 node cli/citycore.js query --lat <lat> --lon <lon> --datasets all
-python3 -m http.server 8765               # run the map locally
 ```

@@ -3,6 +3,8 @@
 # See scripts/fetch-osm.mjs and "Saved copies of OpenStreetMap layers" in docs/HOW-IT-WORKS.md.
 # It also refreshes the city's own point maps (FEEDS in cities/<id>/city.js, scripts/fetch-feeds.mjs),
 # such as Leuven's map of EV charging points.
+# Every city that has a data/osm/<id>/ folder is refreshed, one after the other (scripts/list-cities.mjs
+# --with-snapshots). A new city opts in by committing its first copy (CITYCORE_CITY=<id> node scripts/fetch-osm.mjs).
 name: Refresh OpenStreetMap copies
 
 on:
@@ -18,6 +20,10 @@ on:
         description: 'Layer names, space-separated (empty = all)'
         required: false
         default: ''
+      cities:
+        description: 'City ids, space-separated (empty = every city with data/osm/<id>/)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -29,21 +35,34 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Ask Overpass, one layer at a time
+      - name: Ask Overpass, one city and one layer at a time
         env:
           LAYERS: ${{ github.event.inputs.layers }}
-        run: node scripts/fetch-osm.mjs $LAYERS
+          CITIES: ${{ github.event.inputs.cities }}
+        run: |
+          status=0
+          for id in ${CITIES:-$(node scripts/list-cities.mjs --with-snapshots)}; do
+            echo "::group::$id"
+            CITYCORE_CITY=$id node scripts/fetch-osm.mjs $LAYERS || status=1
+            echo "::endgroup::"
+          done
+          exit $status
       # A publisher that does not answer must not hold up the OpenStreetMap copies.
-      - name: Read the city's own point maps
+      - name: Read the cities' own point maps
         if: ${{ !cancelled() && !github.event.inputs.layers }}
         continue-on-error: true
-        run: node scripts/fetch-feeds.mjs
+        env:
+          CITIES: ${{ github.event.inputs.cities }}
+        run: |
+          for id in ${CITIES:-$(node scripts/list-cities.mjs)}; do
+            CITYCORE_CITY=$id node scripts/fetch-feeds.mjs || true
+          done
       - name: Commit the new copies
         if: ${{ !cancelled() }}
         run: |

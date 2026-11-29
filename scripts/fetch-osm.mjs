@@ -32,6 +32,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const wanted = process.argv.slice(2);
 const names = wanted.length ? wanted : Object.keys(LAYERS);
+console.log(`city: ${CITY.id} (${CITY.name}), ${names.length} layer(s) -> data/osm/${CITY.id}/`);
 let failed = 0;
 for (const name of names) {
   if (!LAYERS[name]) { console.error(`unknown layer ${name}; known: ${Object.keys(LAYERS).join(', ')}`); process.exitCode = 2; continue; }

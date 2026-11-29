@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PLACES } from '../js/config.js';
+import { PLACES, CITY } from '../js/config.js';
 import { tagFilter, hasTag, matchesPlace, placeSelectors, recyclingTakes, pickTags, isRecyclingPark, bundledPoints } from '../js/data.js';
 
+// Leuven-only checks run when the selected city is leuven (the default); other cities skip them.
+const LEUVEN_ONLY = { skip: CITY.id !== 'leuven' && 'Leuven-only: run with the default city' };
 const kind = (id) => PLACES.find((p) => p.id === id);
 
 test('tag filters: equals, not equals, bare key, and several at once', () => {
@@ -29,7 +31,7 @@ test('what a recycling point takes, in plain words', () => {
   assert.equal(pickTags({ amenity: 'charging_station', 'socket:type2': '2', 'socket:chademo': 'no' }).plugs, 'Type 2 ×2');
 });
 
-test('the three Leuven recycling parks are bundled and keep OSM duplicates out of the container layers', () => {
+test('the three Leuven recycling parks are bundled and keep OSM duplicates out of the container layers', LEUVEN_ONLY, () => {
   const parks = bundledPoints(kind('recycling_park'));
   assert.equal(parks.length, 3);
   for (const p of parks) assert.ok(p.tags.address && p.tags.open && p.link.href.startsWith('https://www.ecowerf.be/'));

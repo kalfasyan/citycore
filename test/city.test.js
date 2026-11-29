@@ -5,6 +5,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { CITY, SOURCES, OVERLAYS, PLACES, STRATA, BASEMAPS, lookupLink } from '../js/config.js';
 import { pickLanguage } from '../js/i18n.js';
 
+// Leuven-only checks run when the selected city is leuven (the default); other cities skip them.
+const LEUVEN_ONLY = { skip: CITY.id !== 'leuven' && 'Leuven-only: run with the default city' };
+
 test('the city profile has what the core needs', () => {
   for (const k of ['id', 'name', 'center', 'zoom', 'bounds', 'osmArea', 'timezone', 'geocoder', 'languages']) assert.ok(CITY[k] != null, `CITY.${k}`);
   const [[s, w], [n, e]] = CITY.bounds;
@@ -25,13 +28,13 @@ test('every layer, base map and place names a known source and stratum', () => {
   assert.equal(new Set(PLACES.map((p) => p.id)).size, PLACES.length, 'place ids are unique');
 });
 
-test('city place extras are merged in place', () => {
+test('city place extras are merged in place', LEUVEN_ONLY, () => {
   const ids = PLACES.map((p) => p.id);
   assert.equal(ids[ids.indexOf('waste_basket') + 1], 'recycling_park');
   assert.match(PLACES.find((p) => p.id === 'pharmacy').note, /apotheek/);
 });
 
-test('lookup links fall back to the city default', () => {
+test('lookup links fall back to the city default', LEUVEN_ONLY, () => {
   assert.match(lookupLink('dov', 50.88, 4.7).href, /dov\.vlaanderen/);
   assert.match(lookupLink('osm', 50.88, 4.7).href, /openstreetmap/);
   assert.ok(lookupLink('no-such-source', 50.88, 4.7).href.startsWith('https://'));

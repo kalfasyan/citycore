@@ -38,7 +38,11 @@ export async function overpass(query) {
 }
 
 // The city in OpenStreetMap, as an Overpass filter. Every city-wide query runs inside it.
-const CITY_REL = `rel["boundary"="administrative"]["admin_level"="${CITY.osmArea.adminLevel}"]["name"="${CITY.osmArea.name}"]`;
+// `osmArea.relation` (the boundary's OSM relation id) is exact and preferred; name + admin_level is
+// the fallback and can match several places that share a name.
+export const CITY_REL = CITY.osmArea.relation
+  ? `rel(${Number(CITY.osmArea.relation)})`
+  : `rel["boundary"="administrative"]["admin_level"="${CITY.osmArea.adminLevel}"]["name"="${CITY.osmArea.name}"]`;
 const AREA = `${CITY_REL};map_to_area->.a;`;
 // Browser storage keys are prefixed with the city, so two cities on one domain never mix.
 const K = (key) => `${CITY.id}.${key}`;
