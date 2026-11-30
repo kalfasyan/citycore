@@ -943,3 +943,20 @@ ul.nearby li.on button { outline: 2.5px solid var(--pc); outline-offset: 2px; }
 .field-check input { width: auto; accent-color: var(--accent); margin: 0; }
 .pop-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .flag-edit:hover { color: var(--accent); border-color: var(--accent); }
+
+/* Shops, food and services: a category search, then folding sections of chips (js/business.js). */
+.biz-find input { width: 100%; box-sizing: border-box; padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; }
+.biz-find input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.biz-none { margin: 8px 2px; font-size: 13px; }
+.biz-sec { margin-top: 6px; border-radius: 14px; }
+.biz-sec > summary { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 13.5px; list-style: none; background: color-mix(in srgb, var(--c) 9%, transparent); }
+.biz-sec > summary::-webkit-details-marker { display: none; }
+.biz-sec > summary::after { content: '▸'; margin-left: 2px; color: var(--muted); transition: transform .2s; }
+.biz-sec[open] > summary::after { transform: rotate(90deg); }
+.biz-sec > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.biz-sec > summary .biz-sec-name { flex: 1 1 auto; }
+.biz-sec > summary small { color: var(--muted); font-weight: 500; }
+.biz-sec .biz-on { font-style: normal; font-size: 11px; font-weight: 700; color: #fff; background: var(--c); padding: 1px 7px; border-radius: 999px; }
+.biz-sec .biz-on:empty { display: none; }
+.biz-sec > .chips { margin: 6px 0 4px; }
+.biz-sec[hidden], .chips .chip[hidden] { display: none; }

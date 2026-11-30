@@ -11,7 +11,7 @@ on:
     - cron: '43 5 25 * *' # the 25th of each month, 05:43 UTC
   push:
     branches: [main]
-    paths: [scripts/fetch-overture.py, scripts/overture-gaps.mjs, js/found-core.js, .github/workflows/overture-snapshot.yml]
+    paths: [scripts/fetch-overture.py, scripts/overture-gaps.mjs, js/found-core.js, js/businesses.js, .github/workflows/overture-snapshot.yml]
   workflow_dispatch:
     inputs:
       cities:

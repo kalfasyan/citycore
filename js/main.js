@@ -7,7 +7,8 @@ import { openSuggest, openEdit, initSuggest, suggestLayerHtml, toggleSuggestLaye
 import { politeFetch } from './net.js';
 import { legendBody, keyList, mapSymbols } from './legend.js';
 import { initFind } from './find.js';
-import { initBusiness, businessHtml, toggleBusiness, businessOn } from './business.js';
+import { initBusiness, businessHtml, initBusinessPanel, toggleBusiness, businessOn } from './business.js';
+import { bizName } from './biz-names.js';
 import { initUnverified, toggleUnverified, unverifiedShown, chipCount } from './unverified.js';
 import { latestScene, vrestoLiteUrl } from './satellite.js';
 import { loadLibs, sentinelLayer, cogLayer, pixelAt } from './satellite-layer.js';
@@ -512,7 +513,7 @@ function renderLegends() {
     }
     if (id === 'business') {
       const on = businessOn(state.layers);
-      if (on.length) sec('business', 'Shops, food and services', `<p class="lg-lead">Businesses mapped on OpenStreetMap by volunteers, copied here every week. Faded pins are closed right now by their opening hours. Click a pin for its hours, phone and website.</p>${keyList(on.map((b) => ({ kind: 'icon', icon: b.icon, c: b.color, label: b.name })))}${unverifiedKey(on)}`, osmSub(on.map((b) => b.id)));
+      if (on.length) sec('business', t('biz.heading'), `<p class="lg-lead">Businesses mapped on OpenStreetMap by volunteers, copied here every week. Faded pins are closed right now by their opening hours. Click a pin for its hours, phone and website.</p>${keyList(on.map((b) => ({ kind: 'icon', icon: b.icon, c: b.color, label: bizName(b) })))}${unverifiedKey(on)}`, osmSub(on.map((b) => b.id)));
       continue;
     }
     if (id === 'routes') {
@@ -742,6 +743,7 @@ function buildDrawer() {
         <input type="checkbox" value="price_${id}"><span class="switch"></span><span class="label">${esc(t.short)}s</span><em class="status"></em>
       </label>`).join('') + '<p class="legend" id="price-legend" hidden></p>';
   el.innerHTML = `<h3><span class="dot">🖼️</span>Base map</h3><div class="bases">${baseHtml}</div>${groups}${homeHtml}${placeHtml}${suggestLayerHtml()}${businessHtml()}${routeHtml}`;
+  initBusinessPanel();
 
   el.addEventListener('change', () => renderLegends()); // the "On the map" chips show a layer while it loads
   el.addEventListener('change', (e) => {
@@ -1446,7 +1448,8 @@ function activeItems() {
   for (const input of document.querySelectorAll('#layers-body input[type="checkbox"]:checked')) {
     const id = input.value;
     const o = OVERLAYS.find((x) => x.id === id);
-    const p = PLACES.find((x) => x.id === id) || BUSINESSES.find((x) => x.id === id) || ROUTES.find((x) => x.id === id);
+    const bz = BUSINESSES.find((x) => x.id === id);
+    const p = PLACES.find((x) => x.id === id) || (bz && { ...bz, name: bizName(bz) }) || ROUTES.find((x) => x.id === id);
     const price = HOUSING && id.startsWith('price_') && HOUSING.types[id.slice(6)];
     if (o) items.push({ key: `l:${id}`, icon: ui(o.group).emoji, name: o.name, c: `var(--${o.group})` });
     else if (p) items.push({ key: `l:${id}`, icon: p.icon, name: p.name, c: p.color });

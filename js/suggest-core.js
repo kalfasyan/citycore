@@ -17,7 +17,7 @@ export const EMAIL = /^[^\s@]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a
 export function suggestCategories(places = [], businesses = []) {
   return [
     ...places.map((p) => ({ id: p.id, icon: p.icon, name: p.name, color: p.color, group: 'places' })),
-    ...businesses.map((b) => ({ id: b.id, icon: b.icon, name: b.name, color: b.color, group: 'business' })),
+    ...businesses.map((b) => ({ id: b.id, icon: b.icon, name: b.name, color: b.color, group: 'business', section: b.section })),
     { id: 'other', icon: '📌', name: 'Something else', color: '#64748b', group: 'other' },
   ];
 }

@@ -13,7 +13,7 @@ const raw = (name, basic, extra = {}) => ({ id: `id-${name}`, name, basic, hiera
 
 test('every Overture kind is a kind of place visitors can pick', () => {
   const ids = new Set(suggestCategories(PLACES, BUSINESSES).map((c) => c.id));
-  for (const k of OVERTURE_KINDS) assert.ok(ids.has(k.id), k.id);
+  for (const k of OVERTURE_KINDS) if (k.id) assert.ok(ids.has(k.id), k.id);
   assert.ok(SOURCES.overture?.licence, 'Overture has a SOURCES entry');
 });
 
@@ -22,10 +22,23 @@ test('Overture categories map to our kinds, specific rules first', () => {
   assert.equal(kindOf('restaurant', ['food_and_drink', 'restaurant']), 'biz_food');
   assert.equal(kindOf('pharmacy_and_drug_store', ['shopping', 'pharmacy_and_drug_store']), 'pharmacy');
   assert.equal(kindOf('second_hand_store', ['shopping', 'second_hand_store']), 'second_hand');
-  assert.equal(kindOf('fashion_and_apparel_store', ['shopping', 'fashion_and_apparel_store']), 'biz_shops');
-  assert.equal(kindOf('dental_clinic', ['health_care', 'dental_clinic']), 'biz_health');
+  assert.equal(kindOf('fashion_and_apparel_store', ['shopping', 'fashion_and_apparel_store']), 'biz_clothes');
+  assert.equal(kindOf('dental_clinic', ['health_care', 'dental_clinic']), 'biz_dentist');
   assert.equal(kindOf('hospital', ['health_care', 'hospital']), null);
-  assert.equal(kindOf('auto_dealer', ['shopping', 'auto_dealer']), null);
+  assert.equal(kindOf('auto_dealer', ['shopping', 'auto_dealer']), 'biz_vehicles');
+  assert.equal(kindOf('shopping_mall', ['shopping', 'shopping_mall']), null);
+  // The most specific step wins, wherever it sits in the hierarchy.
+  assert.equal(kindOf('personal_or_beauty_service', ['lifestyle_services', 'personal_or_beauty_service', 'hair_salon']), 'biz_hair');
+  assert.equal(kindOf('personal_or_beauty_service', ['lifestyle_services', 'personal_or_beauty_service', 'nail_salon']), 'biz_beauty');
+  assert.equal(kindOf('legal_service', ['services_and_business', 'legal_service', 'notary_public']), 'biz_notary');
+  assert.equal(kindOf('attorney_or_law_firm', ['services_and_business', 'legal_service', 'attorney_or_law_firm']), 'biz_lawyer');
+  assert.equal(kindOf('financial_service', ['services_and_business', 'financial_service', 'accountant']), 'biz_accountant');
+  assert.equal(kindOf('casual_eatery', ['food_and_drink', 'casual_eatery', 'bakery']), 'biz_bakery');
+  assert.equal(kindOf('food_and_beverage_store', ['shopping', 'food_and_beverage_store', 'butcher_shop']), 'biz_butcher');
+  assert.equal(kindOf('media_service', ['services_and_business', 'media_service', 'photography_service', 'event_photography_service']), 'biz_photo');
+  assert.equal(kindOf('printing_service', ['services_and_business', 'printing_service']), 'biz_print');
+  assert.equal(kindOf('specialty_store', ['shopping', 'specialty_store', 'flowers_and_gifts_store', 'florist']), 'biz_florist');
+  assert.equal(kindOf('outpatient_care_facility', ['health_care', 'outpatient_care_facility', 'physical_medicine_and_rehabilitation', 'physical_therapy']), 'biz_physio');
   assert.equal(kindOf('corporate_or_business_office', ['services_and_business']), null);
   assert.equal(kindOf(null, []), null);
 });

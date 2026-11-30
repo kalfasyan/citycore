@@ -12,7 +12,8 @@
 // place it is about (`target`) and what the map showed (`was`), so the reviewer sees what changed.
 // Approved edits show in the place's popup (the `visitor_edits` view, withEdit below) until the keeper
 // fixes the place at its source (OpenStreetMap, or the visitor's place) and ticks it off.
-import { CITY, PLACES, BUSINESSES } from './config.js';
+import { CITY, PLACES, BUSINESSES, BUSINESS_SECTIONS } from './config.js';
+import { bizName, sectionName } from './biz-names.js';
 import { politeFetch } from './net.js';
 import { FOUND_KINDS, nearbyFound, foundNote, foundId, sameName, withoutFoundNote } from './found-core.js';
 import { SB, sb, REPORT } from './report.js';
@@ -139,8 +140,11 @@ function pick(p, btn, release) {
 }
 
 function categoryOptions() {
-  const group = (g, label) => `<optgroup label="${esc(label)}">${CATEGORIES.filter((c) => c.group === g).map((c) => `<option value="${esc(c.id)}">${esc(`${c.icon} ${c.name}`)}</option>`).join('')}</optgroup>`;
-  return `<option value="">${esc(t('suggest.pick'))}</option>${group('places', t('suggest.group.places'))}${group('business', t('suggest.group.business'))}${group('other', t('suggest.group.other'))}`;
+  const opts = (list) => list.map((c) => `<option value="${esc(c.id)}">${esc(`${c.icon} ${c.group === 'business' ? bizName(c) : c.name}`)}</option>`).join('');
+  const group = (label, list) => (list.length ? `<optgroup label="${esc(label)}">${opts(list)}</optgroup>` : '');
+  // Shops, food and services come in the same sections as on the layers panel.
+  const business = BUSINESS_SECTIONS.map((s) => group(sectionName(s), CATEGORIES.filter((c) => c.group === 'business' && c.section === s.id))).join('');
+  return `<option value="">${esc(t('suggest.pick'))}</option>${group(t('suggest.group.places'), CATEGORIES.filter((c) => c.group === 'places'))}${business}${group(t('suggest.group.other'), CATEGORIES.filter((c) => c.group === 'other'))}`;
 }
 
 async function send(row) {
