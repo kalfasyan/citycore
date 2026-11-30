@@ -158,6 +158,16 @@ Commit the files. The **Refresh OpenStreetMap copies** Action then keeps them fr
 every city that has a `data/osm/<id>/` folder (enable Actions on the fork if GitHub asks). Without the files everything still works,
 just slower: the map asks Overpass live. Details: [How it works](HOW-IT-WORKS.md#saved-copies-of-openstreetmap-layers).
 
+Optional, once the OpenStreetMap copies exist: save the Overture Maps places they lack, so the
+**➕ Add a missing place** form can offer them ([PLACES.md](PLACES.md#is-it-one-of-these)). The monthly
+**Refresh Overture places** Action does this for every city with `data/osm/<id>/`; to do it now:
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install pyarrow
+.venv/bin/python scripts/fetch-overture.py --bounds $(CITYCORE_CITY=porto node scripts/overture-gaps.mjs --bounds) --out /tmp/porto.json
+CITYCORE_CITY=porto node scripts/overture-gaps.mjs /tmp/porto.json   # writes data/overture/porto/places.json
+```
+
 ## ✅ Done when
 
 - [ ] `npm run check-city -- <id>` shows no errors, and `CITYCORE_CITY=<id> npm test` passes

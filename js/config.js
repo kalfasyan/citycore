@@ -22,6 +22,12 @@ const GLOBAL_SOURCES = {
     url: 'https://www.openstreetmap.org/copyright', via: 'Overpass API (live)',
     note: 'Everyday places (dog parks, playgrounds, fountains, toilets, litter bins, benches, stops), shops, restaurants and services with their opening hours, walking and cycle routes and their junctions, the city boundary and the base map.',
   },
+  overture: {
+    title: 'Overture Maps Places', publisher: 'Overture Maps Foundation (data from Meta, Microsoft, Foursquare and others)',
+    licence: 'CDLA Permissive 2.0 (a few sources Apache 2.0 or CC0)', url: 'https://docs.overturemaps.org/guides/places/',
+    via: 'A monthly copy of the city box, cut from Overture\'s files on AWS Open Data (scripts/fetch-overture.py)',
+    note: 'Only in the "Add a missing place" form: nearby places that OpenStreetMap lacks, offered as suggestions. Never drawn on the map.',
+  },
   worldcover: {
     title: 'ESA WorldCover 2021 (10 m)', publisher: 'ESA, produced by VITO (Mol, Belgium)', licence: 'CC BY 4.0',
     url: 'https://esa-worldcover.org/', via: 'A copy of the city area cut from ESA\'s files on AWS Open Data (the map is fixed, 2021)', note: 'Land cover class.',

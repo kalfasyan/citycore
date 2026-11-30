@@ -122,10 +122,11 @@
     <form id="suggest-form" novalidate>
       <dl id="suggest-ctx" class="report-ctx"></dl>
       <p class="report-osm" data-i18n="suggest.spot_hint">Not quite the right spot? Close this, click the exact spot on the map and press ➕ again.</p>
-      <label class="field"><span data-i18n="suggest.name">Name</span>
-        <input name="name" maxlength="120" required autocomplete="off" placeholder="For example: Water fountain by the church" data-i18n-attr="placeholder:suggest.name_example"></label>
       <label class="field"><span data-i18n="suggest.category">What kind of place?</span>
         <select name="category" id="suggest-category" required></select></label>
+      <div id="suggest-found" class="found" hidden aria-live="polite"></div>
+      <label class="field"><span data-i18n="suggest.name">Name</span>
+        <input name="name" maxlength="120" required autocomplete="off" placeholder="For example: Water fountain by the church" data-i18n-attr="placeholder:suggest.name_example"></label>
       <label class="field" id="suggest-other-row" hidden><span data-i18n="suggest.other">In a word or two</span>
         <input name="other" maxlength="120" autocomplete="off"></label>
       <label class="field"><span data-i18n-html="suggest.details">Anything worth knowing? <em>(optional)</em></span>

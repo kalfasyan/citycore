@@ -1,0 +1,67 @@
+# Refreshes the saved copies of Overture Maps places that OpenStreetMap lacks (data/overture/<city id>/),
+# which the "Add a missing place" form offers as "Is it one of these?". See js/found-core.js,
+# scripts/fetch-overture.py and scripts/overture-gaps.mjs.
+# Overture publishes a new release about once a month, so this runs once a month, after the weekly
+# OpenStreetMap refresh, for every city that has data/osm/<id>/.
+name: Refresh Overture places
+
+on:
+  schedule:
+    - cron: '43 5 25 * *' # the 25th of each month, 05:43 UTC
+  push:
+    branches: [main]
+    paths: [scripts/fetch-overture.py, scripts/overture-gaps.mjs, js/found-core.js, .github/workflows/overture-snapshot.yml]
+  workflow_dispatch:
+    inputs:
+      cities:
+        description: 'City ids, space-separated (empty = every city with data/osm/<id>/)'
+        required: false
+        default: ''
+      release:
+        description: 'Overture release, e.g. 2026-11-18.0 (empty = the newest)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: osm-snapshot # never at the same time as the OpenStreetMap refresh: both commit to main
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pyarrow (reads Overture's files)
+        run: pip install pyarrow
+      - name: Read Overture, one city at a time
+        env:
+          CITIES: ${{ github.event.inputs.cities }}
+          RELEASE: ${{ github.event.inputs.release }}
+        run: |
+          status=0
+          for id in ${CITIES:-$(node scripts/list-cities.mjs --with-snapshots)}; do
+            echo "::group::$id"
+            raw="$RUNNER_TEMP/overture-$id.json"
+            python scripts/fetch-overture.py --bounds $(CITYCORE_CITY=$id node scripts/overture-gaps.mjs --bounds) --out "$raw" ${RELEASE:+--release "$RELEASE"} \
+              && CITYCORE_CITY=$id node scripts/overture-gaps.mjs "$raw" || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+      - name: Commit the new copies
+        if: ${{ !cancelled() }}
+        run: |
+          git add data/overture
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Refresh Overture places ($(date -u +%Y-%m-%d))"
+          git pull --rebase && git push
