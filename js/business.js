@@ -5,6 +5,7 @@
 import { BUSINESSES } from './config.js';
 import { loadBusinesses } from './data.js';
 import { openNow } from './hours.js';
+import { withEdit, editNoteHtml, placeTarget } from './suggest.js';
 
 const L = window.L;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,21 +25,25 @@ export function businessHtml() {
 const safeUrl = (u) => (/^https?:\/\//i.test(u) ? u : `https://${u}`);
 function popupHtml(b, pt) {
   const t = pt.tags || {};
-  const open = openNow(t.opening_hours);
+  // An approved visitor edit (js/suggest.js) wins over what OpenStreetMap still says.
+  const target = placeTarget({ osm: pt.osm });
+  const ed = withEdit(target, { name: pt.name, opening_hours: t.opening_hours || '', website: t.website || '' });
+  const open = ed.closed ? null : openNow(ed.opening_hours);
   const rows = [];
   if (t.what) rows.push(`<small>${esc(t.what)}</small>`);
   if (t.address) rows.push(`<small>📍 ${esc(t.address)}</small>`);
-  if (t.opening_hours) rows.push(`<small>🕒 ${open === true ? '<b class="open-now">Open now</b> · ' : open === false ? '<b class="closed-now">Closed now</b> · ' : ''}${esc(t.opening_hours)}</small>`);
+  if (ed.opening_hours && !ed.closed) rows.push(`<small>🕒 ${open === true ? '<b class="open-now">Open now</b> · ' : open === false ? '<b class="closed-now">Closed now</b> · ' : ''}${esc(ed.opening_hours)}</small>`);
   if (t.vegan) rows.push('<small>🌱 vegan options</small>');
   else if (t.vegetarian) rows.push('<small>🌱 vegetarian options</small>');
   if (t.wheelchair) rows.push(`<small>♿ wheelchair: ${esc(t.wheelchair)}</small>`);
   const links = [];
   if (t.phone) links.push(`<a href="tel:${esc(t.phone.replace(/[^\d+]/g, ''))}">${esc(t.phone)}</a>`);
-  if (t.website) links.push(`<a href="${esc(safeUrl(t.website))}" target="_blank" rel="noopener nofollow">Website ↗</a>`);
+  if (ed.website) links.push(`<a href="${esc(safeUrl(ed.website))}" target="_blank" rel="noopener nofollow">Website ↗</a>`);
   if (links.length) rows.push(`<small>${links.join(' · ')}</small>`);
-  return `<b>${esc(pt.name)}</b>${rows.map((r) => `<br>${r}`).join('')}` + ctx.reportBtn({
+  return `<b>${esc(ed.name)}</b>${rows.map((r) => `<br>${r}`).join('')}${editNoteHtml(ed)}` + ctx.reportBtn({
     item: `${b.id}:${pt.osm}`, layer: b.name, source: 'OpenStreetMap', shown: `${b.icon} ${pt.name} here`, lat: pt.lat, lon: pt.lon, osm: true,
     check: [{ text: 'this place on OpenStreetMap', href: `https://www.openstreetmap.org/${pt.osm}` }],
+    edit: target && { target, lat: pt.lat, lon: pt.lon, source: 'OpenStreetMap', was: { name: pt.name, category: b.id, opening_hours: t.opening_hours, website: t.website } },
   });
 }
 
@@ -47,7 +52,8 @@ function layerFor(b) {
   const g = L.layerGroup();
   const now = new Date();
   for (const pt of data[b.id] || []) {
-    const closed = openNow(pt.tags?.opening_hours, now) === false;
+    const ed = withEdit(placeTarget({ osm: pt.osm }), { opening_hours: pt.tags?.opening_hours || '' });
+    const closed = ed.closed || openNow(ed.opening_hours, now) === false;
     L.marker([pt.lat, pt.lon], {
       icon: L.divIcon({ className: `poi${closed ? ' poi-closed' : ''}`, html: `<span style="--c:${b.color}"><b>${b.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }),
       title: pt.name, opacity: closed ? 0.5 : 1,

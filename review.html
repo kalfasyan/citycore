@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
-  <title>Review new places</title>
+  <title>Review places and edits</title>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="css/review.css">
 </head>
 <body>
   <header class="top">
-    <h1>➕ Review new places</h1>
+    <h1>➕ Review places and edits</h1>
     <p class="who" id="who"></p>
   </header>
 
@@ -30,6 +30,7 @@
       <nav class="tabs" id="tabs" aria-label="Which suggestions"></nav>
       <div class="filters">
         <input id="q" type="search" placeholder="Search name or details" autocomplete="off">
+        <select id="kind" aria-label="New places or edits"><option value="">Places and edits</option><option value="new">New places</option><option value="edit">Edits</option></select>
         <select id="city" aria-label="City"></select>
         <button id="reload" class="btn" type="button" title="Load again">↻</button>
       </div>

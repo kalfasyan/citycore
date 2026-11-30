@@ -26,6 +26,8 @@ let root = null;
 let on = false;
 let typed = false;   // the visitor switched to the plain text box
 let st = START();
+let given = null;    // the hours the place already has, when suggesting an edit (setHours)
+let touched = false; // the visitor changed something in the hours since then
 
 // ---------- reading the rows ----------
 // {week} or {error, day} (day: 0..6, or 'ph').
@@ -65,6 +67,9 @@ function setWeek(week) {
  * code with its text at `suggest.err.hours_<code>` in locales/.
  */
 export function hoursValue() {
+  // Untouched hours of an existing place go back exactly as they were, so the edit does not
+  // show a change that is only a different way of writing the same hours.
+  if (given != null && !touched) return { value: given };
   if (!on) return { value: '' };
   if (typed) {
     const v = $('[name="hours"]', root).value.replace(/\s+/g, ' ').trim();
@@ -116,14 +121,31 @@ const copy = (from, to) => { for (const i of to) st.days[i] = { open: st.days[fr
 
 /** Back to "no hours given", day rows at their starting values. Called when the form opens. */
 export function resetHours() {
-  on = false; typed = false; st = START();
+  on = false; typed = false; st = START(); given = null; touched = false;
   $('[name="hours"]', root).value = '';
+  show();
+}
+
+/**
+ * Start from the hours a place already has (when suggesting an edit to it): day by day when the
+ * rows can show them, otherwise as text. Empty: like resetHours.
+ */
+export function setHours(value) {
+  resetHours();
+  const v = String(value || '').trim();
+  if (!v) { given = ''; return; }
+  given = v;
+  on = true;
+  const week = weekFromHours(v);
+  if (week) setWeek(week);
+  else { typed = true; $('[name="hours"]', root).value = v; }
   show();
 }
 
 export function initHoursEditor(el, onChange = () => {}) {
   root = el;
   root.addEventListener('change', (e) => {
+    touched = true;
     const x = e.target;
     if (x.classList.contains('h-on')) { on = x.checked; show(); }
     else if (x.dataset.open != null) { st.days[+x.dataset.open].open = x.checked; draw(); }
@@ -131,6 +153,7 @@ export function initHoursEditor(el, onChange = () => {}) {
     onChange();
   });
   root.addEventListener('input', (e) => {
+    touched = true;
     const x = e.target;
     if (x.dataset.k == null) return;
     timesFor(x.dataset.k)[+x.dataset.j][+x.dataset.end] = x.value;
@@ -140,6 +163,7 @@ export function initHoursEditor(el, onChange = () => {}) {
   root.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || !root.contains(b)) return;
+    touched = true;
     const d = b.dataset;
     if (d.add != null) {
       const times = timesFor(d.add);

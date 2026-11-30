@@ -6,13 +6,19 @@
 // Without Supabase, the form opens a pre-filled GitHub issue instead. Setup: docs/PLACES.md.
 // Once the visitor picks a kind of place, the form offers nearby places of that kind that Overture
 // Maps knows and OpenStreetMap does not ("Is it one of these?", js/found-core.js); picking one fills in the form.
+//
+// "Suggest an edit": the same form, opened from a place's popup (✏️) and filled in with what the
+// map shows, plus "It has closed for good". It is stored in the same table as kind 'edit', with the
+// place it is about (`target`) and what the map showed (`was`), so the reviewer sees what changed.
+// Approved edits show in the place's popup (the `visitor_edits` view, withEdit below) until the keeper
+// fixes the place at its source (OpenStreetMap, or the visitor's place) and ticks it off.
 import { CITY, PLACES, BUSINESSES } from './config.js';
 import { politeFetch } from './net.js';
 import { FOUND_KINDS, nearbyFound, foundNote, sameName, withoutFoundNote } from './found-core.js';
 import { SB, sb, REPORT } from './report.js';
-import { t } from './i18n.js';
-import { initHoursEditor, resetHours, hoursValue } from './hours-editor.js';
-import { suggestCategories, buildSuggestion, categoryLook, osmLinks, metres, LIMITS } from './suggest-core.js';
+import { t, translate } from './i18n.js';
+import { initHoursEditor, resetHours, setHours, hoursValue } from './hours-editor.js';
+import { suggestCategories, buildSuggestion, categoryLook, osmLinks, metres, editChanges, placeTarget, LIMITS } from './suggest-core.js';
 
 const L = window.L;
 const $ = (s, el = document) => el.querySelector(s);
@@ -26,11 +32,25 @@ let rows = null;
 let layer = null;
 let found = null;   // promise of data/overture/<city>/places.json ({release, data}), or of null when there is none
 let picked = null;  // the Overture place the visitor picked in the form
+let editing = null; // {target, was, lat, lon, where} when the form suggests an edit to a place the map shows
+const edits = new Map(); // target -> approved edit not yet fixed at its source (visitor_edits)
 
 // ---------- the form ----------
-export function openSuggest(s) {
+// The texts that differ between "add a missing place" and "suggest an edit".
+const MODE_TEXT = { '#suggest .kicker': 'kicker', '#suggest-title': 'title', '#suggest-send-note': 'review_note', '#suggest-details-label': 'details' };
+function setMode(edit) {
+  for (const [sel, key] of Object.entries(MODE_TEXT)) {
+    const el = $(sel);
+    const attr = el.dataset.i18nHtml != null ? 'i18nHtml' : 'i18n';
+    el.dataset[attr] = edit ? `suggest.edit.${key}` : `suggest.${key}`;
+  }
+  translate($('#suggest'));
+  $('#suggest-spot-hint').hidden = edit;
+  $('#suggest-closed-row').hidden = !edit;
+}
+
+function prepare(s) {
   spot = s;
-  const dlg = $('#suggest');
   const f = $('#suggest-form');
   f.reset();
   f.hidden = false;
@@ -41,10 +61,43 @@ export function openSuggest(s) {
   resetHours();
   picked = null;
   $('#suggest-contact-row').hidden = !SB;
-  $('#suggest-ctx').innerHTML = `<dt>${esc(t('suggest.at'))}</dt><dd>${esc(s.where || '')} <span class="muted">${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}</span></dd>`;
   $('#suggest-send').textContent = SB ? t('suggest.send') : t('suggest.send_github');
-  dlg.showModal();
+  return f;
+}
+
+export function openSuggest(s) {
+  editing = null;
+  setMode(false);
+  const f = prepare(s);
+  $('#suggest-ctx').innerHTML = `<dt>${esc(t('suggest.at'))}</dt><dd>${esc(s.where || '')} <span class="muted">${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}</span></dd>`;
+  $('#suggest').showModal();
   setTimeout(() => f.category.focus(), 50);
+}
+
+/**
+ * "Suggest an edit" for a place the map shows. e: {target, lat, lon, source, was: {name, category,
+ * category_label, opening_hours, website}}, where `target` is placeTarget(...) and `category` one of
+ * CATEGORIES' ids (anything else is shown as "something else" with category_label).
+ */
+export function openEdit(e) {
+  if (!e?.target) return;
+  const known = CATEGORIES.find((c) => c.id === e.was?.category && c.id !== 'other');
+  const was = {
+    name: e.was?.name || '', opening_hours: e.was?.opening_hours || '', website: e.was?.website || '',
+    category: known ? known.id : 'other', category_label: known ? `${known.icon} ${known.name}` : (e.was?.category_label || ''),
+  };
+  editing = { ...e, was };
+  setMode(true);
+  const f = prepare({ lat: e.lat, lon: e.lon, where: '' });
+  const look = categoryLook(was, CATEGORIES);
+  $('#suggest-ctx').innerHTML = `<dt>${esc(t('suggest.edit.place'))}</dt><dd>${esc(look.icon)} <b>${esc(was.name)}</b>${e.source ? ` <span class="muted">· ${esc(e.source)}</span>` : ''}</dd>`;
+  f.name.value = was.name;
+  f.category.value = was.category;
+  if (was.category === 'other') { f.other.value = (was.category_label || '').replace(/^\p{Extended_Pictographic}\s*/u, ''); $('#suggest-other-row').hidden = false; }
+  f.website.value = was.website;
+  setHours(was.opening_hours);
+  $('#suggest').showModal();
+  setTimeout(() => f.name.focus(), 50);
 }
 
 // ---------- "Is it one of these?" ----------
@@ -54,7 +107,7 @@ const loadFound = () => (found ||= politeFetch(new URL(`data/overture/${CITY.id}
 async function showFound(cat) {
   const box = $('#suggest-found');
   picked = null;
-  if (!FOUND_KINDS.has(cat) || !spot) { box.hidden = true; return; }
+  if (editing || !FOUND_KINDS.has(cat) || !spot) { box.hidden = true; return; }
   const file = await loadFound();
   if ($('#suggest-category').value !== cat) return; // the visitor picked another kind meanwhile
   if (!file?.data) { box.hidden = true; return; }
@@ -97,6 +150,12 @@ async function send(row) {
     }
     return 'sent';
   }
+  if (row.kind === 'edit') {
+    const lines = editChanges(row).map((c) => (c.field === 'closed' ? '- **Closed for good**' : `- **${c.field.replace('_', ' ')}:** ${c.from || '(none)'} → ${c.to || '(none)'}`));
+    const body = [`**Place:** ${row.was?.name || row.name} (\`${row.target}\`)`, `**Where:** ${row.lat}, ${row.lon} (${row.link})`, '', ...lines, '', row.details || ''].join('\n');
+    window.open(`https://github.com/${REPORT.github}/issues/new?labels=place-edit&title=${encodeURIComponent(`Edit place: ${row.was?.name || row.name}`.slice(0, 120))}&body=${encodeURIComponent(body)}`, '_blank', 'noopener');
+    return 'github';
+  }
   const body = [`**Name:** ${row.name}`, `**Kind:** ${row.category_label} (\`${row.category}\`)`, `**Where:** ${row.lat}, ${row.lon} (${row.link})`,
     row.opening_hours && `**Opening hours:** ${row.opening_hours}`, row.website && `**Website:** ${row.website}`, '', row.details || ''].filter((x) => x != null && x !== false).join('\n');
   window.open(`https://github.com/${REPORT.github}/issues/new?labels=new-place&title=${encodeURIComponent(`New place: ${row.name}`.slice(0, 120))}&body=${encodeURIComponent(body)}`, '_blank', 'noopener');
@@ -105,6 +164,7 @@ async function send(row) {
 
 export function initSuggest(c) {
   ctx = c;
+  loadEdits();
   $('#suggest-category').innerHTML = categoryOptions();
   $('#suggest-category').addEventListener('change', (e) => {
     $('#suggest-other-row').hidden = e.target.value !== 'other';
@@ -131,9 +191,9 @@ export function initSuggest(c) {
     const out = buildSuggestion({
       name: f.name.value, category: f.category.value, other: f.other.value,
       details: [f.details.value.trim().slice(0, LIMITS.details - from.length - 2), from].filter(Boolean).join('\n\n'), hours: hours.value,
-      website: f.website.value, contact: SB ? f.contact.value : '', lat: spot.lat, lon: spot.lon,
+      website: f.website.value, contact: SB ? f.contact.value : '', lat: spot.lat, lon: spot.lon, closed: f.closed.checked,
       link: `${location.origin}${location.pathname}${location.search}#p=${spot.lat.toFixed(5)},${spot.lon.toFixed(5)}`,
-    }, { cityId: CITY.id, bounds: CITY.bounds, categories: CATEGORIES, needContact: !!SB });
+    }, { cityId: CITY.id, bounds: CITY.bounds, categories: CATEGORIES, needContact: !!SB, edit: editing && { target: editing.target, was: editing.was } });
     if (out.error) {
       err.textContent = t(`suggest.err.${out.error}`);
       if (out.field) f[out.field]?.focus();
@@ -146,7 +206,7 @@ export function initSuggest(c) {
       const how = await send(out.row);
       f.hidden = true;
       $('#suggest-done').hidden = false;
-      $('#suggest-done p').textContent = how === 'sent' ? t('suggest.thanks') : t('suggest.thanks_github');
+      $('#suggest-done p').textContent = how === 'sent' ? t(editing ? 'suggest.edit.thanks' : 'suggest.thanks') : t('suggest.thanks_github');
     } catch (x) {
       err.textContent = x.message === 'too_many' ? t('suggest.err.too_many') : /^contact/.test(x.message) ? t(`suggest.err.${x.message}`) : t('suggest.err.send');
       if (/^contact/.test(x.message)) f.contact.focus();
@@ -155,6 +215,35 @@ export function initSuggest(c) {
     }
   });
 }
+
+// ---------- approved edits, shown in the places' popups ----------
+async function loadEdits() {
+  if (!SB) return;
+  try {
+    const r = await sb(`visitor_edits?select=id,target,name,category,category_label,opening_hours,website,closed,was,reviewed_at&city=eq.${encodeURIComponent(CITY.id)}&order=reviewed_at.asc&limit=5000`);
+    if (!r.ok) return; // no view yet (docs/supabase-places.sql not run again): popups show the map's own values
+    for (const e of await r.json()) edits.set(e.target, { ...e, kind: 'edit' }); // the newest approved edit wins
+  } catch { /* offline: popups show the map's own values */ }
+}
+
+/**
+ * What a popup shows for a place, with an approved edit applied: {name, opening_hours, website,
+ * closed, edited}. `shown` is what the map itself has ({name, opening_hours, website}).
+ */
+export function withEdit(target, shown) {
+  const e = target && edits.get(target);
+  if (!e) return { ...shown, closed: false, edited: false };
+  const out = { ...shown, closed: !!e.closed, edited: true };
+  for (const c of editChanges(e)) if (c.field in shown) out[c.field] = e[c.field] || '';
+  return out;
+}
+
+/** The lines a popup adds for an approved edit. */
+export function editNoteHtml(ed) {
+  if (!ed?.edited) return '';
+  return `${ed.closed ? `<br><small><b class="closed-now">${esc(t('suggest.edit.popup_closed'))}</b></small>` : ''}<br><small class="muted">✏️ ${esc(t('suggest.edit.popup_by'))}</small>`;
+}
+export { placeTarget };
 
 // ---------- approved places on the map ----------
 export const suggestOn = () => !!SB;
@@ -185,6 +274,7 @@ function popupHtml(row) {
   return `<b>${esc(row.name)}</b>${lines.map((l) => `<br>${l}`).join('')}` + ctx.reportBtn({
     item: `visitor:${row.id}`, layer: t('suggest.layer.name'), source: t('suggest.popup.source'), shown: `${look.icon} ${row.name} here`,
     lat: row.lat, lon: row.lon, check: [{ text: t('suggest.popup.osm'), href: osmLinks(row.lat, row.lon).view }],
+    edit: { target: placeTarget({ visitor: row.id }), lat: row.lat, lon: row.lon, source: t('suggest.popup.source'), was: row },
   });
 }
 

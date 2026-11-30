@@ -1,4 +1,4 @@
--- "Add a missing place": suggestions from visitors, and the keeper's review of them.
+-- "Add a missing place" and "Suggest an edit": suggestions from visitors, and the keeper's review of them.
 -- Run this once in the same Supabase project as docs/supabase.sql:
 -- Dashboard > SQL Editor > New query > paste > Run. Running it again is safe.
 --
@@ -10,6 +10,9 @@
 --   edit and delete suggestions, on review.html or in the table editor.
 -- - Nothing here writes to OpenStreetMap.
 -- Works for every city on one site: each row carries the city id.
+-- A row is a new place (kind 'new') or an edit to a place the map already shows (kind 'edit'):
+-- `target` names that place (osm:node/123, visitor:45, overture:<id>), `was` keeps what the map
+-- showed, so the reviewer sees what changed.
 
 create table if not exists public.place_suggestions (
   id             bigint generated always as identity primary key,
@@ -31,6 +34,17 @@ create table if not exists public.place_suggestions (
   review_note    text check (char_length(review_note) <= 500),
   in_osm         boolean not null default false             -- tick once it is on OpenStreetMap: the map then stops showing our copy
 );
+-- Edits to places the map already shows (added later: these lines upgrade an older table).
+alter table public.place_suggestions add column if not exists kind text not null default 'new';
+alter table public.place_suggestions add column if not exists target text;
+alter table public.place_suggestions add column if not exists was jsonb;
+alter table public.place_suggestions add column if not exists closed boolean not null default false;
+alter table public.place_suggestions drop constraint if exists place_suggestions_kind_check;
+alter table public.place_suggestions add constraint place_suggestions_kind_check check (
+  kind in ('new', 'edit')
+  and (kind = 'new' or (target ~ '^[a-z0-9_]+[:@][^[:space:]]{1,190}$' and char_length(target) <= 200))
+  and (was is null or (jsonb_typeof(was) = 'object' and pg_column_size(was) <= 2000)));
+create index if not exists place_suggestions_target on public.place_suggestions (city, target) where kind = 'edit';
 create index if not exists place_suggestions_status on public.place_suggestions (status, created_at desc);
 create index if not exists place_suggestions_city on public.place_suggestions (city, status);
 create index if not exists place_suggestions_ip_time on public.place_suggestions (ip_hash, created_at);
@@ -50,7 +64,7 @@ alter table public.place_suggestions enable row level security;
 
 -- Visitors: add only, and only the columns a visitor fills in.
 revoke all on public.place_suggestions from anon;
-grant insert (city, name, category, category_label, details, opening_hours, website, lat, lon, link, contact)
+grant insert (city, name, category, category_label, details, opening_hours, website, lat, lon, link, contact, kind, target, was, closed)
   on public.place_suggestions to anon;
 drop policy if exists "visitors can suggest places" on public.place_suggestions;
 create policy "visitors can suggest places" on public.place_suggestions
@@ -80,6 +94,9 @@ begin
   new.reviewed_at := null;
   new.review_note := null;
   new.in_osm := false;
+  if new.kind is distinct from 'edit' then
+    new.kind := 'new'; new.target := null; new.was := null; new.closed := false;
+  end if;
   -- An email is required, so the keeper can ask about the place; throwaway inboxes are refused.
   -- The same list as js/temp-email.js (test/suggest.test.js checks they match).
   new.contact := nullif(btrim(new.contact), '');
@@ -128,5 +145,13 @@ create trigger place_suggestions_reviewed before update on public.place_suggesti
 create or replace view public.visitor_places as
   select id, city, created_at, reviewed_at, name, category, category_label, details, opening_hours, website, lat, lon
   from public.place_suggestions
-  where status = 'approved' and not in_osm;
+  where status = 'approved' and not in_osm and kind = 'new';
 grant select on public.visitor_places to anon, authenticated;
+
+-- Approved edits that are not fixed at the source yet (on OpenStreetMap, or in the visitor's place):
+-- the map shows them in the place's popup until the keeper ticks "Fixed on OSM now".
+create or replace view public.visitor_edits as
+  select id, city, target, reviewed_at, name, category, category_label, opening_hours, website, closed, was
+  from public.place_suggestions
+  where status = 'approved' and not in_osm and kind = 'edit';
+grant select on public.visitor_edits to anon, authenticated;

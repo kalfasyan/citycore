@@ -5,10 +5,13 @@
 // who may read and change suggestions: the page only holds the signed-in keeper's token.
 // Approving makes a place show on the map; nothing is ever sent to OpenStreetMap. Once the keeper
 // has added a place to OpenStreetMap by hand, "On OSM now" takes our copy off the map.
+// Edits to places the map already shows (kind 'edit') list what changed. Approving one shows it in the
+// place's popup; for a place visitors added, approving also writes the change into that place.
+// Once an OpenStreetMap place is fixed there by hand, "Fixed on OSM now" takes our copy off the map.
 import { politeFetch } from './net.js';
 import { SB } from './report.js';
 import { CATEGORIES } from './suggest.js';
-import { categoryLook, nearbySuggestions, osmLinks } from './suggest-core.js';
+import { categoryLook, nearbySuggestions, osmLinks, editChanges, targetLinks, EDIT_FIELDS } from './suggest-core.js';
 import { CITY, BASEMAPS } from './config.js';
 
 const L = window.L;
@@ -54,6 +57,7 @@ async function api(path, opts = {}) {
 let rows = [];
 let tab = 'pending';
 let cityFilter = '';
+let kindFilter = '';       // '', 'new' or 'edit'
 let query = '';
 let focus = null;          // id of the highlighted suggestion
 const picked = new Set();  // ids ticked for a bulk action
@@ -67,8 +71,25 @@ const STATUS = [
 
 function visible() {
   const q = query.toLowerCase();
-  return rows.filter((r) => (tab === 'all' || r.status === tab) && (!cityFilter || r.city === cityFilter)
-    && (!q || `${r.name} ${r.details || ''} ${r.category_label || ''}`.toLowerCase().includes(q)));
+  return rows.filter((r) => (tab === 'all' || r.status === tab) && inFilters(r)
+    && (!q || `${r.name} ${r.was?.name || ''} ${r.details || ''} ${r.category_label || ''}`.toLowerCase().includes(q)));
+}
+const kindOf = (r) => (r.kind === 'edit' ? 'edit' : 'new');
+const inFilters = (r) => (!cityFilter || r.city === cityFilter) && (!kindFilter || kindOf(r) === kindFilter);
+
+// ---------- edits ----------
+const FIELD_NAMES = { name: 'Name', category: 'Kind', opening_hours: 'Hours', website: 'Website' };
+const visitorId = (target) => { const m = /^visitor:(\d+)$/.exec(target || ''); return m ? Number(m[1]) : null; };
+// The tick that says the place is fixed at its source, so our copy of the edit comes off the map.
+const fixedLabel = (r) => (r.kind !== 'edit' ? 'On OSM now' : /^osm:/.test(r.target) ? 'Fixed on OSM now' : visitorId(r.target) ? 'Written into the place' : 'Fixed at the source');
+
+function changesHtml(r) {
+  const ch = editChanges(r);
+  const cell = (f, v) => (f === 'website' && /^https?:\/\//i.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener nofollow ugc">${esc(v)}</a>` : esc(v) || '<span class="muted">(none)</span>');
+  const lines = ch.filter((c) => c.field !== 'closed').map((c) => `<tr><th>${FIELD_NAMES[c.field]}</th><td class="was">${cell(c.field, c.from)}</td><td class="now">${cell(c.field, c.to)}</td></tr>`);
+  const same = EDIT_FIELDS.filter((f) => !ch.some((c) => c.field === f)).map((f) => FIELD_NAMES[f].toLowerCase());
+  return `${r.closed ? '<p class="closed">🚫 Says it has closed for good</p>' : ''}${lines.length ? `<table class="diff"><thead><tr><th></th><th>On the map</th><th>Suggested</th></tr></thead><tbody>${lines.join('')}</tbody></table>` : ''}`
+    + `${!ch.length ? '<p class="muted same">No field changed: see the note.</p>' : same.length ? `<p class="muted same">Unchanged: ${esc(same.join(', '))}</p>` : ''}`;
 }
 
 const ago = (t) => {
@@ -82,30 +103,37 @@ function itemHtml(r) {
   const dups = nearbySuggestions(r, rows);
   const links = osmLinks(r.lat, r.lon);
   const here = `./?city=${encodeURIComponent(r.city)}#p=${r.lat.toFixed(5)},${r.lon.toFixed(5)}`;
+  const edit = r.kind === 'edit';
   const facts = [
-    r.opening_hours && ['Hours', esc(r.opening_hours)],
-    r.website && /^https?:\/\//i.test(r.website) && ['Website', `<a href="${esc(r.website)}" target="_blank" rel="noopener nofollow ugc">${esc(r.website)}</a>`],
+    !edit && r.opening_hours && ['Hours', esc(r.opening_hours)],
+    !edit && r.website && /^https?:\/\//i.test(r.website) && ['Website', `<a href="${esc(r.website)}" target="_blank" rel="noopener nofollow ugc">${esc(r.website)}</a>`],
     r.contact && ['From', `<a href="mailto:${esc(r.contact)}">${esc(r.contact)}</a>`],
     ['Sent', `${esc(ago(r.created_at))}${rows.some((x) => x.city !== r.city) ? ` · ${esc(r.city)}` : ''}`],
     r.reviewed_at && ['Reviewed', esc(ago(r.reviewed_at))],
   ].filter(Boolean);
   const acts = r.status === 'pending'
     ? '<button class="btn btn-go" type="button" data-set="approved">✓ Approve</button><button class="btn btn-no" type="button" data-set="rejected">✕ Reject</button>'
-    : `<span class="badge ${r.status}">${r.status}</span><button class="btn" type="button" data-set="pending">↩ Back to review</button>${r.status === 'approved' ? `<label class="osm-tick"><input type="checkbox" data-osm ${r.in_osm ? 'checked' : ''}> On OSM now</label>` : '<button class="btn btn-no" type="button" data-delete>Delete</button>'}`;
+    : `<span class="badge ${r.status}">${r.status}</span><button class="btn" type="button" data-set="pending">↩ Back to review</button>${r.status === 'approved' ? `<label class="osm-tick"><input type="checkbox" data-osm ${r.in_osm ? 'checked' : ''}> ${fixedLabel(r)}</label>` : '<button class="btn btn-no" type="button" data-delete>Delete</button>'}`;
+  const tl = edit ? targetLinks(r.target) : {};
+  const vid = edit && visitorId(r.target);
+  const placeLinks = edit
+    ? `<a href="${esc(here)}" target="_blank" rel="noopener">On our map ↗</a>${tl.view ? `<a href="${esc(tl.view)}" target="_blank" rel="noopener">The place on OSM ↗</a>` : ''}${vid ? `<a href="#" data-goto="${vid}">The visitor's place</a>` : ''}${r.status === 'approved' && !r.in_osm && tl.edit ? `<a href="${esc(tl.edit)}" target="_blank" rel="noopener">Fix it on OSM yourself ↗</a>` : ''}`
+    : `<a href="${esc(here)}" target="_blank" rel="noopener">On our map ↗</a><a href="${esc(links.view)}" target="_blank" rel="noopener">Is it on OSM? ↗</a>${r.status === 'approved' && !r.in_osm ? `<a href="${esc(links.edit)}" target="_blank" rel="noopener">Add it to OSM yourself ↗</a>` : ''}`;
   return `<li class="item${r.id === focus ? ' on' : ''}" data-id="${r.id}">
     <div class="item-head"><input type="checkbox" data-pick aria-label="Select" ${picked.has(r.id) ? 'checked' : ''}>
       <div class="grow"><input class="name" data-edit="name" value="${esc(r.name)}" maxlength="120" aria-label="Name">
-      <div class="kind">${esc(look.icon)} ${esc(look.name)}</div></div></div>
-    <textarea class="details" data-edit="details" rows="1" maxlength="1000" placeholder="No details" aria-label="Details">${esc(r.details || '')}</textarea>
+      <div class="kind">${edit ? `<span class="badge edit">✏️ Edit</span> of <b>${esc(r.was?.name || '?')}</b> · ` : ''}${esc(look.icon)} ${esc(look.name)}</div></div></div>
+    ${edit ? changesHtml(r) : ''}
+    <textarea class="details" data-edit="details" rows="1" maxlength="1000" placeholder="${edit ? 'No note' : 'No details'}" aria-label="Details">${esc(r.details || '')}</textarea>
     <dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
-    ${dups.length ? `<p class="dup">⚠️ ${dups.length} other suggestion${dups.length === 1 ? '' : 's'} within 40 m: ${dups.slice(0, 3).map((d) => `<a href="#" data-goto="${d.r.id}">${esc(d.r.name)}</a> (${Math.round(d.d)} m, ${esc(d.r.status)})`).join(', ')}</p>` : ''}
-    <div class="links"><a href="${esc(here)}" target="_blank" rel="noopener">On our map ↗</a><a href="${esc(links.view)}" target="_blank" rel="noopener">Is it on OSM? ↗</a>${r.status === 'approved' && !r.in_osm ? `<a href="${esc(links.edit)}" target="_blank" rel="noopener">Add it to OSM yourself ↗</a>` : ''}</div>
+    ${dups.length ? `<p class="dup">⚠️ ${dups.length} other ${edit ? `edit${dups.length === 1 ? '' : 's'} to this place` : `suggestion${dups.length === 1 ? '' : 's'} within 40 m`}: ${dups.slice(0, 3).map((d) => `<a href="#" data-goto="${d.r.id}">${esc(d.r.name)}</a> (${edit ? '' : `${Math.round(d.d)} m, `}${esc(d.r.status)})`).join(', ')}</p>` : ''}
+    <div class="links">${placeLinks}</div>
     <div class="acts">${acts}</div>
   </li>`;
 }
 
 function render() {
-  const counts = Object.fromEntries(STATUS.map((s) => [s.id, rows.filter((r) => (s.id === 'all' || r.status === s.id) && (!cityFilter || r.city === cityFilter)).length]));
+  const counts = Object.fromEntries(STATUS.map((s) => [s.id, rows.filter((r) => (s.id === 'all' || r.status === s.id) && inFilters(r)).length]));
   $('#tabs').innerHTML = STATUS.map((s) => `<button type="button" data-tab="${s.id}" aria-pressed="${tab === s.id}">${s.name} <b>${counts[s.id]}</b></button>`).join('');
   const list = visible();
   for (const id of picked) if (!list.some((r) => r.id === id)) picked.delete(id);
@@ -168,6 +196,7 @@ async function setStatus(ids, status) {
   try {
     for (const e of edits.filter((x) => x.name !== x.r.name || x.details !== (x.r.details || null))) await update([e.id], { name: e.name, details: e.details });
     const done = await update(ids, { status });
+    if (status === 'approved') for (const r of done) if (r.kind === 'edit' && visitorId(r.target) && !r.in_osm) await applyToVisitorPlace(r);
     // Move on to the next one still to review.
     const next = visible().find((r) => r.status === 'pending' && !ids.includes(r.id));
     for (const id of ids) picked.delete(id);
@@ -176,6 +205,18 @@ async function setStatus(ids, status) {
   } catch (x) {
     msg(`That did not work: ${x.message}`);
   }
+}
+
+// An approved edit to a place visitors added: write the change into that place, and tick the edit off.
+async function applyToVisitorPlace(r) {
+  const patch = {};
+  for (const c of editChanges(r)) {
+    if (c.field === 'closed') Object.assign(patch, { status: 'rejected', review_note: `Closed for good (edit #${r.id})` });
+    else if (c.field === 'category') Object.assign(patch, { category: r.category, category_label: r.category_label });
+    else patch[c.field] = r[c.field] || null;
+  }
+  if (Object.keys(patch).length) await update([visitorId(r.target)], patch);
+  await update([r.id], { in_osm: true });
 }
 
 async function saveEdit(id, field, value) {
@@ -260,6 +301,7 @@ $('#tabs').addEventListener('click', (e) => {
 });
 $('#q').addEventListener('input', (e) => { query = e.target.value; render(); });
 $('#city').addEventListener('change', (e) => { cityFilter = e.target.value; picked.clear(); render(); });
+$('#kind').addEventListener('change', (e) => { kindFilter = e.target.value; picked.clear(); render(); });
 $('#reload').addEventListener('click', load);
 $('#all').addEventListener('change', (e) => {
   picked.clear();
@@ -275,7 +317,7 @@ $('#list').addEventListener('click', async (e) => {
   if (!item) return;
   const id = Number(item.dataset.id);
   const go = e.target.closest('[data-goto]');
-  if (go) { e.preventDefault(); const r = rows.find((x) => x.id === Number(go.dataset.goto)); if (r && !visible().includes(r)) { tab = 'all'; } return setFocus(Number(go.dataset.goto), { scroll: true }); }
+  if (go) { e.preventDefault(); const r = rows.find((x) => x.id === Number(go.dataset.goto)); if (r && !visible().includes(r)) { tab = 'all'; kindFilter = ''; $('#kind').value = ''; } return setFocus(Number(go.dataset.goto), { scroll: true }); }
   if (e.target.closest('[data-set]')) return setStatus([id], e.target.closest('[data-set]').dataset.set);
   if (e.target.closest('[data-delete]')) {
     try { await api(`place_suggestions?id=eq.${id}`, { method: 'DELETE' }); rows = rows.filter((r) => r.id !== id); msg('Deleted.'); render(); } catch (x) { msg(`Not deleted: ${x.message}`); }
@@ -290,7 +332,7 @@ $('#list').addEventListener('change', async (e) => {
   const id = Number(item.dataset.id);
   if (e.target.matches('[data-pick]')) { e.target.checked ? picked.add(id) : picked.delete(id); render(); return; }
   if (e.target.matches('[data-osm]')) {
-    try { await update([id], { in_osm: e.target.checked }); msg(e.target.checked ? 'Marked as on OpenStreetMap: our copy is off the map now.' : 'Back on our map.'); } catch (x) { msg(`Not saved: ${x.message}`); e.target.checked = !e.target.checked; }
+    try { await update([id], { in_osm: e.target.checked }); msg(e.target.checked ? 'Ticked off: our copy is off the map now.' : 'Back on our map.'); } catch (x) { msg(`Not saved: ${x.message}`); e.target.checked = !e.target.checked; }
     return;
   }
   if (e.target.matches('[data-edit]')) saveEdit(id, e.target.dataset.edit, e.target.value);
