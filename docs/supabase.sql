@@ -15,7 +15,7 @@ create table if not exists public.reports (
   lon        double precision check (lon between 4.5 and 4.9),
   link       text check (char_length(link) <= 300),
   contact    text check (char_length(contact) <= 200),
-  ip_hash    text,                          -- for rate limiting only; the address itself is not stored
+  ip_hash    text,                          -- for rate limiting only, wiped after a day; the address itself is not stored
   hidden     boolean not null default false -- tick this in the table editor to hide spam or abuse
 );
 create index if not exists reports_item on public.reports (item);
@@ -28,15 +28,28 @@ drop policy if exists "visitors can add reports" on public.reports;
 create policy "visitors can add reports" on public.reports
   for insert to anon with check (hidden = false);
 
+-- Rate limiting keys: a salted SHA-256 of the visitor's network address. The salt is random,
+-- made once in the database and never readable through the API, so the key cannot be turned back
+-- into an address by trying every IPv4 address. The keys are wiped after a day (docs/supabase-privacy.sql).
+create table if not exists public.rate_salt (id int primary key default 1 check (id = 1), salt text not null default gen_random_uuid()::text);
+insert into public.rate_salt (id) values (1) on conflict (id) do nothing;
+alter table public.rate_salt enable row level security; -- no policies: not readable through the API
+revoke all on public.rate_salt from anon, authenticated;
+create or replace function public.rate_key(scope text) returns text
+language sql stable security definer set search_path = public as $$
+  select encode(sha256(convert_to(
+    split_part(coalesce(current_setting('request.headers', true)::json ->> 'x-forwarded-for', ''), ',', 1)
+    || ':' || scope || ':' || (select salt from public.rate_salt where id = 1), 'UTF8')), 'hex');
+$$;
+revoke execute on function public.rate_key(text) from public, anon, authenticated;
+
 -- Gentle rate limit: at most 30 reports per address per 10 minutes, so a shared campus or
 -- office network still fits. One "Me too" per item is enforced per browser by the map itself;
 -- doing it per address would block everyone behind the same network.
 create or replace function public.reports_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare
-  ip text := split_part(coalesce(current_setting('request.headers', true)::json ->> 'x-forwarded-for', ''), ',', 1);
 begin
-  new.ip_hash := md5(ip || ':leuven-map');
+  new.ip_hash := public.rate_key('reports');
   new.hidden := false;
   if (select count(*) from public.reports where ip_hash = new.ip_hash and created_at > now() - interval '10 minutes') >= 30 then
     raise exception 'Too many reports from this address. Please try again later.' using errcode = 'P0001';

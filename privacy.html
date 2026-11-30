@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Privacy</title>
+  <meta name="description" content="What this map collects about you, why, who can see it, how long it is kept, and how to have it removed.">
+  <meta name="theme-color" content="#fff7ed">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    html, body { height: auto; overflow: auto; }
+    main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; line-height: 1.6; }
+    h1 { font-size: 34px; margin: 4px 0 8px; }
+    h2 { font-size: 21px; margin: 32px 0 6px; }
+    .lang { display: flex; gap: 8px; margin: 12px 0 24px; }
+    .lang a { padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; }
+    .short { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 4px 18px; }
+    table { border-collapse: collapse; width: 100%; font-size: 15px; }
+    th, td { text-align: left; vertical-align: top; padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); }
+    .todo { background: #fde68a; color: #1f1a14; padding: 0 4px; border-radius: 4px; }
+    .muted { color: var(--muted); }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 48px 0; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="kicker">Privacy</p>
+  <nav class="lang" aria-label="Language"><a href="#en" lang="en">English</a><a href="#nl" lang="nl">Nederlands</a></nav>
+
+  <!-- OWNER: replace the two highlighted placeholders (one per language) with your name and an email you read. -->
+  <section id="en" lang="en">
+    <h1>How this map handles your data</h1>
+    <div class="short">
+      <p><strong>In short:</strong> no accounts, no cookies, no tracking, no ads. We only keep something about you when you
+      send us a report or a place, and then only the email you give us, so we can answer or ask about it.
+      Nobody else sees it, and it is deleted after a while (see below).</p>
+    </div>
+
+    <h2>Who is responsible</h2>
+    <p>This map is a volunteer project. The person responsible for your data (the "controller") is
+    <span class="todo">[name, email address]</span>. Write to that address for any question below.
+    The code is open: <a href="https://github.com/kalfasyan/citycore">github.com/kalfasyan/citycore</a>.</p>
+
+    <h2>What we keep, why, and for how long</h2>
+    <table>
+      <tr><th>What</th><th>Why</th><th>How long</th></tr>
+      <tr><td><strong>"Add a place" / "Suggest an edit":</strong> the place details you type, the spot on the map, and your email (required)</td>
+        <td>To check the place before it goes on the map, and to ask you about it if something is unclear. The email also keeps out
+        spam and throwaway submissions.</td>
+        <td>Your email: deleted 90 days after we approve or reject your suggestion. A rejected suggestion is deleted entirely after 90 days.
+        An approved place stays on the map, without your email.</td></tr>
+      <tr><td><strong>"Report a mistake":</strong> what you report, and your email if you choose to give it</td>
+        <td>To fix the map, and to answer you if you asked for an answer.</td>
+        <td>Your email: deleted after 6 months. The report itself stays, without your email.</td></tr>
+      <tr><td><strong>A scrambled code made from your network (IP) address</strong>, when you send either form</td>
+        <td>To stop one address from flooding the forms. It is a one-way hash with a secret key; we never store your address itself.</td>
+        <td>Deleted after 1 day.</td></tr>
+    </table>
+    <p><strong>Our legal ground</strong> is legitimate interest (GDPR article 6(1)(f)): keeping a public map correct and free of spam,
+    in a way you would expect when you send us something. For the optional email on a report, it is your consent
+    (article 6(1)(a)): you can leave it empty, or ask us to delete it at any time.</p>
+
+    <h2>What other visitors see</h2>
+    <p>Never your email. They do see the words you write in a report (next to the item it is about), and the details of a
+    place once it is approved. So please do not write personal details in those fields.</p>
+
+    <h2>Who handles it for us</h2>
+    <ul>
+      <li><strong>Supabase</strong> stores the reports and suggestions (our database). Only the people who review suggestions
+        can read the emails, after signing in.</li>
+      <li><strong>GitHub Pages</strong> (GitHub, Inc.) serves this website. Like any web host, it sees your IP address when your
+        browser loads the page.</li>
+      <li>If this map is set up without a database, the forms instead open a <strong>GitHub issue</strong> in your own GitHub account.
+        That issue is public and is covered by <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>; no email is asked there.</li>
+      <li>When you use the map, your browser fetches map tiles, weather, routes, timetables and other data directly from the
+        publishers listed under <em>Sources</em> (for example OpenStreetMap, Open-Meteo, the Valhalla routing server and public
+        government map services). They see your IP address and the spot you asked about, as with any website you visit.
+        We send them nothing about you.</li>
+    </ul>
+    <p>Some of these companies are based in the United States. Where your data leaves the EU, it is covered by the
+    EU–US Data Privacy Framework or the EU's standard contractual clauses.</p>
+
+    <h2>Your browser's storage</h2>
+    <p>The map remembers a few things in your browser's own storage so it works faster and the way you left it: your language,
+    copies of data it already fetched, and which items you already reported. This stays on your device, is never sent to us,
+    and is not used to follow you. You can clear it in your browser's settings at any time.
+    Your location is used only in your browser when you tap "Show my location" and is never sent to us.</p>
+
+    <h2>Your rights</h2>
+    <p>You can ask to see the data we have about you, to correct it, to have it deleted, to restrict or object to its use,
+    or to receive a copy. Write to the address above; we answer within a month. If you are not happy with our answer,
+    you can complain to a data protection authority, in Belgium the
+    <a href="https://www.dataprotectionauthority.be/">Data Protection Authority</a>.</p>
+
+    <p class="muted">Last updated: 30 November 2026. <a href="./">Back to the map</a></p>
+  </section>
+
+  <hr>
+
+  <section id="nl" lang="nl">
+    <h1>Hoe deze kaart met je gegevens omgaat</h1>
+    <div class="short">
+      <p><strong>Kort:</strong> geen accounts, geen cookies, geen tracking, geen reclame. We bewaren alleen iets over jou als je
+      ons een melding of een plek stuurt, en dan alleen het e-mailadres dat je opgeeft, zodat we kunnen antwoorden of iets
+      kunnen vragen. Niemand anders ziet het, en na een tijd wordt het gewist (zie hieronder).</p>
+    </div>
+
+    <h2>Wie is verantwoordelijk</h2>
+    <p>Deze kaart is een vrijwilligersproject. Verantwoordelijk voor je gegevens (de "verwerkingsverantwoordelijke") is
+    <span class="todo">[naam, e-mailadres]</span>. Schrijf naar dat adres voor elke vraag hieronder.
+    De code is open: <a href="https://github.com/kalfasyan/citycore">github.com/kalfasyan/citycore</a>.</p>
+
+    <h2>Wat we bewaren, waarom, en hoe lang</h2>
+    <table>
+      <tr><th>Wat</th><th>Waarom</th><th>Hoe lang</th></tr>
+      <tr><td><strong>"Plek toevoegen" / "Wijziging voorstellen":</strong> wat je over de plek invult, de plek op de kaart, en je e-mailadres (verplicht)</td>
+        <td>Om de plek na te kijken voor ze op de kaart komt, en om je iets te vragen als iets niet duidelijk is. Het e-mailadres houdt
+        ook spam en wegwerpinzendingen buiten.</td>
+        <td>Je e-mailadres: gewist 90 dagen nadat we je voorstel goedkeuren of afwijzen. Een afgewezen voorstel wordt na 90 dagen
+        helemaal gewist. Een goedgekeurde plek blijft op de kaart, zonder je e-mailadres.</td></tr>
+      <tr><td><strong>"Meld een fout":</strong> wat je meldt, en je e-mailadres als je dat wilt opgeven</td>
+        <td>Om de kaart te verbeteren, en om je te antwoorden als je dat vroeg.</td>
+        <td>Je e-mailadres: gewist na 6 maanden. De melding zelf blijft, zonder je e-mailadres.</td></tr>
+      <tr><td><strong>Een versleutelde code gemaakt van je netwerkadres (IP-adres)</strong>, als je een van de formulieren verstuurt</td>
+        <td>Om te voorkomen dat één adres de formulieren overspoelt. Het is een eenrichtingshash met een geheime sleutel; je adres zelf bewaren we nooit.</td>
+        <td>Gewist na 1 dag.</td></tr>
+    </table>
+    <p><strong>Onze rechtsgrond</strong> is gerechtvaardigd belang (AVG artikel 6, lid 1, f): een publieke kaart juist en vrij van spam
+    houden, op een manier die je verwacht als je ons iets stuurt. Voor het optionele e-mailadres bij een melding is het je
+    toestemming (artikel 6, lid 1, a): je kunt het leeg laten, of ons op elk moment vragen het te wissen.</p>
+
+    <h2>Wat andere bezoekers zien</h2>
+    <p>Nooit je e-mailadres. Ze zien wel wat je in een melding schrijft (naast het item waarover het gaat), en de gegevens van een
+    plek zodra ze is goedgekeurd. Schrijf daar dus geen persoonlijke gegevens in.</p>
+
+    <h2>Wie het voor ons verwerkt</h2>
+    <ul>
+      <li><strong>Supabase</strong> bewaart de meldingen en voorstellen (onze databank). Alleen wie voorstellen nakijkt kan de
+        e-mailadressen lezen, na aanmelden.</li>
+      <li><strong>GitHub Pages</strong> (GitHub, Inc.) host deze website. Zoals elke webhost ziet het je IP-adres wanneer je browser
+        de pagina laadt.</li>
+      <li>Als deze kaart zonder databank is ingesteld, openen de formulieren in de plaats een <strong>GitHub-issue</strong> in je eigen
+        GitHub-account. Dat issue is openbaar en valt onder <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">de privacyverklaring van GitHub</a>; daar vragen we geen e-mailadres.</li>
+      <li>Als je de kaart gebruikt, haalt je browser kaarttegels, weer, routes, dienstregelingen en andere gegevens rechtstreeks op
+        bij de bronnen onder <em>Bronnen</em> (bijvoorbeeld OpenStreetMap, Open-Meteo, de Valhalla-routeserver en publieke
+        kaartdiensten van de overheid). Zij zien je IP-adres en de plek waarnaar je vroeg, zoals bij elke website die je bezoekt.
+        Wij sturen hen niets over jou.</li>
+    </ul>
+    <p>Sommige van deze bedrijven zijn gevestigd in de Verenigde Staten. Waar je gegevens de EU verlaten, vallen ze onder het
+    EU-VS-kader voor gegevensbescherming of de standaardcontractbepalingen van de EU.</p>
+
+    <h2>De opslag van je browser</h2>
+    <p>De kaart onthoudt een paar dingen in de eigen opslag van je browser, zodat ze sneller werkt en blijft zoals je ze achterliet:
+    je taal, kopieën van gegevens die ze al ophaalde, en welke items je al meldde. Dat blijft op je toestel, wordt nooit naar ons
+    gestuurd en wordt niet gebruikt om je te volgen. Je kunt het altijd wissen in de instellingen van je browser.
+    Je locatie wordt alleen in je browser gebruikt als je op "Toon mijn locatie" tikt, en wordt nooit naar ons gestuurd.</p>
+
+    <h2>Je rechten</h2>
+    <p>Je kunt vragen om de gegevens die we over jou hebben in te zien, te verbeteren of te laten wissen, het gebruik ervan te
+    beperken of er bezwaar tegen te maken, of er een kopie van te krijgen. Schrijf naar het adres hierboven; we antwoorden binnen
+    een maand. Ben je niet tevreden met ons antwoord, dan kun je klacht indienen bij een toezichthouder, in België de
+    <a href="https://www.gegevensbeschermingsautoriteit.be/">Gegevensbeschermingsautoriteit</a>.</p>
+
+    <p class="muted">Laatst bijgewerkt: 30 november 2026. <a href="./">Terug naar de kaart</a></p>
+  </section>
+</main>
+</body>
+</html>
