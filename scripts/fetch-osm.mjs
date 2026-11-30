@@ -44,7 +44,7 @@ function accessGrid() {
   if (!g || !places) throw new Error('needs the graph and places copies first');
   const biz = Object.fromEntries(BUSINESSES.map((b) => [b.id, saved(b.id) || []]));
   const points = Object.fromEntries(CATEGORIES.map((c) => [c.id, categoryPoints(c, places, biz)]));
-  return buildAccess({ graph: new Graph(g), points, bounds: CITY.bounds, boundary: saved('boundary') });
+  return buildAccess({ graph: new Graph(g), points, bounds: CITY.bounds, boundary: saved('boundary'), nearestOnly: CATEGORIES.filter((c) => !c.choice).map((c) => c.id) });
 }
 const count = (d) => (Array.isArray(d) ? d.length : Object.values(d).reduce((n, v) => n + (Array.isArray(v) ? v.length : 0), 0));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

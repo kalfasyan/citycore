@@ -12,7 +12,7 @@
 import { CATEGORIES, SCORE, BUSINESSES, CITY, TRAVEL } from './config.js';
 import { loadGraphJson, readSnapshot, loadBusinesses, distance, OSM_DATES } from './data.js';
 import { Graph } from '../lib/graph.js';
-import { categoryPoints, cellAt, gridRanks, ACCESS_CAP } from '../lib/access.js';
+import { categoryPoints, cellAt, gridRanks, openGrid, ACCESS_CAP } from '../lib/access.js';
 import { overall, minutesFor, scoreColor, RAMP, grade, LEVELS, levelWeight, CHOICE, proximity } from '../lib/score.js';
 import { t } from './i18n.js';
 import { setGraphSnap } from './myroutes.js';
@@ -100,7 +100,7 @@ function getGrid() {
   gridP ||= readSnapshot('access').then((s) => {
     const d = s?.data;
     if (!d?.cells || !d.walk) return null;
-    d.cellIndex = new Map(d.cells.map((c, i) => [c, i]));
+    openGrid(d);
     OSM_DATES.access = s.fetched;
     return d;
   }).catch(() => null);
@@ -340,7 +340,7 @@ async function paintGrid() {
 function syncZoom() {
   if (!overlay) return;
   const z = ctx.map.getZoom();
-  overlay.setOpacity(z < 12 || z > 17 ? 0 : z >= 16 ? 0.4 : 0.6); // fainter close up, so the streets show through
+  overlay.setOpacity(z < 12 || z > 18 ? 0 : z >= 16 ? 0.4 : 0.6); // fainter close up, so the streets show through
 }
 
 /** Turn the score map on or off (the drawer chip). Resolves to false when the city has no grid. */
@@ -489,13 +489,13 @@ export function initEveryday(c) {
 export function travelChanged() { if (gridOn) paintGrid(); }
 function gridScore(grid, lists, j, kmh) {
   const n = grid.cells.length;
-  const ranks = gridRanks(grid);
-  const at = (list, k) => { const q = ranks.indexOf(k); const v = q < 0 ? -1 : list[q * n + j]; return v >= 0 ? minutesFor(v * 10, kmh) : null; };
-  // A version 1 grid has no 10th nearest: score choice there by the nearest only.
-  const choice = (c) => prefs.choice[c.id] && CHOICE.ranks.every((k) => ranks.includes(k));
+  const at = (c, list, k) => { const q = gridRanks(grid, c.id).indexOf(k); const v = q < 0 ? -1 : list[q * n + j]; return v >= 0 ? minutesFor(v * grid.unit, kmh) : null; };
+  // Where the grid did not keep the 3rd and 10th (version 1, or a kind saved as nearest only),
+  // choice is scored by the nearest alone.
+  const choice = (c) => prefs.choice[c.id] && CHOICE.ranks.every((k) => gridRanks(grid, c.id).includes(k));
   return overall(CATEGORIES.map((c, i) => ({
     id: c.id, weight: prefs.weights[c.id], half: prefs.half[c.id],
-    minutes: !lists[i] ? null : choice(c) ? CHOICE.ranks.map((k) => at(lists[i], k)) : at(lists[i], 1),
+    minutes: !lists[i] ? null : choice(c) ? CHOICE.ranks.map((k) => at(c, lists[i], k)) : at(c, lists[i], 1),
     missing: !lists[i] || (grid.counts?.[c.id] ?? 0) < minPoints(c),
   })), prefs.steep).score;
 }
