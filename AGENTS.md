@@ -212,6 +212,8 @@ cities/_template/:       What new-city copies. Runs as-is (Utrecht, global sourc
 js/city.js:              Picks the city: ?city=<id>, then CITYCORE_CITY=<id>, then DEFAULT_CITY.
 js/config.js:            Global core (works anywhere) merged with the city. All code imports from here.
 js/main.js:              The app (map, layers panel, core sample cards).
+js/businesses.js:        Every kind of shop, food and service: section, OSM tags, Overture categories, search words.
+                         The one list the map, the add/edit form and the Overture matching share.
 js/data.js:              Overpass (OSM), Open-Meteo, Valhalla, RainViewer.
 js/transit.js:           Public transport providers (Transitous worldwide, iRail Belgian trains).
 js/wms.js:               WMS GetCapabilities / GetFeatureInfo.

@@ -2,7 +2,9 @@
 // OpenStreetMap when switched on (data.js keeps it a day), so the list stays as current as the
 // volunteers who map Leuven keep it, with nothing to maintain here. Pins of places that are closed
 // right now, by their opening hours, are drawn faded; when the hours cannot be read they look normal.
-import { BUSINESSES } from './config.js';
+import { BUSINESSES, BUSINESS_SECTIONS } from './config.js';
+import { bizName, sectionName, searchText, fold, matches } from './biz-names.js';
+import { t } from './i18n.js';
 import { loadBusinesses } from './data.js';
 import { openNow } from './hours.js';
 import { withEdit, editNoteHtml, placeTarget } from './suggest.js';
@@ -16,11 +18,68 @@ let ctx = null;
 
 export const businessOn = (layerIds) => BUSINESSES.filter((b) => layerIds.has(b.id));
 
+// The layers panel: a search box, then one folding section per BUSINESS_SECTIONS entry. A section
+// opens when one of its kinds is switched on, and while a search finds kinds in it.
 export function businessHtml() {
-  return `<h3 style="--c:var(--nearby)"><span class="dot">🛍️</span>Shops, food and services</h3><div class="chips">` + BUSINESSES.map((b) => `
-      <label class="chip" data-layer="${b.id}" style="--c:${b.color}">
-        <input type="checkbox" value="${b.id}"><span class="emo">${b.icon}</span><span>${esc(b.name)}</span><em class="status"></em>
-      </label>`).join('') + '</div>';
+  const chip = (b) => `
+      <label class="chip" data-layer="${b.id}" data-search="${esc(searchText(b))}" style="--c:${b.color}">
+        <input type="checkbox" value="${b.id}"><span class="emo">${b.icon}</span><span>${esc(bizName(b))}</span><em class="status"></em>
+      </label>`;
+  const sections = BUSINESS_SECTIONS.map((s) => {
+    const kinds = BUSINESSES.filter((b) => b.section === s.id);
+    return `<details class="biz-sec" data-sec="${s.id}" style="--c:${s.color}"><summary><span class="emo">${s.icon}</span><span class="biz-sec-name">${esc(sectionName(s))}</span><em class="biz-on"></em><small>${kinds.length}</small></summary>
+      <div class="chips">${kinds.map(chip).join('')}</div></details>`;
+  }).join('');
+  return `<h3 style="--c:var(--nearby)"><span class="dot">🛍️</span>${esc(t('biz.heading'))}</h3>
+    <div class="biz-find"><input type="search" id="biz-find" autocomplete="off" spellcheck="false" placeholder="${esc(t('biz.find.placeholder'))}" aria-label="${esc(t('biz.find.aria'))}"></div>
+    <p class="biz-none muted" id="biz-none" hidden></p>
+    <div id="biz-sections">${sections}</div>`;
+}
+
+// How many kinds are switched on in each section, shown next to its name.
+function sectionCounts() {
+  for (const d of document.querySelectorAll('.biz-sec')) {
+    const n = d.querySelectorAll('input:checked').length;
+    d.querySelector('.biz-on').textContent = n ? t('biz.section.on', { n }) : '';
+  }
+}
+
+/** Wire up the category search and the section counts (call once the panel is in the page). */
+export function initBusinessPanel() {
+  const input = document.getElementById('biz-find');
+  const none = document.getElementById('biz-none');
+  const secs = [...document.querySelectorAll('.biz-sec')];
+  if (!input) return;
+  let before = null; // which sections were open before the search started
+  input.addEventListener('input', () => {
+    const q = input.value;
+    if (!fold(q)) {
+      for (const c of document.querySelectorAll('.biz-sec .chip')) c.hidden = false;
+      secs.forEach((d, i) => { d.hidden = false; if (before) d.open = before[i] || !!d.querySelector('input:checked'); });
+      before = null;
+      none.hidden = true;
+      return;
+    }
+    before ||= secs.map((d) => d.open);
+    let found = 0;
+    for (const d of secs) {
+      let here = 0;
+      for (const c of d.querySelectorAll('.chip')) {
+        const hit = matches(c.dataset.search, q);
+        c.hidden = !hit;
+        here += hit;
+      }
+      d.hidden = !here;
+      d.open = !!here;
+      found += here;
+    }
+    none.hidden = !!found;
+    none.textContent = found ? '' : t('biz.find.none', { q: q.trim() });
+  });
+  // Escape clears the search, as in the main search box.
+  input.addEventListener('keydown', (e) => { if (e.key === 'Escape' && input.value) { e.stopPropagation(); input.value = ''; input.dispatchEvent(new Event('input')); } });
+  document.getElementById('biz-sections')?.addEventListener('change', sectionCounts);
+  sectionCounts();
 }
 
 const safeUrl = (u) => (/^https?:\/\//i.test(u) ? u : `https://${u}`);
@@ -42,7 +101,7 @@ function popupHtml(b, pt) {
   if (ed.website) links.push(`<a href="${esc(safeUrl(ed.website))}" target="_blank" rel="noopener nofollow">Website ↗</a>`);
   if (links.length) rows.push(`<small>${links.join(' · ')}</small>`);
   return `<b>${esc(ed.name)}</b>${rows.map((r) => `<br>${r}`).join('')}${editNoteHtml(ed)}` + ctx.reportBtn({
-    item: `${b.id}:${pt.osm}`, layer: b.name, source: 'OpenStreetMap', shown: `${b.icon} ${pt.name} here`, lat: pt.lat, lon: pt.lon, osm: true,
+    item: `${b.id}:${pt.osm}`, layer: bizName(b), source: 'OpenStreetMap', shown: `${b.icon} ${pt.name} here`, lat: pt.lat, lon: pt.lon, osm: true,
     check: [{ text: 'this place on OpenStreetMap', href: `https://www.openstreetmap.org/${pt.osm}` }],
     edit: target && { target, lat: pt.lat, lon: pt.lon, source: 'OpenStreetMap', was: { name: pt.name, category: b.id, opening_hours: t.opening_hours, website: t.website } },
   });
@@ -70,6 +129,8 @@ export function initBusiness(c) { ctx = c; }
 export async function toggleBusiness(b, on) {
   const status = document.querySelector(`[data-layer="${b.id}"] .status`);
   if (on) {
+    const sec = document.querySelector(`[data-layer="${b.id}"]`)?.closest('details');
+    if (sec) sec.open = true;
     ctx.state.layers.add(b.id);
     ctx.writeHash();
     if (!data[b.id]) {

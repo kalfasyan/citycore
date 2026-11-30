@@ -12,40 +12,39 @@
 // that file (js/suggest.js), and the map draws the surest of them as unverified pins (js/unverified.js,
 // onMap below). The parts here need no browser, so the tests can run them.
 import { metres } from './suggest-core.js';
+import { BUSINESSES } from './businesses.js';
 
 /**
- * Overture category -> our kind of place (an id from PLACES or BUSINESSES in js/config.js).
- * `basic` is Overture's `basic_category`; `top` is the first step of `taxonomy.hierarchy`.
- * The first rule that matches wins, so the specific ones come first.
+ * Overture category -> our kind of place (an id from PLACES in js/config.js or BUSINESSES in
+ * js/businesses.js). `cats` are Overture category names, any step of `taxonomy.hierarchy` or the
+ * `basic_category`. Business kinds list theirs in js/businesses.js (`overture`); the everyday places
+ * are here. `id: null` marks categories that are none of our kinds even though a broader step is
+ * (a hospital is health care, but not a GP's practice).
  */
 export const OVERTURE_KINDS = [
-  { id: 'pharmacy', basic: ['pharmacy_and_drug_store'] },
-  { id: 'library', basic: ['library'] },
-  { id: 'park', basic: ['park', 'garden'] },
-  { id: 'playground', basic: ['playground'] },
-  { id: 'dog_park', basic: ['dog_park'] },
-  { id: 'community_centre', basic: ['community_center'] },
-  { id: 'second_hand', basic: ['second_hand_store'] },
-  { id: 'biz_food', basic: ['restaurant', 'casual_eatery', 'fast_food_restaurant', 'food_court', 'food_truck_stand'] },
-  { id: 'biz_drink', basic: ['cafe', 'coffee_shop', 'bar', 'lounge', 'brewery', 'non_alcoholic_beverage_venue', 'smoothie_juice_bar'] },
-  { id: 'biz_groceries', basic: ['food_and_beverage_store', 'convenience_store', 'farmers_market'] },
-  { id: 'biz_stay', basic: ['hotel', 'bed_and_breakfast', 'lodging', 'private_lodging', 'resort'] },
-  {
-    id: 'biz_services',
-    basic: ['personal_or_beauty_service', 'laundry_service', 'bank_or_credit_union', 'printing_service', 'real_estate_service',
-      'attorney_or_law_firm', 'legal_service', 'financial_service', 'automotive_service', 'travel_service'],
-  },
-  { id: 'biz_health', top: ['health_care'], not: ['hospital', 'specialty_hospital', 'emergency_department'] },
-  { id: 'biz_shops', top: ['shopping'], not: ['auto_dealer', 'vehicle_dealer', 'shopping_mall'] },
+  { id: 'pharmacy', cats: ['pharmacy_and_drug_store', 'pharmacy'] },
+  { id: 'library', cats: ['library'] },
+  { id: 'park', cats: ['park', 'garden'] },
+  { id: 'playground', cats: ['playground'] },
+  { id: 'dog_park', cats: ['dog_park'] },
+  { id: 'community_centre', cats: ['community_center'] },
+  { id: 'second_hand', cats: ['second_hand_store'] },
+  { id: 'post_office', cats: ['post_office'] },
+  ...BUSINESSES.map((b) => ({ id: b.id, cats: b.overture })),
+  { id: null, cats: ['hospital', 'specialty_hospital', 'emergency_department', 'emergency_or_urgent_care_facility', 'urgent_care_clinic', 'shopping_mall', 'process_server', 'laboratory_testing'] },
 ];
+const BY_CAT = new Map();
+for (const k of OVERTURE_KINDS) for (const c of k.cats) if (!BY_CAT.has(c)) BY_CAT.set(c, k.id);
 
-/** Our kind of place for an Overture category, or null when we have no such kind. */
+/**
+ * Our kind of place for an Overture category, or null when we have no such kind. The most specific
+ * step that some kind claims wins: hair_salon (hairdressers) before personal_or_beauty_service (beauty),
+ * bakery (bakeries) before casual_eatery (restaurants).
+ */
 export function kindOf(basic, hierarchy = []) {
-  const top = hierarchy?.[0];
-  for (const r of OVERTURE_KINDS) {
-    if (r.not?.includes(basic)) continue;
-    if (r.basic?.includes(basic) || (r.top && r.top.includes(top))) return r.id;
-  }
+  const steps = [...(hierarchy || [])].reverse();
+  if (basic && !steps.includes(basic)) steps.push(basic);
+  for (const s of steps) if (BY_CAT.has(s)) return BY_CAT.get(s);
   return null;
 }
 
@@ -163,7 +162,7 @@ export const foundNote = (p, release) =>
   + `${p.addr ? `. Address there: ${p.addr}` : ''}. Its pin is at ${p.lat}, ${p.lon}.`;
 
 /** The kinds of place the form can offer Overture places for. */
-export const FOUND_KINDS = new Set(OVERTURE_KINDS.map((k) => k.id));
+export const FOUND_KINDS = new Set(OVERTURE_KINDS.map((k) => k.id).filter(Boolean));
 
 /** A suggestion's details without that line: what visitors see in the place's popup. */
 export const withoutFoundNote = (details) => String(details ?? '').replace(/\s*Found in Overture Maps Places[^\n]*$/, '').trim();
