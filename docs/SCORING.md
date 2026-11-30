@@ -66,6 +66,9 @@ W_c     = 2^(level_c − 1), and 0 for level 0
   footpaths and streets people may walk on; the bike uses what cyclists may ride, in the right
   direction on one-way streets. A car trip depends on parking, so "car" and "just distance" are
   scored on foot, and the card says so.
+* Distance always counts in proportion: every place, including the 3rd and 10th nearest where
+  choice counts, earns points by its own travel time on the same smooth curve. Each row of the card
+  draws that curve with a dot where the place sits, and the share it earns (`87%`).
 * The card shows, for each kind, the points it adds (`+22`), so the parts add up to the total,
   and names the strong points (kinds close enough for 60 % or more of their points) and what holds
   the score back (important kinds, weight 3 or more, under 35 %).

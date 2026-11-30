@@ -13,7 +13,7 @@ import { CATEGORIES, SCORE, BUSINESSES, CITY, TRAVEL } from './config.js';
 import { loadGraphJson, readSnapshot, loadBusinesses, distance, OSM_DATES } from './data.js';
 import { Graph } from '../lib/graph.js';
 import { categoryPoints, cellAt, gridRanks, ACCESS_CAP } from '../lib/access.js';
-import { overall, minutesFor, scoreColor, RAMP, grade, LEVELS, levelWeight, CHOICE } from '../lib/score.js';
+import { overall, minutesFor, scoreColor, RAMP, grade, LEVELS, levelWeight, CHOICE, proximity } from '../lib/score.js';
 import { t } from './i18n.js';
 import { setGraphSnap } from './myroutes.js';
 
@@ -185,7 +185,7 @@ function rowHtml(r, part, i, active) {
     return `<li class="every-row${off ? ' off' : ''}" style="--pc:${cat.color};--n:${i}">
       <button type="button" disabled aria-hidden="true">${cat.icon}</button>
       <span><span class="what"><b>${esc(cat.name)}</b></span><span class="walk muted">${esc(r.failed || r.count < minPoints(cat) ? t('every.no_data') : t('every.none_near'))}</span></span>
-      ${scoreBar(part, w)}</li>`;
+      ${scoreBar(part, w, r)}</li>`;
   }
   const d = best.along ?? best.straight;
   const mins = Math.max(1, Math.round(minutesFor(d, how.kmh)));
@@ -195,11 +195,22 @@ function rowHtml(r, part, i, active) {
     <button type="button" data-hl="c:${cat.id}" aria-pressed="${active}" title="${esc(t('every.show'))}" aria-label="${esc(t('every.show_aria', { name: cat.name }))}">${cat.icon}</button>
     <span><span class="what"><b>${esc(cat.name)}</b>${best.name ? ` · ${esc(best.name)}` : ''}</span>
       <span class="walk">${best.along != null ? esc(t('every.along', { d: metres(best.along) })) : esc(t('every.straight_only', { d: metres(best.straight) }))} · ${esc(t(how.mode === 'bike' ? 'every.min_bike' : 'every.min_walk', { n: mins }))}${best.along != null ? ` <small class="muted">(${esc(t('every.straight', { d: metres(best.straight) }))})</small>` : ''}${detour ? ` <em class="detour" title="${esc(t('every.detour_hint'))}">${esc(t('every.detour'))}</em>` : ''}${third}</span></span>
-    ${scoreBar(part, w)}</li>`;
+    ${scoreBar(part, w, r)}</li>`;
 }
-function scoreBar(part, w) {
+// A small picture of how points fall with time for this kind: full next door, half at its
+// half-score time, little beyond twice that. Dots mark where the places that count sit on it.
+function curveSvg(half, minutes, steep) {
+  const W = 56; const H = 22; const max = half * 3;
+  const x = (m) => (Math.min(m, max) / max) * W; const y = (sh) => 2 + (1 - sh) * (H - 4);
+  let d = '';
+  for (let k = 0; k <= 24; k++) { const m = (k / 24) * max; d += `${k ? 'L' : 'M'}${x(m).toFixed(1)},${y(proximity(m, half, steep)).toFixed(1)}`; }
+  const dots = [].concat(minutes).map((m, i) => (m == null ? '' : `<circle cx="${x(m).toFixed(1)}" cy="${y(proximity(m, half, steep)).toFixed(1)}" r="${i ? 2 : 3}"${i ? ' class="o"' : ''}/>`)).join('');
+  return `<svg class="every-curve" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><line x1="${x(half)}" x2="${x(half)}" y1="0" y2="${H}"/><path d="${d}"/>${dots}</svg>`;
+}
+function scoreBar(part, w, r) {
   if (!part.counted) return `<span class="every-pts muted" title="${esc(t('every.not_counted_hint'))}">${esc(w ? t('every.not_counted') : t('every.ignored'))}</span>`;
-  return `<span class="every-pts" title="${esc(t('every.pts_hint', { w: t(`prefs.w${w}`), x: levelWeight(w), s: Math.round(part.s * 100) }))}"><i style="--s:${part.s}"></i>+${Math.round(part.share)}</span>`;
+  const half = prefs.half[r.cat.id];
+  return `<span class="every-pts" title="${esc(t('every.pts_hint', { w: t(`prefs.w${w}`), x: levelWeight(w), s: Math.round(part.s * 100), half }))}">${curveSvg(half, r.minutes, prefs.steep)}<span>+${Math.round(part.share)} <small>${Math.round(part.s * 100)}%</small></span></span>`;
 }
 
 // The two kinds that lift the score most, and the two important ones that hold it back.
