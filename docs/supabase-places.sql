@@ -27,8 +27,8 @@ create table if not exists public.place_suggestions (
   lat            double precision not null check (lat between -90 and 90),
   lon            double precision not null check (lon between -180 and 180),
   link           text check (char_length(link) <= 300),
-  contact        text check (char_length(contact) <= 200), -- private: only reviewers see it
-  ip_hash        text,                                      -- for rate limiting only
+  contact        text check (char_length(contact) <= 200), -- private: only reviewers see it; wiped 90 days after review
+  ip_hash        text,                                      -- for rate limiting only, wiped after a day
   status         text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   reviewed_at    timestamptz,
   review_note    text check (char_length(review_note) <= 500),
@@ -82,14 +82,27 @@ drop policy if exists "reviewers can delete suggestions" on public.place_suggest
 create policy "reviewers can delete suggestions" on public.place_suggestions
   for delete to authenticated using (public.is_place_reviewer());
 
+-- Rate limiting keys: a salted SHA-256 of the visitor's network address. The salt is random,
+-- made once in the database and never readable through the API, so the key cannot be turned back
+-- into an address by trying every IPv4 address. The keys are wiped after a day (docs/supabase-privacy.sql).
+create table if not exists public.rate_salt (id int primary key default 1 check (id = 1), salt text not null default gen_random_uuid()::text);
+insert into public.rate_salt (id) values (1) on conflict (id) do nothing;
+alter table public.rate_salt enable row level security; -- no policies: not readable through the API
+revoke all on public.rate_salt from anon, authenticated;
+create or replace function public.rate_key(scope text) returns text
+language sql stable security definer set search_path = public as $$
+  select encode(sha256(convert_to(
+    split_part(coalesce(current_setting('request.headers', true)::json ->> 'x-forwarded-for', ''), ',', 1)
+    || ':' || scope || ':' || (select salt from public.rate_salt where id = 1), 'UTF8')), 'hex');
+$$;
+revoke execute on function public.rate_key(text) from public, anon, authenticated;
+
 -- New suggestions: always pending, and at most 20 per address per hour (enough for a keen
 -- neighbour, not for a script).
 create or replace function public.place_suggestions_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare
-  ip text := split_part(coalesce(current_setting('request.headers', true)::json ->> 'x-forwarded-for', ''), ',', 1);
 begin
-  new.ip_hash := md5(ip || ':citycore-places');
+  new.ip_hash := public.rate_key('places');
   new.status := 'pending';
   new.reviewed_at := null;
   new.review_note := null;

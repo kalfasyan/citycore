@@ -1,0 +1,41 @@
+# Privacy (GDPR) for keepers
+
+The public notice is [`privacy.html`](../privacy.html), linked from both forms and from *Sources*.
+This page is for whoever runs a CityCore site: what the site collects, where it lives, and what you
+have to do. It is a practical checklist, not legal advice.
+
+## What the site collects
+
+| Data | Where | Who can read it | Kept |
+|---|---|---|---|
+| Email on "Add a place" / "Suggest an edit" (required) | Supabase `place_suggestions.contact` | Reviewers only (RLS, `is_place_reviewer()`) | Until 90 days after review |
+| Email on "Report a mistake" (optional) | Supabase `reports.contact` | You, in the table editor (no API read for anyone) | 6 months |
+| Rate-limit key: salted SHA-256 of the IP address | `ip_hash` in both tables | Same as above | 1 day |
+| Report text, approved place details | Supabase | Everyone (public views) | As long as useful |
+| Language, cached data, "already reported" | The visitor's own `localStorage` | Nobody but the visitor | Until they clear it |
+
+No cookies, no analytics, no third-party scripts or fonts: the display font is served from
+`vendor/fonts/`, so no visitor address goes to a font host. Third-party data services (tiles,
+Overpass, Open-Meteo, Valhalla, WMS services, ...) are called by the visitor's browser only when
+the map needs them, and they see the visitor's IP and the spot asked about. Keep it that way: a new
+analytics tool or embedded third-party script would need a consent banner.
+
+## What you have to do
+
+1. **Fill in the controller.** Replace the two highlighted placeholders in `privacy.html` (English and
+   Dutch) with your name and an email address you read.
+2. **Run [`supabase-privacy.sql`](supabase-privacy.sql)** after enabling **pg_cron** (Database > Extensions).
+   It schedules the nightly `privacy_cleanup()`. Check it ran: `select * from cron.job_run_details order by start_time desc limit 5;`
+3. **Keep the Supabase project in an EU region** (Frankfurt or similar), so the database stays in the EU.
+4. **Answer requests within a month.** To delete someone's email everywhere:
+   `select public.forget_email('them@example.com');` To show someone their data:
+   `select * from place_suggestions where lower(contact) = lower('them@example.com');` (and the same on `reports`).
+5. **Change both together.** If you change a retention period in `supabase-privacy.sql`, change
+   `privacy.html` and the `privacy.*` texts in `locales/` too.
+
+## Other backends
+
+- **GitHub fallback** (no `supabase` in `js/report.js`): forms open a public GitHub issue in the
+  visitor's own account and ask no email. Nothing is stored by the site.
+- **Google Form** (`formPrefill` / `googleForm`): reports and emails land in a Google Sheet. If you
+  use this, add Google to "Who handles it for us" in `privacy.html` and delete old rows by hand.

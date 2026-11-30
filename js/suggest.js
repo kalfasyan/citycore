@@ -61,6 +61,7 @@ function prepare(s) {
   resetHours();
   picked = null;
   $('#suggest-contact-row').hidden = !SB;
+  $('#suggest-privacy').hidden = !SB;
   $('#suggest-send').textContent = SB ? t('suggest.send') : t('suggest.send_github');
   return f;
 }

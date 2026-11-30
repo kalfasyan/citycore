@@ -116,6 +116,11 @@ This uses the same Supabase project as the mistake reports ([REPORTS.md](REPORTS
    **Allow new users to sign up**. Nobody else needs an account: visitors suggest places without one.
    (Strangers who signed up still could not see anything, but there is no reason to let them.)
 
+5. **Turn on the privacy clean-up.** Open **Database > Extensions**, enable **pg_cron**, then paste all of
+   [`supabase-privacy.sql`](supabase-privacy.sql) into a new query and click **Run**. Every night it deletes
+   emails 90 days after a suggestion is reviewed, rejected suggestions after 90 days, and rate-limit keys
+   after a day, as [`privacy.html`](../privacy.html) promises. See [PRIVACY.md](PRIVACY.md).
+
 That is all. `js/report.js` already holds the project URL and publishable key.
 
 Until step 1 is done, the ➕ form says "That did not go through" and the layer says "not available
@@ -155,3 +160,4 @@ instead, and the **Added by visitors** layer is hidden.
 | `scripts/fetch-overture.py`, `scripts/overture-gaps.mjs`, `.github/workflows/overture-snapshot.yml` | The monthly copy in `data/overture/<city id>/places.json` |
 | `review.html`, `js/review.js`, `css/review.css` | The review page |
 | `docs/supabase-places.sql` | Tables, rules and the public view |
+| `docs/supabase-privacy.sql`, `privacy.html`, `docs/PRIVACY.md` | Retention clean-up, erasure, the privacy notice |

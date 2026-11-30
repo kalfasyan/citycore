@@ -165,5 +165,7 @@
   "unverified.short": "unverified",
   "unverified.why": "From Overture Maps (release {release}), not yet checked by anyone. No opening hours. It may have closed, and the pin can be a street off. Been there? Report a mistake below if it is wrong.",
   "unverified.count": "{n} + {extra} unverified",
-  "unverified.legend": "Hollow dashed pins: places from Overture Maps that OpenStreetMap lacks. Not checked yet, no opening hours."
+  "unverified.legend": "Hollow dashed pins: places from Overture Maps that OpenStreetMap lacks. Not checked yet, no opening hours.",
+  "privacy.report_note": "🔒 We use your email only to answer you, and delete it after 6 months. <a href=\"privacy.html\" target=\"_blank\" rel=\"noopener\">How we handle your data</a>",
+  "privacy.suggest_note": "🔒 We use your email only to ask about this place, and delete it 90 days after we review it. <a href=\"privacy.html\" target=\"_blank\" rel=\"noopener\">How we handle your data</a>"
 }

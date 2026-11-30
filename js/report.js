@@ -169,6 +169,7 @@ export function openReport(c) {
   $('#report-check').hidden = !c.check?.length;
   $('#report-check span').innerHTML = (c.check || []).map((l) => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.text)} ↗</a>`).join(' · ');
   $('#report-contact-row').hidden = backend === 'github';
+  $('#report-privacy').hidden = backend === 'github'; // the GitHub way asks no email; privacy.html covers it
   $('#report-public').hidden = backend !== 'supabase';
   $('#report-osm').hidden = !c.osm;
   $('#report-osm a').href = `https://www.openstreetmap.org/note/new#map=19/${c.lat}/${c.lon}`;
