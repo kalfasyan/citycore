@@ -20,7 +20,7 @@ const GLOBAL_SOURCES = {
   osm: {
     title: 'OpenStreetMap', publisher: 'OpenStreetMap contributors', licence: 'ODbL 1.0',
     url: 'https://www.openstreetmap.org/copyright', via: 'Overpass API (live)',
-    note: 'Everyday places (dog parks, playgrounds, fountains, toilets, litter bins, benches, stops), shops, restaurants and services with their opening hours, walking and cycle routes and their junctions, the city boundary and the base map.',
+    note: 'Everyday places (dog parks, playgrounds, fountains, toilets, litter bins, benches, stops), shops, restaurants and services with their opening hours, signposted walking and cycle routes and the junction networks, the city boundary and the base map.',
   },
   overture: {
     title: 'Overture Maps Places', publisher: 'Overture Maps Foundation (data from Meta, Microsoft, Foursquare and others)',
@@ -111,8 +111,6 @@ const GLOBAL_PLACES = [
   { id: 'bicycle_parking', name: 'Bike parking', icon: '🅿️', color: '#0369a1', tag: 'amenity=bicycle_parking' },
   { id: 'bike_rental', name: 'Shared bikes', icon: '🚲', color: '#0d9488', tag: 'amenity=bicycle_rental' },
   { id: 'charging', name: 'EV charging points', icon: '🔌', color: '#16a34a', tag: 'amenity=charging_station' },
-  { id: 'cycle_node', name: 'Cycle network junctions', icon: '🚲', color: '#c2410c', tag: 'rcn_ref', type: 'node' },
-  { id: 'walk_node', name: 'Walking network junctions', icon: '🥾', color: '#166534', tag: 'rwn_ref', type: 'node' },
   { id: 'bus_stop', name: 'Bus stops', icon: '🚌', color: '#ca8a04', tag: 'highway=bus_stop', type: 'node' },
   { id: 'station', name: 'Train stations', icon: '🚆', color: '#1d4ed8', tag: 'railway=station' },
   { id: 'library', name: 'Libraries', icon: '📚', color: '#9333ea', tag: 'amenity=library' },
@@ -120,6 +118,14 @@ const GLOBAL_PLACES = [
   { id: 'second_hand', name: 'Second-hand shops and repair cafés', icon: '🔁', color: '#7c3aed', tag: ['shop=second_hand', 'shop=charity', 'repair_cafe=yes'] },
   { id: 'community_centre', name: 'Neighbourhood and community centres', icon: '🏘️', color: '#ea580c', tag: 'amenity=community_centre' },
   { id: 'pharmacy', name: 'Pharmacies', icon: '💊', color: '#059669', tag: 'amenity=pharmacy' },
+  { id: 'supermarket', name: 'Supermarkets', icon: '🛒', color: '#ea580c', tag: 'shop=supermarket' },
+  { id: 'hospital', name: 'Hospitals', icon: '🏥', color: '#be123c', tag: 'amenity=hospital' },
+  { id: 'school', name: 'Schools', icon: '🏫', color: '#4338ca', tag: 'amenity=school' },
+  { id: 'childcare', name: 'Nurseries and childcare', icon: '🧸', color: '#c026d3', tag: ['amenity=kindergarten', 'amenity=childcare'] },
+  { id: 'sports', name: 'Sports centres, pools and pitches', icon: '⚽', color: '#0e7490',
+    tag: ['leisure=sports_centre;access!=private', 'leisure=swimming_pool;access!=private', 'leisure=fitness_centre', 'leisure=pitch;access!=private', 'leisure=stadium'] },
+  { id: 'post_office', name: 'Post offices and parcel points', icon: '📮', color: '#b91c1c', tag: ['amenity=post_office', 'amenity=parcel_locker'] },
+  { id: 'townhall', name: 'Town hall and service centres', icon: '🏛️', color: '#57534e', tag: 'amenity=townhall' },
   { id: 'defibrillator', name: 'Defibrillators (AED)', icon: '❤️', color: '#dc2626', tag: 'emergency=defibrillator', type: 'node' },
 ];
 function withCityPlaces(list, extras = {}) {
@@ -157,12 +163,25 @@ export const BUSINESSES = [
 ];
 
 // Signposted routes from OpenStreetMap route relations, drawn as lines. `route` matches the
-// relation's route=* value.
+// relation's route=* value. `network: true` kinds are the junction networks (fietsknooppunten,
+// wandelknooppunten and the like): each relation is one leg between two numbered junctions, and
+// the junction numbers (`junction` is their node tag) are drawn as small labels when zoomed in.
+// Every other relation of that route=* value is a named, signposted route.
 export const ROUTES = [
-  { id: 'walk_routes', name: 'Walking and hiking routes', icon: '🚶', color: '#15803d', route: ['hiking', 'foot', 'walking'] },
-  { id: 'cycle_routes', name: 'Cycle routes', icon: '🚴', color: '#c2410c', route: ['bicycle'] },
+  { id: 'walk_routes', name: 'Signposted walks', icon: '🚶', color: '#15803d', route: ['hiking', 'foot', 'walking'] },
+  { id: 'cycle_routes', name: 'Signposted cycle routes', icon: '🚴', color: '#c2410c', route: ['bicycle'] },
   { id: 'mtb_routes', name: 'Mountain bike trails', icon: '🚵', color: '#7c2d12', route: ['mtb'] },
+  { id: 'cycle_network', name: 'Cycle junction network', icon: '🔢', color: '#ea580c', route: ['bicycle'], network: true, junction: 'rcn_ref' },
+  { id: 'walk_network', name: 'Walking junction network', icon: '🔢', color: '#16a34a', route: ['hiking', 'foot', 'walking'], network: true, junction: 'rwn_ref' },
 ];
+// Is this route relation one leg of a junction network? OpenStreetMap marks them with
+// network:type=node_network; older ones only have a local or regional network and a ref like "23-41".
+export function isNetworkLeg(t = {}) {
+  if (t['network:type'] === 'node_network') return true;
+  return /^[lr][cwh]n$/.test(t.network || '') && /^\s*\d+\s*[-–]\s*\d+\s*$/.test(t.ref || '') && !t.name;
+}
+/** The ROUTES kind a route relation's tags belong to, or undefined. */
+export const routeKind = (t = {}) => ROUTES.find((r) => r.route.includes(t.route) && !!r.network === isNetworkLeg(t));
 
 // The core sample: what the panel shows for a clicked point, top to bottom. What is nearby
 // comes first, because that is what most people want to know about a place.

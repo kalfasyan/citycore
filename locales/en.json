@@ -191,5 +191,14 @@
   "air.nitrogen_dioxide.what": "Mostly from traffic, highest near busy roads.",
   "air.ozone.name": "Ozone (O₃)",
   "air.ozone.what": "Summer smog, made by sunlight. Highest on hot afternoons.",
-  "air.explain": "Each bar runs from good (green) to very poor (red), using the European Air Quality Index bands. Model estimate (Copernicus CAMS, about 10 km grid), not a street-level measurement."
+  "air.explain": "Each bar runs from good (green) to very poor (red), using the European Air Quality Index bands. Model estimate (Copernicus CAMS, about 10 km grid), not a street-level measurement.",
+  "routes.leg": "Junction {from} to {to}",
+  "routes.km": "{km} km on this map",
+  "routes.decimal": ".",
+  "routes.round": "round walk or ride",
+  "routes.gpx": "GPX",
+  "routes.whole": "Whole route",
+  "routes.clipped": "The GPX holds the part inside this map's area. The whole route is on Waymarked Trails.",
+  "routes.legend": "Routes you can follow, from OpenStreetMap. Tap a line for its name, length and a GPX file. Junction numbers show when you zoom in.",
+  "routes.nearby_explain": "Tap an icon to see the whole route on the map. Distance to the nearest point of each kind of route, from OpenStreetMap."
 }

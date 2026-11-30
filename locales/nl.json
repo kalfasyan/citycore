@@ -191,5 +191,14 @@
   "air.nitrogen_dioxide.what": "Vooral van verkeer, het hoogst langs drukke wegen.",
   "air.ozone.name": "Ozon (O₃)",
   "air.ozone.what": "Zomersmog, ontstaat door zonlicht. Het hoogst op warme namiddagen.",
-  "air.explain": "Elke balk loopt van goed (groen) tot zeer slecht (rood), volgens de banden van de Europese luchtkwaliteitsindex. Modelschatting (Copernicus CAMS, raster van ongeveer 10 km), geen meting op straatniveau."
+  "air.explain": "Elke balk loopt van goed (groen) tot zeer slecht (rood), volgens de banden van de Europese luchtkwaliteitsindex. Modelschatting (Copernicus CAMS, raster van ongeveer 10 km), geen meting op straatniveau.",
+  "routes.leg": "Knooppunt {from} naar {to}",
+  "routes.km": "{km} km op deze kaart",
+  "routes.decimal": ",",
+  "routes.round": "rondwandeling of rondrit",
+  "routes.gpx": "GPX",
+  "routes.whole": "Hele route",
+  "routes.clipped": "Het GPX-bestand bevat het stuk binnen het gebied van deze kaart. De hele route staat op Waymarked Trails.",
+  "routes.legend": "Routes die je kunt volgen, uit OpenStreetMap. Tik op een lijn voor de naam, de lengte en een GPX-bestand. Knooppuntnummers verschijnen als je inzoomt.",
+  "routes.nearby_explain": "Tik op een icoon om de hele route op de kaart te zien. Afstand tot het dichtstbijzijnde punt van elke soort route, uit OpenStreetMap."
 }

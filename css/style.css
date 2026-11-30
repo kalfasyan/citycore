@@ -943,3 +943,10 @@ ul.nearby li.on button { outline: 2.5px solid var(--pc); outline-offset: 2px; }
 .field-check input { width: auto; accent-color: var(--accent); margin: 0; }
 .pop-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .flag-edit:hover { color: var(--accent); border-color: var(--accent); }
+
+/* ---------- routes: junction numbers, popup buttons ---------- */
+.junction span { display: grid; place-items: center; min-width: 22px; height: 18px; padding: 0 4px; border-radius: 9px;
+  background: var(--c); color: #fff; font: 700 11px/1 system-ui, sans-serif; border: 1.5px solid #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .35); }
+.route-acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.route-acts .chipbtn { border: 1px solid var(--line); background: var(--panel); color: inherit; border-radius: 999px; padding: 5px 10px; font-size: 12.5px; text-decoration: none; cursor: pointer; }
+.sw-line.sw-dash { background: repeating-linear-gradient(90deg, var(--c) 0 6px, transparent 6px 10px); }
