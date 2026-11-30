@@ -11,6 +11,7 @@ import { politeFetch } from './net.js';
 import { FOUND_KINDS, nearbyFound, foundNote, sameName, withoutFoundNote } from './found-core.js';
 import { SB, sb, REPORT } from './report.js';
 import { t } from './i18n.js';
+import { initHoursEditor, resetHours, hoursValue } from './hours-editor.js';
 import { suggestCategories, buildSuggestion, categoryLook, osmLinks, metres, LIMITS } from './suggest-core.js';
 
 const L = window.L;
@@ -37,6 +38,7 @@ export function openSuggest(s) {
   $('#suggest-err').textContent = '';
   $('#suggest-other-row').hidden = true;
   $('#suggest-found').hidden = true;
+  resetHours();
   picked = null;
   $('#suggest-contact-row').hidden = !SB;
   $('#suggest-ctx').innerHTML = `<dt>${esc(t('suggest.at'))}</dt><dd>${esc(s.where || '')} <span class="muted">${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}</span></dd>`;
@@ -91,7 +93,7 @@ async function send(row) {
     const r = await sb('place_suggestions', { method: 'POST', cache: 'no-store', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });
     if (!r.ok) {
       const msg = await r.text().catch(() => '');
-      throw new Error(/Too many/.test(msg) ? 'too_many' : `HTTP ${r.status}`);
+      throw new Error(/Too many/.test(msg) ? 'too_many' : /temporary/i.test(msg) ? 'contact_temp' : /email/i.test(msg) ? 'contact' : `HTTP ${r.status}`);
     }
     return 'sent';
   }
@@ -112,19 +114,26 @@ export function initSuggest(c) {
   $('#suggest-done button').addEventListener('click', () => $('#suggest').close());
   $('#suggest').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   $('#suggest-form').addEventListener('input', () => { $('#suggest-err').textContent = ''; });
+  initHoursEditor($('#suggest-hours'), (msg = '') => { $('#suggest-err').textContent = msg; });
   $('#suggest-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.currentTarget;
     const err = $('#suggest-err');
     if (f.hp.value) { f.hidden = true; $('#suggest-done').hidden = false; return; } // a bot filled the hidden field
     // Tell the reviewer where a picked place came from, unless the visitor renamed it to something else.
+    const hours = hoursValue();
+    if (hours.error) {
+      err.textContent = t(`suggest.err.hours_${hours.error}`, hours.vars);
+      hours.focus?.focus();
+      return;
+    }
     const from = picked && sameName(picked.name, f.name.value) ? foundNote(picked, picked.release) : '';
     const out = buildSuggestion({
       name: f.name.value, category: f.category.value, other: f.other.value,
-      details: [f.details.value.trim().slice(0, LIMITS.details - from.length - 2), from].filter(Boolean).join('\n\n'), hours: f.hours.value,
+      details: [f.details.value.trim().slice(0, LIMITS.details - from.length - 2), from].filter(Boolean).join('\n\n'), hours: hours.value,
       website: f.website.value, contact: SB ? f.contact.value : '', lat: spot.lat, lon: spot.lon,
       link: `${location.origin}${location.pathname}${location.search}#p=${spot.lat.toFixed(5)},${spot.lon.toFixed(5)}`,
-    }, { cityId: CITY.id, bounds: CITY.bounds, categories: CATEGORIES });
+    }, { cityId: CITY.id, bounds: CITY.bounds, categories: CATEGORIES, needContact: !!SB });
     if (out.error) {
       err.textContent = t(`suggest.err.${out.error}`);
       if (out.field) f[out.field]?.focus();
@@ -139,7 +148,8 @@ export function initSuggest(c) {
       $('#suggest-done').hidden = false;
       $('#suggest-done p').textContent = how === 'sent' ? t('suggest.thanks') : t('suggest.thanks_github');
     } catch (x) {
-      err.textContent = x.message === 'too_many' ? t('suggest.err.too_many') : t('suggest.err.send');
+      err.textContent = x.message === 'too_many' ? t('suggest.err.too_many') : /^contact/.test(x.message) ? t(`suggest.err.${x.message}`) : t('suggest.err.send');
+      if (/^contact/.test(x.message)) f.contact.focus();
     } finally {
       btn.disabled = false;
     }

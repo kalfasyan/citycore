@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PLACES, BUSINESSES, CITY } from '../js/config.js';
+import { TEMP_EMAIL_DOMAINS, isTempEmail } from '../js/temp-email.js';
 import { suggestCategories, buildSuggestion, categoryLook, nearbySuggestions, metres, osmLinks } from '../js/suggest-core.js';
 
 const categories = suggestCategories(PLACES, BUSINESSES);
@@ -43,6 +44,8 @@ test('the form catches what is missing or wrong', () => {
   assert.equal(buildSuggestion({ ...base, lat: undefined }, opts).error, 'spot');
   assert.equal(buildSuggestion({ ...base, website: 'not a site' }, opts).error, 'website');
   assert.equal(buildSuggestion({ ...base, contact: 'me@' }, opts).error, 'contact');
+  assert.equal(buildSuggestion({ ...base, contact: 'me@home' }, opts).error, 'contact');
+  assert.equal(buildSuggestion({ ...base, contact: 'me@x.c' }, opts).error, 'contact');
 });
 
 test('every error code has a text in English', () => {
@@ -82,4 +85,23 @@ test('visitors can only add suggestions; the public view hides private columns',
   const view = sql.match(/create or replace view public\.visitor_places as([\s\S]*?);/)[1];
   for (const col of ['contact', 'ip_hash', 'review_note', 'link']) assert.ok(!new RegExp(`\\b${col}\\b`).test(view.split('from')[0]), `${col} is not public`);
   assert.match(view, /status = 'approved' and not in_osm/);
+});
+
+test('an email is required when suggestions go to the database, and throwaway inboxes are refused', () => {
+  const base = { name: 'Bench', category: 'bench', ...mid };
+  const need = { ...opts, needContact: true };
+  assert.equal(buildSuggestion(base, need).error, 'contact_needed');
+  assert.equal(buildSuggestion({ ...base, contact: '   ' }, need).error, 'contact_needed');
+  assert.equal(buildSuggestion({ ...base, contact: 'someone@mailinator.com' }, need).error, 'contact_temp');
+  assert.equal(buildSuggestion({ ...base, contact: 'someone@YOPMAIL.fr' }, need).error, 'contact_temp');
+  assert.equal(buildSuggestion({ ...base, contact: 'a.b+map@kuleuven.be' }, need).row.contact, 'a.b+map@kuleuven.be');
+  assert.equal(buildSuggestion(base, opts).error, undefined, 'the GitHub way has no email field');
+  assert.equal(isTempEmail('x@inbox.guerrillamail.com'), true);
+  assert.equal(isTempEmail('x@notmailinator.com'), false);
+  assert.equal(isTempEmail('x@gmail.com'), false);
+});
+
+test('the database refuses the same throwaway inboxes as the form', () => {
+  assert.match(sql, /new\.contact is null/);
+  for (const d of TEMP_EMAIL_DOMAINS) assert.ok(sql.includes(`'${d}'`), `${d} is in docs/supabase-places.sql`);
 });

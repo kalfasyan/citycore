@@ -80,6 +80,27 @@ begin
   new.reviewed_at := null;
   new.review_note := null;
   new.in_osm := false;
+  -- An email is required, so the keeper can ask about the place; throwaway inboxes are refused.
+  -- The same list as js/temp-email.js (test/suggest.test.js checks they match).
+  new.contact := nullif(btrim(new.contact), '');
+  if new.contact is null or new.contact !~* '^[^[:space:]@]+@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$' then
+    raise exception 'A working email address is needed.' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from unnest(array[
+    '10minutemail.com', '10minutemail.net', '1secmail.com', '1secmail.net', '1secmail.org', '20minutemail.com',
+    'burnermail.io', 'discard.email', 'dispostable.com', 'dropmail.me', 'emailondeck.com', 'emailfake.com',
+    'fakeinbox.com', 'getairmail.com', 'getnada.com', 'grr.la', 'guerrillamail.biz', 'guerrillamail.com',
+    'guerrillamail.de', 'guerrillamail.info', 'guerrillamail.net', 'guerrillamail.org', 'guerrillamailblock.com', 'harakirimail.com',
+    'inboxkitten.com', 'jetable.org', 'mail-temp.com', 'mailcatch.com', 'maildrop.cc', 'mailinator.com',
+    'mailinator.net', 'mailinator.org', 'mailnesia.com', 'mintemail.com', 'minuteinbox.com', 'moakt.com',
+    'mohmal.com', 'mytemp.email', 'nada.email', 'pokemail.net', 'sharklasers.com', 'spam4.me',
+    'spambog.com', 'spamgourmet.com', 'temp-mail.io', 'temp-mail.org', 'tempail.com', 'tempmail.com',
+    'tempmail.net', 'tempmailo.com', 'tempr.email', 'throwawaymail.com', 'tmail.ws', 'tmpmail.net',
+    'tmpmail.org', 'trash-mail.com', 'trashmail.com', 'trashmail.de', 'trashmail.net', 'wegwerfmail.de',
+    'yopmail.com', 'yopmail.fr', 'yopmail.net'
+  ]) d where lower(split_part(new.contact, '@', 2)) = d or lower(split_part(new.contact, '@', 2)) like '%.' || d) then
+    raise exception 'Please use an email address you keep, not a temporary one.' using errcode = 'P0001';
+  end if;
   if (select count(*) from public.place_suggestions where ip_hash = new.ip_hash and created_at > now() - interval '1 hour') >= 20 then
     raise exception 'Too many suggestions from this address. Please try again later.' using errcode = 'P0001';
   end if;

@@ -2,9 +2,17 @@
 
 A visitor who misses something on the map clicks its spot, presses **➕ Add a missing place** in the
 panel, and fills in a short form: the name, what kind of place it is (any of the everyday places,
-shops and services, or "something else"), and optionally details, opening hours, a website and their
-email. The suggestion waits for you. Once you approve it, it shows on the map in the
+shops and services, or "something else"), their email, and optionally details, opening hours and a
+website. The email is required (so you can ask about a place) and is never shown; addresses at
+well-known throwaway inbox services (js/temp-email.js) are refused by the form and by the database.
+When the site has no Supabase and suggestions open a GitHub issue instead, there is no email field. The suggestion waits for you. Once you approve it, it shows on the map in the
 **Added by visitors** layer, with a dashed rim on its pin.
+
+Opening hours are entered day by day (js/hours-editor.js): each day is open or closed, can have
+several time ranges (a lunch break), Monday can be copied to the other weekdays and Saturday to
+Sunday, and public holidays are "not sure", closed or their own hours. The form stores them as an
+OpenStreetMap `opening_hours` value (for example `Mo-Fr 09:00-12:00,13:00-18:00; Sa 10:00-14:00; Su off; PH off`),
+so you can paste it into OSM as it is. Visitors can also switch to typing that text themselves.
 
 Nothing is ever written to OpenStreetMap automatically. Approved places carry an
 **Add it to OSM yourself** link; when you have added one there, tick **On OSM now** and the map stops
