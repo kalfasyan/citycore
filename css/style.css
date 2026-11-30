@@ -159,6 +159,10 @@ body.drawer-open #layers { transform: none; visibility: visible; }
 .row input:focus-visible + .switch { outline: 3px solid var(--accent); outline-offset: 2px; }
 .row .label { line-height: 1.25; }
 .row .status { margin-left: auto; font-size: 11px; color: var(--muted); font-style: normal; white-space: nowrap; }
+.row .status.busy::before, #map-busy .spinner {
+  content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; vertical-align: -1px;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: roll .8s linear infinite;
+}
 
 /* Everyday places as chunky emoji chips. */
 .chips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
@@ -347,6 +351,17 @@ ul.nearby .meter i { display: block; height: 100%; border-radius: inherit; backg
   transform: translate(-50%, -20px); opacity: 0; pointer-events: none; transition: transform .35s var(--ease-bounce), opacity .25s;
 }
 #toast.show { transform: translate(-50%, 0); opacity: 1; }
+/* Something slow is on its way (the satellite image): js/main.js busy(). Sits just under the toast. */
+#map-busy {
+  position: fixed; z-index: 1100; left: 50%; top: calc(var(--top) + 72px); display: flex; align-items: center; gap: 4px;
+  width: max-content; max-width: calc(100vw - 32px); padding: 9px 16px; border-radius: 999px; background: var(--panel); color: var(--ink);
+  font-weight: 600; font-size: 13px; box-shadow: var(--shadow-lg); pointer-events: none;
+  transform: translate(-50%, -12px); opacity: 0; transition: transform .35s var(--ease-bounce), opacity .25s;
+}
+#map-busy.show { transform: translate(-50%, 0); opacity: 1; }
+#map-busy .spinner { flex: none; width: 12px; height: 12px; color: var(--accent); }
+@media (max-width: 760px) { #map-busy { top: calc(var(--top) + 100px); } } /* the toast wraps to two lines on a phone */
+@media (prefers-reduced-motion: reduce) { .row .status.busy::before, #map-busy .spinner { animation-duration: 2.4s; } }
 
 /* ---------- almanac ---------- */
 dialog#almanac {
