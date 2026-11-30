@@ -17,6 +17,7 @@ import { loadPlaces, loadRoutes, loadBoundary, OSM_DATES, loadShape, weather, ai
 import { initLocate } from './locate.js';
 import { toGpx, fileNameFor } from '../lib/tracks.js';
 import { saveFile } from './files.js';
+import { initMyRoutes, myRoutesHtml, bindMyRoutes, show as showMyRoutes, MY_LAYER, onMapTap } from './myroutes.js';
 import { initSheet } from './sheet.js';
 import { initQuickZoom, singleTap } from './gestures.js';
 import { initI18n, t, lang } from './i18n.js';
@@ -571,6 +572,7 @@ function renderLegends() {
   const unverifiedKey = (kinds) => (unverifiedShown(map, kinds.map((k) => k.id))
     ? `<p class="lg-lead lg-unverified"><i aria-hidden="true"></i>${esc(t('unverified.legend'))}</p>` : '');
   const routeOn = ROUTES.filter((r) => state.layers.has(r.id));
+  if (state.layers.has(MY_LAYER)) routeOn.push({ id: MY_LAYER, name: t('my.title'), color: '#7c3aed' });
   for (const id of legendOrder) {
     if (id === 'places') {
       if (placeOn.length) {
@@ -587,7 +589,8 @@ function renderLegends() {
       continue;
     }
     if (id === 'routes') {
-      if (routeOn.length) sec('routes', 'Routes and trails', `<p class="lg-lead">${esc(t('routes.legend'))}</p><ul class="lg-items">${routeOn.map((r) => `<li><i class="sw sw-line${r.network ? ' sw-dash' : ''}" style="--c:${r.color}" aria-hidden="true"></i><span>${esc(r.name)}</span></li>`).join('')}</ul>`, osmSub(['routes']));
+      const osmOn = routeOn.some((r) => r.id !== MY_LAYER);
+      if (routeOn.length) sec('routes', 'Routes and trails', `<p class="lg-lead">${esc(t(osmOn ? 'routes.legend' : 'my.legend'))}</p><ul class="lg-items">${routeOn.map((r) => `<li><i class="sw sw-line${r.network ? ' sw-dash' : ''}" style="--c:${r.color}" aria-hidden="true"></i><span>${esc(r.name)}</span></li>`).join('')}</ul>`, osmOn ? osmSub(['routes']) : '');
       continue;
     }
     if (id === 'visitor') {
@@ -812,7 +815,8 @@ function buildDrawer() {
       <label class="row" data-layer="price_${id}" title="Median sale price per municipality, latest published quarter" style="--c:var(--home)">
         <input type="checkbox" value="price_${id}"><span class="switch"></span><span class="label">${esc(t.short)}s</span><em class="status"></em>
       </label>`).join('') + '<p class="legend" id="price-legend" hidden></p>';
-  el.innerHTML = `<h3><span class="dot">🖼️</span>Base map</h3><div class="bases">${baseHtml}</div>${groups}${homeHtml}${placeHtml}${suggestLayerHtml()}${businessHtml()}${routeHtml}`;
+  el.innerHTML = `<h3><span class="dot">🖼️</span>Base map</h3><div class="bases">${baseHtml}</div>${groups}${homeHtml}${placeHtml}${suggestLayerHtml()}${businessHtml()}${routeHtml}${myRoutesHtml()}`;
+  bindMyRoutes(el);
 
   el.addEventListener('change', () => renderLegends()); // the "On the map" chips show a layer while it loads
   el.addEventListener('change', (e) => {
@@ -828,6 +832,7 @@ function buildDrawer() {
     const r = ROUTES.find((x) => x.id === t.value);
     if (r) return toggleRoute(r, t.checked);
     if (t.value === SUGGEST_LAYER) return toggleSuggestLayer(t.checked);
+    if (t.value === MY_LAYER) return showMyRoutes(t.checked);
     if (t.value?.startsWith('price_')) return togglePrice(t.value.slice(6), t.checked);
   });
 }
@@ -1465,6 +1470,7 @@ singleTap(map, (e) => {
   // On a phone the layers sheet covers most of the map: a tap on what is left of it closes the
   // sheet, like tapping outside any other sheet, instead of drilling a spot by accident.
   if (isPhone() && document.body.classList.contains('drawer-open')) return setDrawer(false);
+  if (onMapTap(e.latlng)) return; // drawing a route (js/myroutes.js)
   drill(e.latlng.lat, e.latlng.lng);
 });
 
@@ -1522,6 +1528,7 @@ function activeItems() {
     if (o) items.push({ key: `l:${id}`, icon: ui(o.group).emoji, name: o.name, c: `var(--${o.group})` });
     else if (p) items.push({ key: `l:${id}`, icon: p.icon, name: p.name, c: p.color });
     else if (id === SUGGEST_LAYER) items.push({ key: `l:${id}`, icon: '🙋', name: t('suggest.layer.name'), c: '#0f766e' });
+    else if (id === MY_LAYER) items.push({ key: `l:${id}`, icon: '🧭', name: t('my.title'), c: '#7c3aed' });
     else if (price) items.push({ key: `l:${id}`, icon: '🏠', name: `${price.short}s`, c: 'var(--home)' });
   }
   const s = find?.active();
@@ -1658,6 +1665,7 @@ initReport();
 initBusiness({ map, state, reportBtn, writeHash, showLegend, renderLegends });
 initUnverified({ reportBtn });
 initSuggest({ map, state, reportBtn, writeHash, showLegend, renderLegends });
+initMyRoutes({ map, state, toast, writeHash, showLegend, renderLegends, closeDrawer: () => { if (isPhone()) setDrawer(false); } });
 setBase(state.base);
 setDrawer(state.layers.size > 0 && !isPhone());
 loadBoundary().then((lines) => {

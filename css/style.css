@@ -950,3 +950,32 @@ ul.nearby li.on button { outline: 2.5px solid var(--pc); outline-offset: 2px; }
 .route-acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
 .route-acts .chipbtn { border: 1px solid var(--line); background: var(--panel); color: inherit; border-radius: 999px; padding: 5px 10px; font-size: 12.5px; text-decoration: none; cursor: pointer; }
 .sw-line.sw-dash { background: repeating-linear-gradient(90deg, var(--c) 0 6px, transparent 6px 10px); }
+
+/* ---------- my routes: drawer list, upload, the drawing bar and its handles ---------- */
+.my-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.my-acts .pill { cursor: pointer; font-size: 13px; }
+.my-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.my-list li { display: grid; grid-template-columns: 14px 1fr auto; grid-template-areas: "sw name btns" "sw meta btns"; align-items: center; column-gap: 8px; padding: 6px 8px; border-radius: 12px; background: var(--panel-2); }
+.my-list li.my-empty { display: block; background: none; padding: 2px 0; font-size: 12.5px; }
+.my-sw { grid-area: sw; width: 6px; height: 28px; border-radius: 3px; background: var(--c); justify-self: center; }
+.my-name { grid-area: name; min-width: 0; border: 1px solid transparent; background: transparent; color: inherit; font: inherit; font-weight: 600; padding: 2px 4px; border-radius: 6px; }
+.my-name:hover, .my-name:focus { border-color: var(--line); background: var(--panel); outline: none; }
+.my-list small { grid-area: meta; padding-left: 5px; }
+.my-btns { grid-area: btns; display: flex; gap: 2px; }
+.my-btns button { border: 0; background: none; cursor: pointer; font-size: 15px; padding: 4px; border-radius: 8px; }
+.my-btns button:hover { background: var(--panel); }
+.my-bar { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1200;
+  width: min(640px, calc(100vw - 32px)); padding: 12px 14px; display: grid; gap: 8px; }
+.my-bar[hidden] { display: none; }
+.my-bar-t { margin: 0; font-size: 13.5px; }
+.my-bar-b { display: flex; flex-wrap: wrap; gap: 6px; }
+.my-bar-b .pill { font-size: 13px; }
+.my-bar-b .pill[disabled] { opacity: .45; cursor: default; }
+body.my-drawing #welcome, body.my-drawing #legends { display: none; }
+body.my-drawing .leaflet-container { cursor: crosshair; }
+.my-h { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #7c3aed; box-shadow: 0 1px 4px rgb(0 0 0 / .35); cursor: grab; }
+.my-h.my-start { border-color: #16a34a; }
+.my-h.my-end { border-color: #dc2626; }
+.my-h.my-mid { width: 16px; height: 16px; border-width: 2px; opacity: .8; font: 700 12px/1 system-ui, sans-serif; color: #7c3aed; cursor: copy; }
+.leaflet-container.drop-on { outline: 4px dashed #7c3aed; outline-offset: -10px; }
+@media (max-width: 760px) { .my-bar { bottom: calc(8px + env(safe-area-inset-bottom)); } }
