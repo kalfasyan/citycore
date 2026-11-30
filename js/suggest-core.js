@@ -5,6 +5,10 @@
 // It starts as `pending`; the map keeper approves or rejects it on review.html. Only approved rows
 // are shown to visitors, through the `visitor_places` view. Nothing is ever written to OpenStreetMap:
 // the review page links to the OSM editor so the keeper can add a place there by hand.
+import { isTempEmail } from './temp-email.js';
+
+// A working address: something@domain.tld, a two-letter or longer top-level domain, no spaces.
+export const EMAIL = /^[^\s@]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/i;
 
 /** What a visitor can pick as the kind of place: the everyday places, then shops and services, then "something else". */
 export function suggestCategories(places = [], businesses = []) {
@@ -27,10 +31,11 @@ const inBox = (lat, lon, bounds) => {
 /**
  * Check what the visitor typed and turn it into a table row.
  * input: {name, category, other, details, hours, website, contact, lat, lon, link}
+ * needContact: the email is required (when suggestions go to Supabase; the GitHub way has no email field).
  * Returns {row} or {error, field}: `error` is a code (the text is `suggest.err.<code>` in locales/),
  * `field` the form field to put the cursor in.
  */
-export function buildSuggestion(input, { cityId, bounds, categories }) {
+export function buildSuggestion(input, { cityId, bounds, categories, needContact = false }) {
   const name = clean(input.name);
   if (name.length < LIMITS.name[0]) return { error: 'name', field: 'name' };
   if (name.length > LIMITS.name[1]) return { error: 'name_long', field: 'name' };
@@ -45,7 +50,9 @@ export function buildSuggestion(input, { cityId, bounds, categories }) {
   if (website && !/^https?:\/\//i.test(website)) website = `https://${website}`;
   if (website && !/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(website)) return { error: 'website', field: 'website' };
   const contact = clean(input.contact);
-  if (contact && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) return { error: 'contact', field: 'contact' };
+  if (!contact && needContact) return { error: 'contact_needed', field: 'contact' };
+  if (contact && !EMAIL.test(contact)) return { error: 'contact', field: 'contact' };
+  if (contact && isTempEmail(contact)) return { error: 'contact_temp', field: 'contact' };
   return {
     row: {
       city: cityId,

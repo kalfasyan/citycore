@@ -2,8 +2,10 @@
 
 A visitor who misses something on the map clicks its spot, presses **➕ Add a missing place** in the
 panel, and fills in a short form: the name, what kind of place it is (any of the everyday places,
-shops and services, or "something else"), and optionally details, opening hours, a website and their
-email. The suggestion waits for you. Once you approve it, it shows on the map in the
+shops and services, or "something else"), their email, and optionally details, opening hours and a
+website. The email is required (so you can ask about a place) and is never shown; addresses at
+well-known throwaway inbox services (js/temp-email.js) are refused by the form and by the database.
+When the site has no Supabase and suggestions open a GitHub issue instead, there is no email field. The suggestion waits for you. Once you approve it, it shows on the map in the
 **Added by visitors** layer, with a dashed rim on its pin.
 
 Opening hours are entered day by day (js/hours-editor.js): each day is open or closed, can have
