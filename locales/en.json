@@ -160,5 +160,10 @@
   "suggest.edit.review_note": "👀 Someone checks every edit before it shows on the map. Your email is never shown.",
   "suggest.edit.thanks": "Thanks! Your edit is in. It shows on the map once someone has checked it.",
   "suggest.edit.popup_closed": "Closed for good",
-  "suggest.edit.popup_by": "Updated by a visitor, checked before it went on the map"
+  "suggest.edit.popup_by": "Updated by a visitor, checked before it went on the map",
+  "unverified.tag": "⚠️ Unverified",
+  "unverified.short": "unverified",
+  "unverified.why": "From Overture Maps (release {release}), not yet checked by anyone. No opening hours. It may have closed, and the pin can be a street off. Been there? Report a mistake below if it is wrong.",
+  "unverified.count": "{n} + {extra} unverified",
+  "unverified.legend": "Hollow dashed pins: places from Overture Maps that OpenStreetMap lacks. Not checked yet, no opening hours."
 }

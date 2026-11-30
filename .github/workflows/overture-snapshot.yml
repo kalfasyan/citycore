@@ -1,5 +1,6 @@
 # Refreshes the saved copies of Overture Maps places that OpenStreetMap lacks (data/overture/<city id>/),
-# which the "Add a missing place" form offers as "Is it one of these?". See js/found-core.js,
+# which the "Add a missing place" form offers as "Is it one of these?", and whose surest places the map
+# draws as unverified pins (js/unverified.js). See js/found-core.js,
 # scripts/fetch-overture.py and scripts/overture-gaps.mjs.
 # Overture publishes a new release about once a month, so this runs once a month, after the weekly
 # OpenStreetMap refresh, for every city that has data/osm/<id>/.

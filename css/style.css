@@ -839,6 +839,12 @@ ul.nearby li.on button { outline: 2.5px solid var(--pc); outline-offset: 2px; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .drawer-hint { margin: 6px 2px 0; font-size: 12px; color: var(--muted); }
 .poi-visitor span { border-style: dashed; }
+/* Unverified places from Overture Maps (js/unverified.js): hollow, dashed in the kind's colour, a little see-through */
+.poi-unverified span { background: color-mix(in srgb, var(--c) 14%, var(--panel)); border: 2.5px dashed var(--c); box-shadow: 0 2px 5px rgba(0,0,0,.2); opacity: .9; }
+.poi-unverified span b { filter: saturate(.6); }
+.unverified-tag { display: inline-block; margin-top: 2px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, #b45309 15%, var(--panel)); color: #b45309; font-weight: 600; }
+.lg-unverified { display: flex; gap: 8px; align-items: flex-start; }
+.lg-unverified i { flex: none; width: 14px; height: 14px; margin-top: 2px; border-radius: 50% 50% 50% 2px; transform: rotate(-45deg); border: 2px dashed var(--muted); }
 #suggest [hidden] { display: none; }
 
 /* "Is it one of these?" in the Add a missing place form (js/suggest.js) */

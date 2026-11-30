@@ -1,0 +1,76 @@
+// Unverified places: the surest Overture Maps places that OpenStreetMap lacks, drawn next to the
+// OpenStreetMap places of the same kind when that kind is switched on. Their pins are hollow with a
+// dashed rim, and the popup says plainly that nobody has checked them yet and that they come without
+// opening hours. Which places qualify: onMap() in js/found-core.js. The data is the monthly copy in
+// data/overture/<city id>/places.json that the "Add a missing place" form also reads (docs/PLACES.md).
+// Their popups offer ✏️ Suggest an edit like any other place (target overture:<id>).
+import { CITY, SOURCES } from './config.js';
+import { politeFetch } from './net.js';
+import { unverifiedByKind } from './found-core.js';
+import { osmLinks, placeTarget } from './suggest-core.js';
+import { withEdit, editNoteHtml } from './suggest.js';
+import { t } from './i18n.js';
+
+const L = window.L;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeUrl = (u) => (/^https?:\/\//i.test(u) ? u : /^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(u || '') ? `https://${u}` : '');
+
+let file = null;   // promise of {release, byKind}, or of null when the city has no copy
+const layers = {};
+let reportBtn = null;
+
+/** Hand over the map's report button (main.js), so an unverified place can be flagged as wrong or closed. */
+export function initUnverified(c) { reportBtn = c.reportBtn; }
+
+const load = () => (file ||= politeFetch(new URL(`data/overture/${CITY.id}/places.json`, location.href).href, {}, 15000)
+  .then((r) => (r.ok ? r.json() : null))
+  .then((j) => (j?.data ? { release: j.release || '', byKind: unverifiedByKind(j.data) } : null))
+  .catch(() => null));
+
+function popupHtml(kind, p, release) {
+  // A visitor's approved edit (js/suggest.js) wins over what Overture says.
+  const target = placeTarget({ overture: p.id });
+  const ed = withEdit(target, { name: p.name, website: p.web || '' });
+  const rows = [`<small class="unverified-tag">${esc(t('unverified.tag'))}</small>`];
+  if (p.addr) rows.push(`<small>📍 ${esc(p.addr)}</small>`);
+  const web = safeUrl(ed.website);
+  if (web) rows.push(`<small><a href="${esc(web)}" target="_blank" rel="noopener nofollow">${esc(t('suggest.popup.website'))} ↗</a></small>`);
+  rows.push(`<small class="muted">${esc(t('unverified.why', { release }))}</small>`);
+  const html = `<b>${esc(ed.name)}</b>${rows.map((r) => `<br>${r}`).join('')}${editNoteHtml(ed)}`;
+  const source = SOURCES.overture?.publisher || 'Overture Maps';
+  return html + (reportBtn ? reportBtn({
+    item: `overture:${p.id}`, layer: `${kind.name} (${t('unverified.short')})`, source,
+    shown: `${kind.icon} ${p.name} here (${t('unverified.short')})`, lat: p.lat, lon: p.lon,
+    check: [{ text: t('suggest.popup.osm'), href: osmLinks(p.lat, p.lon).view }],
+    edit: target && { target, lat: p.lat, lon: p.lon, source: `Overture Maps (${t('unverified.short')})`, was: { name: p.name, category: kind.id, website: p.web || '' } },
+  }) : '');
+}
+
+/**
+ * Add or remove the unverified places of one kind (an entry of PLACES or BUSINESSES).
+ * Returns how many are drawn, so the layer's chip can say so; 0 when there are none or no copy.
+ */
+export async function toggleUnverified(map, kind, on) {
+  if (!on) {
+    if (layers[kind.id]) map.removeLayer(layers[kind.id]);
+    return 0;
+  }
+  const f = await load();
+  const list = f?.byKind[kind.id] || [];
+  if (!list.length) return 0;
+  if (!layers[kind.id]) {
+    const g = L.layerGroup();
+    for (const p of list) {
+      L.marker([p.lat, p.lon], {
+        icon: L.divIcon({ className: 'poi poi-unverified', html: `<span style="--c:${kind.color}"><b>${kind.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }),
+        title: `${p.name} (${t('unverified.short')})`, zIndexOffset: -500, // OpenStreetMap's own pins stay on top
+      }).bindPopup(() => popupHtml(kind, p, f.release)).addTo(g);
+    }
+    layers[kind.id] = g;
+  }
+  layers[kind.id].addTo(map);
+  return list.length;
+}
+
+/** Are unverified places of any of these kinds drawn right now? (For the map key.) */
+export const unverifiedShown = (map, ids) => ids.some((id) => layers[id] && map.hasLayer(layers[id]));

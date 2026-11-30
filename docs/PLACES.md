@@ -36,20 +36,45 @@ Overture has one). The visitor's clicked spot stays the place's position.
 - **How it gets here:** Overture has no live API. The **Refresh Overture places** Action
   (`.github/workflows/overture-snapshot.yml`) runs on the 25th of each month: `scripts/fetch-overture.py`
   reads the city's box from Overture's files on AWS Open Data, and `scripts/overture-gaps.mjs` keeps
-  open places with a confidence of at least 0.6, of a kind the form offers, with no OpenStreetMap place
-  of a matching name nearby. The result is `data/overture/<city id>/places.json` (about 400 KB for
-  Leuven, loaded only when the form needs it). The rules are in `js/found-core.js`.
+  open places inside the city limit (`data/osm/<city id>/boundary.json`; the OpenStreetMap copies stop
+  there, so beyond it everything would look missing) with a confidence of at least 0.6, of a kind the
+  form offers, with no OpenStreetMap place of a matching name nearby. The result is
+  `data/overture/<city id>/places.json` (about 270 KB for Leuven, loaded only when the form or an
+  unverified layer needs it). The rules are in `js/found-core.js`.
 - **What the reviewer sees:** a picked place adds a line to the details, such as *Found in Overture
   Maps Places (release 2026-11-18.0): <id>, from meta. Address there: Tiensestraat 83. Its pin is at
   …*. That line is hidden from visitors in the place's popup. Overture pins are sometimes a street or
   two off, so check the spot.
 - **Adding it to OpenStreetMap:** treat Overture as a hint, not a source to copy. Confirm the place
   yourself (a visit, the business's own website) before adding it to OSM.
-- **No file for a city:** the form simply works as before.
+- **No file for a city:** the form simply works as before, and no unverified pins are drawn.
+
+## Unverified places on the map
+
+The surest of those Overture places are also drawn on the map, without anyone adding them by hand
+(`js/unverified.js`). When a visitor switches on a kind of place, say *Cafés, bars and ice cream*,
+the map shows OpenStreetMap's cafés as usual plus the unverified ones, and the chip says
+*209 + 41 unverified*.
+
+![Unverified places: hollow dashed pins next to OpenStreetMap's](screenshots/unverified-places.jpg)
+
+- **Which ones:** `onMap()` in `js/found-core.js`: a confidence of at least **0.9**, and at least one
+  source besides **BrightQuery**. BrightQuery is a company register; on its own it lists many one-person
+  businesses at a home address, often under the owner's own name. For Leuven (release 2026-11-18.0)
+  that is 352 of the 1,281 places in the file.
+- **How they look:** a hollow pin with a dashed rim in the kind's colour, drawn under OpenStreetMap's
+  pins. The popup says *Unverified*, gives Overture's address and website, and says plainly that nobody
+  has checked it, that there are no opening hours, that it may have closed and that the pin can be a
+  street off. The map key explains the dashed pins.
+- **When one is wrong:** the popup has the usual *Report a mistake* button and *Me too* votes
+  (item `overture:<Overture id>`), so the keeper sees which ones to look at.
+- **Confirming one:** there is no confirm button yet. A confirmed place belongs in OpenStreetMap; once
+  it is there, the next monthly refresh finds it in the OpenStreetMap copy and drops the unverified pin.
+- **Turning it off for a city:** delete `data/overture/<city id>/`, or raise `ON_MAP.minConfidence`.
 
 ## Suggest an edit
 
-Every place's popup (shops and services, everyday places, places added by visitors) has
+Every place's popup (shops and services, everyday places, unverified Overture places, places added by visitors) has
 **✏️ Suggest an edit**. It opens the same form, filled in with what the map shows: name, kind,
 opening hours (day by day when they fit the rows) and website, plus **It has closed for good** and
 **What changed?**. The same checks apply, the email is required, and an edit that changes nothing
@@ -66,7 +91,7 @@ field that changed.
 - **Approve** an edit to a place visitors added: the change is written into that place right away
   (closed for good rejects it), and the edit is ticked off.
 
-Another layer can offer edits too: pass `edit: {target, lat, lon, source, was}` to `reportBtn` in its
+Another layer can offer edits too (js/unverified.js does): pass `edit: {target, lat, lon, source, was}` to `reportBtn` in its
 popup, with `target` from `placeTarget()` in `js/suggest-core.js`, and show `withEdit()` from `js/suggest.js`.
 
 ## Setting it up (Supabase, about 5 minutes)
@@ -125,6 +150,7 @@ instead, and the **Added by visitors** layer is hidden.
 |---|---|
 | `js/suggest.js` | The form (new places and edits), the "Added by visitors" layer, approved edits in popups |
 | `js/suggest-core.js` | Checking the form, the kinds of place, duplicate detection (tested in `test/suggest.test.js`) |
+| `js/unverified.js` | Unverified Overture places drawn next to OpenStreetMap's places of the same kind |
 | `js/found-core.js` | "Is it one of these?": Overture categories to our kinds, matching against OpenStreetMap, nearby places (tested in `test/found.test.js`) |
 | `scripts/fetch-overture.py`, `scripts/overture-gaps.mjs`, `.github/workflows/overture-snapshot.yml` | The monthly copy in `data/overture/<city id>/places.json` |
 | `review.html`, `js/review.js`, `css/review.css` | The review page |
