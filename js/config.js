@@ -181,14 +181,14 @@ export const routeKind = (t = {}) => ROUTES.find((r) => r.route.includes(t.route
 // counts; 3: the third nearest, where having a choice matters) are the defaults a visitor can change.
 export const CATEGORIES = [
   { id: 'supermarket', name: 'Supermarkets', icon: '🛒', color: '#ea580c', from: [{ places: 'supermarket' }], weight: 5, half: 8, nth: 1 },
-  { id: 'health', name: 'Doctors, pharmacies and hospitals', icon: '🩺', color: '#059669', from: [{ places: 'pharmacy' }, { places: 'hospital' }, { biz: 'biz_health', not: ['veterinary', 'optician', 'hearing aids', 'medical supply'] }], weight: 5, half: 12, nth: 1 },
+  { id: 'health', name: 'Doctors, pharmacies and hospitals', icon: '🩺', color: '#059669', from: [{ places: 'pharmacy' }, { places: 'hospital' }, { biz: 'biz_health' }, { biz: 'biz_dentist' }], weight: 5, half: 12, nth: 1 },
   { id: 'transit', name: 'Bus stops and stations', icon: '🚌', color: '#ca8a04', from: [{ places: 'bus_stop' }, { places: 'station' }], weight: 4, half: 5, nth: 1 },
   { id: 'green', name: 'Parks and playgrounds', icon: '🌳', color: '#15803d', from: [{ places: 'park' }, { places: 'playground' }], weight: 4, half: 6, nth: 1 },
   { id: 'eat', name: 'Restaurants and cafés', icon: '🍽️', color: '#be123c', from: [{ biz: 'biz_food' }, { biz: 'biz_drink' }], weight: 3, half: 10, nth: 3 },
   { id: 'sports', name: 'Sports and fitness', icon: '⚽', color: '#0e7490', from: [{ places: 'sports' }, { places: 'fitness_station' }], weight: 3, half: 15, nth: 1 },
   { id: 'schools', name: 'Schools and childcare', icon: '🏫', color: '#4338ca', from: [{ places: 'school' }, { places: 'childcare' }], weight: 2, half: 12, nth: 1 },
-  { id: 'food_shops', name: 'Bakeries, butchers and other food shops', icon: '🥖', color: '#b45309', from: [{ biz: 'biz_groceries', not: ['supermarket'] }], weight: 2, half: 10, nth: 3 },
-  { id: 'services', name: 'Library, post and public services', icon: '🏛️', color: '#57534e', from: [{ places: 'library' }, { places: 'post_office' }, { places: 'townhall' }, { places: 'community_centre' }], weight: 2, half: 15, nth: 1 },
+  { id: 'food_shops', name: 'Bakeries, butchers and other food shops', icon: '🥖', color: '#b45309', from: [{ biz: 'biz_bakery' }, { biz: 'biz_butcher' }, { biz: 'biz_fish' }, { biz: 'biz_greengrocer' }, { biz: 'biz_deli' }], weight: 2, half: 10, nth: 3 },
+  { id: 'services', name: 'Library, post, bank and public services', icon: '🏛️', color: '#57534e', from: [{ places: 'library' }, { places: 'post_office' }, { places: 'townhall' }, { places: 'community_centre' }, { biz: 'biz_bank' }], weight: 2, half: 15, nth: 1 },
 ];
 // How steeply a category's score falls around its half-score time, and the presets in "What matters
 // to me" (lib/score.js, js/everyday.js, docs/SCORING.md).

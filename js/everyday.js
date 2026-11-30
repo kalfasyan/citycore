@@ -277,7 +277,7 @@ async function paintGrid() {
 function syncZoom() {
   if (!overlay) return;
   const z = ctx.map.getZoom();
-  overlay.setOpacity(z < 12 || z > 17 ? 0 : 0.6);
+  overlay.setOpacity(z < 12 || z > 17 ? 0 : z >= 16 ? 0.4 : 0.6); // fainter close up, so the streets show through
 }
 
 /** Turn the score map on or off (the drawer chip). Resolves to false when the city has no grid. */

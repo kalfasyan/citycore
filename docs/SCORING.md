@@ -14,14 +14,14 @@ place earns half its points:
 | Kind | From (OpenStreetMap) | Weight | Half the points at | Counts |
 |---|---|---|---|---|
 | 🛒 Supermarkets | `shop=supermarket` | 5 | 8 min | closest |
-| 🩺 Doctors, pharmacies and hospitals | pharmacies, hospitals, doctors, dentists and other care (not vets, opticians) | 5 | 12 min | closest |
+| 🩺 Doctors, pharmacies and hospitals | pharmacies, hospitals, doctors and clinics, dentists | 5 | 12 min | closest |
 | 🚌 Bus stops and stations | bus stops, railway stations | 4 | 5 min | closest |
 | 🌳 Parks and playgrounds | parks, playgrounds | 4 | 6 min | closest |
 | 🍽️ Restaurants and cafés | restaurants, takeaways, cafés, bars | 3 | 10 min | third closest |
 | ⚽ Sports and fitness | sports halls, pools, pitches (not private), gyms, outdoor fitness | 3 | 15 min | closest |
 | 🏫 Schools and childcare | schools, kindergartens, childcare | 2 | 12 min | closest |
-| 🥖 Bakeries, butchers and other food shops | food shops other than supermarkets | 2 | 10 min | third closest |
-| 🏛️ Library, post and public services | libraries, post offices and parcel lockers, town hall, community centres | 2 | 15 min | closest |
+| 🥖 Bakeries, butchers and other food shops | bakeries, butchers, fishmongers, greengrocers, delis | 2 | 10 min | third closest |
+| 🏛️ Library, post, bank and public services | libraries, post offices and parcel lockers, town hall, community centres, banks | 2 | 15 min | closest |
 
 The list lives in `CATEGORIES` in [`js/config.js`](../js/config.js). Everyone can change the
 weights (0 to 5), the half-score time and "closest / third closest" under **What matters to me**.
