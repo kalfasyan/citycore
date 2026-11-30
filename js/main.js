@@ -8,6 +8,7 @@ import { politeFetch } from './net.js';
 import { legendBody, keyList, mapSymbols } from './legend.js';
 import { initFind } from './find.js';
 import { initBusiness, businessHtml, toggleBusiness, businessOn } from './business.js';
+import { initUnverified, toggleUnverified, unverifiedShown } from './unverified.js';
 import { latestScene, vrestoLiteUrl } from './satellite.js';
 import { loadLibs, sentinelLayer, cogLayer, pixelAt } from './satellite-layer.js';
 import { PALETTE as WC_PALETTE, VIEWER as WC_VIEWER, FILE as WC_FILE_PATH, BOUNDS as WC_BOUNDS } from './worldcover.js';
@@ -290,8 +291,13 @@ async function togglePlace(p, on) {
     if (status) status.textContent = `${places[p.id].length}`;
     state.layers.add(p.id);
     showLegend('places');
+    // Places Overture Maps knows and OpenStreetMap does not, marked unverified (js/unverified.js).
+    const extra = await toggleUnverified(map, p, true);
+    if (row && !row.querySelector('input').checked) toggleUnverified(map, p, false); // turned off meanwhile
+    else if (extra) { if (status) status.textContent = t('unverified.count', { n: places[p.id].length, extra }); renderLegends(); }
   } else {
     if (placeLayers[p.id]) map.removeLayer(placeLayers[p.id]);
+    toggleUnverified(map, p, false);
     if (status) status.textContent = '';
     state.layers.delete(p.id);
     renderLegends();
@@ -382,6 +388,9 @@ function renderLegends() {
     return d ? t('legend.osmAsOf', { date: new Date(d).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' }) }) : 'OpenStreetMap';
   };
   const placeOn = PLACES.filter((p) => state.layers.has(p.id));
+  // Hollow dashed pins: places from Overture Maps that nobody has checked yet (js/unverified.js).
+  const unverifiedKey = (kinds) => (unverifiedShown(map, kinds.map((k) => k.id))
+    ? `<p class="lg-lead lg-unverified"><i aria-hidden="true"></i>${esc(t('unverified.legend'))}</p>` : '');
   const routeOn = ROUTES.filter((r) => state.layers.has(r.id));
   for (const id of legendOrder) {
     if (id === 'places') {
@@ -389,13 +398,13 @@ function renderLegends() {
         // Kinds the city keeps itself name their publisher instead of OpenStreetMap.
         const own = [...new Set(placeOn.filter((p) => p.source).map((p) => SOURCES[p.source]?.publisher).filter(Boolean))];
         const from = placeOn.every((p) => p.source) ? own.join(', ') : ['OpenStreetMap', ...own].join(', ');
-        sec('places', 'Everyday places', `<p class="lg-lead">Pins from ${esc(from)}. Click a pin for its name and details.</p>${keyList(placeOn.map((p) => ({ kind: 'icon', icon: p.icon, c: p.color, label: p.name })))}`, placeOn.some((p) => !p.source) ? osmSub(['places']) : '');
+        sec('places', 'Everyday places', `<p class="lg-lead">Pins from ${esc(from)}. Click a pin for its name and details.</p>${keyList(placeOn.map((p) => ({ kind: 'icon', icon: p.icon, c: p.color, label: p.name })))}${unverifiedKey(placeOn)}`, placeOn.some((p) => !p.source) ? osmSub(['places']) : '');
       }
       continue;
     }
     if (id === 'business') {
       const on = businessOn(state.layers);
-      if (on.length) sec('business', 'Shops, food and services', `<p class="lg-lead">Businesses mapped on OpenStreetMap by volunteers, copied here every week. Faded pins are closed right now by their opening hours. Click a pin for its hours, phone and website.</p>${keyList(on.map((b) => ({ kind: 'icon', icon: b.icon, c: b.color, label: b.name })))}`, osmSub(on.map((b) => b.id)));
+      if (on.length) sec('business', 'Shops, food and services', `<p class="lg-lead">Businesses mapped on OpenStreetMap by volunteers, copied here every week. Faded pins are closed right now by their opening hours. Click a pin for its hours, phone and website.</p>${keyList(on.map((b) => ({ kind: 'icon', icon: b.icon, c: b.color, label: b.name })))}${unverifiedKey(on)}`, osmSub(on.map((b) => b.id)));
       continue;
     }
     if (id === 'routes') {
@@ -1455,6 +1464,7 @@ buildAlmanac();
 if (isPhone()) setLegendsMin(true); // on a phone the key starts as a small button
 initReport();
 initBusiness({ map, state, reportBtn, writeHash, showLegend, renderLegends });
+initUnverified({ reportBtn });
 initSuggest({ map, state, reportBtn, writeHash, showLegend, renderLegends });
 setBase(state.base);
 setDrawer(state.layers.size > 0 && !isPhone());

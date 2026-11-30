@@ -148,5 +148,10 @@
   "suggest.found.lead": "Is het een van deze? Tik erop om het formulier in te vullen.",
   "suggest.found.none": "Overture Maps kent in de buurt geen andere plek van deze soort. Typ de naam hieronder.",
   "suggest.found.metres": "{m} m",
-  "suggest.found.credit": "Dit zijn plekken in de buurt uit Overture Maps (versie {release}) die onze kaart nog niet toont. Iemand kijkt de jouwe nog na voor ze op de kaart komt."
+  "suggest.found.credit": "Dit zijn plekken in de buurt uit Overture Maps (versie {release}) die onze kaart nog niet toont. Iemand kijkt de jouwe nog na voor ze op de kaart komt.",
+  "unverified.tag": "⚠️ Niet nagekeken",
+  "unverified.short": "niet nagekeken",
+  "unverified.why": "Uit Overture Maps (versie {release}), nog door niemand nagekeken. Geen openingsuren. Het kan intussen gesloten zijn, en de speld kan een straat verder staan. Ben je er geweest? Meld hieronder een fout als het niet klopt.",
+  "unverified.count": "{n} + {extra} niet nagekeken",
+  "unverified.legend": "Holle stippelspelden: plaatsen uit Overture Maps die OpenStreetMap mist. Nog niet nagekeken, geen openingsuren."
 }

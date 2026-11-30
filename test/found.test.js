@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { PLACES, BUSINESSES, CITY, SOURCES } from '../js/config.js';
-import { OVERTURE_KINDS, kindOf, nameWords, sameName, gaps, nearbyFound, foundNote, withoutFoundNote, FOUND_KINDS } from '../js/found-core.js';
+import { OVERTURE_KINDS, kindOf, nameWords, sameName, gaps, nearbyFound, foundNote, withoutFoundNote, FOUND_KINDS, insideLines, onMap, unverifiedByKind, ON_MAP } from '../js/found-core.js';
 import { suggestCategories } from '../js/suggest-core.js';
 
 const ROOT = new URL('..', import.meta.url);
@@ -110,5 +110,55 @@ test('saved Overture copies have the shape the form reads', () => {
       assert.ok(p.id && p.name && FOUND_KINDS.has(p.cat), JSON.stringify(p));
       assert.ok(Number.isFinite(p.lat) && Number.isFinite(p.lon));
     }
+  }
+});
+
+// A square around the middle of the box, saved as two unstitched lines like boundary.json.
+const half = 0.01;
+const square = [
+  [[mid.lat - half, mid.lon - half], [mid.lat - half, mid.lon + half], [mid.lat + half, mid.lon + half]],
+  [[mid.lat + half, mid.lon + half], [mid.lat + half, mid.lon - half], [mid.lat - half, mid.lon - half]],
+];
+
+test('insideLines works on a boundary saved as unstitched lines', () => {
+  assert.equal(insideLines(square, mid.lat, mid.lon), true);
+  assert.equal(insideLines(square, mid.lat + 2 * half, mid.lon), false);
+  assert.equal(insideLines(square, mid.lat, mid.lon - 2 * half), false);
+  assert.equal(insideLines([], mid.lat, mid.lon), false);
+});
+
+test('gaps leaves out places beyond the city limit, where the OpenStreetMap copies stop', () => {
+  const inside = (lat, lon) => insideLines(square, lat, lon);
+  const out = gaps([raw('Binnen', 'cafe'), raw('Buiten', 'cafe', at(2 * half))], [], { bounds: CITY.bounds, inside });
+  assert.deepEqual(out.map((p) => p.name), ['Binnen']);
+  assert.equal(gaps([raw('Buiten', 'cafe', at(2 * half))], [], { bounds: CITY.bounds }).length, 1, 'without a boundary, the box only');
+});
+
+test('only sure places with a source besides the company register go on the map', () => {
+  const p = (conf, from) => ({ id: 'x', name: 'X', cat: 'biz_drink', lat: mid.lat, lon: mid.lon, conf, from });
+  assert.equal(onMap(p(0.95, ['meta'])), true);
+  assert.equal(onMap(p(0.95, ['BrightQuery', 'meta'])), true);
+  assert.equal(onMap(p(1, ['BrightQuery'])), false, 'a company register alone lists people at home addresses');
+  assert.equal(onMap(p(0.85, ['meta'])), false, 'below the bar');
+  assert.equal(onMap(p(ON_MAP.minConfidence, ['Foursquare'])), true);
+  assert.equal(onMap(p(0.95, [])), false);
+  const by = unverifiedByKind([p(0.95, ['meta']), { ...p(0.99, ['Microsoft']), cat: 'pharmacy' }, p(0.6, ['meta'])]);
+  assert.deepEqual(Object.keys(by).sort(), ['biz_drink', 'pharmacy']);
+  assert.equal(by.biz_drink.length, 1);
+});
+
+test('saved Overture copies stay inside the city and draw a sensible number of unverified pins', () => {
+  const dir = new URL('data/overture/', ROOT);
+  if (!existsSync(dir)) return;
+  for (const id of readdirSync(dir)) {
+    const f = new URL(`data/overture/${id}/places.json`, ROOT);
+    const b = new URL(`data/osm/${id}/boundary.json`, ROOT);
+    if (!existsSync(f) || !existsSync(b)) continue;
+    const lines = JSON.parse(readFileSync(b, 'utf8')).data;
+    const { data } = JSON.parse(readFileSync(f, 'utf8'));
+    const outside = data.filter((p) => !insideLines(lines, p.lat, p.lon));
+    assert.equal(outside.length, 0, `${id}: ${outside.slice(0, 3).map((p) => p.name).join(', ')} lie outside the city`);
+    const shown = data.filter((p) => onMap(p)).length;
+    assert.ok(shown > 0 && shown < data.length, `${id}: ${shown} of ${data.length} on the map`);
   }
 });
