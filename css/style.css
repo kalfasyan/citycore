@@ -1065,3 +1065,13 @@ ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
 .prefs-picks .chipbtn[aria-pressed="false"] { opacity: .7; }
 .every-choice { font-weight: 600; color: var(--ink); }
 .prefs-picks .chipbtn[aria-pressed="true"]::before { content: "✓"; font-weight: 800; color: var(--c); }
+
+/* the distance curve on each Everyday Score row */
+.every-pts { flex-direction: column; align-items: flex-end; }
+.every-pts small { font-weight: 500; color: var(--muted); }
+.every-pts > i { display: none; }
+.every-curve { overflow: visible; }
+.every-curve path { fill: none; stroke: color-mix(in srgb, var(--pc) 70%, var(--muted)); stroke-width: 1.5; }
+.every-curve line { stroke: var(--line); stroke-dasharray: 2 2; }
+.every-curve circle { fill: var(--pc); stroke: var(--panel); stroke-width: 1; }
+.every-curve circle.o { fill: var(--panel); stroke: var(--pc); stroke-width: 1.2; }
