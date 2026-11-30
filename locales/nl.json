@@ -413,5 +413,8 @@
   "welcome.score": "Nieuw: de dagelijkse score geeft elke plek punten voor hoe dicht de plekken zijn die je nodig hebt, volgens je eigen prioriteiten.",
   "prefs.preset.commuter": "Pendelaar",
   "prefs.weights_note": "Elke stap telt dubbel zoveel als de vorige: een beetje ×1, enigszins ×2, belangrijk ×4, erg belangrijk ×8, heel belangrijk ×16, onmisbaar ×32.",
-  "prefs.w6": "Onmisbaar"
+  "prefs.w6": "Onmisbaar",
+  "prefs.preset_done": "{name}: gewichten en vervoerswijze ingesteld. Je score is bijgewerkt.",
+  "prefs.reset_done": "Terug naar de standaardgewichten.",
+  "prefs.mode_done": "Score {name}."
 }

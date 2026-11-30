@@ -367,6 +367,8 @@ function dialogEl() {
   d.addEventListener('click', onPrefsClick);
   return d;
 }
+// A preset shows as chosen while the weights still match it, so a tap visibly does something.
+const presetOn = (k) => CATEGORIES.every((c) => prefs.weights[c.id] === SCORE.presets[k].weights[c.id]);
 function prefsHtml() {
   const prof = ctx.getProfile();
   const modes = TRAVEL.filter((p) => ['walk', 'slow', 'wheel', 'bike'].includes(p.id));
@@ -374,8 +376,9 @@ function prefsHtml() {
   <div class="prefs-body">
     <p class="muted">${esc(t('prefs.lead'))} ${esc(t('prefs.weights_note'))}</p>
     <div class="prefs-row" role="group" aria-label="${esc(t('prefs.presets'))}"><span class="prefs-lbl">${esc(t('prefs.presets'))}</span>
-      ${Object.keys(SCORE.presets).map((k) => `<button type="button" class="pill" data-preset="${k}">${esc(t(`prefs.preset.${k}`))}</button>`).join('')}
+      ${Object.keys(SCORE.presets).map((k) => `<button type="button" class="pill" data-preset="${k}" aria-pressed="${presetOn(k)}">${esc(t(`prefs.preset.${k}`))}</button>`).join('')}
       <button type="button" class="pill" data-preset="reset">${esc(t('prefs.reset'))}</button></div>
+    <p class="prefs-status" role="status" aria-live="polite"></p>
     <div class="prefs-row" role="group" aria-label="${esc(t('prefs.how'))}"><span class="prefs-lbl">${esc(t('prefs.how'))}</span>
       ${modes.map((p) => `<button type="button" class="pill" data-mode="${p.id}" aria-pressed="${p.id === prof.id}">${p.icon} ${esc(p.name)}</button>`).join('')}</div>
     <ul class="prefs-list">${CATEGORIES.map((c) => `<li style="--c:${c.color}">
@@ -423,6 +426,11 @@ function onPrefsInput(e) {
   if (el.matches('[data-steep]')) { prefs.steep = Number(el.value); return changed(); }
   if (el.matches('[data-map]') && e.type === 'change') return ctx.setLayer(SCORE_LAYER, el.checked);
 }
+// A line under the buttons that says what a tap just did (a toast would sit behind the dialog).
+function note(text) {
+  const el = document.querySelector('#prefs .prefs-status');
+  if (el) el.textContent = `✓ ${text}`;
+}
 function onPrefsClick(e) {
   const d = document.getElementById('prefs');
   if (e.target.closest('[data-close]')) return d.close();
@@ -433,10 +441,11 @@ function onPrefsClick(e) {
     if (k === 'reset') prefs = defaults();
     else { Object.assign(prefs.weights, SCORE.presets[k].weights); ctx.setProfile(SCORE.presets[k].mode); }
     changed();
-    return openPrefs();
+    openPrefs();
+    return note(t(k === 'reset' ? 'prefs.reset_done' : 'prefs.preset_done', { name: t(`prefs.preset.${k}`) }));
   }
   const m = e.target.closest('[data-mode]');
-  if (m) { ctx.setProfile(m.dataset.mode); changed(); return openPrefs(); }
+  if (m) { const name = m.textContent.trim(); ctx.setProfile(m.dataset.mode); changed(); openPrefs(); return note(t('prefs.mode_done', { name })); }
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-prefs]')) { e.preventDefault(); openPrefs(); } });
 
