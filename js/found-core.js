@@ -9,7 +9,8 @@
 // Overture has no live API, so a monthly job saves a city's copy: scripts/fetch-overture.py reads
 // the city's box from Overture's public files, scripts/overture-gaps.mjs keeps only the places the
 // city's OpenStreetMap copies lack and writes data/overture/<city id>/places.json. The form reads
-// that file (js/suggest.js). The parts here need no browser, so the tests can run them.
+// that file (js/suggest.js), and the map draws the surest of them as unverified pins (js/unverified.js,
+// onMap below). The parts here need no browser, so the tests can run them.
 import { metres } from './suggest-core.js';
 
 /**
@@ -82,11 +83,27 @@ export const FOUND = {
 };
 
 /**
+ * Is a point inside the city? `lines` is the boundary as saved in data/osm/<city id>/boundary.json:
+ * the outer ways as [lat, lon] lines, not stitched into rings. Counting crossings over every segment
+ * still works, because together the lines close.
+ */
+export function insideLines(lines, lat, lon) {
+  let inside = false;
+  for (const l of lines || []) {
+    for (let i = 0; i < l.length - 1; i++) {
+      const [y1, x1] = l[i], [y2, x2] = l[i + 1];
+      if ((y1 > lat) !== (y2 > lat) && lon < ((x2 - x1) * (lat - y1)) / (y2 - y1) + x1) inside = !inside;
+    }
+  }
+  return inside;
+}
+
+/**
  * Turn the raw rows from scripts/fetch-overture.py into the places the form may offer:
  * one of our kinds, open, confident enough, inside the box, and with no OpenStreetMap place of a
  * matching name close by. `osm` is every named point in the city's OpenStreetMap copies ({lat, lon, name}).
  */
-export function gaps(raw, osm, { bounds, minConfidence = FOUND.minConfidence, sameRadius = FOUND.sameRadius, exactRadius = FOUND.exactRadius } = {}) {
+export function gaps(raw, osm, { bounds, inside, minConfidence = FOUND.minConfidence, sameRadius = FOUND.sameRadius, exactRadius = FOUND.exactRadius } = {}) {
   // A coarse grid so each place only compares with the OpenStreetMap points around it.
   const cell = (lat, lon) => `${Math.floor(lat * 500)}:${Math.floor(lon * 300)}`; // about 220 m x 220 m at 50° N
   const grid = new Map();
@@ -110,6 +127,7 @@ export function gaps(raw, osm, { bounds, minConfidence = FOUND.minConfidence, sa
   const out = [];
   for (const r of raw) {
     if (!r.name || !Number.isFinite(r.lat) || !Number.isFinite(r.lon) || !inBox(r.lat, r.lon)) continue;
+    if (inside && !inside(r.lat, r.lon)) continue; // the OpenStreetMap copies stop at the city limit, so outside it every place looks missing
     if (r.status && r.status !== 'open') continue;
     if (!(r.confidence >= minConfidence)) continue;
     const cat = kindOf(r.basic, r.hierarchy);
@@ -149,3 +167,27 @@ export const FOUND_KINDS = new Set(OVERTURE_KINDS.map((k) => k.id));
 
 /** A suggestion's details without that line: what visitors see in the place's popup. */
 export const withoutFoundNote = (details) => String(details ?? '').replace(/\s*Found in Overture Maps Places[^\n]*$/, '').trim();
+
+// ---------- unverified places on the map ----------
+// The surest of these places are also drawn on the map, next to OpenStreetMap's places of the same
+// kind, with a hollow dashed pin and an "unverified" note (js/unverified.js). They come without
+// opening hours, some have closed since, and a few pins sit a street off, so the bar is higher than
+// for the form, where a visitor standing at the spot does the checking.
+export const ON_MAP = {
+  minConfidence: 0.9,
+  // BrightQuery is a company register: on its own it lists many one-person businesses at a home
+  // address (a hairdresser's or a consultant's own name). A place must also come from a source that
+  // lists places people visit (Meta, Microsoft, Foursquare, AllThePlaces, ...).
+  notAlone: ['BrightQuery'],
+};
+
+/** Is this saved Overture place sure enough to draw on the map as unverified? */
+export const onMap = (p, { minConfidence = ON_MAP.minConfidence, notAlone = ON_MAP.notAlone } = {}) =>
+  p.conf >= minConfidence && (p.from || []).some((d) => !notAlone.includes(d));
+
+/** The places to draw, grouped by our kind of place: {biz_food: [...], pharmacy: [...]}. */
+export function unverifiedByKind(places, opts) {
+  const out = {};
+  for (const p of places || []) if (onMap(p, opts)) (out[p.cat] ||= []).push(p);
+  return out;
+}

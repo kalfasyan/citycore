@@ -12,7 +12,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CITY } from '../js/config.js';
-import { gaps } from '../js/found-core.js';
+import { gaps, insideLines, onMap } from '../js/found-core.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const [s, w] = CITY.bounds[0], [n, e] = CITY.bounds[1];
@@ -30,8 +30,13 @@ for (const f of readdirSync(osmDir).filter((x) => /^(biz_.*|places)\.json$/.test
   }
 }
 
+// The city limit: the OpenStreetMap copies stop there, so Overture places beyond it are not gaps.
+let boundary = null;
+try { boundary = JSON.parse(readFileSync(join(osmDir, 'boundary.json'), 'utf8')).data; } catch { /* no boundary copy: the box only */ }
+if (!boundary?.length) console.warn(`${CITY.id}: no data/osm/${CITY.id}/boundary.json; keeping every place in the box`);
+
 const raw = JSON.parse(readFileSync(rawFile, 'utf8'));
-const places = gaps(raw.rows, osm, { bounds: CITY.bounds });
+const places = gaps(raw.rows, osm, { bounds: CITY.bounds, inside: boundary?.length ? (lat, lon) => insideLines(boundary, lat, lon) : null });
 const file = join(ROOT, 'data', 'overture', CITY.id, 'places.json');
 let before = 0;
 try { before = JSON.parse(readFileSync(file, 'utf8')).data.length; } catch { /* no file yet */ }
@@ -45,11 +50,12 @@ const body = JSON.stringify({
   fetched: new Date().toISOString(), city: CITY.id, release: raw.release,
   source: 'Overture Maps Foundation, places theme (https://docs.overturemaps.org/guides/places/)',
   licence: `${licences.join(', ') || 'CDLA-Permissive-2.0'}; each place lists the datasets it came from`,
-  note: 'Only places that the OpenStreetMap copies in data/osm/ lack. Offered as suggestions in the "Add a missing place" form, never drawn on the map.',
+  note: 'Only places inside the city that the OpenStreetMap copies in data/osm/ lack. Offered as suggestions in the "Add a missing place" form; '
+    + 'the surest (js/found-core.js onMap) are also drawn on the map, marked unverified.',
   data: places,
 });
 writeFileSync(file, body);
 const byKind = {};
 for (const p of places) byKind[p.cat] = (byKind[p.cat] || 0) + 1;
-console.log(`${CITY.id}: ${raw.rows.length} Overture places, ${osm.length} named OSM points -> ${places.length} not on OSM, ${(body.length / 1024).toFixed(0)} KB`);
+console.log(`${CITY.id}: ${raw.rows.length} Overture places, ${osm.length} named OSM points -> ${places.length} not on OSM (${places.filter((p) => onMap(p)).length} sure enough for the map), ${(body.length / 1024).toFixed(0)} KB`);
 console.log(Object.entries(byKind).map(([k, v]) => `${k} ${v}`).join(', '));
