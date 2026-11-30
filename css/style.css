@@ -434,11 +434,11 @@ dialog::backdrop { background: rgba(31, 26, 20, .45); backdrop-filter: blur(3px)
 #core-links .flag { margin-right: 6px; font-size: 12px; }
 .flag-pop { margin-top: 8px; font-size: 12px; }
 
-dialog#report, dialog#suggest {
+dialog#report, dialog#suggest, dialog#prefs {
   width: min(520px, calc(100vw - 24px)); max-height: 90vh; border: 0; border-radius: 24px; padding: 0;
   background: var(--panel); color: var(--ink); box-shadow: var(--shadow-lg);
 }
-dialog#report[open], dialog#suggest[open] { animation: popin .4s var(--ease-bounce); }
+dialog#report[open], dialog#suggest[open], dialog#prefs[open] { animation: popin .4s var(--ease-bounce); }
 #report-form, #suggest-form, .report-done { padding: 0 24px 22px; }
 .report-ctx { margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; background: var(--panel-2); font-size: 13px; }
 .report-ctx dd { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -764,11 +764,11 @@ body.find-open #search-msg { display: none; }
   .leaflet-container a.leaflet-popup-close-button { width: 32px; height: 32px; font: 22px/30px Tahoma, Verdana, sans-serif; }
 
   /* Dialogs slide up from the bottom like the other sheets. */
-  dialog#almanac, dialog#report, dialog#suggest {
+  dialog#almanac, dialog#report, dialog#suggest, dialog#prefs {
     width: 100%; max-width: 100%; max-height: 92vh; max-height: 92dvh; margin: auto 0 0; border-radius: 24px 24px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
-  dialog#almanac[open], dialog#report[open], dialog#suggest[open] { animation: sheetup .35s cubic-bezier(.2, .9, .3, 1.05); }
+  dialog#almanac[open], dialog#report[open], dialog#suggest[open], dialog#prefs[open] { animation: sheetup .35s cubic-bezier(.2, .9, .3, 1.05); }
   @keyframes sheetup { from { transform: translateY(60%); opacity: .4; } }
   #almanac-body { padding: 4px 16px 20px; grid-template-columns: 1fr; }
   .dlg-head { padding: 18px 16px 10px 20px; }
@@ -996,3 +996,48 @@ body.my-drawing .leaflet-container { cursor: crosshair; }
 .biz-sec .biz-on:empty { display: none; }
 .biz-sec > .chips { margin: 6px 0 4px; }
 .biz-sec[hidden], .chips .chip[hidden] { display: none; }
+/* ---------- everyday services card, "What matters to me", the score map (js/everyday.js) ---------- */
+.linkbtn { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.every-score .big { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+.every-num { display: inline-grid; place-items: center; min-width: 56px; height: 44px; padding: 0 8px; border-radius: 14px; background: var(--sc); color: #fff; font-weight: 800; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+.every-cov { margin: 6px 0 0; font-size: 12px; }
+.every-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: 12px; }
+ul.nearby.every li { grid-template-columns: 38px 1fr auto; }
+ul.nearby.every li.off { opacity: .6; }
+ul.nearby.every .walk { white-space: normal; flex-wrap: wrap; gap: 2px 6px; }
+.every-pts { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; min-width: 44px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.every-pts i { display: block; width: 44px; height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--pc) calc(var(--s) * 100%), var(--panel-2) 0); }
+.every-pts.muted { font-weight: 400; font-size: 11px; text-align: right; }
+.detour { font-style: normal; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, #d97706 18%, transparent); color: #b45309; font-size: 11px; }
+@media (max-width: 760px) { ul.nearby.every li { grid-template-columns: 42px 1fr auto; } }
+.score-img { image-rendering: pixelated; image-rendering: crisp-edges; }
+.score-ramp { height: 12px; border-radius: 999px; margin: 6px 0 2px; }
+.score-ramp-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+.prefs-body { padding: 0 24px 24px; font-size: 14px; }
+.prefs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; }
+.prefs-row .pill[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.prefs-lbl { width: 100%; font-size: 12px; font-weight: 700; color: var(--muted); }
+.prefs-list { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 4px; }
+.prefs-list li { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(110px, 1.2fr) 96px; align-items: center; gap: 4px 10px; padding: 6px 8px; border-radius: 12px; background: color-mix(in srgb, var(--c) 8%, transparent); }
+.prefs-list input[type=range] { width: 100%; accent-color: var(--c); }
+.prefs-list output { font-size: 12px; color: var(--muted); }
+.prefs-adv { display: none; grid-column: 1 / -1; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.prefs-adv input { width: 52px; }
+#prefs.adv .prefs-adv { display: flex; }
+.prefs-more summary { cursor: pointer; font-weight: 700; }
+.prefs-formula { font-family: ui-monospace, monospace; font-size: 12px; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); overflow-wrap: anywhere; }
+.prefs-map { display: flex; gap: 8px; align-items: center; margin: 12px 0 4px; }
+.prefs-private { font-size: 12px; }
+@media (max-width: 760px) {
+  .prefs-body { padding: 0 16px 20px; }
+  .prefs-list li { grid-template-columns: 1fr 96px; }
+  .prefs-list input[type=range] { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* suggested loops (js/loops.js) */
+ul.loops { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 6px; }
+ul.loops li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px; border-left: 4px dashed var(--pc); background: var(--panel-2); font-size: 12px; }
+ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
+.loop-show { justify-self: start; border: 0; background: none; padding: 0; font: 700 13px/1.3 inherit; color: var(--ink); cursor: pointer; text-align: left; }
+.loop-acts { display: flex; gap: 12px; }
+.every-acts .pill[aria-pressed="true"] { background: var(--accent); color: #fff; }

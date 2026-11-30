@@ -15,8 +15,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CITY, BUSINESSES } from '../js/config.js';
-import { setSnapshots, snapshotUrl, livePlaces, liveBusinesses, liveRoutes, liveBoundary, liveStreets } from '../js/data.js';
+import { CITY, BUSINESSES, CATEGORIES } from '../js/config.js';
+import { setSnapshots, snapshotUrl, livePlaces, liveBusinesses, liveRoutes, liveBoundary, liveStreets, liveGraph } from '../js/data.js';
+import { Graph } from '../lib/graph.js';
+import { buildAccess, categoryPoints } from '../lib/access.js';
 
 setSnapshots(false);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -27,7 +29,23 @@ const LAYERS = {
   routes: liveRoutes,
   streets: liveStreets,
   ...Object.fromEntries(BUSINESSES.map((b) => [b.id, () => liveBusinesses(b)])),
+  graph: liveGraph,
+  access: async () => accessGrid(),
 };
+
+// Not from Overpass: worked out from the saved graph, places, businesses and boundary, so it
+// runs last and only needs the files above.
+function saved(name) {
+  try { return JSON.parse(readFileSync(join(ROOT, snapshotUrl(name)), 'utf8')).data; } catch { return null; }
+}
+function accessGrid() {
+  const g = saved('graph');
+  const places = saved('places');
+  if (!g || !places) throw new Error('needs the graph and places copies first');
+  const biz = Object.fromEntries(BUSINESSES.map((b) => [b.id, saved(b.id) || []]));
+  const points = Object.fromEntries(CATEGORIES.map((c) => [c.id, categoryPoints(c, places, biz)]));
+  return buildAccess({ graph: new Graph(g), points, bounds: CITY.bounds, boundary: saved('boundary') });
+}
 const count = (d) => (Array.isArray(d) ? d.length : Object.values(d).reduce((n, v) => n + (Array.isArray(v) ? v.length : 0), 0));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

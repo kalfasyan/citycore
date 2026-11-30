@@ -19,6 +19,8 @@ import { initLocate } from './locate.js';
 import { toGpx, fileNameFor } from '../lib/tracks.js';
 import { saveFile } from './files.js';
 import { initMyRoutes, myRoutesHtml, bindMyRoutes, show as showMyRoutes, MY_LAYER, onMapTap } from './myroutes.js';
+import { initEveryday, everydayCard, refreshEveryday, forgetCard, travelChanged, toggleScoreMap, scoreLegendHtml, scoreChipHtml, prefsHash, readPrefsHash, SCORE_LAYER } from './everyday.js';
+import { initLoops, loopsCard, forgetLoops, loopsTravelChanged } from './loops.js';
 import { initSheet } from './sheet.js';
 import { initQuickZoom, singleTap } from './gestures.js';
 import { initI18n, t, lang } from './i18n.js';
@@ -43,6 +45,7 @@ function readHash() {
     layers: new Set((h.get('l') || '').split(',').filter(Boolean)),
     reach: readReach(h.get('t')),
     satCloud: SAT_CLOUD.includes(Number(h.get('sc'))) ? Number(h.get('sc')) : null,
+    weights: h.get('w') || '',
   };
 }
 // How far the visitor wants to look around a spot: a travel profile (config.js TRAVEL) and either
@@ -55,6 +58,7 @@ function readReach(t) {
 }
 const SAT_CLOUD = [5, 10, 20, 30, 50]; // cloud limits (%) for the satellite image; none means any
 const state = readHash();
+readPrefsHash(state.weights); // weights shared in a link (#w=...) count for this visit
 function writeHash() {
   const h = new URLSearchParams();
   if (state.point) h.set('p', `${state.point.lat.toFixed(5)},${state.point.lon.toFixed(5)}`);
@@ -62,6 +66,8 @@ function writeHash() {
   if (state.layers.size) h.set('l', [...state.layers].join(','));
   if (state.reach.profile.id !== 'walk' || state.reach.value !== 15) h.set('t', `${state.reach.profile.id}.${state.reach.value}`);
   if (state.satCloud != null) h.set('sc', String(state.satCloud));
+  const w = prefsHash();
+  if (w) h.set('w', w);
   history.replaceState(null, '', `#${String(h).replace(/%2C/g, ',')}`);
 }
 
@@ -594,6 +600,10 @@ function renderLegends() {
       if (routeOn.length) sec('routes', 'Routes and trails', `<p class="lg-lead">${esc(t(osmOn ? 'routes.legend' : 'my.legend'))}</p><ul class="lg-items">${routeOn.map((r) => `<li><i class="sw sw-line${r.network ? ' sw-dash' : ''}" style="--c:${r.color}" aria-hidden="true"></i><span>${esc(r.name)}</span></li>`).join('')}</ul>`, osmOn ? osmSub(['routes']) : '');
       continue;
     }
+    if (id === 'score') {
+      if (state.layers.has(SCORE_LAYER)) sec('score', t('score.layer'), scoreLegendHtml(), osmSub(['access']));
+      continue;
+    }
     if (id === 'visitor') {
       if (state.layers.has(SUGGEST_LAYER)) sec('visitor', t('suggest.layer.name'), `<p class="lg-lead">${esc(t('suggest.legend'))}</p>`, t('suggest.popup.source'));
       continue;
@@ -816,7 +826,7 @@ function buildDrawer() {
       <label class="row" data-layer="price_${id}" title="Median sale price per municipality, latest published quarter" style="--c:var(--home)">
         <input type="checkbox" value="price_${id}"><span class="switch"></span><span class="label">${esc(t.short)}s</span><em class="status"></em>
       </label>`).join('') + '<p class="legend" id="price-legend" hidden></p>';
-  el.innerHTML = `<h3><span class="dot">🖼️</span>Base map</h3><div class="bases">${baseHtml}</div>${groups}${homeHtml}${placeHtml}${suggestLayerHtml()}${businessHtml()}${routeHtml}${myRoutesHtml()}`;
+  el.innerHTML = `<h3><span class="dot">🖼️</span>Base map</h3><div class="bases">${baseHtml}</div>${groups}${homeHtml}${placeHtml}${suggestLayerHtml()}${businessHtml()}${routeHtml}${myRoutesHtml()}${scoreChipHtml()}`;
   bindMyRoutes(el);
   initBusinessPanel();
 
@@ -835,8 +845,20 @@ function buildDrawer() {
     if (r) return toggleRoute(r, t.checked);
     if (t.value === SUGGEST_LAYER) return toggleSuggestLayer(t.checked);
     if (t.value === MY_LAYER) return showMyRoutes(t.checked);
+    if (t.value === SCORE_LAYER) return toggleScoreLayer(t.checked);
     if (t.value?.startsWith('price_')) return togglePrice(t.value.slice(6), t.checked);
   });
+}
+
+// The personal score map (js/everyday.js): the weekly grid of distances, coloured with the visitor's weights.
+async function toggleScoreLayer(on) {
+  const status = document.querySelector(`[data-layer="${SCORE_LAYER}"] .status`);
+  if (on) { state.layers.add(SCORE_LAYER); showLegend('score'); } else state.layers.delete(SCORE_LAYER);
+  writeHash();
+  if (status) status.textContent = on ? '…' : '';
+  const ok = await toggleScoreMap(on);
+  if (status) status.textContent = on && !ok ? t('score.none') : '';
+  renderLegends();
 }
 
 function setDrawer(open) {
@@ -1082,10 +1104,12 @@ function setReach(profileId, value) {
   const steps = profile.id === 'dist' ? TRAVEL_METRES : TRAVEL_MINUTES;
   if (!steps.includes(value)) value = profile.id === 'dist' ? Math.round(reachMetres() / 250) * 250 : state.reach.profile.id === 'dist' ? 15 : state.reach.value;
   if (!steps.includes(value)) value = steps.reduce((a, b) => (Math.abs(b - value) < Math.abs(a - value) ? b : a));
+  const modeChanged = profile.id !== state.reach.profile.id;
   state.reach = { profile, value };
   writeHash();
   syncReachControls();
   updateReach();
+  if (modeChanged) { travelChanged(); refreshEveryday(); loopsTravelChanged(); if (state.layers.has(SCORE_LAYER)) renderLegends(); }
 }
 
 // The Nearby cards are drawn from data already in hand, so changing the reach just redraws them.
@@ -1188,13 +1212,19 @@ function highlight(key) {
     L.polyline(t.lines, { ...style, color: '#fff', weight: 9, opacity: 0.9 }).addTo(hl.layer);
     L.polyline(t.lines, { ...style, weight: 5, opacity: 1 }).addTo(hl.layer);
   }
-  if (from) L.polyline([from, at], { ...style, weight: 3, opacity: 0.9, dashArray: '2 8', lineCap: 'round' }).addTo(hl.layer);
+  // Along streets and paths when the street graph knows the way (js/everyday.js), else a straight dashed line.
+  const path = t.path?.();
+  if (path?.length > 1) {
+    const line = from ? [from, ...path, at] : path;
+    L.polyline(line, { ...style, color: '#fff', weight: 7, opacity: 0.85 }).addTo(hl.layer);
+    L.polyline(line, { ...style, weight: 4, opacity: 0.95, lineCap: 'round' }).addTo(hl.layer);
+  } else if (from) L.polyline([from, at], { ...style, weight: 3, opacity: 0.9, dashArray: '2 8', lineCap: 'round' }).addTo(hl.layer);
   const title = `${t.kind}${best.name ? ` · ${best.name}` : ''}`;
   const pin = L.marker(at, {
     zIndexOffset: 2000, keyboard: false,
     icon: L.divIcon({ className: 'poi hl-pin', html: `<i class="hl-ring" style="--c:${color}"></i><span style="--c:${color}"><b>${t.icon}</b></span>`, iconSize: [40, 40], iconAnchor: [20, 40] }),
     title,
-  }).bindTooltip(`<b>${esc(title)}</b><small>${esc(t.lines ? `nearest point: ${travelLabel(best.d)}` : travelLabel(best.d))}</small>`,
+  }).bindTooltip(`<b>${esc(title)}</b><small>${esc(t.lines ? `nearest point: ${travelLabel(best.d)}` : t.label || travelLabel(best.d))}</small>`,
     { permanent: true, direction: 'top', offset: [0, -42], className: 'hl-tip', interactive: false })
     .addTo(hl.layer);
   pin.on('click', clearHighlight);
@@ -1349,6 +1379,9 @@ async function drill(lat, lon, { pan = false } = {}) {
   // Nearby
   nearbyCards.lat = lat; nearbyCards.lon = lon; nearbyCards.nb = null; nearbyCards.rc = null;
   $('#st-nearby .cards').insertAdjacentHTML('beforebegin', reachControlsHtml());
+  forgetCard();
+  const ev = card('nearby', 'services', t('every.title'), 'osm', [viewerFor('osm', lat, lon)]);
+  everydayCard(ev, lat, lon, alive, nearbyCards.targets);
   const nb = card('nearby', 'nearby', 'Closest of each', 'osm', [viewerFor('osm', lat, lon)]);
   placesReady.then((p) => {
     if (!alive()) return;
@@ -1364,6 +1397,7 @@ async function drill(lat, lon, { pan = false } = {}) {
     nearbyCards.rc = rc;
     refreshNearby();
   });
+  loopsCard(card('nearby', 'loops', t('loops.title'), 'osm', [viewerFor('osm', lat, lon)]), lat, lon);
   if (TRANSIT.providers.length) transitCard(lat, lon, alive);
   updateReach();
 }
@@ -1456,6 +1490,8 @@ function closeCore() {
   if (walkRing) { map.removeLayer(walkRing); walkRing = null; }
   if (reachArea) { map.removeLayer(reachArea); reachArea = null; }
   clearHighlight();
+  forgetCard();
+  forgetLoops();
   clearTimeout(reachTimer);
   reach.key = '';
   state.point = null;
@@ -1532,6 +1568,7 @@ function activeItems() {
     else if (p) items.push({ key: `l:${id}`, icon: p.icon, name: p.name, c: p.color });
     else if (id === SUGGEST_LAYER) items.push({ key: `l:${id}`, icon: '🙋', name: t('suggest.layer.name'), c: '#0f766e' });
     else if (id === MY_LAYER) items.push({ key: `l:${id}`, icon: '🧭', name: t('my.title'), c: '#7c3aed' });
+    else if (id === SCORE_LAYER) items.push({ key: `l:${id}`, icon: '🎯', name: t('score.layer'), c: '#0868ac' });
     else if (price) items.push({ key: `l:${id}`, icon: '🏠', name: `${price.short}s`, c: 'var(--home)' });
   }
   const s = find?.active();
@@ -1669,6 +1706,11 @@ initBusiness({ map, state, reportBtn, writeHash, showLegend, renderLegends });
 initUnverified({ reportBtn });
 initSuggest({ map, state, reportBtn, writeHash, showLegend, renderLegends });
 initMyRoutes({ map, state, toast, writeHash, showLegend, renderLegends, closeDrawer: () => { if (isPhone()) setDrawer(false); } });
+initEveryday({
+  map, placesReady, writeHash, setLayer, activeKey: () => hl.key,
+  getProfile: () => state.reach.profile, setProfile: (id) => setReach(id, state.reach.value),
+});
+initLoops({ map, fit: fitClear });
 setBase(state.base);
 setDrawer(state.layers.size > 0 && !isPhone());
 loadBoundary().then((lines) => {

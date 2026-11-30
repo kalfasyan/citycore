@@ -1,0 +1,103 @@
+// The street graph (lib/graph.js): building it from OpenStreetMap ways, snapping, distances, paths.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildGraph, Graph, wayFlags, bikeOneway, FOOT, BIKE, QUIET, BUSY } from '../lib/graph.js';
+
+// A 4 x 4 grid of streets about 111 m apart (0.001 degrees of latitude), plus a few special ways.
+const LAT0 = 50.87; const LON0 = 4.70; const DLON = 0.0015; // 0.0015 deg of longitude here is about 105 m
+const nid = (i, j) => 1000 + i * 10 + j;
+function grid() {
+  const els = [];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) els.push({ type: 'node', id: nid(i, j), lat: LAT0 + i * 0.001, lon: LON0 + j * DLON });
+  let w = 1;
+  for (let i = 0; i < 4; i++) els.push({ type: 'way', id: w++, nodes: [0, 1, 2, 3].map((j) => nid(i, j)), tags: { highway: 'residential' } });
+  for (let j = 0; j < 4; j++) els.push({ type: 'way', id: w++, nodes: [0, 1, 2, 3].map((i) => nid(i, j)), tags: { highway: 'residential' } });
+  return els;
+}
+const near = (a, b, tol = 3) => assert.ok(Math.abs(a - b) <= tol, `${a} is not within ${tol} of ${b}`);
+
+test('who may use a way', () => {
+  assert.equal(wayFlags({ highway: 'footway' }), FOOT | QUIET);
+  assert.equal(wayFlags({ highway: 'footway', bicycle: 'yes' }), FOOT | BIKE | QUIET);
+  assert.equal(wayFlags({ highway: 'cycleway' }), FOOT | BIKE | QUIET);
+  assert.equal(wayFlags({ highway: 'primary' }), FOOT | BIKE | BUSY);
+  assert.equal(wayFlags({ highway: 'trunk' }), 0, 'trunk roads: no walking or cycling unless tagged');
+  assert.equal(wayFlags({ highway: 'service', access: 'private' }), 0);
+  assert.equal(wayFlags({ highway: 'service', access: 'private', foot: 'yes' }), FOOT);
+  assert.equal(wayFlags({ highway: 'motorway' }), 0);
+  assert.equal(wayFlags({ highway: 'pedestrian', area: 'yes' }), 0);
+  assert.equal(bikeOneway({ oneway: 'yes' }), 1);
+  assert.equal(bikeOneway({ oneway: 'yes', 'oneway:bicycle': 'no' }), 0);
+  assert.equal(bikeOneway({ oneway: 'yes', cycleway: 'opposite_lane' }), 0);
+  assert.equal(bikeOneway({ oneway: '-1' }), -1);
+  assert.equal(bikeOneway({ junction: 'roundabout' }), 1);
+});
+
+test('only crossings and ends become junctions; the shape in between is kept', () => {
+  const els = [
+    { type: 'node', id: 1, lat: 50.87, lon: 4.70 }, { type: 'node', id: 2, lat: 50.871, lon: 4.70 }, { type: 'node', id: 3, lat: 50.872, lon: 4.70 },
+    { type: 'way', id: 9, nodes: [1, 2, 3], tags: { highway: 'path' } },
+  ];
+  const j = buildGraph(els, { minEdges: 1 });
+  assert.equal(j.nodes.length / 2, 2);
+  assert.equal(j.edges.length / 4, 1);
+  const g = new Graph(j);
+  near(g.len[0], 222);
+  assert.deepEqual(g.geom(0)[1], [50.871, 4.7]);
+});
+
+test('small islands are left out', () => {
+  const els = [...grid(), { type: 'node', id: 1, lat: 50.80, lon: 4.60 }, { type: 'node', id: 2, lat: 50.801, lon: 4.60 }, { type: 'way', id: 99, nodes: [1, 2], tags: { highway: 'footway' } }];
+  const g = new Graph(buildGraph(els, { minEdges: 5 }));
+  assert.equal(g.n, 16);
+  assert.equal(g.snap(50.8005, 4.60, 'walk'), null);
+});
+
+test('snap, walking distance along the grid, and the path', () => {
+  const g = new Graph(buildGraph(grid(), { minEdges: 1 }));
+  // Start halfway along the bottom street between columns 0 and 1, 10 m off it.
+  const from = g.snap(LAT0 - 0.00009, LON0 + DLON / 2, 'walk');
+  near(from.d, 10, 1);
+  const to = g.snap(LAT0 + 0.002, LON0 + 2 * DLON, 'walk'); // the crossing at row 2, column 2
+  near(to.d, 0, 1);
+  const tree = g.fromPoint(from, 'walk');
+  const d = g.reach(tree, to);
+  // Half a block east (about 52 m) + one block east (105) + two blocks north (222) + 10 m to the street.
+  near(d, 52.5 + 105 + 222 + 10, 4);
+  const line = g.path(tree, to);
+  assert.deepEqual(line[0], [from.lat, from.lon]);
+  assert.deepEqual(line.at(-1), [to.lat, to.lon]);
+  let len = 0;
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = line[i - 1]; const [c, e] = line[i];
+    len += Math.hypot((e - b) * 111320 * Math.cos(a * Math.PI / 180), (c - a) * 110540);
+  }
+  near(len, d - from.d - to.d, 4);
+});
+
+test('bike one-ways count for cyclists, not for walkers', () => {
+  const els = grid();
+  // Make the bottom street one-way eastwards for everyone, bikes included.
+  els.find((e) => e.type === 'way' && e.id === 1).tags = { highway: 'residential', oneway: 'yes' };
+  const g = new Graph(buildGraph(els, { minEdges: 1 }));
+  const east = g.snap(LAT0, LON0 + 3 * DLON, 'bike');
+  const west = g.snap(LAT0, LON0, 'bike');
+  const walk = g.reach(g.fromPoint(g.snap(LAT0, LON0 + 3 * DLON, 'walk'), 'walk'), g.snap(LAT0, LON0, 'walk'));
+  const bike = g.reach(g.fromPoint(east, 'bike'), west);
+  near(walk, 315, 4);
+  near(bike, 315 + 2 * 111, 6); // round the block: up, along the next street, down
+});
+
+test('kNearest from all sources at once matches one search per cell', () => {
+  const g = new Graph(buildGraph(grid(), { minEdges: 1 }));
+  const sources = [[LAT0 + 0.003, LON0], [LAT0, LON0 + 3 * DLON], [LAT0 + 0.0015, LON0 + 1.5 * DLON], [LAT0 + 0.003, LON0 + 3 * DLON]]
+    .map(([a, b]) => g.snap(a, b, 'walk'));
+  const labels = g.kNearest(sources, 'walk', 3);
+  for (const [a, b] of [[LAT0, LON0], [LAT0 + 0.0012, LON0 + 0.7 * DLON], [LAT0 + 0.003, LON0 + 2.2 * DLON]]) {
+    const cell = g.snap(a, b, 'walk');
+    const fast = g.cellNearest(labels, cell, 'walk');
+    const tree = g.fromPoint(cell, 'walk');
+    const slow = sources.map((s) => g.reach(tree, s)).sort((x, y) => x - y).slice(0, 3);
+    fast.forEach((v, i) => near(v, slow[i], 1));
+  }
+});

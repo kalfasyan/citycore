@@ -78,7 +78,7 @@ async function remove(id) {
 }
 
 // ---------- following paths ----------
-let graphSnap = null; // set by the street graph module when its file is loaded: (a, b, mode) => [[lat, lon], ...] | null
+let graphSnap = null; // set by js/everyday.js: async (a, b, mode) => [[lat, lon], ...] along the saved street graph, or null
 export function setGraphSnap(fn) { graphSnap = fn; }
 const legCache = new Map();
 function decode6(str) {
@@ -97,7 +97,8 @@ function decode6(str) {
 async function snapLeg(a, b, mode) {
   const key = `${mode}:${a.join(',')}:${b.join(',')}`;
   if (legCache.has(key)) return legCache.get(key);
-  let line = graphSnap?.(a, b, mode) || null;
+  let line = null;
+  try { line = (await graphSnap?.(a, b, mode)) || null; } catch { line = null; }
   if (!line) {
     const q = { locations: [{ lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] }], costing: mode === 'bike' ? 'bicycle' : 'pedestrian', directions_options: { units: 'kilometers' }, directions_type: 'none' };
     const url = `${ROUTING.isochrone.replace(/isochrone$/, 'route')}?json=${encodeURIComponent(JSON.stringify(q))}`;

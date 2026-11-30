@@ -1,0 +1,417 @@
+// Everyday services near a spot, and the personal score.
+//
+// - The "Everyday services" card at the top of Nearby: for each category in CATEGORIES, the nearest
+//   place with its distance along streets and paths (from the saved street graph, lib/graph.js),
+//   the straight-line distance, and the time at the chosen travel speed. With no graph saved it
+//   says so and uses straight lines.
+// - The personal score on the same card (lib/score.js), from the visitor's own weights.
+// - "What matters to me": the weights, presets and advanced settings, kept in this browser and in
+//   the link (#w=...), so a person can share their priorities.
+// - The score map: the saved grid (data/osm/<id>/access.json, lib/access.js) coloured with the
+//   visitor's weights, redrawn at once when a weight changes.
+import { CATEGORIES, SCORE, BUSINESSES, CITY, TRAVEL } from './config.js';
+import { loadGraphJson, readSnapshot, loadBusinesses, distance, OSM_DATES } from './data.js';
+import { Graph } from '../lib/graph.js';
+import { categoryPoints, cellAt, ACCESS_CAP } from '../lib/access.js';
+import { overall, minutesFor, scoreColor, RAMP } from '../lib/score.js';
+import { t } from './i18n.js';
+import { setGraphSnap } from './myroutes.js';
+
+const L = window.L;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const metres = (d) => (d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1).replace(/\.0$/, '')} km`);
+export const SCORE_LAYER = 'score_map';
+const DETOUR = 1.6; // along streets more than this times the straight line: say why it is far
+
+// ---------- preferences ----------
+const PREF_KEY = `${CITY.id}.prefs.v1`;
+const defaults = () => ({
+  weights: Object.fromEntries(CATEGORIES.map((c) => [c.id, c.weight])),
+  half: Object.fromEntries(CATEGORIES.map((c) => [c.id, c.half])),
+  nth: Object.fromEntries(CATEGORIES.map((c) => [c.id, c.nth])),
+  steep: SCORE.steep,
+});
+function loadPrefs() {
+  const p = defaults();
+  try {
+    const s = JSON.parse(localStorage.getItem(PREF_KEY));
+    for (const k of ['weights', 'half', 'nth']) for (const c of CATEGORIES) if (Number.isFinite(s?.[k]?.[c.id])) p[k][c.id] = s[k][c.id];
+    if ([2, 3, 5].includes(s?.steep)) p.steep = s.steep;
+  } catch { /* storage blocked or empty */ }
+  return p;
+}
+let prefs = loadPrefs();
+const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* fine */ } };
+
+/** The weights for the link: '' when they are the defaults, else one digit per category. */
+export function prefsHash() {
+  const w = CATEGORIES.map((c) => prefs.weights[c.id]).join('');
+  return w === CATEGORIES.map((c) => c.weight).join('') ? '' : w;
+}
+/** Weights from a link (#w=554433222) override the saved ones for this visit. */
+export function readPrefsHash(w) {
+  if (!/^[0-5]+$/.test(w || '') || w.length !== CATEGORIES.length) return;
+  CATEGORIES.forEach((c, i) => { prefs.weights[c.id] = Number(w[i]); });
+}
+
+// ---------- data: the graph, the category points, the grid ----------
+let graph = null;
+let graphP = null;
+export function getGraph() {
+  graphP ||= loadGraphJson().then((j) => (j ? (graph = new Graph(j)) : null)).catch(() => null);
+  return graphP;
+}
+// Drawn routes follow paths along the same graph (js/myroutes.js); Valhalla only when there is none.
+setGraphSnap(async (a, b, mode) => {
+  const g = await getGraph();
+  if (!g) return null;
+  const sa = g.snap(a[0], a[1], mode, 200); const sb = g.snap(b[0], b[1], mode, 200);
+  if (!sa || !sb) return null;
+  const straight = distance({ lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] });
+  const tree = g.fromPoint(sa, mode, straight * 4 + 1000);
+  const line = g.path(tree, sb);
+  return line ? [a, ...line, b] : null;
+});
+
+let ctx = null;
+let pointsP = null;
+function getPoints() {
+  pointsP ||= (async () => {
+    const places = await ctx.placesReady;
+    const need = [...new Set(CATEGORIES.flatMap((c) => c.from.filter((f) => f.biz).map((f) => f.biz)))];
+    const biz = {};
+    await Promise.all(need.map(async (id) => { try { biz[id] = await loadBusinesses(BUSINESSES.find((b) => b.id === id)); } catch { biz[id] = null; } }));
+    return Object.fromEntries(CATEGORIES.map((c) => {
+      const failed = c.from.some((f) => (f.biz && !biz[f.biz]) || (f.places && (!places || places.failed)));
+      return [c.id, { pts: categoryPoints(c, places || {}, biz), failed }];
+    }));
+  })();
+  return pointsP;
+}
+const snapCache = { walk: new Map(), bike: new Map() };
+function snapsFor(g, catId, pts, mode) {
+  if (!snapCache[mode].has(catId)) snapCache[mode].set(catId, pts.map((p) => g.snap(p.lat, p.lon, mode, 300)));
+  return snapCache[mode].get(catId);
+}
+
+let gridP = null;
+function getGrid() {
+  gridP ||= readSnapshot('access').then((s) => {
+    const d = s?.data;
+    if (!d?.cells || !d.walk) return null;
+    d.cellIndex = new Map(d.cells.map((c, i) => [c, i]));
+    OSM_DATES.access = s.fetched;
+    return d;
+  }).catch(() => null);
+  return gridP;
+}
+
+// ---------- travel profile ----------
+// The Nearby travel choice decides everything here: walking speeds use the walking graph, the bike
+// uses the cycling graph; car and "just distance" are scored on foot (said on the card).
+export function travel() {
+  const p = ctx.getProfile();
+  if (p.id === 'bike') return { mode: 'bike', kmh: p.kmh, profile: p, note: '' };
+  if (p.costing === 'pedestrian') return { mode: 'walk', kmh: p.kmh, profile: p, note: '' };
+  const walk = TRAVEL.find((x) => x.id === 'walk');
+  return { mode: 'walk', kmh: walk.kmh, profile: walk, note: t('every.on_foot_note') };
+}
+
+// ---------- one spot ----------
+let last = null; // { lat, lon, mode, tree, rows } of the spot on the card
+
+/** Distances from a spot to every category: rows of { cat, best, nth, count, failed }. */
+async function measure(lat, lon) {
+  const [g, pts] = await Promise.all([getGraph(), getPoints()]);
+  const { mode, kmh } = travel();
+  const here = { lat, lon };
+  const origin = g?.snap(lat, lon, mode, 400) || null;
+  const tree = origin ? g.fromPoint(origin, mode, ACCESS_CAP[mode]) : null;
+  const rows = CATEGORIES.map((cat) => {
+    const { pts: P, failed } = pts[cat.id];
+    const snaps = tree ? snapsFor(g, cat.id, P, mode) : null;
+    const items = [];
+    P.forEach((p, i) => {
+      const straight = distance(here, p);
+      if (straight > ACCESS_CAP[mode]) return;
+      const along = tree && snaps[i] ? g.reach(tree, snaps[i]) : tree ? Infinity : null;
+      if (along === Infinity || along > ACCESS_CAP[mode]) return;
+      items.push({ ...p, straight, along, i });
+    });
+    items.sort((a, b) => (a.along ?? a.straight) - (b.along ?? b.straight));
+    return { cat, items, best: items[0] || null, count: P.length, failed };
+  });
+  last = { lat, lon, mode, kmh, g, tree, rows };
+  return pick(last);
+}
+/** The place that counts for each category (the nearest, or the third nearest) and its minutes. */
+function pick(m) {
+  for (const r of m.rows) {
+    const nth = Math.min(prefs.nth[r.cat.id] || 1, 3);
+    r.pick = r.items[nth - 1] || null;
+    r.minutes = r.pick ? minutesFor(r.pick.along ?? r.pick.straight, m.kmh) : null;
+  }
+  return m;
+}
+
+function scoreOf(rows) {
+  return overall(rows.map((r) => ({
+    id: r.cat.id, weight: prefs.weights[r.cat.id], minutes: r.minutes, half: prefs.half[r.cat.id],
+    missing: r.failed || r.count < 3,
+  })), prefs.steep);
+}
+
+/** The street-following line to a category's nearest place, for the map. */
+export function pathTo(catId) {
+  if (!last?.tree) return null;
+  const r = last.rows.find((x) => x.cat.id === catId);
+  if (!r?.best) return null;
+  const s = snapsFor(last.g, catId, [], last.mode)?.[r.best.i];
+  return s ? last.g.path(last.tree, s) : null;
+}
+
+function rowHtml(r, part, i, active) {
+  const { cat, best } = r;
+  const w = prefs.weights[cat.id];
+  const off = !part.counted;
+  const how = travel();
+  if (!best) {
+    return `<li class="every-row${off ? ' off' : ''}" style="--pc:${cat.color};--n:${i}">
+      <button type="button" disabled aria-hidden="true">${cat.icon}</button>
+      <span><span class="what"><b>${esc(cat.name)}</b></span><span class="walk muted">${esc(r.failed || r.count < 3 ? t('every.no_data') : t('every.none_near'))}</span></span>
+      ${scoreBar(part, w)}</li>`;
+  }
+  const d = best.along ?? best.straight;
+  const mins = Math.max(1, Math.round(minutesFor(d, how.kmh)));
+  const detour = best.along != null && best.along > DETOUR * best.straight && best.along - best.straight > 150;
+  const third = prefs.nth[cat.id] === 3 && r.pick && r.pick !== best ? ` · ${esc(t('every.third', { d: metres(r.pick.along ?? r.pick.straight) }))}` : '';
+  return `<li class="every-row${off ? ' off' : ''}${active ? ' on' : ''}" style="--pc:${cat.color};--n:${i}">
+    <button type="button" data-hl="c:${cat.id}" aria-pressed="${active}" title="${esc(t('every.show'))}" aria-label="${esc(t('every.show_aria', { name: cat.name }))}">${cat.icon}</button>
+    <span><span class="what"><b>${esc(cat.name)}</b>${best.name ? ` · ${esc(best.name)}` : ''}</span>
+      <span class="walk">${best.along != null ? esc(t('every.along', { d: metres(best.along) })) : esc(t('every.straight_only', { d: metres(best.straight) }))} · ${esc(t(how.mode === 'bike' ? 'every.min_bike' : 'every.min_walk', { n: mins }))}${best.along != null ? ` <small class="muted">(${esc(t('every.straight', { d: metres(best.straight) }))})</small>` : ''}${detour ? ` <em class="detour" title="${esc(t('every.detour_hint'))}">${esc(t('every.detour'))}</em>` : ''}${third}</span></span>
+    ${scoreBar(part, w)}</li>`;
+}
+function scoreBar(part, w) {
+  if (!part.counted) return `<span class="every-pts muted" title="${esc(t('every.not_counted_hint'))}">${esc(w ? t('every.not_counted') : t('every.ignored'))}</span>`;
+  return `<span class="every-pts" title="${esc(t('every.pts_hint', { w, s: Math.round(part.s * 100) }))}"><i style="--s:${part.s}"></i>+${Math.round(part.share)}</span>`;
+}
+
+function cardHtml(m, res, activeKey) {
+  const how = travel();
+  const head = res.score == null
+    ? `<p class="muted">${esc(t('every.no_score'))}</p>`
+    : `<div class="every-score"><p class="big" style="--sc:${scoreColor(res.score)}"><span class="every-num">${Math.round(res.score)}</span><small>/100 · ${esc(t('every.my_score'))}</small></p>
+       <p class="every-cov muted">${esc(t('every.coverage', { n: res.parts.filter((p) => p.counted).length, of: res.parts.filter((p) => p.weight > 0).length, pct: Math.round(res.coverage * 100) }))}${res.coverage < 0.75 ? ` ${esc(t('every.low_cov'))}` : ''}</p></div>`;
+  const rows = m.rows.map((r, i) => ({ r, part: res.parts[i], i }))
+    .sort((a, b) => (b.part.weight - a.part.weight) || ((a.r.best?.along ?? a.r.best?.straight ?? 1e9) - (b.r.best?.along ?? b.r.best?.straight ?? 1e9)));
+  const basis = m.tree ? t('every.basis_graph', { speed: how.kmh }) : t('every.basis_straight');
+  return `${head}
+    <p class="every-acts"><button type="button" class="pill" data-prefs>🎯 ${esc(t('prefs.open'))}</button> <span class="muted">${esc(t(`every.mode.${how.profile.id}`))}${how.note ? ` · ${esc(how.note)}` : ''}</span></p>
+    <ul class="nearby every">${rows.map(({ r, part, i }) => rowHtml(r, part, i, activeKey === `c:${r.cat.id}`)).join('')}</ul>
+    <p class="explain">${esc(basis)} ${esc(t('every.explain'))}</p>`;
+}
+
+/**
+ * The card for a drilled spot. `card` is main.js's card handle; `targets` its highlight map.
+ */
+export async function everydayCard(c, lat, lon, alive, targets) {
+  let m;
+  try { m = await measure(lat, lon); } catch (e) { if (alive()) c.fail(t('every.failed')); return; }
+  if (!alive()) return;
+  paintCard(c, m, targets);
+}
+let cardRef = null;
+function paintCard(c, m, targets) {
+  cardRef = { c, targets };
+  const res = scoreOf(m.rows);
+  for (const r of m.rows) {
+    if (!r.best) continue;
+    targets.set(`c:${r.cat.id}`, { icon: r.cat.icon, color: r.cat.color, kind: r.cat.name, best: { ...r.best, d: r.best.along ?? r.best.straight }, osm: r.best.osm, path: () => pathTo(r.cat.id) });
+  }
+  c.set(cardHtml(m, res, ctx.activeKey()));
+}
+/** Redraw the card with new weights or a new travel mode (main.js calls this from refreshNearby). */
+export async function refreshEveryday() {
+  if (!cardRef || !last) return;
+  const { c, targets } = cardRef;
+  const { mode, kmh } = travel();
+  // Same graph: only the speed, weights or "nth" changed, so the distances stay and are re-picked.
+  const m = mode === last.mode ? pick(Object.assign(last, { kmh })) : await measure(last.lat, last.lon);
+  if (cardRef?.c === c) paintCard(c, m, targets);
+}
+export const forgetCard = () => { cardRef = null; last = null; };
+
+// ---------- the score map ----------
+let overlay = null;
+let gridOn = false;
+async function paintGrid() {
+  const grid = await getGrid();
+  if (!grid || !gridOn) return grid;
+  const { mode, kmh } = travel();
+  const canvas = document.createElement('canvas');
+  canvas.width = grid.cols; canvas.height = grid.rows;
+  const g2 = canvas.getContext('2d');
+  const img = g2.createImageData(grid.cols, grid.rows);
+  const n = grid.cells.length;
+  const hex = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+  const cols = RAMP.map(hex);
+  const lists = CATEGORIES.map((c) => grid[mode][c.id] || null);
+  for (let j = 0; j < n; j++) {
+    // A square no street reaches has -1 everywhere: leave it blank.
+    if (lists.every((l) => !l || l[j] < 0)) continue;
+    const s = gridScore(grid, lists, j, kmh);
+    if (s == null) continue;
+    const [r, g, b] = cols[Math.max(0, Math.min(cols.length - 1, Math.floor((s / 100) * cols.length)))];
+    const cell = grid.cells[j];
+    const row = Math.floor(cell / grid.cols); const col = cell % grid.cols;
+    const k = ((grid.rows - 1 - row) * grid.cols + col) * 4;
+    img.data[k] = r; img.data[k + 1] = g; img.data[k + 2] = b; img.data[k + 3] = 255;
+  }
+  g2.putImageData(img, 0, 0);
+  const bounds = [[grid.south, grid.west], [grid.south + grid.rows * grid.dLat, grid.west + grid.cols * grid.dLon]];
+  if (overlay) overlay.setUrl(canvas.toDataURL());
+  else overlay = L.imageOverlay(canvas.toDataURL(), bounds, { opacity: 0.6, className: 'score-img', interactive: false }).addTo(ctx.map);
+  syncZoom();
+  return grid;
+}
+function syncZoom() {
+  if (!overlay) return;
+  const z = ctx.map.getZoom();
+  overlay.setOpacity(z < 12 || z > 17 ? 0 : z >= 16 ? 0.4 : 0.6); // fainter close up, so the streets show through
+}
+
+/** Turn the score map on or off (the drawer chip). Resolves to false when the city has no grid. */
+export async function toggleScoreMap(on) {
+  gridOn = on;
+  if (!on) { if (overlay) { ctx.map.removeLayer(overlay); overlay = null; } return true; }
+  const grid = await paintGrid();
+  return !!grid;
+}
+export const scoreMapOn = () => gridOn;
+
+export function scoreLegendHtml() {
+  const stops = RAMP.map((c, i) => `${c} ${Math.round((i / (RAMP.length - 1)) * 100)}%`).join(', ');
+  const { profile } = travel();
+  return `<p class="lg-lead">${esc(t('score.legend', { mode: t(`every.mode.${profile.id}`).toLowerCase() }))}</p>
+    <div class="score-ramp" style="background:linear-gradient(90deg, ${stops})" aria-hidden="true"></div>
+    <div class="score-ramp-axis"><span>0</span><span>50</span><span>100</span></div>
+    <p class="lg-lead"><button type="button" class="linkbtn" data-prefs>🎯 ${esc(t('prefs.open'))}</button></p>`;
+}
+export function scoreChipHtml() {
+  return `<h3 style="--c:#0868ac"><span class="dot">🎯</span>${esc(t('score.group'))}</h3><div class="chips">
+    <label class="chip" data-layer="${SCORE_LAYER}" style="--c:#0868ac"><input type="checkbox" value="${SCORE_LAYER}"><span class="emo">🎯</span><span>${esc(t('score.layer'))}</span><em class="status"></em></label></div>
+    <p class="drawer-hint">${esc(t('score.hint'))} <button type="button" class="linkbtn" data-prefs>${esc(t('prefs.open'))}</button></p>`;
+}
+
+// ---------- "What matters to me" ----------
+function dialogEl() {
+  let d = document.getElementById('prefs');
+  if (d) return d;
+  d = document.createElement('dialog');
+  d.id = 'prefs';
+  d.setAttribute('aria-labelledby', 'prefs-title');
+  document.body.append(d);
+  d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+  d.addEventListener('input', onPrefsInput);
+  d.addEventListener('change', onPrefsInput);
+  d.addEventListener('click', onPrefsClick);
+  return d;
+}
+function prefsHtml() {
+  const prof = ctx.getProfile();
+  const modes = TRAVEL.filter((p) => ['walk', 'slow', 'wheel', 'bike'].includes(p.id));
+  return `<div class="dlg-head"><div><p class="kicker">🎯 ${esc(t('prefs.kicker'))}</p><h2 id="prefs-title">${esc(t('prefs.title'))}</h2></div><button type="button" class="x" data-close aria-label="${esc(t('prefs.close'))}">×</button></div>
+  <div class="prefs-body">
+    <p class="muted">${esc(t('prefs.lead'))}</p>
+    <div class="prefs-row" role="group" aria-label="${esc(t('prefs.presets'))}"><span class="prefs-lbl">${esc(t('prefs.presets'))}</span>
+      ${Object.keys(SCORE.presets).map((k) => `<button type="button" class="pill" data-preset="${k}">${esc(t(`prefs.preset.${k}`))}</button>`).join('')}
+      <button type="button" class="pill" data-preset="reset">${esc(t('prefs.reset'))}</button></div>
+    <div class="prefs-row" role="group" aria-label="${esc(t('prefs.how'))}"><span class="prefs-lbl">${esc(t('prefs.how'))}</span>
+      ${modes.map((p) => `<button type="button" class="pill" data-mode="${p.id}" aria-pressed="${p.id === prof.id}">${p.icon} ${esc(p.name)}</button>`).join('')}</div>
+    <ul class="prefs-list">${CATEGORIES.map((c) => `<li style="--c:${c.color}">
+      <label for="w-${c.id}"><span aria-hidden="true">${c.icon}</span> ${esc(c.name)}</label>
+      <input type="range" id="w-${c.id}" min="0" max="5" step="1" value="${prefs.weights[c.id]}" data-w="${c.id}" aria-valuetext="${esc(t(`prefs.w${prefs.weights[c.id]}`))}">
+      <output for="w-${c.id}">${esc(t(`prefs.w${prefs.weights[c.id]}`))}</output>
+      <span class="prefs-adv"><label>${esc(t('prefs.half'))} <input type="number" min="2" max="30" step="1" value="${prefs.half[c.id]}" data-half="${c.id}"> min</label>
+        <label>${esc(t('prefs.nth'))} <select data-nth="${c.id}"><option value="1"${prefs.nth[c.id] === 1 ? ' selected' : ''}>${esc(t('prefs.nth1'))}</option><option value="3"${prefs.nth[c.id] === 3 ? ' selected' : ''}>${esc(t('prefs.nth3'))}</option></select></label></span>
+    </li>`).join('')}</ul>
+    <details class="prefs-more"><summary>${esc(t('prefs.advanced'))}</summary>
+      <p class="muted">${esc(t('prefs.advanced_lead'))}</p>
+      <label class="prefs-steep">${esc(t('prefs.steep'))} <select data-steep><option value="2"${prefs.steep === 2 ? ' selected' : ''}>${esc(t('prefs.steep2'))}</option><option value="3"${prefs.steep === 3 ? ' selected' : ''}>${esc(t('prefs.steep3'))}</option><option value="5"${prefs.steep === 5 ? ' selected' : ''}>${esc(t('prefs.steep5'))}</option></select></label>
+      <p class="prefs-formula">${t('prefs.formula')}</p>
+      <p><a href="https://github.com/kalfasyan/citycore/blob/main/docs/SCORING.md" target="_blank" rel="noopener">${esc(t('prefs.more'))} ↗</a></p>
+    </details>
+    <label class="field-check prefs-map"><input type="checkbox" data-map${gridOn ? ' checked' : ''}> ${esc(t('prefs.map'))}</label>
+    <p class="muted prefs-private">🔒 ${esc(t('prefs.private'))}</p>
+  </div>`;
+}
+export function openPrefs() {
+  const d = dialogEl();
+  d.innerHTML = prefsHtml();
+  d.classList.toggle('adv', !!d.querySelector('.prefs-more[open]'));
+  if (!d.open) d.showModal();
+}
+let applyTimer = 0;
+function changed() {
+  savePrefs();
+  ctx.writeHash();
+  clearTimeout(applyTimer);
+  // The score map and the card follow the sliders straight away; the work is small.
+  applyTimer = setTimeout(() => { if (gridOn) paintGrid(); refreshEveryday(); }, 30);
+}
+function onPrefsInput(e) {
+  const el = e.target;
+  if (el.dataset.w) {
+    prefs.weights[el.dataset.w] = Number(el.value);
+    const out = el.nextElementSibling;
+    out.textContent = t(`prefs.w${el.value}`);
+    el.setAttribute('aria-valuetext', out.textContent);
+    return changed();
+  }
+  if (el.dataset.half && e.type === 'change') { const v = Math.max(2, Math.min(30, Math.round(Number(el.value) || 0))); el.value = v; prefs.half[el.dataset.half] = v; return changed(); }
+  if (el.dataset.nth) { prefs.nth[el.dataset.nth] = Number(el.value); return changed(); }
+  if (el.matches('[data-steep]')) { prefs.steep = Number(el.value); return changed(); }
+  if (el.matches('[data-map]') && e.type === 'change') return ctx.setLayer(SCORE_LAYER, el.checked);
+}
+function onPrefsClick(e) {
+  const d = document.getElementById('prefs');
+  if (e.target.closest('[data-close]')) return d.close();
+  if (e.target.closest('summary')) { setTimeout(() => d.classList.toggle('adv', !!d.querySelector('.prefs-more[open]')), 0); return; }
+  const p = e.target.closest('[data-preset]');
+  if (p) {
+    const k = p.dataset.preset;
+    if (k === 'reset') prefs = defaults();
+    else { Object.assign(prefs.weights, SCORE.presets[k].weights); ctx.setProfile(SCORE.presets[k].mode); }
+    changed();
+    return openPrefs();
+  }
+  const m = e.target.closest('[data-mode]');
+  if (m) { ctx.setProfile(m.dataset.mode); changed(); return openPrefs(); }
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-prefs]')) { e.preventDefault(); openPrefs(); } });
+
+/**
+ * `c`: { map, placesReady, getProfile(), setProfile(id), writeHash(), setLayer(id, on), activeKey() }.
+ */
+export function initEveryday(c) {
+  ctx = c;
+  ctx.map.on('zoomend', syncZoom);
+}
+/** The travel mode changed: repaint the score map for it. */
+export function travelChanged() { if (gridOn) paintGrid(); }
+function gridScore(grid, lists, j, kmh) {
+  const n = grid.cells.length;
+  return overall(CATEGORIES.map((c, i) => {
+    const v = lists[i] ? lists[i][(prefs.nth[c.id] === 3 ? n : 0) + j] : -1;
+    return { id: c.id, weight: prefs.weights[c.id], half: prefs.half[c.id], minutes: v >= 0 ? minutesFor(v * 10, kmh) : null, missing: !lists[i] || (grid.counts?.[c.id] ?? 0) < 3 };
+  }), prefs.steep).score;
+}
+/** The score for a square of the saved grid (for checks): null when the spot is not in the grid. */
+export async function gridScoreAt(lat, lon) {
+  const grid = await getGrid();
+  if (!grid) return null;
+  const j = cellAt(grid, lat, lon);
+  if (j < 0) return null;
+  const { mode, kmh } = travel();
+  return gridScore(grid, CATEGORIES.map((c) => grid[mode][c.id] || null), j, kmh);
+}
