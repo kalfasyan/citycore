@@ -97,8 +97,10 @@ async function overlayLayer(cfg) {
       if (f) {
         layer = L.tileLayer(`${host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`, {
           opacity: cfg.opacity, maxNativeZoom: 7, maxZoom: 21, attribution: 'Radar: RainViewer',
+          crossOrigin: 'anonymous', // so the tiles can be read to tell "no rain" from "not working"
         });
         layer._label = new Date(f.time * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: CITY.timezone });
+        watchRain(cfg, layer);
       }
     } catch { /* handled below */ }
   } else if (cfg.kind === 'sentinel') {
@@ -146,16 +148,77 @@ async function landCoverAt(lat, lon) {
   return WORLDCOVER[v] ? v : null;
 }
 
+// The rain radar's frame is often empty over the city: no colour means no rain, but a map that does
+// not change looks broken. Once its tiles are in, look at the pixels in view and say which it is.
+function rainInView(layer) {
+  for (const { el, coords } of Object.values(layer._tiles || {})) {
+    if (!el.complete || !el.naturalWidth) continue;
+    const view = map.getPixelBounds(map.getCenter(), coords.z);
+    const x0 = Math.max(0, Math.floor(view.min.x - coords.x * 256)), y0 = Math.max(0, Math.floor(view.min.y - coords.y * 256));
+    const x1 = Math.min(256, Math.ceil(view.max.x - coords.x * 256)), y1 = Math.min(256, Math.ceil(view.max.y - coords.y * 256));
+    if (x1 <= x0 || y1 <= y0) continue;
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(el, 0, 0);
+    const d = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data; // throws if the tile was not served with CORS
+    for (let k = 3; k < d.length; k += 4) if (d[k]) return true;
+  }
+  return false;
+}
+function watchRain(cfg, layer) {
+  let told = false;
+  const check = () => {
+    if (!map.hasLayer(layer)) return;
+    let wet;
+    try { wet = rainInView(layer); } catch { return; } // cannot read the tiles: leave the frame time
+    setStatus(cfg, wet ? `frame ${layer._label}` : `no rain · ${layer._label}`);
+    if (!wet && !told && !booting) toast(`☀️ No rain on the radar over this part of ${CITY.name} right now (as of ${layer._label}).`, 5000);
+    told = true;
+  };
+  layer.on('add', () => { told = false; });
+  layer.on('load', check);
+  map.on('moveend', () => { if (map.hasLayer(layer) && !layer.isLoading()) check(); });
+}
+
+// A pill over the map while something slow is on its way (the satellite image), so the map does
+// not look stuck. One message at a time; busy(null) hides it.
+function busy(msg) {
+  let el = $('#map-busy');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'map-busy';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    document.body.append(el);
+  }
+  if (msg) el.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>${esc(msg)}</span>`;
+  el.classList.toggle('show', !!msg);
+}
+function setBusyStatus(cfg, text) {
+  const status = document.querySelector(`[data-layer="${cfg.id}"] .status`);
+  if (!status) return;
+  status.textContent = text;
+  status.classList.add('busy');
+}
+
 async function toggleOverlay(cfg, on) {
   const row = document.querySelector(`[data-layer="${cfg.id}"]`);
   const status = row?.querySelector('.status');
+  status?.classList.remove('busy');
   if (on) {
-    if (status) status.textContent = 'loading…';
+    if (cfg.kind === 'sentinel') {
+      setBusyStatus(cfg, 'searching…');
+      busy('🛰️ Looking for the newest satellite image…');
+    } else if (status) status.textContent = 'loading…';
     const layer = await overlayLayer(cfg);
+    if (cfg.kind === 'sentinel' && !layer && cfg._why !== 'superseded') busy(null);
     if (!layer && cfg._why === 'superseded') return; // turned off, or asked again, while loading
     if (row && !row.querySelector('input').checked) { if (status) status.textContent = ''; return; } // turned off while loading
+    status?.classList.remove('busy');
     if (!layer) {
       if (status) status.textContent = cfg._why || 'not available right now';
+      if (cfg.kind === 'sentinel' && !booting) toast(`😕 No satellite image: ${cfg._why || 'not available right now'}.`, 5000);
       row?.querySelector('input')?.removeAttribute('checked');
       if (row) row.querySelector('input').checked = false;
       state.layers.delete(cfg.id);
@@ -165,13 +228,13 @@ async function toggleOverlay(cfg, on) {
     }
     layer.addTo(map);
     const tooFar = cfg.minZoom && map.getZoom() < cfg.minZoom;
-    if (status) status.textContent = layer._status || (layer._label ? `frame ${layer._label}` : (tooFar ? 'zoom in to see' : ''));
+    if (status && !(cfg.kind === 'sentinel' && layer.isLoading?.())) status.textContent = layer._status || (layer._label ? `frame ${layer._label}` : (tooFar ? 'zoom in to see' : ''));
     state.layers.add(cfg.id);
     showLegend(cfg.id);
     if (tooFar && !booting) toast(`🔍 ${cfg.name} only appear when you zoom in to street level.`, 4500);
   } else {
     if (overlayLayers[cfg.id]) map.removeLayer(overlayLayers[cfg.id]);
-    if (cfg.kind === 'sentinel') sat.seq++; // a search still running is no longer wanted
+    if (cfg.kind === 'sentinel') { sat.seq++; busy(null); } // a search still running is no longer wanted
     if (status) status.textContent = '';
     state.layers.delete(cfg.id);
     renderLegends();
@@ -204,15 +267,41 @@ async function satelliteLayer(cfg) {
     });
     layer._status = `${new Date(scene.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}${scene.cloud != null ? ` · ${Math.round(scene.cloud)}% cloud` : ''}`;
     layer.on('add', () => baseLayers[state.base]?.bringToBack()); // under the other overlays, over the base map
+    watchSatTiles(cfg, layer);
     sat.scene = scene;
     overlayLayers[cfg.id] = layer;
-    if (!booting) toast(`🛰️ Sentinel-2 image of ${niceDate(scene.date)}${scene.cloud != null ? `, ${Math.round(scene.cloud)}% cloudy` : ''}.`, 4000);
+    if (!booting) toast(`🛰️ Found the Sentinel-2 image of ${niceDate(scene.date)}${scene.cloud != null ? `, ${Math.round(scene.cloud)}% cloudy` : ''}.`, 4000);
     return layer;
   } catch {
     cfg._why = my === sat.seq ? 'the satellite catalogue did not answer' : 'superseded';
     if (my === sat.seq && overlayLayers[cfg.id]) map.removeLayer(overlayLayers[cfg.id]);
     return null;
   }
+}
+// The image is read straight from a large file on AWS, tile by tile, which can take a while
+// (longest the first time). Say so while it draws, and say plainly if it cannot be drawn.
+function watchSatTiles(cfg, layer) {
+  let ok = 0, bad = 0;
+  const mine = () => map.hasLayer(layer) && overlayLayers[cfg.id] === layer;
+  layer.on('loading', () => {
+    if (!mine()) return;
+    ok = bad = 0;
+    setBusyStatus(cfg, 'drawing…');
+    busy('🛰️ Drawing the satellite image… this can take up to a minute');
+  });
+  layer.on('tileload', () => { ok++; });
+  layer.on('tileerror', () => { bad++; });
+  layer.on('load', () => {
+    if (!mine()) return;
+    busy(null);
+    const status = document.querySelector(`[data-layer="${cfg.id}"] .status`);
+    status?.classList.remove('busy');
+    if (bad && !ok) {
+      setStatus(cfg, 'could not be drawn');
+      toast('😕 The satellite image could not be drawn. Try again in a moment, or open it in Vresto Lite.', 6000);
+    } else setStatus(cfg, layer._status);
+  });
+  layer.on('remove', () => { if (overlayLayers[cfg.id] === layer) busy(null); });
 }
 function satLegend() {
   const s = sat.scene;
