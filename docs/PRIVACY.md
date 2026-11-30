@@ -13,6 +13,7 @@ have to do. It is a practical checklist, not legal advice.
 | Rate-limit key: salted SHA-256 of the IP address | `ip_hash` in both tables | Same as above | 1 day |
 | Report text, approved place details | Supabase | Everyone (public views) | As long as useful |
 | Language, cached data, "already reported" | The visitor's own `localStorage` | Nobody but the visitor | Until they clear it |
+| My routes (uploaded or drawn), personal score priorities | The visitor's own IndexedDB / `localStorage` | Nobody but the visitor. Points of a drawn leg that follows paths go to FOSSGIS Valhalla only when the site has no street graph for the area | Until they delete them or clear storage |
 
 No cookies, no analytics, no third-party scripts or fonts: the display font is served from
 `vendor/fonts/`, so no visitor address goes to a font host. Third-party data services (tiles,
