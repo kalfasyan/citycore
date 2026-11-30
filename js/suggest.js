@@ -4,10 +4,14 @@
 // approved places show on the map in the "Added by visitors" layer, until the keeper adds them
 // to OpenStreetMap by hand and ticks "in OSM". Nothing is ever sent to OpenStreetMap from here.
 // Without Supabase, the form opens a pre-filled GitHub issue instead. Setup: docs/PLACES.md.
+// Once the visitor picks a kind of place, the form offers nearby places of that kind that Overture
+// Maps knows and OpenStreetMap does not ("Is it one of these?", js/found-core.js); picking one fills in the form.
 import { CITY, PLACES, BUSINESSES } from './config.js';
+import { politeFetch } from './net.js';
+import { FOUND_KINDS, nearbyFound, foundNote, sameName, withoutFoundNote } from './found-core.js';
 import { SB, sb, REPORT } from './report.js';
 import { t } from './i18n.js';
-import { suggestCategories, buildSuggestion, categoryLook, osmLinks } from './suggest-core.js';
+import { suggestCategories, buildSuggestion, categoryLook, osmLinks, metres, LIMITS } from './suggest-core.js';
 
 const L = window.L;
 const $ = (s, el = document) => el.querySelector(s);
@@ -19,6 +23,8 @@ let ctx = null;   // {map, state, reportBtn, writeHash, showLegend, renderLegend
 let spot = null;  // {lat, lon, where}
 let rows = null;
 let layer = null;
+let found = null;   // promise of data/overture/<city>/places.json ({release, data}), or of null when there is none
+let picked = null;  // the Overture place the visitor picked in the form
 
 // ---------- the form ----------
 export function openSuggest(s) {
@@ -30,11 +36,49 @@ export function openSuggest(s) {
   $('#suggest-done').hidden = true;
   $('#suggest-err').textContent = '';
   $('#suggest-other-row').hidden = true;
+  $('#suggest-found').hidden = true;
+  picked = null;
   $('#suggest-contact-row').hidden = !SB;
   $('#suggest-ctx').innerHTML = `<dt>${esc(t('suggest.at'))}</dt><dd>${esc(s.where || '')} <span class="muted">${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}</span></dd>`;
   $('#suggest-send').textContent = SB ? t('suggest.send') : t('suggest.send_github');
   dlg.showModal();
-  setTimeout(() => f.name.focus(), 50);
+  setTimeout(() => f.category.focus(), 50);
+}
+
+// ---------- "Is it one of these?" ----------
+const loadFound = () => (found ||= politeFetch(new URL(`data/overture/${CITY.id}/places.json`, location.href).href, {}, 15000)
+  .then((r) => (r.ok ? r.json() : null)).catch(() => null));
+
+async function showFound(cat) {
+  const box = $('#suggest-found');
+  picked = null;
+  if (!FOUND_KINDS.has(cat) || !spot) { box.hidden = true; return; }
+  const file = await loadFound();
+  if ($('#suggest-category').value !== cat) return; // the visitor picked another kind meanwhile
+  if (!file?.data) { box.hidden = true; return; }
+  // Leave out what visitors already added and a reviewer approved.
+  const added = (p) => (rows || []).some((r) => metres(r, p) <= 100 && sameName(r.name, p.name));
+  const list = nearbyFound(file.data, spot, cat).filter((p) => !added(p));
+  const credit = `<p class="credit">${esc(t('suggest.found.credit', { release: file.release || '' }))}</p>`;
+  if (!list.length) {
+    box.innerHTML = `<p>${esc(t('suggest.found.none'))}</p>`;
+  } else {
+    box.innerHTML = `<p>${esc(t('suggest.found.lead'))}</p><ul>${list.map((p, i) => `<li><button type="button" data-found="${i}" aria-pressed="false"><span><b>${esc(p.name)}</b>${p.addr ? `<span class="addr">${esc(p.addr)}</span>` : ''}</span><small>${esc(t('suggest.found.metres', { m: p.d }))}</small></button></li>`).join('')}</ul>${credit}`;
+    box.querySelectorAll('[data-found]').forEach((b) => b.addEventListener('click', () => pick(list[Number(b.dataset.found)], b, file.release)));
+  }
+  box.hidden = false;
+}
+
+function pick(p, btn, release) {
+  const f = $('#suggest-form');
+  const again = picked?.id === p.id;
+  $('#suggest-found').querySelectorAll('[data-found]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+  if (again) { picked = null; return; }
+  picked = { ...p, release };
+  btn.setAttribute('aria-pressed', 'true');
+  f.name.value = p.name;
+  if (p.web && !f.website.value) f.website.value = p.web;
+  $('#suggest-err').textContent = '';
 }
 
 function categoryOptions() {
@@ -60,7 +104,10 @@ async function send(row) {
 export function initSuggest(c) {
   ctx = c;
   $('#suggest-category').innerHTML = categoryOptions();
-  $('#suggest-category').addEventListener('change', (e) => { $('#suggest-other-row').hidden = e.target.value !== 'other'; });
+  $('#suggest-category').addEventListener('change', (e) => {
+    $('#suggest-other-row').hidden = e.target.value !== 'other';
+    showFound(e.target.value);
+  });
   $('#suggest-close').addEventListener('click', () => $('#suggest').close());
   $('#suggest-done button').addEventListener('click', () => $('#suggest').close());
   $('#suggest').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
@@ -70,8 +117,11 @@ export function initSuggest(c) {
     const f = e.currentTarget;
     const err = $('#suggest-err');
     if (f.hp.value) { f.hidden = true; $('#suggest-done').hidden = false; return; } // a bot filled the hidden field
+    // Tell the reviewer where a picked place came from, unless the visitor renamed it to something else.
+    const from = picked && sameName(picked.name, f.name.value) ? foundNote(picked, picked.release) : '';
     const out = buildSuggestion({
-      name: f.name.value, category: f.category.value, other: f.other.value, details: f.details.value, hours: f.hours.value,
+      name: f.name.value, category: f.category.value, other: f.other.value,
+      details: [f.details.value.trim().slice(0, LIMITS.details - from.length - 2), from].filter(Boolean).join('\n\n'), hours: f.hours.value,
       website: f.website.value, contact: SB ? f.contact.value : '', lat: spot.lat, lon: spot.lon,
       link: `${location.origin}${location.pathname}${location.search}#p=${spot.lat.toFixed(5)},${spot.lon.toFixed(5)}`,
     }, { cityId: CITY.id, bounds: CITY.bounds, categories: CATEGORIES });
@@ -117,7 +167,8 @@ const safeUrl = (u) => (/^https?:\/\//i.test(u) ? u : '');
 function popupHtml(row) {
   const look = categoryLook(row, CATEGORIES);
   const lines = [`<small>${esc(look.icon)} ${esc(look.name)}</small>`];
-  if (row.details) lines.push(`<small>${esc(row.details)}</small>`);
+  const details = withoutFoundNote(row.details);
+  if (details) lines.push(`<small>${esc(details)}</small>`);
   if (row.opening_hours) lines.push(`<small>🕒 ${esc(row.opening_hours)}</small>`);
   if (safeUrl(row.website)) lines.push(`<small><a href="${esc(row.website)}" target="_blank" rel="noopener nofollow ugc">${esc(t('suggest.popup.website'))} ↗</a></small>`);
   lines.push(`<small class="muted">🙋 ${esc(t('suggest.popup.by'))}</small>`);

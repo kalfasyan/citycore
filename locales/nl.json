@@ -116,5 +116,9 @@
   "suggest.popup.website": "Website",
   "suggest.popup.by": "Toegevoegd door een bezoeker, bekeken voor het op de kaart kwam",
   "suggest.popup.source": "Bezoekers van deze kaart",
-  "suggest.popup.osm": "deze plek op OpenStreetMap"
+  "suggest.popup.osm": "deze plek op OpenStreetMap",
+  "suggest.found.lead": "Is het een van deze? Tik erop om het formulier in te vullen.",
+  "suggest.found.none": "Overture Maps kent in de buurt geen andere plek van deze soort. Typ de naam hieronder.",
+  "suggest.found.metres": "{m} m",
+  "suggest.found.credit": "Dit zijn plekken in de buurt uit Overture Maps (versie {release}) die onze kaart nog niet toont. Iemand kijkt de jouwe nog na voor ze op de kaart komt."
 }

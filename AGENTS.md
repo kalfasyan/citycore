@@ -227,8 +227,10 @@ lib/new-city.js:         The lookups and file writing behind new-city.
 lib/countries.js:        Languages, emergency number and time zone per country. Add a line for a new country.
 locales/:                en.json is the reference. Every other file has the same keys.
 data/osm/<id>/:          Saved OpenStreetMap layers per city, refreshed weekly by the Action.
+data/overture/<id>/:     Overture Maps places that OSM lacks, offered in the Add a missing place form; refreshed monthly.
 scripts/:                new-city, check-city, smoke, fetch-osm, fetch-feeds, list-cities, i18n-check,
-                         clip-worldcover.py (land cover copy), fetch-housing (Leuven only).
+                         clip-worldcover.py (land cover copy), fetch-housing (Leuven only),
+                         fetch-overture.py + overture-gaps (places OSM lacks, for the Add a missing place form).
 test/:                   npm test (node --test, no dependencies, no network).
 js/suggest.js:           "Add a missing place" form and the approved-places layer (docs/PLACES.md).
 review.html, js/review.js: The keeper's page for approving visitors' places.

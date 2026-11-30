@@ -12,6 +12,33 @@ showing our copy (the OpenStreetMap layers show it from then on).
 
 It works for every city on one site: each suggestion carries the city id.
 
+## Is it one of these?
+
+The map's shops, cafés and everyday places come from OpenStreetMap, so asking OpenStreetMap again
+would only find what the map already shows. Instead, once a visitor picks **what kind of place** it
+is, the form lists up to 8 places of that kind within 300 m that **Overture Maps** knows and our
+OpenStreetMap copy does not, nearest first. Tapping one fills in the name (and the website, if
+Overture has one). The visitor's clicked spot stays the place's position.
+
+- **Why Overture Maps:** it is built mostly from Meta's business pages, plus Microsoft, Foursquare,
+  BrightQuery and others, and a new release comes out every month. It may be stored and reused
+  (CDLA Permissive 2.0, a few sources Apache 2.0 or CC0) and needs no account or key. Google Places
+  may not be stored or shown on a non-Google map, and Foursquare's live API needs a key
+  ([research note](research/google-places-vs-open-data.md)).
+- **How it gets here:** Overture has no live API. The **Refresh Overture places** Action
+  (`.github/workflows/overture-snapshot.yml`) runs on the 25th of each month: `scripts/fetch-overture.py`
+  reads the city's box from Overture's files on AWS Open Data, and `scripts/overture-gaps.mjs` keeps
+  open places with a confidence of at least 0.6, of a kind the form offers, with no OpenStreetMap place
+  of a matching name nearby. The result is `data/overture/<city id>/places.json` (about 400 KB for
+  Leuven, loaded only when the form needs it). The rules are in `js/found-core.js`.
+- **What the reviewer sees:** a picked place adds a line to the details, such as *Found in Overture
+  Maps Places (release 2026-11-18.0): <id>, from meta. Address there: Tiensestraat 83. Its pin is at
+  …*. That line is hidden from visitors in the place's popup. Overture pins are sometimes a street or
+  two off, so check the spot.
+- **Adding it to OpenStreetMap:** treat Overture as a hint, not a source to copy. Confirm the place
+  yourself (a visit, the business's own website) before adding it to OSM.
+- **No file for a city:** the form simply works as before.
+
 ## Setting it up (Supabase, about 5 minutes)
 
 This uses the same Supabase project as the mistake reports ([REPORTS.md](REPORTS.md)).
@@ -68,5 +95,7 @@ instead, and the **Added by visitors** layer is hidden.
 |---|---|
 | `js/suggest.js` | The form and the "Added by visitors" layer |
 | `js/suggest-core.js` | Checking the form, the kinds of place, duplicate detection (tested in `test/suggest.test.js`) |
+| `js/found-core.js` | "Is it one of these?": Overture categories to our kinds, matching against OpenStreetMap, nearby places (tested in `test/found.test.js`) |
+| `scripts/fetch-overture.py`, `scripts/overture-gaps.mjs`, `.github/workflows/overture-snapshot.yml` | The monthly copy in `data/overture/<city id>/places.json` |
 | `review.html`, `js/review.js`, `css/review.css` | The review page |
 | `docs/supabase-places.sql` | Tables, rules and the public view |

@@ -116,5 +116,9 @@
   "suggest.popup.website": "Website",
   "suggest.popup.by": "Added by a visitor, checked before it went on the map",
   "suggest.popup.source": "Visitors of this map",
-  "suggest.popup.osm": "this spot on OpenStreetMap"
+  "suggest.popup.osm": "this spot on OpenStreetMap",
+  "suggest.found.lead": "Is it one of these? Tap it to fill in the form.",
+  "suggest.found.none": "Overture Maps has no other place of this kind close by. Type the name below.",
+  "suggest.found.metres": "{m} m",
+  "suggest.found.credit": "These are nearby places from Overture Maps (release {release}) that our map does not show yet. Someone still checks yours before it goes on the map."
 }
