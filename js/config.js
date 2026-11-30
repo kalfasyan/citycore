@@ -111,6 +111,8 @@ const GLOBAL_PLACES = [
   { id: 'bicycle_parking', name: 'Bike parking', icon: '🅿️', color: '#0369a1', tag: 'amenity=bicycle_parking' },
   { id: 'bike_rental', name: 'Shared bikes', icon: '🚲', color: '#0d9488', tag: 'amenity=bicycle_rental' },
   { id: 'charging', name: 'EV charging points', icon: '🔌', color: '#16a34a', tag: 'amenity=charging_station' },
+  { id: 'car_sharing', name: 'Shared cars', icon: '🚙', color: '#0369a1', tag: 'amenity=car_sharing',
+    note: 'A car-sharing spot: members book a car in the app or on the website of the operator named here.' },
   { id: 'bus_stop', name: 'Bus stops', icon: '🚌', color: '#ca8a04', tag: 'highway=bus_stop', type: 'node' },
   { id: 'station', name: 'Train stations', icon: '🚆', color: '#1d4ed8', tag: 'railway=station' },
   { id: 'library', name: 'Libraries', icon: '📚', color: '#9333ea', tag: 'amenity=library' },
