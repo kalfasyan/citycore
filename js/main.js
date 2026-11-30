@@ -18,6 +18,7 @@ import { initLocate } from './locate.js';
 import { initSheet } from './sheet.js';
 import { initQuickZoom, singleTap } from './gestures.js';
 import { initI18n, t, lang } from './i18n.js';
+import { rate as rateAir, worst as worstAir } from './air.js';
 
 // Interface language first, so everything drawn below can use t().
 await initI18n(CITY.languages || ['en'], { city: CITY.name });
@@ -781,7 +782,12 @@ const WMO = {
 const wmoEmoji = (c) => (c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 67 ? '🌧️' : c <= 77 ? '🌨️' : c <= 82 ? '🌦️' : c <= 86 ? '🌨️' : '⛈️');
 const WORLDCOVER = { 10: 'Trees', 20: 'Shrubland', 30: 'Grassland', 40: 'Cropland', 50: 'Built-up', 60: 'Bare or sparse vegetation', 70: 'Snow and ice', 80: 'Open water', 90: 'Herbaceous wetland', 95: 'Mangroves', 100: 'Moss and lichen' };
 const WORLDCOVER_EMOJI = { 10: '🌳', 20: '🌿', 30: '🌾', 40: '🚜', 50: '🏘️', 60: '🏜️', 70: '❄️', 80: '🌊', 90: '🪷', 95: '🌴', 100: '🍄' };
-const AQI = [[20, 'good', '😊'], [40, 'fair', '🙂'], [60, 'moderate', '😐'], [80, 'poor', '😷'], [100, 'very poor', '😫'], [Infinity, 'extremely poor', '☠️']];
+const AQI = [[20, 'good', '😊'], [40, 'fair', '🙂'], [60, 'moderate', '😐'], [80, 'poor', '😷'], [100, 'very_poor', '😫'], [Infinity, 'extremely_poor', '☠️']];
+// One row per pollutant: plain name, what it is, a coloured level and a bar over the EEA bands (js/air.js).
+const aqRow = (r) => `<li class="aq-row" data-level="${r.levelId}">
+    <div class="aq-head"><span class="aq-name">${esc(t(`air.${r.key}.name`))}</span><span class="aq-lvl">${esc(t(`air.level.${r.levelId}`))}</span></div>
+    <div class="aq-bar" aria-hidden="true"><b style="left:${r.pos}%"></b></div>
+    <p class="aq-foot"><span>${esc(t(`air.${r.key}.what`))}</span><span class="aq-raw">${r.value} µg/m³</span></p></li>`;
 
 function translate(s) {
   const k = String(s).trim().toLowerCase();
@@ -1211,12 +1217,15 @@ async function drill(lat, lon, { pan = false } = {}) {
   airQuality(lat, lon).then((j) => {
     if (!alive()) return;
     const c = j.current;
-    const [, label, face] = AQI.find(([max]) => c.european_aqi <= max) || [];
+    const [, level, face] = AQI.find(([max]) => c.european_aqi <= max) || [];
     const pos = Math.min(100, Math.max(0, c.european_aqi));
-    aq.set(`<p class="big">${face} ${esc(label)} <small>· European AQI ${Math.round(c.european_aqi)}</small></p>
-      <div class="gauge" aria-hidden="true"><b style="left:${pos}%"></b><span style="left:0">good</span><span style="right:0">very poor</span></div>
-      <div class="chips-row"><span>PM2.5 <b>${c.pm2_5}</b> µg/m³</span><span>NO₂ <b>${c.nitrogen_dioxide}</b> µg/m³</span><span>Ozone <b>${c.ozone}</b> µg/m³</span></div>
-      <p class="explain">Model estimate (Copernicus CAMS, about 10 km grid), not a street-level measurement.</p>`);
+    const rows = rateAir(c);
+    const main = worstAir(rows);
+    aq.set(`<p class="big">${face} ${esc(t(`air.level.${level}`))} <small>· ${esc(t('air.index'))} ${Math.round(c.european_aqi)}</small></p>
+      <div class="gauge" aria-hidden="true"><b style="left:${pos}%"></b><span style="left:0">${esc(t('air.level.good'))}</span><span style="right:0">${esc(t('air.level.very_poor'))}</span></div>
+      <p class="aq-sum">${esc(t(`air.advice.${level}`))}${main && main.level > 0 ? ` ${esc(t('air.main', { name: t(`air.${main.key}.name`) }))}` : ''}</p>
+      <ul class="aq-list">${rows.map(aqRow).join('')}</ul>
+      <p class="explain">${esc(t('air.explain'))}</p>`);
   }).catch(() => alive() && aq.fail('The air quality service did not answer.', { href: 'https://www.irceline.be/en', text: 'IRCEL-CELINE' }));
 
   // Surface: elevation, shown as a stack of 3 m storeys.
