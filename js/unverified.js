@@ -11,7 +11,7 @@ import { CITY, SOURCES } from './config.js';
 import { politeFetch } from './net.js';
 import { onMap, settleUnverified, byKind } from './found-core.js';
 import { osmLinks, placeTarget } from './suggest-core.js';
-import { withEdit, editNoteHtml, editsReady, approvedEdits, visitorPlaces } from './suggest.js';
+import { withEdit, editNoteHtml, editsReady, approvedEdits, visitorPlaces, visitorMarker } from './suggest.js';
 import { t } from './i18n.js';
 
 const L = window.L;
@@ -20,6 +20,7 @@ const safeUrl = (u) => (/^https?:\/\//i.test(u) ? u : /^[\w.-]+\.[a-z]{2,}(\/|$)
 
 let file = null;   // promise of {release, places}, or of null when the city has no copy
 const layers = {};
+const counts = {}; // kind id -> {visitor, unverified} drawn in its layer
 let reportBtn = null;
 
 /** Hand over the map's report button (main.js), so an unverified place can be flagged as wrong or closed. */
@@ -29,9 +30,12 @@ export function initUnverified(c) { reportBtn = c.reportBtn; }
 const load = () => (file ||= Promise.all([
   politeFetch(new URL(`data/overture/${CITY.id}/places.json`, location.href).href, {}, 15000).then((r) => (r.ok ? r.json() : null)).catch(() => null),
   visitorPlaces(), editsReady(),
-]).then(([j, visitor]) => (j?.data
-  ? { release: j.release || '', byKind: byKind(settleUnverified(j.data.filter((p) => onMap(p)), { visitor, edits: approvedEdits() })) }
-  : null)));
+]).then(([j, visitor]) => ({
+  release: j?.release || '',
+  byKind: j?.data ? byKind(settleUnverified(j.data.filter((p) => onMap(p)), { visitor, edits: approvedEdits() })) : {},
+  // Approved visitors' places, by kind: they belong in that kind's layer too, not only in "Places added by visitors".
+  visitor: byKind((visitor || []).map((r) => ({ ...r, cat: r.category }))),
+})));
 
 function popupHtml(kind, p, release) {
   // A visitor's approved edit (js/suggest.js) wins over what Overture says.
@@ -53,20 +57,22 @@ function popupHtml(kind, p, release) {
 }
 
 /**
- * Add or remove the unverified places of one kind (an entry of PLACES or BUSINESSES).
- * Returns how many are drawn, so the layer's chip can say so; 0 when there are none or no copy.
+ * Add or remove the extra places of one kind (an entry of PLACES or BUSINESSES): visitors' approved
+ * places and the unverified Overture places. Returns {visitor, unverified}: how many of each are
+ * drawn, so the layer's chip can say so (zeros when there are none).
  */
 export async function toggleUnverified(map, kind, on, osm = []) {
   if (!on) {
     if (layers[kind.id]) map.removeLayer(layers[kind.id]);
-    return 0;
+    return { visitor: 0, unverified: 0 };
   }
   const f = await load();
+  const mine = f.visitor[kind.id] || [];
   // OpenStreetMap is copied every week, Overture every month: drop what OSM has gained since.
-  const list = settleUnverified(f?.byKind[kind.id] || [], { osm });
-  if (!list.length) return 0;
+  const list = settleUnverified(f.byKind[kind.id] || [], { osm });
   if (!layers[kind.id]) {
     const g = L.layerGroup();
+    for (const row of mine) visitorMarker(row).addTo(g);
     for (const p of list) {
       L.marker([p.lat, p.lon], {
         icon: L.divIcon({ className: 'poi poi-unverified', html: `<span style="--c:${kind.color}"><b>${kind.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }),
@@ -74,10 +80,17 @@ export async function toggleUnverified(map, kind, on, osm = []) {
       }).bindPopup(() => popupHtml(kind, p, f.release)).addTo(g);
     }
     layers[kind.id] = g;
+    counts[kind.id] = { visitor: mine.length, unverified: list.length };
   }
   layers[kind.id].addTo(map);
-  return list.length;
+  return counts[kind.id];
 }
 
 /** Are unverified places of any of these kinds drawn right now? (For the map key.) */
-export const unverifiedShown = (map, ids) => ids.some((id) => layers[id] && map.hasLayer(layers[id]));
+export const unverifiedShown = (map, ids) => ids.some((id) => counts[id]?.unverified && map.hasLayer(layers[id]));
+
+/** The text of a layer's chip: "209", "209 + 2 by visitors", "209 + 2 by visitors + 39 unverified". */
+export const chipCount = (n, c) => {
+  const base = c?.visitor ? t('unverified.count_visitor', { n, visitor: c.visitor }) : `${n}`;
+  return c?.unverified ? t('unverified.count', { n: base, extra: c.unverified }) : base;
+};

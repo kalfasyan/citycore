@@ -74,7 +74,8 @@ the map shows OpenStreetMap's cafés as usual plus the unverified ones, and the 
   (`settleUnverified()` in `js/found-core.js`), so nothing waits for the monthly refresh and nothing is
   written back:
   - a visitor adds a place that Overture already shows, and you approve it: the visitor's place
-    replaces the unverified pin. They match by the Overture id (when the visitor picked it under
+    replaces the unverified pin, in the same layer (an approved visitor's place shows in its kind's
+    layer, such as *Cafés, bars and ice cream*, as well as in *Places added by visitors*). They match by the Overture id (when the visitor picked it under
     "Is it one of these?") or by a matching name within 100 m. The form also stops offering it.
   - you approve an edit to an unverified place: the popup shows the new name and website, a new kind
     moves the pin to that kind's layer, and **closed for good** takes the pin off the map.

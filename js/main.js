@@ -8,7 +8,7 @@ import { politeFetch } from './net.js';
 import { legendBody, keyList, mapSymbols } from './legend.js';
 import { initFind } from './find.js';
 import { initBusiness, businessHtml, toggleBusiness, businessOn } from './business.js';
-import { initUnverified, toggleUnverified, unverifiedShown } from './unverified.js';
+import { initUnverified, toggleUnverified, unverifiedShown, chipCount } from './unverified.js';
 import { latestScene, vrestoLiteUrl } from './satellite.js';
 import { loadLibs, sentinelLayer, cogLayer, pixelAt } from './satellite-layer.js';
 import { PALETTE as WC_PALETTE, VIEWER as WC_VIEWER, FILE as WC_FILE_PATH, BOUNDS as WC_BOUNDS } from './worldcover.js';
@@ -398,7 +398,10 @@ async function togglePlace(p, on) {
     // Places Overture Maps knows and OpenStreetMap does not, marked unverified (js/unverified.js).
     const extra = await toggleUnverified(map, p, true, places[p.id]);
     if (row && !row.querySelector('input').checked) toggleUnverified(map, p, false); // turned off meanwhile
-    else if (extra) { if (status) status.textContent = t('unverified.count', { n: places[p.id].length, extra }); renderLegends(); }
+    else {
+      if (status) status.textContent = chipCount(places[p.id].length, extra);
+      if (extra.unverified) renderLegends();
+    }
   } else {
     if (placeLayers[p.id]) map.removeLayer(placeLayers[p.id]);
     toggleUnverified(map, p, false);
