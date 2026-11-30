@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { proximity, minutesFor, overall, scoreColor, RAMP, grade, levelWeight, LEVELS, share, CHOICE } from '../lib/score.js';
-import { buildAccess, categoryPoints, cellAt, insideLines } from '../lib/access.js';
+import { buildAccess, categoryPoints, cellAt, insideLines, openGrid, gridRanks } from '../lib/access.js';
 import { buildGraph, Graph } from '../lib/graph.js';
 import { CATEGORIES, SCORE, PLACES, BUSINESSES } from '../js/config.js';
 
@@ -118,11 +118,11 @@ test('the grid holds distances along streets to the nearest and third nearest pl
   const graph = new Graph(buildGraph(els));
   const shops = [0, 2, 4].map((j) => ({ lat: LAT0, lon: LON0 + j * DLON }));
   const bounds = [[LAT0 - 0.0005, LON0 - 0.0008], [LAT0 + 5 * D + 0.0005, LON0 + 5 * DLON + 0.0008]];
-  const g = buildAccess({ graph, points: { shop: shops, none: [] }, bounds, boundary: null });
+  const g = openGrid(buildAccess({ graph, points: { shop: shops, none: [] }, bounds, boundary: null, cell: 100, unit: 10 }));
   assert.equal(g.cells.length, g.rows * g.cols);
   assert.deepEqual(g.counts, { shop: 3, none: 0 });
   const n = g.cells.length;
-  const at = (lat, lon) => cellAt({ ...g, cellIndex: new Map(g.cells.map((c, i) => [c, i])) }, lat, lon);
+  const at = (lat, lon) => cellAt(g, lat, lon);
   const j0 = at(LAT0, LON0);
   assert.ok(g.walk.shop[j0] >= 0 && g.walk.shop[j0] <= 6, `next to a shop: ${g.walk.shop[j0]} tens of metres`);
   const third = g.walk.shop[n + j0] * 10;
@@ -136,4 +136,29 @@ test('the grid holds distances along streets to the nearest and third nearest pl
   assert.equal(g.walk.shop.length, 3 * n);
   assert.ok(g.walk.shop.slice(2 * n).every((v) => v === -1), 'only 3 shops: no 10th nearest');
   assert.equal(cellAt(g, 0, 0), -1);
+});
+
+test('the weekly grid: 50 m squares in 50 m steps, nearest only where one is enough', () => {
+  const LAT0 = 50.87; const LON0 = 4.70; const D = 0.001; const DLON = 0.00157;
+  const nid = (i, j) => 1000 + i * 10 + j;
+  const els = [];
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) els.push({ type: 'node', id: nid(i, j), lat: LAT0 + i * D, lon: LON0 + j * DLON });
+  let w = 1;
+  for (let i = 0; i < 6; i++) els.push({ type: 'way', id: w++, nodes: [0, 1, 2, 3, 4, 5].map((j) => nid(i, j)), tags: { highway: 'residential' } });
+  for (let j = 0; j < 6; j++) els.push({ type: 'way', id: w++, nodes: [0, 1, 2, 3, 4, 5].map((i) => nid(i, j)), tags: { highway: 'residential' } });
+  const graph = new Graph(buildGraph(els));
+  const shops = [0, 2, 4].map((j) => ({ lat: LAT0, lon: LON0 + j * DLON }));
+  const bounds = [[LAT0 - 0.0005, LON0 - 0.0008], [LAT0 + 5 * D + 0.0005, LON0 + 5 * DLON + 0.0008]];
+  const g = openGrid(buildAccess({ graph, points: { shop: shops, park: shops }, bounds, boundary: null, nearestOnly: ['park'] }));
+  assert.equal(g.cell, 50);
+  assert.equal(g.unit, 50);
+  assert.equal(g.cells.length, g.rows * g.cols, 'the steps between square numbers are undone');
+  assert.deepEqual(g.cells.slice(0, 3), [0, 1, 2]);
+  assert.deepEqual(gridRanks(g, 'park'), [1]);
+  assert.deepEqual(gridRanks(g, 'shop'), [1, 3, 10]);
+  assert.equal(g.walk.park.length, g.cells.length);
+  assert.equal(g.walk.shop.length, 3 * g.cells.length);
+  const top = cellAt(g, LAT0 + 5 * D, LON0 + 5 * DLON);
+  const along = g.walk.shop[top] * g.unit;
+  assert.ok(along > 600 && along < 800, `about 665 m: ${along}`);
 });

@@ -6,7 +6,7 @@ check it or argue with it.
 
 ## What is measured
 
-For each spot, and for every 100 m square of the city, CityCore finds the distance **along streets
+For each spot, and for every 50 m square of the city, CityCore finds the distance **along streets
 and paths** to the nearest place of each kind below and, for kinds where choice matters (cafés,
 shops, doctors), also to the 3rd and the 10th nearest. The kinds, with their starting weight and the time at which a
 place earns half its points:
