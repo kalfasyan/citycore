@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PLACES, BUSINESSES, CITY } from '../js/config.js';
 import { TEMP_EMAIL_DOMAINS, isTempEmail } from '../js/temp-email.js';
-import { suggestCategories, buildSuggestion, categoryLook, nearbySuggestions, metres, osmLinks } from '../js/suggest-core.js';
+import { suggestCategories, buildSuggestion, categoryLook, nearbySuggestions, metres, osmLinks, editChanges, placeTarget, targetLinks } from '../js/suggest-core.js';
 
 const categories = suggestCategories(PLACES, BUSINESSES);
 const [[s, w], [n, e]] = CITY.bounds;
@@ -104,4 +104,71 @@ test('an email is required when suggestions go to the database, and throwaway in
 test('the database refuses the same throwaway inboxes as the form', () => {
   assert.match(sql, /new\.contact is null/);
   for (const d of TEMP_EMAIL_DOMAINS) assert.ok(sql.includes(`'${d}'`), `${d} is in docs/supabase-places.sql`);
+});
+
+// ---------- suggesting an edit to a place the map shows ----------
+const shownPlace = { name: 'Café Noir', category: 'biz_drink', category_label: '☕ Cafés, bars and ice cream', opening_hours: 'Mo-Fr 08:00-18:00', website: 'www.noir.be' };
+const asShown = { name: shownPlace.name, category: shownPlace.category, hours: shownPlace.opening_hours, website: shownPlace.website, ...mid };
+const editOpts = { ...opts, edit: { target: 'osm:node/123', was: shownPlace } };
+
+test('a place gets a stable target key, and OSM targets link to the object', () => {
+  assert.equal(placeTarget({ osm: 'node/123' }), 'osm:node/123');
+  assert.equal(placeTarget({ visitor: 45 }), 'visitor:45');
+  assert.equal(placeTarget({ overture: '08f1fa-abc' }), 'overture:08f1fa-abc');
+  assert.equal(placeTarget({ kind: 'bench', lat: 50.1, lon: 4.2 }), 'bench@50.10000,4.20000');
+  assert.equal(placeTarget({ osm: 'bad' }), null);
+  assert.equal(targetLinks('osm:way/9').view, 'https://www.openstreetmap.org/way/9');
+  assert.equal(targetLinks('osm:way/9').edit, 'https://www.openstreetmap.org/edit?way=9');
+  assert.deepEqual(targetLinks('visitor:4'), {});
+});
+
+test('an edit keeps what the map showed and lists only what changed', () => {
+  const { row, error } = buildSuggestion({ ...asShown, hours: 'Mo-Sa 08:00-18:00' }, editOpts);
+  assert.equal(error, undefined);
+  assert.equal(row.kind, 'edit');
+  assert.equal(row.target, 'osm:node/123');
+  assert.equal(row.was.name, 'Café Noir');
+  assert.deepEqual(editChanges(row), [{ field: 'opening_hours', from: 'Mo-Fr 08:00-18:00', to: 'Mo-Sa 08:00-18:00' }]);
+  const granted = sql.match(/grant insert \(([^)]+)\)/)[1].split(',').map((x) => x.trim());
+  for (const k of Object.keys(row)) assert.ok(granted.includes(k), `column ${k} is granted to visitors`);
+});
+
+test('an edit with no change and no note is refused; closed for good or a note is enough', () => {
+  // The website gains https:// on the way: that is not a change.
+  assert.equal(buildSuggestion(asShown, editOpts).error, 'no_change');
+  const closed = buildSuggestion({ ...asShown, closed: true }, editOpts).row;
+  assert.deepEqual(editChanges(closed).map((c) => c.field), ['closed']);
+  assert.ok(buildSuggestion({ ...asShown, details: 'New owner since May.' }, editOpts).row);
+  assert.equal(buildSuggestion(asShown, { ...opts, edit: { target: 'no spaces allowed', was: shownPlace } }).error, 'target');
+});
+
+test('a changed kind and a cleared website are changes', () => {
+  const row = buildSuggestion({ ...asShown, category: 'biz_food', website: '' }, editOpts).row;
+  assert.deepEqual(editChanges(row).map((c) => c.field), ['category', 'website']);
+  assert.equal(editChanges(row)[0].from, shownPlace.category_label);
+});
+
+test('new places never carry edit columns', () => {
+  const { row } = buildSuggestion(asShown, opts);
+  for (const k of ['kind', 'target', 'was', 'closed']) assert.ok(!(k in row), k);
+  assert.deepEqual(editChanges(row), []);
+});
+
+test('edits to the same place are flagged together, wherever they are; new places ignore edits', () => {
+  const a = { id: 1, city: 'x', status: 'pending', kind: 'edit', target: 'osm:node/1', ...mid };
+  const b = { id: 2, city: 'x', status: 'pending', kind: 'edit', target: 'osm:node/1', lat: mid.lat + 0.01, lon: mid.lon };
+  const c = { id: 3, city: 'x', status: 'pending', kind: 'edit', target: 'osm:node/2', ...mid };
+  const n = { id: 4, city: 'x', status: 'pending', ...mid };
+  assert.deepEqual(nearbySuggestions(a, [a, b, c, n]).map((x) => x.r.id), [2]);
+  assert.deepEqual(nearbySuggestions(n, [a, b, c, n]).map((x) => x.r.id), []);
+});
+
+test('the database keeps edits apart: new places stay new, approved edits have their own public view', () => {
+  assert.match(sql, /add column if not exists kind text not null default 'new'/);
+  assert.match(sql, /new\.kind := 'new'; new\.target := null; new\.was := null; new\.closed := false;/);
+  const places = sql.match(/create or replace view public\.visitor_places as([\s\S]*?);/)[1];
+  assert.match(places, /kind = 'new'/);
+  const edits = sql.match(/create or replace view public\.visitor_edits as([\s\S]*?);/)[1];
+  assert.match(edits, /status = 'approved' and not in_osm and kind = 'edit'/);
+  for (const col of ['contact', 'ip_hash', 'review_note', 'link', 'details']) assert.ok(!new RegExp(`\\b${col}\\b`).test(edits.split('from')[0]), `${col} is not public`);
 });

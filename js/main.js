@@ -3,7 +3,7 @@ import { nearbyDepartures, MODES, PROVIDERS } from './transit.js';
 import { loadHousing, priceLayer, homeCards } from './home.js';
 import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
 import { openReport, initReport, votesHtml, meToo, countsReady, toggleComments } from './report.js';
-import { openSuggest, initSuggest, suggestLayerHtml, toggleSuggestLayer, SUGGEST_LAYER } from './suggest.js';
+import { openSuggest, openEdit, initSuggest, suggestLayerHtml, toggleSuggestLayer, SUGGEST_LAYER, withEdit, editNoteHtml, placeTarget } from './suggest.js';
 import { politeFetch } from './net.js';
 import { legendBody, keyList, mapSymbols } from './legend.js';
 import { initFind } from './find.js';
@@ -265,6 +265,21 @@ function placeFacts(p, pt) {
   return rows.join('');
 }
 
+// A place's popup, with an approved visitor edit applied (js/suggest.js) and ✏️ Suggest an edit.
+function placePopup(p, pt) {
+  const target = placeTarget({ osm: pt.osm, kind: p.id, lat: pt.lat, lon: pt.lon });
+  const tags = pt.tags || {};
+  const name = pt.name || one(p.name);
+  const ed = withEdit(target, { name, opening_hours: tags.opening_hours || '', website: tags.website || '' });
+  const shownTags = { ...tags };
+  for (const k of ['opening_hours', 'website']) { if (ed[k]) shownTags[k] = ed[k]; else delete shownTags[k]; }
+  const source = p.source ? SOURCES[p.source].publisher : 'OpenStreetMap';
+  return `<b>${esc(ed.name)}</b>${placeFacts(p, { ...pt, tags: shownTags })}${editNoteHtml(ed)}${reportBtn({
+    item: pt.osm ? `${p.id}:${pt.osm}` : `${p.id}@${pt.lat.toFixed(5)},${pt.lon.toFixed(5)}`, layer: p.name, source, shown: `${p.icon} ${name} here`, lat: pt.lat, lon: pt.lon, ...placeCheck(p, pt),
+    edit: target && { target, lat: pt.lat, lon: pt.lon, source, was: { name, category: p.id, opening_hours: tags.opening_hours, website: tags.website } },
+  })}`;
+}
+
 function placeLayer(p) {
   if (placeLayers[p.id]) return placeLayers[p.id];
   const g = L.layerGroup();
@@ -272,7 +287,7 @@ function placeLayer(p) {
     L.marker([pt.lat, pt.lon], {
       icon: L.divIcon({ className: 'poi', html: `<span style="--c:${p.color}"><b>${p.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }),
       title: pt.name || p.name,
-    }).bindPopup(() => `<b>${esc(pt.name || one(p.name))}</b>${placeFacts(p, pt)}${reportBtn({ item: pt.osm ? `${p.id}:${pt.osm}` : `${p.id}@${pt.lat.toFixed(5)},${pt.lon.toFixed(5)}`, layer: p.name, source: p.source ? SOURCES[p.source].publisher : 'OpenStreetMap', shown: `${p.icon} ${pt.name || one(p.name)} here`, lat: pt.lat, lon: pt.lon, ...placeCheck(p, pt) })}`)
+    }).bindPopup(() => placePopup(p, pt))
       .addTo(g);
   }
   placeLayers[p.id] = g;
@@ -565,7 +580,9 @@ let reportSeq = 0;
 function reportBtn(ctx) {
   const id = String(++reportSeq);
   reportCtx.set(id, ctx);
-  return `<div class="pop-report" data-ctx="${id}">${checkHtml(ctx.check)}${votesHtml(ctx.item)}<button type="button" class="flag flag-pop" data-report="${id}">🚩 Report a mistake</button></div>`;
+  // ctx.edit: {target, lat, lon, source, was} lets visitors suggest an edit to this place (openEdit).
+  const edit = ctx.edit ? `<button type="button" class="flag flag-pop flag-edit" data-edit-place="${id}">${esc(t('suggest.edit.button'))}</button>` : '';
+  return `<div class="pop-report" data-ctx="${id}">${checkHtml(ctx.check)}${votesHtml(ctx.item)}<span class="pop-acts">${edit}<button type="button" class="flag flag-pop" data-report="${id}">🚩 Report a mistake</button></span></div>`;
 }
 // The item key for a core sample card: the card at this spot, to about 10 m.
 const spotItem = (key) => `${key}@${state.point.lat.toFixed(4)},${state.point.lon.toFixed(4)}`;
@@ -589,6 +606,8 @@ document.addEventListener('click', (e) => {
     if (state.point) return meToo(cardCtx(v.closest('.card')), v);
     return;
   }
+  const ed = e.target.closest('[data-edit-place]');
+  if (ed) return openEdit(reportCtx.get(ed.dataset.editPlace)?.edit);
   if (e.target.closest('[data-suggest]') && state.point) {
     const where = $('#core-place').textContent;
     return openSuggest({ lat: state.point.lat, lon: state.point.lon, where: where === 'This spot' ? '' : where });

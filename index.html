@@ -121,7 +121,7 @@
     <div class="dlg-head"><div><p class="kicker" data-i18n="suggest.kicker">➕ Something missing?</p><h2 id="suggest-title" data-i18n="suggest.title">Add a place to the map</h2></div><button id="suggest-close" class="x" type="button" aria-label="Close">×</button></div>
     <form id="suggest-form" novalidate>
       <dl id="suggest-ctx" class="report-ctx"></dl>
-      <p class="report-osm" data-i18n="suggest.spot_hint">Not quite the right spot? Close this, click the exact spot on the map and press ➕ again.</p>
+      <p class="report-osm" id="suggest-spot-hint" data-i18n="suggest.spot_hint">Not quite the right spot? Close this, click the exact spot on the map and press ➕ again.</p>
       <label class="field"><span data-i18n="suggest.category">What kind of place?</span>
         <select name="category" id="suggest-category" required></select></label>
       <div id="suggest-found" class="found" hidden aria-live="polite"></div>
@@ -129,7 +129,8 @@
         <input name="name" maxlength="120" required autocomplete="off" placeholder="For example: Water fountain by the church" data-i18n-attr="placeholder:suggest.name_example"></label>
       <label class="field" id="suggest-other-row" hidden><span data-i18n="suggest.other">In a word or two</span>
         <input name="other" maxlength="120" autocomplete="off"></label>
-      <label class="field"><span data-i18n-html="suggest.details">Anything worth knowing? <em>(optional)</em></span>
+      <label class="field-check" id="suggest-closed-row" hidden><input type="checkbox" name="closed"> <span data-i18n="suggest.edit.closed">It has closed for good</span></label>
+      <label class="field"><span id="suggest-details-label" data-i18n-html="suggest.details">Anything worth knowing? <em>(optional)</em></span>
         <textarea name="details" rows="3" maxlength="1000" placeholder="For example: free, open in summer, wheelchair accessible." data-i18n-attr="placeholder:suggest.details_example"></textarea></label>
       <div class="field hours-ed" id="suggest-hours" role="group" aria-labelledby="suggest-hours-label">
         <span id="suggest-hours-label" data-i18n-html="suggest.hours">Opening hours <em>(optional)</em></span>
@@ -156,7 +157,7 @@
       <label class="field" id="suggest-contact-row"><span data-i18n-html="suggest.email">Your email <em>(so we can ask you about the place)</em></span>
         <input name="contact" type="email" maxlength="200" autocomplete="email" required></label>
       <label class="hp" aria-hidden="true">Leave this empty <input name="hp" tabindex="-1" autocomplete="off"></label>
-      <p class="report-osm" data-i18n="suggest.review_note">👀 Someone checks every place before it shows on the map. Your email is never shown.</p>
+      <p class="report-osm" id="suggest-send-note" data-i18n="suggest.review_note">👀 Someone checks every place before it shows on the map. Your email is never shown.</p>
       <p id="suggest-err" class="report-err" aria-live="polite"></p>
       <div class="report-actions"><button id="suggest-send" class="pill pill-hot" type="submit" data-i18n="suggest.send">Send for review</button></div>
     </form>

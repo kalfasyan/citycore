@@ -72,6 +72,28 @@ the map shows OpenStreetMap's cafés as usual plus the unverified ones, and the 
   it is there, the next monthly refresh finds it in the OpenStreetMap copy and drops the unverified pin.
 - **Turning it off for a city:** delete `data/overture/<city id>/`, or raise `ON_MAP.minConfidence`.
 
+## Suggest an edit
+
+Every place's popup (shops and services, everyday places, unverified Overture places, places added by visitors) has
+**✏️ Suggest an edit**. It opens the same form, filled in with what the map shows: name, kind,
+opening hours (day by day when they fit the rows) and website, plus **It has closed for good** and
+**What changed?**. The same checks apply, the email is required, and an edit that changes nothing
+and says nothing is refused.
+
+An edit is a row in the same table with `kind = 'edit'`, the place it is about in `target`
+(`osm:node/123`, `visitor:45`, `overture:<id>`, or `<kind>@lat,lon` for a place with no id) and what
+the map showed in `was`. On the review page it shows **On the map** next to **Suggested** for each
+field that changed.
+
+- **Approve** an edit to an OpenStreetMap place: the popup shows the new values (and "Closed for
+  good") with a ✏️ note, through the public `visitor_edits` view. Fix the place on OpenStreetMap
+  yourself (**Fix it on OSM yourself ↗**), then tick **Fixed on OSM now** to take our copy off.
+- **Approve** an edit to a place visitors added: the change is written into that place right away
+  (closed for good rejects it), and the edit is ticked off.
+
+Another layer can offer edits too (js/unverified.js does): pass `edit: {target, lat, lon, source, was}` to `reportBtn` in its
+popup, with `target` from `placeTarget()` in `js/suggest-core.js`, and show `withEdit()` from `js/suggest.js`.
+
 ## Setting it up (Supabase, about 5 minutes)
 
 This uses the same Supabase project as the mistake reports ([REPORTS.md](REPORTS.md)).
@@ -126,7 +148,7 @@ instead, and the **Added by visitors** layer is hidden.
 
 | File | What it does |
 |---|---|
-| `js/suggest.js` | The form and the "Added by visitors" layer |
+| `js/suggest.js` | The form (new places and edits), the "Added by visitors" layer, approved edits in popups |
 | `js/suggest-core.js` | Checking the form, the kinds of place, duplicate detection (tested in `test/suggest.test.js`) |
 | `js/unverified.js` | Unverified Overture places drawn next to OpenStreetMap's places of the same kind |
 | `js/found-core.js` | "Is it one of these?": Overture categories to our kinds, matching against OpenStreetMap, nearby places (tested in `test/found.test.js`) |

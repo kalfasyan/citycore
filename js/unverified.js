@@ -3,10 +3,12 @@
 // dashed rim, and the popup says plainly that nobody has checked them yet and that they come without
 // opening hours. Which places qualify: onMap() in js/found-core.js. The data is the monthly copy in
 // data/overture/<city id>/places.json that the "Add a missing place" form also reads (docs/PLACES.md).
+// Their popups offer ✏️ Suggest an edit like any other place (target overture:<id>).
 import { CITY, SOURCES } from './config.js';
 import { politeFetch } from './net.js';
 import { unverifiedByKind } from './found-core.js';
-import { osmLinks } from './suggest-core.js';
+import { osmLinks, placeTarget } from './suggest-core.js';
+import { withEdit, editNoteHtml } from './suggest.js';
 import { t } from './i18n.js';
 
 const L = window.L;
@@ -26,16 +28,21 @@ const load = () => (file ||= politeFetch(new URL(`data/overture/${CITY.id}/place
   .catch(() => null));
 
 function popupHtml(kind, p, release) {
+  // A visitor's approved edit (js/suggest.js) wins over what Overture says.
+  const target = placeTarget({ overture: p.id });
+  const ed = withEdit(target, { name: p.name, website: p.web || '' });
   const rows = [`<small class="unverified-tag">${esc(t('unverified.tag'))}</small>`];
   if (p.addr) rows.push(`<small>📍 ${esc(p.addr)}</small>`);
-  const web = safeUrl(p.web);
+  const web = safeUrl(ed.website);
   if (web) rows.push(`<small><a href="${esc(web)}" target="_blank" rel="noopener nofollow">${esc(t('suggest.popup.website'))} ↗</a></small>`);
   rows.push(`<small class="muted">${esc(t('unverified.why', { release }))}</small>`);
-  const html = `<b>${esc(p.name)}</b>${rows.map((r) => `<br>${r}`).join('')}`;
+  const html = `<b>${esc(ed.name)}</b>${rows.map((r) => `<br>${r}`).join('')}${editNoteHtml(ed)}`;
+  const source = SOURCES.overture?.publisher || 'Overture Maps';
   return html + (reportBtn ? reportBtn({
-    item: `overture:${p.id}`, layer: `${kind.name} (${t('unverified.short')})`, source: SOURCES.overture?.publisher || 'Overture Maps',
+    item: `overture:${p.id}`, layer: `${kind.name} (${t('unverified.short')})`, source,
     shown: `${kind.icon} ${p.name} here (${t('unverified.short')})`, lat: p.lat, lon: p.lon,
     check: [{ text: t('suggest.popup.osm'), href: osmLinks(p.lat, p.lon).view }],
+    edit: target && { target, lat: p.lat, lon: p.lon, source: `Overture Maps (${t('unverified.short')})`, was: { name: p.name, category: kind.id, website: p.web || '' } },
   }) : '');
 }
 
