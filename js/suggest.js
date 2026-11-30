@@ -293,15 +293,18 @@ function popupHtml(row) {
   });
 }
 
+/** The pin of an approved visitor's place: filled, with a dashed rim. Also drawn in its kind's layer (js/unverified.js). */
+export function visitorMarker(row) {
+  const look = categoryLook(row, CATEGORIES);
+  return L.marker([row.lat, row.lon], {
+    icon: L.divIcon({ className: 'poi poi-visitor', html: `<span style="--c:${look.color}"><b>${look.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }),
+    title: row.name,
+  }).bindPopup(() => popupHtml(row));
+}
+
 function buildLayer() {
   const g = L.layerGroup();
-  for (const row of rows) {
-    const look = categoryLook(row, CATEGORIES);
-    L.marker([row.lat, row.lon], {
-      icon: L.divIcon({ className: 'poi poi-visitor', html: `<span style="--c:${look.color}"><b>${look.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }),
-      title: row.name,
-    }).bindPopup(() => popupHtml(row)).addTo(g);
-  }
+  for (const row of rows) visitorMarker(row).addTo(g);
   return g;
 }
 

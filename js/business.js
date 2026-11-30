@@ -6,8 +6,7 @@ import { BUSINESSES } from './config.js';
 import { loadBusinesses } from './data.js';
 import { openNow } from './hours.js';
 import { withEdit, editNoteHtml, placeTarget } from './suggest.js';
-import { toggleUnverified } from './unverified.js';
-import { t } from './i18n.js';
+import { toggleUnverified, chipCount } from './unverified.js';
 
 const L = window.L;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -92,8 +91,8 @@ export async function toggleBusiness(b, on) {
     // Places Overture Maps knows and OpenStreetMap does not, marked unverified (js/unverified.js).
     const extra = await toggleUnverified(ctx.map, b, true, data[b.id]);
     if (!ctx.state.layers.has(b.id)) { toggleUnverified(ctx.map, b, false); return; } // switched off meanwhile
-    if (extra && status) status.textContent = t('unverified.count', { n: data[b.id].length, extra });
-    if (extra) ctx.renderLegends();
+    if (status) status.textContent = chipCount(data[b.id].length, extra);
+    if (extra.unverified) ctx.renderLegends();
   } else {
     if (layers[b.id]) ctx.map.removeLayer(layers[b.id]);
     toggleUnverified(ctx.map, b, false);

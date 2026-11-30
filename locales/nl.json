@@ -167,5 +167,6 @@
   "unverified.count": "{n} + {extra} niet nagekeken",
   "unverified.legend": "Holle stippelspelden: plaatsen uit Overture Maps die OpenStreetMap mist. Nog niet nagekeken, geen openingsuren.",
   "privacy.report_note": "🔒 We gebruiken je e-mailadres alleen om je te antwoorden, en wissen het na 6 maanden. <a href=\"privacy.html\" target=\"_blank\" rel=\"noopener\">Hoe we met je gegevens omgaan</a>",
-  "privacy.suggest_note": "🔒 We gebruiken je e-mailadres alleen om je iets te vragen over deze plek, en wissen het 90 dagen nadat we ze bekeken hebben. <a href=\"privacy.html\" target=\"_blank\" rel=\"noopener\">Hoe we met je gegevens omgaan</a>"
+  "privacy.suggest_note": "🔒 We gebruiken je e-mailadres alleen om je iets te vragen over deze plek, en wissen het 90 dagen nadat we ze bekeken hebben. <a href=\"privacy.html\" target=\"_blank\" rel=\"noopener\">Hoe we met je gegevens omgaan</a>",
+  "unverified.count_visitor": "{n} + {visitor} van bezoekers"
 }
