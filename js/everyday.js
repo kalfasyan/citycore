@@ -13,7 +13,7 @@ import { CATEGORIES, SCORE, BUSINESSES, CITY, TRAVEL } from './config.js';
 import { loadGraphJson, readSnapshot, loadBusinesses, distance, OSM_DATES } from './data.js';
 import { Graph } from '../lib/graph.js';
 import { categoryPoints, cellAt, ACCESS_CAP } from '../lib/access.js';
-import { overall, minutesFor, scoreColor, RAMP } from '../lib/score.js';
+import { overall, minutesFor, scoreColor, RAMP, grade } from '../lib/score.js';
 import { t } from './i18n.js';
 import { setGraphSnap } from './myroutes.js';
 
@@ -154,11 +154,15 @@ function pick(m) {
   return m;
 }
 
+// Fewer places than this in the city's data means the map is probably incomplete there: the kind is
+// left out rather than scored 0. A city may well have one train station, or none, so for stations
+// any count is real (`min: 0` in CATEGORIES).
+const minPoints = (cat) => cat.min ?? 3;
 function scoreOf(rows) {
   return overall(rows.map((r) => ({
     id: r.cat.id, weight: prefs.weights[r.cat.id], minutes: r.minutes, half: prefs.half[r.cat.id],
-    missing: r.failed || r.count < 3,
-  })), prefs.steep);
+    missing: r.failed || r.count < minPoints(r.cat),
+  })), prefs.steep, SCORE.power);
 }
 
 /** The street-following line to a category's nearest place, for the map. */
@@ -178,7 +182,7 @@ function rowHtml(r, part, i, active) {
   if (!best) {
     return `<li class="every-row${off ? ' off' : ''}" style="--pc:${cat.color};--n:${i}">
       <button type="button" disabled aria-hidden="true">${cat.icon}</button>
-      <span><span class="what"><b>${esc(cat.name)}</b></span><span class="walk muted">${esc(r.failed || r.count < 3 ? t('every.no_data') : t('every.none_near'))}</span></span>
+      <span><span class="what"><b>${esc(cat.name)}</b></span><span class="walk muted">${esc(r.failed || r.count < minPoints(cat) ? t('every.no_data') : t('every.none_near'))}</span></span>
       ${scoreBar(part, w)}</li>`;
   }
   const d = best.along ?? best.straight;
@@ -196,17 +200,28 @@ function scoreBar(part, w) {
   return `<span class="every-pts" title="${esc(t('every.pts_hint', { w, s: Math.round(part.s * 100) }))}"><i style="--s:${part.s}"></i>+${Math.round(part.share)}</span>`;
 }
 
+// The two kinds that lift the score most, and the two important ones that hold it back.
+function strengths(m, res) {
+  const parts = m.rows.map((r, i) => ({ r, p: res.parts[i] })).filter(({ p }) => p.counted);
+  const strong = parts.filter(({ p }) => p.s >= 0.6).sort((a, b) => b.p.share - a.p.share).slice(0, 2);
+  const weak = parts.filter(({ p }) => p.s < 0.35 && p.weight >= 3).sort((a, b) => b.p.weight - a.p.weight || a.p.s - b.p.s).slice(0, 2);
+  const names = (list) => list.map(({ r }) => `${r.cat.icon} ${r.cat.name.toLowerCase()}`).join(', ');
+  return { strong: names(strong), weak: names(weak) };
+}
 function cardHtml(m, res, activeKey) {
   const how = travel();
+  const g = grade(res.score);
+  const sw = res.score == null ? null : strengths(m, res);
   const head = res.score == null
     ? `<p class="muted">${esc(t('every.no_score'))}</p>`
-    : `<div class="every-score"><p class="big" style="--sc:${scoreColor(res.score)}"><span class="every-num">${Math.round(res.score)}</span><small>/100 · ${esc(t('every.my_score'))}</small></p>
+    : `<div class="every-score"><p class="big" style="--sc:${scoreColor(res.score)}"><span class="every-num">${Math.round(res.score)}</span><span class="every-grade"><b>${esc(t(`every.grade.${g}`))}</b><small>${esc(t('every.my_score'))}</small></span></p>
+       ${sw.strong ? `<p class="every-sum">👍 ${esc(t('every.strong', { list: sw.strong }))}</p>` : ''}${sw.weak ? `<p class="every-sum">👎 ${esc(t('every.weak', { list: sw.weak }))}</p>` : ''}
        <p class="every-cov muted">${esc(t('every.coverage', { n: res.parts.filter((p) => p.counted).length, of: res.parts.filter((p) => p.weight > 0).length, pct: Math.round(res.coverage * 100) }))}${res.coverage < 0.75 ? ` ${esc(t('every.low_cov'))}` : ''}</p></div>`;
   const rows = m.rows.map((r, i) => ({ r, part: res.parts[i], i }))
     .sort((a, b) => (b.part.weight - a.part.weight) || ((a.r.best?.along ?? a.r.best?.straight ?? 1e9) - (b.r.best?.along ?? b.r.best?.straight ?? 1e9)));
   const basis = m.tree ? t('every.basis_graph', { speed: how.kmh }) : t('every.basis_straight');
   return `${head}
-    <p class="every-acts"><button type="button" class="pill" data-prefs>🎯 ${esc(t('prefs.open'))}</button> <span class="muted">${esc(t(`every.mode.${how.profile.id}`))}${how.note ? ` · ${esc(how.note)}` : ''}</span></p>
+    <p class="every-acts"><button type="button" class="pill" data-prefs>🎯 ${esc(t('prefs.open'))}</button>${res.score == null ? '' : ` <button type="button" class="pill" data-share-score>📤 ${esc(t('every.share'))}</button>`} <span class="muted">${esc(t(`every.mode.${how.profile.id}`))}${how.note ? ` · ${esc(how.note)}` : ''}</span></p>
     <ul class="nearby every">${rows.map(({ r, part, i }) => rowHtml(r, part, i, activeKey === `c:${r.cat.id}`)).join('')}</ul>
     <p class="explain">${esc(basis)} ${esc(t('every.explain'))}</p>`;
 }
@@ -229,7 +244,42 @@ function paintCard(c, m, targets) {
     targets.set(`c:${r.cat.id}`, { icon: r.cat.icon, color: r.cat.color, kind: r.cat.name, best: { ...r.best, d: r.best.along ?? r.best.straight }, osm: r.best.osm, path: () => pathTo(r.cat.id) });
   }
   c.set(cardHtml(m, res, ctx.activeKey()));
+  shown = { m, res };
+  badge(res);
 }
+let shown = null; // the measurement and score on the card, for the badge and for sharing
+// The score next to the spot's name at the top of the panel: the first thing people see.
+function badge(res) {
+  const b = document.getElementById('core-score');
+  if (!b) return;
+  b.hidden = res?.score == null;
+  if (b.hidden) return;
+  b.style.setProperty('--sc', scoreColor(res.score));
+  b.innerHTML = `<span class="n">${Math.round(res.score)}</span><span class="w"><b>${esc(t(`every.grade.${grade(res.score)}`))}</b><small>${esc(t('every.name'))}</small></span>`;
+  b.title = t('every.badge_hint');
+}
+// "Share": the score, its grade, the closest of the kinds that matter most, and the link (which
+// carries the spot and the weights).
+async function shareScore() {
+  if (!shown) return;
+  const { m, res } = shown;
+  const how = travel();
+  const top = m.rows.map((r, i) => ({ r, p: res.parts[i] })).filter(({ r, p }) => p.counted && r.best && p.weight >= 3)
+    .sort((a, b) => b.p.weight - a.p.weight).slice(0, 4)
+    .map(({ r }) => `${r.cat.icon} ${Math.max(1, Math.round(minutesFor(r.best.along ?? r.best.straight, how.kmh)))} min`).join(' · ');
+  const where = document.getElementById('core-place')?.textContent || '';
+  const text = t('every.share_text', { score: Math.round(res.score), grade: t(`every.grade.${grade(res.score)}`).toLowerCase(), where, mode: t(`every.mode.${how.profile.id}`).toLowerCase(), top });
+  const url = location.href;
+  try {
+    if (navigator.share) { await navigator.share({ title: t('every.name'), text, url }); return; }
+    await navigator.clipboard.writeText(`${text}\n${url}`);
+    ctx.toast?.(t('every.copied'));
+  } catch { /* the visitor closed the share sheet */ }
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-share-score]')) shareScore();
+  if (e.target.closest('#core-score')) document.querySelector('[data-key="services"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 /** Redraw the card with new weights or a new travel mode (main.js calls this from refreshNearby). */
 export async function refreshEveryday() {
   if (!cardRef || !last) return;
@@ -239,7 +289,7 @@ export async function refreshEveryday() {
   const m = mode === last.mode ? pick(Object.assign(last, { kmh })) : await measure(last.lat, last.lon);
   if (cardRef?.c === c) paintCard(c, m, targets);
 }
-export const forgetCard = () => { cardRef = null; last = null; };
+export const forgetCard = () => { cardRef = null; last = null; shown = null; badge(null); };
 
 // ---------- the score map ----------
 let overlay = null;
@@ -322,7 +372,7 @@ function prefsHtml() {
   const modes = TRAVEL.filter((p) => ['walk', 'slow', 'wheel', 'bike'].includes(p.id));
   return `<div class="dlg-head"><div><p class="kicker">🎯 ${esc(t('prefs.kicker'))}</p><h2 id="prefs-title">${esc(t('prefs.title'))}</h2></div><button type="button" class="x" data-close aria-label="${esc(t('prefs.close'))}">×</button></div>
   <div class="prefs-body">
-    <p class="muted">${esc(t('prefs.lead'))}</p>
+    <p class="muted">${esc(t('prefs.lead'))} ${esc(t('prefs.weights_note'))}</p>
     <div class="prefs-row" role="group" aria-label="${esc(t('prefs.presets'))}"><span class="prefs-lbl">${esc(t('prefs.presets'))}</span>
       ${Object.keys(SCORE.presets).map((k) => `<button type="button" class="pill" data-preset="${k}">${esc(t(`prefs.preset.${k}`))}</button>`).join('')}
       <button type="button" class="pill" data-preset="reset">${esc(t('prefs.reset'))}</button></div>
@@ -403,8 +453,8 @@ function gridScore(grid, lists, j, kmh) {
   const n = grid.cells.length;
   return overall(CATEGORIES.map((c, i) => {
     const v = lists[i] ? lists[i][(prefs.nth[c.id] === 3 ? n : 0) + j] : -1;
-    return { id: c.id, weight: prefs.weights[c.id], half: prefs.half[c.id], minutes: v >= 0 ? minutesFor(v * 10, kmh) : null, missing: !lists[i] || (grid.counts?.[c.id] ?? 0) < 3 };
-  }), prefs.steep).score;
+    return { id: c.id, weight: prefs.weights[c.id], half: prefs.half[c.id], minutes: v >= 0 ? minutesFor(v * 10, kmh) : null, missing: !lists[i] || (grid.counts?.[c.id] ?? 0) < minPoints(c) };
+  }), prefs.steep, SCORE.power).score;
 }
 /** The score for a square of the saved grid (for checks): null when the spot is not in the grid. */
 export async function gridScoreAt(lat, lon) {

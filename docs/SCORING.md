@@ -1,6 +1,6 @@
-# 🎯 How the personal score works
+# 🎯 How the Everyday Score works
 
-CityCore can say how well a spot suits **you**: how close the everyday places you care about are,
+The **Everyday Score** (0 to 100, with a word: excellent, very good, good, fair, limited) says how well a spot suits **you**: how close the everyday places you care about are,
 along real streets and paths, at the speed you travel. This page explains every number, so you can
 check it or argue with it.
 
@@ -15,7 +15,8 @@ place earns half its points:
 |---|---|---|---|---|
 | 🛒 Supermarkets | `shop=supermarket` | 5 | 8 min | closest |
 | 🩺 Doctors, pharmacies and hospitals | pharmacies, hospitals, doctors and clinics, dentists | 5 | 12 min | closest |
-| 🚌 Bus stops and stations | bus stops, railway stations | 4 | 5 min | closest |
+| 🚆 Train station | railway stations | 5 | 15 min | closest |
+| 🚌 Bus stops | bus stops | 3 | 5 min | closest |
 | 🌳 Parks and playgrounds | parks, playgrounds | 4 | 6 min | closest |
 | 🍽️ Restaurants and cafés | restaurants, takeaways, cafés, bars | 3 | 10 min | third closest |
 | ⚽ Sports and fitness | sports halls, pools, pitches (not private), gyms, outdoor fitness | 3 | 15 min | closest |
@@ -32,24 +33,36 @@ For each kind *c*, with *t* the minutes to get there and *h* the half-score time
 
 ```
 share_c = 1 / (1 + (t / h)^k)        k = 3 by default ("normal"); 2 is gentler, 5 sharper
-score   = 100 × Σ weight_c × share_c / Σ weight_c
+score   = 100 × Σ weight_c² × share_c / Σ weight_c²
 ```
 
 * A place next door gives a share of 1, a place at the half-score time 0.5, and one at twice that
   time about 0.11 (with k = 3). The curve is smooth, so a minute more never makes a sudden jump.
 * The score is a weighted average, so it is always between 0 and 100, whatever weights you choose.
+* Importance counts **squared**: "very important" (5) weighs 25 times as much as "a little" (1),
+  and a 5 weighs nearly three times a 3. With plain weights, a few things that matter a lot were
+  drowned out by many that matter a little.
+* **Train stations** are a kind of their own, apart from bus stops. A station opens up the rest of
+  the country: work in other cities, the airport. So it has the top weight by default, and its
+  half-score time is 15 minutes rather than 5, because people go further for a train than for a
+  bus. The "Commuter" preset puts it first and assumes the bike, the usual way to the station.
+* Grades: 80 and up excellent, 65 very good, 50 good, 35 fair, below that limited.
 * Minutes come from the distance along streets and the speed of the travel mode chosen under
   Nearby: walking 4.8 km/h, slower walking 3.2, wheelchair 3.6, bike 15. Walking modes use the
   footpaths and streets people may walk on; the bike uses what cyclists may ride, in the right
   direction on one-way streets. A car trip depends on parking, so "car" and "just distance" are
   scored on foot, and the card says so.
-* The card shows, for each kind, the points it adds (`+22`), so the parts add up to the total.
+* The card shows, for each kind, the points it adds (`+22`), so the parts add up to the total,
+  and names the strong points (kinds close enough for 60 % or more of their points) and what holds
+  the score back (important kinds, weight 3 or more, under 35 %).
 
 ## Missing data is not a bad score
 
 * **Nothing within reach** (5 km on foot, 15 km by bike): the share is 0. That is a real absence.
 * **No data for this city**: when a city has fewer than three places of a kind in OpenStreetMap, or
-  the data did not load, that kind is **left out**, not scored 0. Its row says "not counted" and
+  the data did not load, that kind is **left out**, not scored 0. Train stations are the exception: a
+  city may really have one station or none, so any count is taken as real. Only stations inside the
+  city's area are known, so a spot near a station just across the city limit is scored too low. Its row says "not counted" and
   the card says how much of your weight could be measured ("7 of 9 things you care about could be
   measured, 77% of your weight"). Below 75 % it adds a warning.
 * A weight of 0 leaves a kind out on purpose.
@@ -82,5 +95,6 @@ places, not a verdict.
 ## Your choices stay with you
 
 Weights and settings are kept in your browser (`localStorage`) and in the page link (`#w=…`, one
-digit per kind), so you can share your priorities by sharing the link. See
+digit per kind), so you can share your priorities by sharing the link. The Share button on the card sends the score,
+its grade, the minutes to the kinds that matter most to you and that link. See
 [PRIVACY.md](PRIVACY.md).

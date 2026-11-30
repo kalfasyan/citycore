@@ -1041,3 +1041,16 @@ ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
 .loop-show { justify-self: start; border: 0; background: none; padding: 0; font: 700 13px/1.3 inherit; color: var(--ink); cursor: pointer; text-align: left; }
 .loop-acts { display: flex; gap: 12px; }
 .every-acts .pill[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+/* the Everyday Score: badge by the spot's name, grade, strong and weak points, welcome line */
+#core-score { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 0 auto; padding: 4px 10px 4px 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); cursor: pointer; text-align: left; flex-shrink: 0; animation: popin .4s var(--ease-bounce); }
+#core-score[hidden] { display: none; }
+#core-score .n { display: grid; place-items: center; min-width: 40px; height: 36px; border-radius: 10px; background: var(--sc); color: #fff; font: 800 18px/1 var(--display); text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+#core-score .w { display: grid; line-height: 1.15; font-size: 13px; }
+#core-score small { font-size: 10.5px; color: var(--muted); }
+.every-grade { display: grid; line-height: 1.15; }
+.every-grade b { font-size: 18px; }
+.every-grade small { font-size: 11px; color: var(--muted); font-family: var(--body, inherit); font-weight: 400; }
+.every-sum { margin: 6px 0 0; font-size: 13px; }
+.welcome-score { margin: 12px 0 0; font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (max-width: 760px) { #core-score .w small { display: none; } .welcome-score { display: none; } }

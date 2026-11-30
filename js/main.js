@@ -1707,7 +1707,7 @@ initUnverified({ reportBtn });
 initSuggest({ map, state, reportBtn, writeHash, showLegend, renderLegends });
 initMyRoutes({ map, state, toast, writeHash, showLegend, renderLegends, closeDrawer: () => { if (isPhone()) setDrawer(false); } });
 initEveryday({
-  map, placesReady, writeHash, setLayer, activeKey: () => hl.key,
+  map, placesReady, writeHash, setLayer, toast, activeKey: () => hl.key,
   getProfile: () => state.reach.profile, setProfile: (id) => setReach(id, state.reach.value),
 });
 initLoops({ map, fit: fitClear });
