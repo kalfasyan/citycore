@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openNow, parseHours } from '../js/hours.js';
+import { openNow, parseHours, formatHours, weekFromHours, spansFromTimes } from '../js/hours.js';
 
 // 2026-11-30 is a Monday.
 const at = (day, hm) => { const [h, m] = hm.split(':'); return new Date(2026, 10, 30 + day, +h, +m); };
@@ -32,4 +32,27 @@ test('anything unusual is "we cannot tell", not a guess', () => {
   assert.equal(openNow('Jan-Mar Mo 10:00-12:00', at(0, '11:00')), null);
   assert.equal(openNow('by appointment', at(0, '11:00')), null);
   assert.equal(openNow('', at(0, '11:00')), null);
+});
+
+test('the form week is written as OpenStreetMap opening_hours and read back', () => {
+  const day = (...s) => s;
+  const w = { days: [day([540, 1080]), day([540, 1080]), day([540, 1080]), day([540, 1080]), day([540, 720], [780, 1080]), day([600, 840]), []], ph: [] };
+  const oh = formatHours(w);
+  assert.equal(oh, 'Mo-Th 09:00-18:00; Fr 09:00-12:00,13:00-18:00; Sa 10:00-14:00; Su off; PH off');
+  assert.deepEqual(weekFromHours(oh), w);
+  assert.equal(openNow(oh, at(4, '12:30')), false); // Friday lunch break
+  assert.equal(formatHours({ days: Array(7).fill([[0, 1440]]), ph: null }), '24/7');
+  assert.equal(formatHours({ days: [[], [[600, 1080]], [], [[600, 1080]], [], [], []], ph: [[600, 720]] }), 'Mo,We,Fr-Su off; Tu,Th 10:00-18:00; PH 10:00-12:00');
+  assert.equal(formatHours({ days: Array(7).fill([[1080, 1560]]), ph: null }), 'Mo-Su 18:00-02:00');
+  assert.equal(openNow('Mo-Su 18:00-02:00', at(2, '01:00')), true);
+  assert.deepEqual(weekFromHours('Mo-Fr,PH 09:00-18:00').ph, [[540, 1080]]);
+  assert.equal(weekFromHours('Jan-Mar Mo 10:00-12:00'), null);
+});
+
+test('times from the form: past midnight, all day, mistakes', () => {
+  assert.deepEqual(spansFromTimes([[1080, 120]]), { spans: [[1080, 1560]] });
+  assert.deepEqual(spansFromTimes([[0, 0]]), { spans: [[0, 1440]] });
+  assert.deepEqual(spansFromTimes([[600, 600]]), { error: 'same' });
+  assert.deepEqual(spansFromTimes([[540, 780], [720, 900]]), { error: 'overlap' });
+  assert.deepEqual(spansFromTimes([[540, NaN]]), { error: 'time' });
 });

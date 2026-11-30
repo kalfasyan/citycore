@@ -131,12 +131,28 @@
         <input name="other" maxlength="120" autocomplete="off"></label>
       <label class="field"><span data-i18n-html="suggest.details">Anything worth knowing? <em>(optional)</em></span>
         <textarea name="details" rows="3" maxlength="1000" placeholder="For example: free, open in summer, wheelchair accessible." data-i18n-attr="placeholder:suggest.details_example"></textarea></label>
-      <div class="field-pair">
-        <label class="field"><span data-i18n-html="suggest.hours">Opening hours <em>(optional)</em></span>
-          <input name="hours" maxlength="200" autocomplete="off" placeholder="Mo-Fr 09:00-18:00" data-i18n-attr="placeholder:suggest.hours_example"></label>
-        <label class="field"><span data-i18n-html="suggest.website">Website <em>(optional)</em></span>
-          <input name="website" type="url" maxlength="300" autocomplete="off" inputmode="url"></label>
+      <div class="field hours-ed" id="suggest-hours" role="group" aria-labelledby="suggest-hours-label">
+        <span id="suggest-hours-label" data-i18n-html="suggest.hours">Opening hours <em>(optional)</em></span>
+        <label class="h-know"><input type="checkbox" class="h-on"> <span data-i18n="suggest.hours_know">I know when it is open</span></label>
+        <div class="h-body" hidden>
+          <div class="h-rows">
+            <div class="h-grid"></div>
+            <div class="h-tools">
+              <button type="button" class="chipbtn" data-copy="weekdays" data-i18n="suggest.hours_copy_weekdays">Monday's hours for all weekdays</button>
+              <button type="button" class="chipbtn" data-copy="weekend" data-i18n="suggest.hours_copy_weekend">Saturday's hours for Sunday</button>
+              <button type="button" class="chipbtn" data-copy="all" data-i18n="suggest.hours_copy_all">Monday's hours for every day</button>
+              <button type="button" class="chipbtn" data-copy="247" data-i18n="suggest.hours_247">Open day and night</button>
+            </div>
+            <p class="h-out"><span data-i18n="suggest.hours_preview">Sent as</span> <code>…</code> <button type="button" class="linkbtn" data-mode="text" data-i18n="suggest.hours_type">Type it instead</button></p>
+          </div>
+          <div class="h-text" hidden>
+            <input name="hours" maxlength="200" autocomplete="off" placeholder="Mo-Fr 09:00-18:00; Sa 10:00-14:00; PH off" data-i18n-attr="placeholder:suggest.hours_example" aria-labelledby="suggest-hours-label">
+            <p class="h-out"><span data-i18n="suggest.hours_text_hint">In OpenStreetMap style.</span> <button type="button" class="linkbtn" data-mode="rows" data-i18n="suggest.hours_rows">Back to day by day</button></p>
+          </div>
+        </div>
       </div>
+      <label class="field"><span data-i18n-html="suggest.website">Website <em>(optional)</em></span>
+        <input name="website" type="url" maxlength="300" autocomplete="off" inputmode="url"></label>
       <label class="field" id="suggest-contact-row"><span data-i18n-html="report.email">Your email <em>(optional, only if you'd like an answer)</em></span>
         <input name="contact" type="email" maxlength="200" autocomplete="email"></label>
       <label class="hp" aria-hidden="true">Leave this empty <input name="hp" tabindex="-1" autocomplete="off"></label>

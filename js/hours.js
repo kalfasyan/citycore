@@ -7,8 +7,9 @@
 //   Mo,We,Fr 08:00-12:00
 //   10:00-02:00            (every day; times past midnight run into the next day)
 // Rules are read left to right and a later rule replaces earlier ones for the days it names, as in
-// the specification. A "PH" (public holiday) rule is skipped: it does not say anything about
-// ordinary days, and we do not know the holiday calendar.
+// the specification. A "PH" (public holiday) rule is skipped by openNow: it does not say anything
+// about ordinary days, and we do not know the holiday calendar. The form's editor (formatHours,
+// weekFromHours below) does read and write it.
 
 const DAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const toMin = (hm) => { const m = /^(\d{1,2}):(\d{2})$/.exec(hm); return m ? +m[1] * 60 + +m[2] : null; };
@@ -38,26 +39,38 @@ function parseTimes(s) {
   return spans;
 }
 
-// Returns {Mo..Su index: [[start, end] minutes]} or null when the value is outside the shape above.
-export function parseHours(oh) {
+const RULE = /^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)(?:,(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)*)?(,PH)?\s*(.*)$/;
+
+// The common shape plus public holidays: {week: {0..6: spans}, ph: spans | null} or null.
+// `ph` is null when the value says nothing about holidays, [] when it says they are closed.
+function parseRules(oh) {
   if (!oh || typeof oh !== 'string') return null;
   const v = oh.trim();
-  if (v === '24/7') return Object.fromEntries(DAYS.map((_, i) => [i, [[0, 24 * 60]]]));
+  if (v === '24/7') return { week: Object.fromEntries(DAYS.map((_, i) => [i, [[0, 24 * 60]]])), ph: null, any: true };
   const week = Object.fromEntries(DAYS.map((_, i) => [i, []]));
   let any = false;
+  let ph = null;
   for (const raw of v.split(';')) {
     const rule = raw.trim();
     if (!rule) continue;
-    if (/^PH\b/.test(rule)) continue;
-    const m = /^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)(?:,(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)*)?(?:,PH)?\s*(.*)$/.exec(rule);
+    const p = /^PH\s+(.*)$/.exec(rule);
+    if (p) { ph = parseTimes(p[1].trim()); if (!ph) return null; continue; }
+    const m = RULE.exec(rule);
     if (!m) return null;
     const days = m[1] ? parseDays(m[1]) : new Set(DAYS.map((_, i) => i));
-    const times = parseTimes(m[2].trim() || 'x');
+    const times = parseTimes(m[3].trim() || 'x');
     if (!days || !times) return null;
     for (const d of days) week[d] = times;
+    if (m[2]) ph = times;
     any = true;
   }
-  return any ? week : null;
+  return any || ph ? { week, ph, any } : null;
+}
+
+// Returns {Mo..Su index: [[start, end] minutes]} or null when the value is outside the shape above.
+export function parseHours(oh) {
+  const r = parseRules(oh);
+  return r?.any ? r.week : null;
 }
 
 // true, false, or null when we cannot tell. `now` is a Date in the visitor's (Belgian) time.
@@ -71,4 +84,65 @@ export function openNow(oh, now = new Date()) {
   const prev = (day + 6) % 7;
   if (week[prev].some(([a, b]) => b > 24 * 60 && min + 24 * 60 < b)) return true;
   return false;
+}
+
+// ---------- writing opening_hours (the "Add a missing place" form, js/hours-editor.js) ----------
+// The form keeps a week as {days: [spans x 7, Monday first], ph}: spans are [[start, end]] in minutes,
+// [] is closed. `ph` is null ("not sure", nothing is written), [] (closed) or spans.
+
+const hm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+const spanText = ([a, b]) => `${hm(a)}-${b > 24 * 60 ? hm(b - 24 * 60) : hm(b)}`;
+const timesText = (spans) => (spans.length ? spans.map(spanText).join(',') : 'off');
+
+// Day indexes to OSM text, runs of two or more as ranges: [0,1,2,4] -> "Mo-We,Fr".
+function daysText(idx) {
+  const out = [];
+  for (let i = 0; i < idx.length; i++) {
+    let j = i;
+    while (j + 1 < idx.length && idx[j + 1] === idx[j] + 1) j++;
+    out.push(j > i ? `${DAYS[idx[i]]}-${DAYS[idx[j]]}` : DAYS[idx[i]]);
+    i = j;
+  }
+  return out.join(',');
+}
+
+/** Turn the form's week into an OSM opening_hours value, e.g. "Mo-Fr 09:00-18:00; Sa 10:00-17:00; Su off; PH off". */
+export function formatHours({ days, ph = null }) {
+  const keys = days.map(timesText);
+  const rules = [];
+  if (keys.every((k) => k === '00:00-24:00') && ph == null) return '24/7';
+  const seen = new Set();
+  keys.forEach((k, i) => {
+    if (seen.has(k)) return;
+    seen.add(k);
+    const idx = keys.flatMap((x, j) => (x === k ? [j] : []));
+    rules.push(`${daysText(idx)} ${k}`);
+  });
+  if (ph) rules.push(`PH ${timesText(ph)}`);
+  return rules.join('; ');
+}
+
+/** Read an opening_hours value back into the form's week, or null when it is outside the shape the form can show. */
+export function weekFromHours(oh) {
+  const r = parseRules(oh);
+  if (!r) return null;
+  return { days: DAYS.map((_, i) => r.week[i]), ph: r.ph };
+}
+
+/**
+ * Times as the form reads them ([[start, end]] minutes of the day, 00:00-00:00 for all day) to spans
+ * formatHours can write: an end at or before the start runs past midnight. Returns {spans} or {error}
+ * (a code, `suggest.err.hours_<code>` in locales/).
+ */
+export function spansFromTimes(times) {
+  const spans = [];
+  for (const [a, b] of times) {
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return { error: 'time' };
+    if (a === 0 && b === 0) { spans.push([0, 24 * 60]); continue; }
+    if (a === b) return { error: 'same' };
+    spans.push([a, b <= a ? b + 24 * 60 : b]);
+  }
+  spans.sort((x, y) => x[0] - y[0]);
+  for (let i = 1; i < spans.length; i++) if (spans[i][0] < spans[i - 1][1]) return { error: 'overlap' };
+  return { spans };
 }
