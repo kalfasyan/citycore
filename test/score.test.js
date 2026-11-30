@@ -1,7 +1,7 @@
 // The personal score (lib/score.js) and the grid of distances it is drawn from (lib/access.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { proximity, minutesFor, overall, scoreColor, RAMP, grade } from '../lib/score.js';
+import { proximity, minutesFor, overall, scoreColor, RAMP, grade, levelWeight, LEVELS } from '../lib/score.js';
 import { buildAccess, categoryPoints, cellAt, insideLines } from '../lib/access.js';
 import { buildGraph, Graph } from '../lib/graph.js';
 import { CATEGORIES, SCORE, PLACES, BUSINESSES } from '../js/config.js';
@@ -27,17 +27,20 @@ test('the score is the weighted average of the shares, and says what it left out
     { id: 'b', weight: 1, minutes: null, half: 10 },
     { id: 'c', weight: 5, minutes: 3, half: 5, missing: true },
     { id: 'd', weight: 0, minutes: 1, half: 5 },
-  ], 3, 1);
-  assert.equal(r.score, 80, 'plain weights: 4 x 1 + 1 x 0 out of 5');
-  assert.equal(r.coverage, 0.5, 'weight 5 of 10 could be measured');
-  const sq = overall([{ id: 'a', weight: 4, minutes: 0, half: 10 }, { id: 'b', weight: 1, minutes: null, half: 10 }]);
-  assert.ok(Math.abs(sq.score - (100 * 16) / 17) < 1e-9, 'squared by default: 16 x 1 + 1 x 0 out of 17');
+  ]);
+  assert.ok(Math.abs(r.score - 800 / 9) < 1e-9, 'level 4 weighs 8, level 1 weighs 1: 8 x 1 + 1 x 0 out of 9');
+  assert.equal(r.coverage, 9 / 25, 'weight 9 of 25 could be measured (level 5 weighs 16)');
   const parts = Object.fromEntries(r.parts.map((p) => [p.id, p]));
   assert.equal(parts.c.counted, false);
   assert.equal(parts.c.s, null);
   assert.equal(parts.d.counted, false);
   assert.equal(parts.a.share + parts.b.share, r.score, 'the shares add up to the score');
   assert.equal(overall([{ id: 'x', weight: 0, minutes: 1, half: 5 }]).score, null, 'nothing weighted: no score');
+});
+
+test('each importance level weighs twice the one below; essential is the top', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(levelWeight), [0, 1, 2, 4, 8, 16, 32]);
+  assert.equal(LEVELS, 6);
 });
 
 test('grade words', () => {
@@ -62,7 +65,7 @@ test('categories and presets are complete and point at layers that exist', () =>
   const ids = CATEGORIES.map((c) => c.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const c of CATEGORIES) {
-    assert.ok(c.weight >= 0 && c.weight <= 5 && c.half > 0 && [1, 3].includes(c.nth), c.id);
+    assert.ok(c.weight >= 0 && c.weight <= LEVELS && c.half > 0 && [1, 3].includes(c.nth), c.id);
     for (const f of c.from) {
       if (f.places) assert.ok(PLACES.some((p) => p.id === f.places), `${c.id}: no place layer ${f.places}`);
       if (f.biz) assert.ok(BUSINESSES.some((b) => b.id === f.biz), `${c.id}: no business layer ${f.biz}`);

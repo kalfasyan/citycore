@@ -11,12 +11,13 @@ and paths** to the nearest place of each kind below, and to the third nearest (f
 choice matters, such as restaurants). The kinds, with their starting weight and the time at which a
 place earns half its points:
 
-| Kind | From (OpenStreetMap) | Weight | Half the points at | Counts |
+| Kind | From (OpenStreetMap) | Importance (0 to 6) | Half the points at | Counts |
 |---|---|---|---|---|
 | 🛒 Supermarkets | `shop=supermarket` | 5 | 8 min | closest |
 | 🩺 Doctors, pharmacies and hospitals | pharmacies, hospitals, doctors and clinics, dentists | 5 | 12 min | closest |
-| 🚆 Train station | railway stations | 5 | 15 min | closest |
+| 🚆 Train station | railway stations | 6 (essential) | 15 min | closest |
 | 🚌 Bus stops | bus stops | 3 | 5 min | closest |
+| 🚙 Shared cars | car-sharing spots (`amenity=car_sharing`) | 2 | 8 min | closest |
 | 🌳 Parks and playgrounds | parks, playgrounds | 4 | 6 min | closest |
 | 🍽️ Restaurants and cafés | restaurants, takeaways, cafés, bars | 3 | 10 min | third closest |
 | ⚽ Sports and fitness | sports halls, pools, pitches (not private), gyms, outdoor fitness | 3 | 15 min | closest |
@@ -25,7 +26,7 @@ place earns half its points:
 | 🏛️ Library, post, bank and public services | libraries, post offices and parcel lockers, town hall, community centres, banks | 2 | 15 min | closest |
 
 The list lives in `CATEGORIES` in [`js/config.js`](../js/config.js). Everyone can change the
-weights (0 to 5), the half-score time and "closest / third closest" under **What matters to me**.
+importance (0 to 6), the half-score time and "closest / third closest" under **What matters to me**.
 
 ## The formula
 
@@ -33,17 +34,18 @@ For each kind *c*, with *t* the minutes to get there and *h* the half-score time
 
 ```
 share_c = 1 / (1 + (t / h)^k)        k = 3 by default ("normal"); 2 is gentler, 5 sharper
-score   = 100 × Σ weight_c² × share_c / Σ weight_c²
+score   = 100 × Σ W_c × share_c / Σ W_c
+W_c     = 2^(level_c − 1), and 0 for level 0
 ```
 
 * A place next door gives a share of 1, a place at the half-score time 0.5, and one at twice that
   time about 0.11 (with k = 3). The curve is smooth, so a minute more never makes a sudden jump.
 * The score is a weighted average, so it is always between 0 and 100, whatever weights you choose.
-* Importance counts **squared**: "very important" (5) weighs 25 times as much as "a little" (1),
-  and a 5 weighs nearly three times a 3. With plain weights, a few things that matter a lot were
-  drowned out by many that matter a little.
+* Importance has seven levels, and **each counts twice the one below**: not for me 0, a little 1,
+  somewhat 2, matters 4, important 8, very important 16, **essential 32**. So one thing you cannot
+  do without outweighs several nice-to-haves together, and is not drowned out by them.
 * **Train stations** are a kind of their own, apart from bus stops. A station opens up the rest of
-  the country: work in other cities, the airport. So it has the top weight by default, and its
+  the country: work in other cities, the airport. So it is the one kind marked essential by default, and its
   half-score time is 15 minutes rather than 5, because people go further for a train than for a
   bus. The "Commuter" preset puts it first and assumes the bike, the usual way to the station.
 * Grades: 80 and up excellent, 65 very good, 50 good, 35 fair, below that limited.

@@ -328,7 +328,7 @@
   "every.not_counted": "telt niet mee",
   "every.ignored": "gewicht 0",
   "every.not_counted_hint": "Niet in de score: je gaf het gewicht 0, of de stad heeft er te weinig gegevens over.",
-  "every.pts_hint": "Gewicht {w} op 5, dichtbij genoeg voor {s}% van de punten die het kan geven.",
+  "every.pts_hint": "{w} (telt ×{x}), dichtbij genoeg voor {s}% van de punten die het kan geven.",
   "every.show": "Toon de weg erheen op de kaart",
   "every.show_aria": "Toon de weg naar de dichtste {name} op de kaart",
   "every.on_foot_note": "te voet berekend, want een autorit hangt af van parkeren",
@@ -364,12 +364,12 @@
   "prefs.nth1": "de dichtste",
   "prefs.nth3": "de derde dichtste (keuze)",
   "prefs.advanced": "Hoe de score werkt",
-  "prefs.advanced_lead": "Elke soort plek krijgt een deel tussen 0 en 1: vol als ze om de hoek is, half bij de tijd die je kiest, en bijna niets ver daarna. Je score is het gemiddelde van die delen, op 100, waarbij belang in het kwadraat telt.",
+  "prefs.advanced_lead": "Elke soort plek krijgt een deel tussen 0 en 1: vol als ze om de hoek is, half bij de tijd die je kiest, en bijna niets ver daarna. Je score is het gemiddelde van die delen, op 100, waarbij elke stap van belang dubbel telt.",
   "prefs.steep": "Hoe snel de punten daarna dalen",
   "prefs.steep2": "Zacht",
   "prefs.steep3": "Normaal",
   "prefs.steep5": "Scherp",
-  "prefs.formula": "deel = 1 / (1 + (minuten ÷ halftijd)<sup>k</sup>) · score = 100 × Σ gewicht² × deel ÷ Σ gewicht²",
+  "prefs.formula": "deel = 1 / (1 + (minuten ÷ halftijd)<sup>k</sup>) · score = 100 × Σ 2^(niveau−1) × deel ÷ Σ 2^(niveau−1)",
   "prefs.more": "De volledige methode",
   "prefs.map": "Kleur de kaart met mijn score",
   "prefs.private": "Je keuzes blijven in deze browser en in de link van de pagina. Er wordt niets verstuurd.",
@@ -412,5 +412,6 @@
   "every.badge_hint": "Je dagelijkse score hier: hoe dicht de plekken zijn die je nodig hebt, volgens je eigen prioriteiten. Tik voor de details.",
   "welcome.score": "Nieuw: de dagelijkse score geeft elke plek punten voor hoe dicht de plekken zijn die je nodig hebt, volgens je eigen prioriteiten.",
   "prefs.preset.commuter": "Pendelaar",
-  "prefs.weights_note": "Belang telt in het kwadraat: heel belangrijk (5) weegt 25 keer zoveel als een beetje (1)."
+  "prefs.weights_note": "Elke stap telt dubbel zoveel als de vorige: een beetje ×1, enigszins ×2, belangrijk ×4, erg belangrijk ×8, heel belangrijk ×16, onmisbaar ×32.",
+  "prefs.w6": "Onmisbaar"
 }
