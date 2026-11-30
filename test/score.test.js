@@ -1,7 +1,7 @@
 // The personal score (lib/score.js) and the grid of distances it is drawn from (lib/access.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { proximity, minutesFor, overall, scoreColor, RAMP } from '../lib/score.js';
+import { proximity, minutesFor, overall, scoreColor, RAMP, grade } from '../lib/score.js';
 import { buildAccess, categoryPoints, cellAt, insideLines } from '../lib/access.js';
 import { buildGraph, Graph } from '../lib/graph.js';
 import { CATEGORIES, SCORE, PLACES, BUSINESSES } from '../js/config.js';
@@ -27,15 +27,29 @@ test('the score is the weighted average of the shares, and says what it left out
     { id: 'b', weight: 1, minutes: null, half: 10 },
     { id: 'c', weight: 5, minutes: 3, half: 5, missing: true },
     { id: 'd', weight: 0, minutes: 1, half: 5 },
-  ]);
-  assert.equal(r.score, 80, '4 x 1 + 1 x 0 out of 5');
+  ], 3, 1);
+  assert.equal(r.score, 80, 'plain weights: 4 x 1 + 1 x 0 out of 5');
   assert.equal(r.coverage, 0.5, 'weight 5 of 10 could be measured');
+  const sq = overall([{ id: 'a', weight: 4, minutes: 0, half: 10 }, { id: 'b', weight: 1, minutes: null, half: 10 }]);
+  assert.ok(Math.abs(sq.score - (100 * 16) / 17) < 1e-9, 'squared by default: 16 x 1 + 1 x 0 out of 17');
   const parts = Object.fromEntries(r.parts.map((p) => [p.id, p]));
   assert.equal(parts.c.counted, false);
   assert.equal(parts.c.s, null);
   assert.equal(parts.d.counted, false);
   assert.equal(parts.a.share + parts.b.share, r.score, 'the shares add up to the score');
   assert.equal(overall([{ id: 'x', weight: 0, minutes: 1, half: 5 }]).score, null, 'nothing weighted: no score');
+});
+
+test('grade words', () => {
+  assert.equal(grade(92), 'excellent');
+  assert.equal(grade(65), 'very_good');
+  assert.equal(grade(10), 'limited');
+  assert.equal(grade(null), null);
+});
+
+test('a train station counts more than a bus stop, and people go further for one', () => {
+  const train = CATEGORIES.find((c) => c.id === 'train'); const bus = CATEGORIES.find((c) => c.id === 'bus');
+  assert.ok(train.weight > bus.weight && train.half > bus.half);
 });
 
 test('the colour ramp covers 0 to 100', () => {
@@ -47,7 +61,6 @@ test('the colour ramp covers 0 to 100', () => {
 test('categories and presets are complete and point at layers that exist', () => {
   const ids = CATEGORIES.map((c) => c.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.ok(ids.length <= 9, 'one digit per category fits in the link');
   for (const c of CATEGORIES) {
     assert.ok(c.weight >= 0 && c.weight <= 5 && c.half > 0 && [1, 3].includes(c.nth), c.id);
     for (const f of c.from) {

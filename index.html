@@ -59,6 +59,7 @@
       <h2 data-i18n="welcome.title">Pick a spot, any spot.</h2>
       <p data-i18n="welcome.text">Click the map to see what you can reach in a few minutes on foot, by wheelchair, bike or car, then drill straight down: weather and air above the spot, what covers the ground, what the rules say, floods and groundwater, and the soil under your feet. Switch on map layers and the map key explains every colour.</p>
       <div class="try" id="try"><span data-i18n="welcome.try">Try</span></div>
+      <p class="welcome-score"><span data-i18n="welcome.score">New: the Everyday Score rates every spot by how close the places you need are, by your own priorities.</span> <button type="button" class="pill" data-prefs>🎯 <span data-i18n="prefs.open">What matters to me</span></button></p>
     </div>
     <button id="welcome-close" class="x" type="button" aria-label="Hide this tip" data-i18n-attr="aria-label:welcome.close">×</button>
   </section>
@@ -81,6 +82,7 @@
         <h2 id="core-place">This spot</h2>
         <p id="core-where"></p>
       </div>
+      <button id="core-score" type="button" hidden></button>
       <button id="core-close" class="x" type="button" aria-label="Close">×</button>
     </div>
     <div class="progress" aria-live="polite"><div class="progress-bar"><i id="progress-fill"></i></div><span id="progress-text"></span></div>
