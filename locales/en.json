@@ -413,5 +413,8 @@
   "welcome.score": "New: the Everyday Score rates every spot by how close the places you need are, by your own priorities.",
   "prefs.preset.commuter": "Commuter",
   "prefs.weights_note": "Each step counts twice the one below: a little ×1, somewhat ×2, matters ×4, important ×8, very important ×16, essential ×32.",
-  "prefs.w6": "Essential"
+  "prefs.w6": "Essential",
+  "prefs.preset_done": "{name}: weights and travel mode set. Your score is updated.",
+  "prefs.reset_done": "Back to the standard weights.",
+  "prefs.mode_done": "Scoring {name}."
 }
