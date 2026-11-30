@@ -1,5 +1,5 @@
 // Live data from JSON APIs: OpenStreetMap (Overpass: places, routes, boundary), Open-Meteo, RainViewer.
-import { PLACES, ROUTES, CITY, ROUTING } from './config.js';
+import { PLACES, ROUTES, CITY, ROUTING, routeKind } from './config.js';
 import { politeFetch } from './net.js';
 import { fetchWithTimeout } from './wms.js';
 import { buildStreets, AREA_PLACES } from './streets.js';
@@ -20,11 +20,12 @@ function cacheSet(key, d, at) {
   try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d, ...(at ? { at } : {}) })); } catch { /* full or blocked */ }
 }
 
-export async function overpass(query) {
+// `ms` is how long to wait for one server; keep it above the query's own [timeout:…].
+export async function overpass(query, ms = 60000) {
   let err;
   for (const ep of OVERPASS) {
     try {
-      const r = await fetchWithTimeout(ep, { method: 'POST', body: new URLSearchParams({ data: query }) }, 60000);
+      const r = await fetchWithTimeout(ep, { method: 'POST', body: new URLSearchParams({ data: query }) }, ms);
       if (r.ok) {
         const j = await r.json();
         // A busy server can answer 200 with a "runtime error" remark and few or no elements:
@@ -230,20 +231,38 @@ export function businessTags(t) {
 const r5 = (v) => Math.round(v * 1e5) / 1e5;
 
 // Signposted routes crossing the city, grouped by ROUTES id:
-// {id: [{name, ref, network, lines: [[[lat, lon], ...], ...]}]}. Geometry is clipped to the city box.
-export const loadRoutes = () => layered('routes', 'routes.v2', 7 * DAY, liveRoutes);
+// {id: [{name, ref, network, osm, km, round, from, to, lines: [[[lat, lon], ...], ...]}], junctions: {id: [{lat, lon, ref}]}}.
+// Geometry is clipped to the city box, and `km` is the length inside it. `from` and `to` are the
+// junction numbers at the ends of a junction-network leg, when its ref says ("23-41").
+// The query uses the city box rather than the boundary: an area filter on relations is slow on
+// Overpass, and that query timed out in the weekly refresh.
+export const loadRoutes = () => layered('routes', 'routes.v3', 7 * DAY, liveRoutes);
 export async function liveRoutes() {
-  const kinds = ROUTES.flatMap((r) => r.route).join('|');
+  const kinds = [...new Set(ROUTES.flatMap((r) => r.route))].join('|');
   const [[s, w], [n, e]] = CITY.bounds;
-  const j = await overpass(`[out:json][timeout:120];${AREA}rel["type"="route"]["route"~"^(${kinds})$"](area.a);out tags geom(${s},${w},${n},${e});`);
+  const box = `${s},${w},${n},${e}`;
+  const junctionTags = ROUTES.filter((r) => r.junction).map((r) => `node["${r.junction}"](${box});`).join('');
+  const j = await overpass(`[out:json][timeout:170];rel["type"="route"]["route"~"^(${kinds})$"](${box});out tags geom(${box});${junctionTags ? `(${junctionTags});out tags;` : ''}`, 180000);
+  return parseRoutes(j.elements || []);
+}
+
+export function parseRoutes(elements) {
   const out = Object.fromEntries(ROUTES.map((r) => [r.id, []]));
-  for (const el of j.elements || []) {
+  out.junctions = Object.fromEntries(ROUTES.filter((r) => r.junction).map((r) => [r.id, []]));
+  for (const el of elements) {
     const t = el.tags || {};
-    const kind = ROUTES.find((r) => r.route.includes(t.route));
+    if (el.type === 'node') {
+      for (const r of ROUTES) if (r.junction && t[r.junction]) out.junctions[r.id].push({ lat: r5(el.lat), lon: r5(el.lon), ref: t[r.junction] });
+      continue;
+    }
+    const kind = routeKind(t);
     if (!kind) continue;
     const lines = [];
+    const seen = new Set();
     for (const m of el.members || []) {
       if (m.type !== 'way' || !m.geometry) continue;
+      if (seen.has(m.ref)) continue; // a way listed twice (both directions) is one stretch of road
+      seen.add(m.ref);
       // Points outside the box come back empty: split the way there.
       let cur = [];
       for (const g of m.geometry) {
@@ -253,9 +272,21 @@ export async function liveRoutes() {
       if (cur.length > 1) lines.push(cur);
     }
     if (!lines.length) continue;
-    out[kind.id].push({ name: t['name:en'] || t.name || t.ref || '', ref: t.ref || '', network: t.network || '', osm: `relation/${el.id}`, lines });
+    const leg = /^\s*(\d+)\s*[-–]\s*(\d+)\s*$/.exec(t.ref || '');
+    out[kind.id].push({
+      name: t['name:en'] || t.name || (kind.network ? '' : t.ref) || '', ref: t.ref || '', network: t.network || '', osm: `relation/${el.id}`,
+      km: Math.round(lineLength(lines) / 100) / 10, ...(t.roundtrip === 'yes' ? { round: true } : {}),
+      ...(leg ? { from: leg[1], to: leg[2] } : {}), lines,
+    });
   }
   return out;
+}
+
+/** Length in metres of a list of [[lat, lon], ...] lines. */
+export function lineLength(lines) {
+  let m = 0;
+  for (const line of lines) for (let i = 1; i < line.length; i++) m += distance({ lat: line[i - 1][0], lon: line[i - 1][1] }, { lat: line[i][0], lon: line[i][1] });
+  return m;
 }
 
 // The outline of one OpenStreetMap way or relation (a park, a playground, a station), fetched only

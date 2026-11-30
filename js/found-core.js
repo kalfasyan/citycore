@@ -29,6 +29,7 @@ export const OVERTURE_KINDS = [
   { id: 'dog_park', cats: ['dog_park'] },
   { id: 'community_centre', cats: ['community_center'] },
   { id: 'second_hand', cats: ['second_hand_store'] },
+  { id: 'post_office', cats: ['post_office'] },
   ...BUSINESSES.map((b) => ({ id: b.id, cats: b.overture })),
   { id: null, cats: ['hospital', 'specialty_hospital', 'emergency_department', 'emergency_or_urgent_care_facility', 'urgent_care_clinic', 'shopping_mall', 'process_server', 'laboratory_testing'] },
 ];
