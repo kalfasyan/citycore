@@ -319,7 +319,7 @@ export const API_URLS = {
     hourly: 'precipitation_probability,precipitation,temperature_2m',
   })}`,
   air: (lat, lon) => `https://air-quality-api.open-meteo.com/v1/air-quality?${new URLSearchParams({
-    latitude: r2(lat), longitude: r2(lon), timezone: CITY.timezone, current: 'european_aqi,pm2_5,pm10,nitrogen_dioxide,ozone',
+    latitude: r2(lat), longitude: r2(lon), timezone: CITY.timezone, current: 'european_aqi,pm2_5,pm10,nitrogen_dioxide,ozone,european_aqi_pm2_5,european_aqi_pm10,european_aqi_nitrogen_dioxide,european_aqi_ozone',
   })}`,
   elevation: (lat, lon) => `https://api.open-meteo.com/v1/elevation?latitude=${r2(lat)}&longitude=${r2(lon)}`,
 };

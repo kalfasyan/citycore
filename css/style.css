@@ -301,6 +301,23 @@ dt { color: var(--muted); } dd { margin: 0; overflow-wrap: anywhere; font-weight
 .gauge b { position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; background: var(--panel); border: 4px solid var(--ink); transform: translate(-50%, -50%); box-shadow: var(--shadow); animation: slide 1s var(--ease-bounce) both; }
 @keyframes slide { from { left: 0; } }
 .gauge span { position: absolute; top: 14px; font-size: 10px; color: var(--muted); }
+/* Air quality per pollutant: a coloured level and a small bar over the EEA bands (js/air.js) */
+.card .aq-sum { margin: 22px 0 14px; }
+.aq-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 12px; }
+.aq-row { --lc: #22c55e; }
+.aq-row[data-level="fair"] { --lc: #a3e635; }
+.aq-row[data-level="moderate"] { --lc: #facc15; }
+.aq-row[data-level="poor"] { --lc: #fb923c; }
+.aq-row[data-level="very_poor"] { --lc: #ef4444; }
+.aq-row[data-level="extremely_poor"] { --lc: #a21caf; }
+.aq-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.aq-name { font-weight: 600; font-size: 13.5px; }
+.aq-lvl { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 2px 9px 2px 7px; border-radius: 999px; font-size: 12px; font-weight: 700; background: color-mix(in srgb, var(--lc) 24%, var(--panel)); border: 1px solid color-mix(in srgb, var(--lc) 60%, var(--line)); }
+.aq-lvl::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--lc); }
+.aq-bar { position: relative; height: 6px; margin: 7px 0 4px; border-radius: 999px; background: linear-gradient(90deg, #22c55e 0 20%, #a3e635 20% 40%, #facc15 40% 60%, #fb923c 60% 80%, #ef4444 80% 100%); opacity: .9; }
+.aq-bar b { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--panel); border: 3px solid var(--ink); transform: translate(-50%, -50%); animation: slide 1s var(--ease-bounce) both; }
+.card .aq-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0; font-size: 11.5px; color: var(--muted); }
+.aq-raw { flex: none; font-variant-numeric: tabular-nums; }
 .chips-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
 .chips-row span { padding: 3px 9px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 12px; }
 .chips-row b { font-variant-numeric: tabular-nums; }
