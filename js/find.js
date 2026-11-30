@@ -43,8 +43,13 @@ const WORDS = {
   viewpoint: ['viewpoint', 'view', 'lookout', 'panorama', 'scenic view', 'uitzichtpunt', 'uitkijkpunt', 'uitzicht'],
   bicycle_repair: ['bike repair', 'bicycle repair', 'bike repair station', 'bike pump', 'bicycle pump', 'tyre pump', 'tire pump', 'pump', 'fietspomp', 'fietsherstelpunt', 'fietsrepair'],
   bicycle_parking: ['bike parking', 'bicycle parking', 'bike rack', 'bicycle rack', 'bike stand', 'park my bike', 'fietsenstalling', 'fietsparking', 'fietsrek', 'fietsenrek'],
-  cycle_node: ['cycle junction', 'cycle node', 'cycling junction', 'fietsknooppunt', 'knooppunt', 'bike junction'],
-  walk_node: ['walking junction', 'walking node', 'hiking junction', 'wandelknooppunt'],
+  supermarket: ['supermarket', 'grocery', 'groceries', 'grocery store', 'food shop', 'supermarkt', 'colruyt', 'delhaize', 'aldi', 'lidl', 'carrefour', 'spar', 'okay'],
+  hospital: ['hospital', 'emergency', 'emergency room', 'a and e', 'ziekenhuis', 'spoed', 'spoedgevallen', 'gasthuisberg', 'uz leuven', 'hopital'],
+  school: ['school', 'primary school', 'secondary school', 'basisschool', 'middelbare school', 'ecole'],
+  childcare: ['kindergarten', 'nursery', 'daycare', 'day care', 'childcare', 'creche', 'kinderopvang', 'kleuterschool', 'kribbe'],
+  sports: ['sports centre', 'sports center', 'sport', 'sports', 'football pitch', 'soccer field', 'basketball court', 'tennis court', 'pitch', 'court', 'gym', 'fitness centre', 'sporthal', 'voetbalveld', 'sportcentrum'],
+  post_office: ['post office', 'post', 'mail', 'parcel', 'parcel locker', 'bpost', 'postkantoor', 'pakjesautomaat', 'postpunt'],
+  townhall: ['town hall', 'city hall', 'stadhuis', 'gemeentehuis', 'city services', 'provinciehuis', 'administration'],
   bus_stop: ['bus stop', 'bus', 'busstop', 'bus station', 'de lijn', 'bushalte', 'halte', 'public transport', 'arret de bus'],
   station: ['train station', 'train', 'railway station', 'station', 'rail', 'nmbs', 'sncb', 'treinstation', 'gare'],
   library: ['library', 'books', 'book', 'bibliotheek', 'bib', 'bibliotheque'],
@@ -52,11 +57,12 @@ const WORDS = {
   walk_routes: ['walking route', 'walk', 'walking', 'hiking route', 'hike', 'hiking', 'trail', 'footpath route', 'wandelroute', 'wandelen'],
   cycle_routes: ['cycle route', 'cycling route', 'bike route', 'bicycle route', 'cycling', 'bike ride', 'fietsroute', 'fietsen'],
   mtb_routes: ['mountain bike', 'mountain bike trail', 'mtb', 'mtb trail', 'mountainbike', 'mountainbikeroute'],
+  cycle_network: ['cycle junction', 'cycle node', 'cycling junction', 'fietsknooppunt', 'knooppunt', 'bike junction', 'junction network', 'knooppuntennetwerk', 'fietsnetwerk'],
+  walk_network: ['walking junction', 'walking node', 'hiking junction', 'wandelknooppunt', 'wandelnetwerk'],
 };
 
 // More kinds of place, looked up on OpenStreetMap only when someone asks for them.
 export const EXTRA = [
-  { id: 'supermarket', name: 'Supermarkets', icon: '🛒', color: '#ea580c', osm: ['["shop"="supermarket"]', '["shop"="convenience"]'], words: ['supermarket', 'grocery', 'groceries', 'grocery store', 'food shop', 'convenience store', 'night shop', 'nachtwinkel', 'supermarkt', 'winkel', 'colruyt', 'delhaize', 'aldi', 'lidl', 'carrefour', 'spar'] },
   { id: 'bakery', name: 'Bakeries', icon: '🥖', color: '#b45309', osm: ['["shop"="bakery"]'], words: ['bakery', 'bread', 'baker', 'bakker', 'bakkerij', 'boulangerie'] },
   { id: 'cafe', name: 'Cafés', icon: '☕', color: '#92400e', osm: ['["amenity"="cafe"]'], words: ['cafe', 'coffee', 'coffee shop', 'koffie', 'koffiebar', 'tea room'] },
   { id: 'bar', name: 'Bars and pubs', icon: '🍺', color: '#a16207', osm: ['["amenity"="bar"]', '["amenity"="pub"]'], words: ['bar', 'pub', 'beer', 'drinks', 'kroeg', 'cafe bar', 'bier', 'biere'] },
@@ -65,8 +71,7 @@ export const EXTRA = [
   { id: 'ice_cream', name: 'Ice cream', icon: '🍦', color: '#db2777', osm: ['["amenity"="ice_cream"]', '["shop"="ice_cream"]'], words: ['ice cream', 'gelato', 'ijs', 'ijsje', 'ijssalon', 'glace'] },
   { id: 'atm', name: 'Cash machines', icon: '🏧', color: '#0f766e', osm: ['["amenity"="atm"]', '["atm"="yes"]'], words: ['atm', 'cash', 'cash machine', 'cashpoint', 'money', 'geldautomaat', 'bancontact', 'geld', 'batopin'] },
   { id: 'bank', name: 'Banks', icon: '🏦', color: '#1e40af', osm: ['["amenity"="bank"]'], words: ['bank', 'banks', 'kbc', 'belfius', 'ing', 'bnp'] },
-  { id: 'post', name: 'Post offices and post boxes', icon: '📮', color: '#dc2626', osm: ['["amenity"="post_office"]', '["amenity"="post_box"]', '["amenity"="parcel_locker"]'], words: ['post office', 'post box', 'postbox', 'mailbox', 'letter box', 'post', 'mail', 'parcel', 'parcel locker', 'bpost', 'postkantoor', 'brievenbus', 'pakjesautomaat', 'postpunt'] },
-  { id: 'hospital', name: 'Hospitals', icon: '🏥', color: '#dc2626', osm: ['["amenity"="hospital"]'], words: ['hospital', 'emergency', 'emergency room', 'a and e', 'ziekenhuis', 'spoed', 'spoedgevallen', 'gasthuisberg', 'uz leuven', 'hopital'] },
+  { id: 'post_box', name: 'Post boxes', icon: '📮', color: '#dc2626', osm: ['["amenity"="post_box"]'], words: ['post box', 'postbox', 'mailbox', 'letter box', 'send a letter', 'brievenbus'] },
   { id: 'doctor', name: 'Doctors and health centres', icon: '🩺', color: '#0891b2', osm: ['["amenity"="doctors"]', '["amenity"="clinic"]', '["healthcare"="doctor"]'], words: ['doctor', 'gp', 'general practitioner', 'clinic', 'health centre', 'health center', 'medical', 'huisarts', 'dokter', 'medecin'] },
   { id: 'dentist', name: 'Dentists', icon: '🦷', color: '#0e7490', osm: ['["amenity"="dentist"]'], words: ['dentist', 'tandarts', 'dentiste', 'teeth'] },
   { id: 'vet', name: 'Vets', icon: '🐾', color: '#7c3aed', osm: ['["amenity"="veterinary"]'], words: ['vet', 'veterinary', 'veterinarian', 'dierenarts', 'veterinaire'] },
@@ -75,18 +80,14 @@ export const EXTRA = [
   { id: 'fuel', name: 'Petrol stations', icon: '⛽', color: '#ca8a04', osm: ['["amenity"="fuel"]'], words: ['petrol', 'petrol station', 'gas station', 'fuel', 'tankstation', 'benzine', 'diesel'] },
   { id: 'car_sharing', name: 'Shared cars', icon: '🚙', color: '#0369a1', osm: ['["amenity"="car_sharing"]'], words: ['car sharing', 'shared car', 'cambio', 'autodelen', 'deelauto'] },
   { id: 'taxi', name: 'Taxi ranks', icon: '🚕', color: '#eab308', osm: ['["amenity"="taxi"]'], words: ['taxi', 'cab', 'taxi rank', 'taxistandplaats'] },
-  { id: 'school', name: 'Schools', icon: '🏫', color: '#9333ea', osm: ['["amenity"="school"]'], words: ['school', 'primary school', 'secondary school', 'basisschool', 'middelbare school', 'ecole'] },
-  { id: 'kindergarten', name: 'Nurseries and kindergartens', icon: '🧸', color: '#ec4899', osm: ['["amenity"="kindergarten"]', '["amenity"="childcare"]'], words: ['kindergarten', 'nursery', 'daycare', 'day care', 'childcare', 'creche', 'kinderopvang', 'kleuterschool', 'kribbe'] },
   { id: 'university', name: 'University buildings', icon: '🎓', color: '#1e3a8a', osm: ['["amenity"="university"]', '["amenity"="college"]'], words: ['university', 'campus', 'ku leuven', 'kuleuven', 'college', 'hogeschool', 'universiteit', 'faculty', 'ucll'] },
   { id: 'church', name: 'Places of worship', icon: '⛪', color: '#78716c', osm: ['["amenity"="place_of_worship"]'], words: ['church', 'place of worship', 'mosque', 'synagogue', 'temple', 'chapel', 'kerk', 'kapel', 'moskee', 'eglise', 'pray'] },
   { id: 'museum', name: 'Museums and galleries', icon: '🖼️', color: '#7c2d12', osm: ['["tourism"="museum"]', '["tourism"="gallery"]'], words: ['museum', 'gallery', 'art gallery', 'exhibition', 'm leuven', 'musee'] },
   { id: 'culture', name: 'Cinemas and theatres', icon: '🎭', color: '#6d28d9', osm: ['["amenity"="cinema"]', '["amenity"="theatre"]', '["amenity"="arts_centre"]'], words: ['cinema', 'movie', 'movies', 'film', 'theatre', 'theater', 'concert hall', 'arts centre', 'bioscoop', 'schouwburg', 'cultuurcentrum'] },
   { id: 'hotel', name: 'Hotels and hostels', icon: '🏨', color: '#0f766e', osm: ['["tourism"="hotel"]', '["tourism"="hostel"]', '["tourism"="guest_house"]'], words: ['hotel', 'hostel', 'guest house', 'bed and breakfast', 'b and b', 'bnb', 'place to stay', 'sleep', 'accommodation', 'jeugdherberg'] },
   { id: 'swimming', name: 'Swimming pools', icon: '🏊', color: '#0284c7', osm: ['["leisure"="sports_centre"]["sport"~"swimming"]', '["leisure"="swimming_pool"]["access"!~"private|no|customers"]'], words: ['swimming pool', 'swimming', 'swim', 'pool', 'zwembad', 'zwemmen', 'piscine'] },
-  { id: 'sports', name: 'Sports centres and pitches', icon: '⚽', color: '#15803d', osm: ['["leisure"="sports_centre"]', '["leisure"="pitch"]["access"!~"private|no"]'], words: ['sports centre', 'sports center', 'sport', 'sports', 'football pitch', 'soccer field', 'basketball court', 'tennis court', 'pitch', 'court', 'gym', 'sporthal', 'voetbalveld', 'sportcentrum'] },
   { id: 'shelter', name: 'Shelters', icon: '⛱️', color: '#64748b', osm: ['["amenity"="shelter"]'], words: ['shelter', 'cover from rain', 'rain shelter', 'schuilhut', 'afdak'] },
   { id: 'tourist_info', name: 'Tourist information', icon: 'ℹ️', color: '#2563eb', osm: ['["tourism"="information"]["information"="office"]'], words: ['tourist information', 'tourist info', 'tourism office', 'visitor centre', 'information', 'info', 'toerisme', 'visit leuven'] },
-  { id: 'town_hall', name: 'Town hall and city services', icon: '🏛️', color: '#a16207', osm: ['["amenity"="townhall"]'], words: ['town hall', 'city hall', 'stadhuis', 'gemeentehuis', 'city services', 'provinciehuis', 'administration'] },
 ];
 
 // The map's own layers: asking for one turns it on.

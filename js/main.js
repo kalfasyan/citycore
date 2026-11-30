@@ -15,6 +15,9 @@ import { PALETTE as WC_PALETTE, VIEWER as WC_VIEWER, FILE as WC_FILE_PATH, BOUND
 const WC_FILE = WC_FILE_PATH && new URL(`../${WC_FILE_PATH}`, import.meta.url).href;
 import { loadPlaces, loadRoutes, loadBoundary, OSM_DATES, loadShape, weather, airQuality, elevation, radarFrames, distance, isochrone, isochroneUrl, insideArea, API_URLS } from './data.js';
 import { initLocate } from './locate.js';
+import { toGpx, fileNameFor } from '../lib/tracks.js';
+import { saveFile } from './files.js';
+import { initMyRoutes, myRoutesHtml, bindMyRoutes, show as showMyRoutes, MY_LAYER, onMapTap } from './myroutes.js';
 import { initSheet } from './sheet.js';
 import { initQuickZoom, singleTap } from './gestures.js';
 import { initI18n, t, lang } from './i18n.js';
@@ -414,21 +417,88 @@ async function togglePlace(p, on) {
 }
 
 // ---------- signposted routes (lines) ----------
+// Named routes become one clickable line each, with their length and a GPX download. Junction
+// networks (ROUTES with `network`) are drawn thinner, one leg per line, with the junction numbers
+// as small labels from zoom JUNCTION_ZOOM.
 let routes = null;
 const routeLayers = {};
+const junctionLayers = {};
+const JUNCTION_ZOOM = 15;
 const routesReady = loadRoutes().then((r) => { routes = r; return r; }).catch(() => null);
+const WAYMARKED = { hiking: 'hiking', foot: 'hiking', walking: 'hiking', bicycle: 'cycling', mtb: 'mtb' };
+const routeRegistry = new Map();
+let routeSeq = 0;
+
+function routeTitle(r, rt) {
+  if (r.network) return rt.from && rt.to ? t('routes.leg', { from: rt.from, to: rt.to }) : (rt.ref || one(r.name));
+  return rt.name || rt.ref || one(r.name);
+}
+function routePopup(r, rt, l) {
+  const at = l.getPopup()?.getLatLng() || l.getCenter();
+  const id = String(++routeSeq);
+  routeRegistry.set(id, { name: routeTitle(r, rt), lines: rt.lines, desc: `${r.name}, from OpenStreetMap (${rt.osm}). © OpenStreetMap contributors, ODbL.` });
+  const relId = rt.osm?.split('/')[1];
+  const wmt = relId && `https://${WAYMARKED[r.route[0]] || 'hiking'}.waymarkedtrails.org/#route?id=${relId}`;
+  const facts = [
+    rt.km ? esc(t('routes.km', { km: String(rt.km).replace('.', t('routes.decimal')) })) : '',
+    rt.round ? `🔁 ${esc(t('routes.round'))}` : '',
+    !r.network && rt.ref && rt.ref !== rt.name ? `ref ${esc(rt.ref)}` : '',
+    rt.network && !r.network ? esc(rt.network) : '',
+  ].filter(Boolean).join(' · ');
+  return `<b>${esc(routeTitle(r, rt))}</b><br><small class="muted">${esc(r.name)}</small>${facts ? `<br><small>${facts}</small>` : ''}
+    <p class="route-acts"><button type="button" class="chipbtn" data-gpx="${id}">⬇️ ${esc(t('routes.gpx'))}</button>${wmt ? ` <a class="chipbtn" href="${esc(wmt)}" target="_blank" rel="noopener">${esc(t('routes.whole'))} ↗</a>` : ''}</p>
+    <small class="muted">${esc(t('routes.clipped'))}</small>
+    ${reportBtn({ item: rt.osm ? `${r.id}:${rt.osm}` : `${r.id}:${rt.ref || rt.name || 'unnamed'}`, layer: r.name, source: 'OpenStreetMap', shown: routeTitle(r, rt), lat: at.lat, lon: at.lng, osm: true, check: [{ text: 'this route on OpenStreetMap', href: rt.osm ? `https://www.openstreetmap.org/${rt.osm}` : LINKS.osm(at.lat, at.lng) }] })}`;
+}
 
 function routeLayer(r) {
   if (routeLayers[r.id]) return routeLayers[r.id];
   const g = L.layerGroup();
   for (const rt of routes?.[r.id] || []) {
-    L.polyline(rt.lines, { color: r.color, weight: 3, opacity: 0.75 })
-      .bindPopup((l) => { const at = l.getPopup()?.getLatLng() || l.getCenter(); return `<b>${esc(rt.name || one(r.name))}</b>${rt.ref && rt.ref !== rt.name ? `<br><small>ref ${esc(rt.ref)}</small>` : ''}${reportBtn({ item: rt.osm ? `${r.id}:${rt.osm}` : `${r.id}:${rt.ref || rt.name || 'unnamed'}`, layer: r.name, source: 'OpenStreetMap', shown: rt.name || one(r.name), lat: at.lat, lon: at.lng, osm: true, check: [{ text: 'this route on OpenStreetMap', href: rt.osm ? `https://www.openstreetmap.org/${rt.osm}` : LINKS.osm(at.lat, at.lng) }] })}`; })
-      .addTo(g);
+    const style = r.network ? { color: r.color, weight: 2.5, opacity: 0.85, dashArray: '6 4' } : { color: r.color, weight: 3.5, opacity: 0.8 };
+    const line = L.polyline(rt.lines, style).bindPopup((l) => routePopup(r, rt, l));
+    // A wider see-through line underneath makes thin lines easy to tap on a phone.
+    L.polyline(rt.lines, { color: r.color, weight: 14, opacity: 0, interactive: true }).bindPopup((l) => routePopup(r, rt, l)).addTo(g);
+    line.addTo(g);
   }
   routeLayers[r.id] = g;
   return g;
 }
+
+// The junction numbers of a network, as small round labels, only when zoomed in enough to read them.
+function junctionLayer(r) {
+  if (junctionLayers[r.id]) return junctionLayers[r.id];
+  const g = L.layerGroup();
+  const seen = new Set();
+  for (const j of routes?.junctions?.[r.id] || []) {
+    const key = `${j.ref}@${j.lat.toFixed(4)},${j.lon.toFixed(4)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    L.marker([j.lat, j.lon], {
+      keyboard: false, interactive: false,
+      icon: L.divIcon({ className: 'junction', html: `<span style="--c:${r.color}">${esc(j.ref)}</span>`, iconSize: [26, 20], iconAnchor: [13, 10] }),
+    }).addTo(g);
+  }
+  junctionLayers[r.id] = g;
+  return g;
+}
+function syncJunctions() {
+  for (const r of ROUTES.filter((x) => x.junction)) {
+    const want = state.layers.has(r.id) && routes && map.getZoom() >= JUNCTION_ZOOM;
+    const g = want ? junctionLayer(r) : junctionLayers[r.id];
+    if (!g) continue;
+    if (want && !map.hasLayer(g)) g.addTo(map);
+    if (!want && map.hasLayer(g)) map.removeLayer(g);
+  }
+}
+map.on('zoomend', syncJunctions);
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-gpx]');
+  if (!b) return;
+  const rt = routeRegistry.get(b.dataset.gpx);
+  if (rt) saveFile(fileNameFor(rt.name, 'gpx'), toGpx(rt), 'application/gpx+xml');
+});
 
 async function toggleRoute(r, on) {
   const row = document.querySelector(`[data-layer="${r.id}"]`);
@@ -441,11 +511,13 @@ async function toggleRoute(r, on) {
     routeLayer(r).addTo(map);
     if (status) status.textContent = `${routes[r.id].length}`;
     state.layers.add(r.id);
+    syncJunctions();
     showLegend('routes');
   } else {
     if (routeLayers[r.id]) map.removeLayer(routeLayers[r.id]);
     if (status) status.textContent = '';
     state.layers.delete(r.id);
+    syncJunctions();
     renderLegends();
   }
   writeHash();
@@ -500,6 +572,7 @@ function renderLegends() {
   const unverifiedKey = (kinds) => (unverifiedShown(map, kinds.map((k) => k.id))
     ? `<p class="lg-lead lg-unverified"><i aria-hidden="true"></i>${esc(t('unverified.legend'))}</p>` : '');
   const routeOn = ROUTES.filter((r) => state.layers.has(r.id));
+  if (state.layers.has(MY_LAYER)) routeOn.push({ id: MY_LAYER, name: t('my.title'), color: '#7c3aed' });
   for (const id of legendOrder) {
     if (id === 'places') {
       if (placeOn.length) {
@@ -516,7 +589,8 @@ function renderLegends() {
       continue;
     }
     if (id === 'routes') {
-      if (routeOn.length) sec('routes', 'Routes and trails', `<p class="lg-lead">Signposted routes from OpenStreetMap. Click a line for its name.</p><ul class="lg-items">${routeOn.map((r) => `<li><i class="sw sw-line" style="--c:${r.color}" aria-hidden="true"></i><span>${esc(r.name)}</span></li>`).join('')}</ul>`, osmSub(['routes']));
+      const osmOn = routeOn.some((r) => r.id !== MY_LAYER);
+      if (routeOn.length) sec('routes', 'Routes and trails', `<p class="lg-lead">${esc(t(osmOn ? 'routes.legend' : 'my.legend'))}</p><ul class="lg-items">${routeOn.map((r) => `<li><i class="sw sw-line${r.network ? ' sw-dash' : ''}" style="--c:${r.color}" aria-hidden="true"></i><span>${esc(r.name)}</span></li>`).join('')}</ul>`, osmOn ? osmSub(['routes']) : '');
       continue;
     }
     if (id === 'visitor') {
@@ -741,7 +815,8 @@ function buildDrawer() {
       <label class="row" data-layer="price_${id}" title="Median sale price per municipality, latest published quarter" style="--c:var(--home)">
         <input type="checkbox" value="price_${id}"><span class="switch"></span><span class="label">${esc(t.short)}s</span><em class="status"></em>
       </label>`).join('') + '<p class="legend" id="price-legend" hidden></p>';
-  el.innerHTML = `<h3><span class="dot">🖼️</span>Base map</h3><div class="bases">${baseHtml}</div>${groups}${homeHtml}${placeHtml}${suggestLayerHtml()}${businessHtml()}${routeHtml}`;
+  el.innerHTML = `<h3><span class="dot">🖼️</span>Base map</h3><div class="bases">${baseHtml}</div>${groups}${homeHtml}${placeHtml}${suggestLayerHtml()}${businessHtml()}${routeHtml}${myRoutesHtml()}`;
+  bindMyRoutes(el);
 
   el.addEventListener('change', () => renderLegends()); // the "On the map" chips show a layer while it loads
   el.addEventListener('change', (e) => {
@@ -757,6 +832,7 @@ function buildDrawer() {
     const r = ROUTES.find((x) => x.id === t.value);
     if (r) return toggleRoute(r, t.checked);
     if (t.value === SUGGEST_LAYER) return toggleSuggestLayer(t.checked);
+    if (t.value === MY_LAYER) return showMyRoutes(t.checked);
     if (t.value?.startsWith('price_')) return togglePrice(t.value.slice(6), t.checked);
   });
 }
@@ -1054,7 +1130,7 @@ function refreshNearby() {
         for (const line of rt.lines) {
           for (const [plat, plon] of line) {
             const d = distance(here, { lat: plat, lon: plon });
-            if (!best || d < best.d) best = { name: rt.name, lat: plat, lon: plon, d, route: rt };
+            if (!best || d < best.d) best = { name: routeTitle(r, rt), lat: plat, lon: plon, d, route: rt };
           }
         }
       }
@@ -1063,7 +1139,7 @@ function refreshNearby() {
     for (const { r, best } of rows) nearbyCards.targets.set(`r:${r.id}`, { icon: r.icon, color: r.color, kind: one(r.name), best, lines: best.route.lines });
     if (!rows.length) return nearbyCards.rc.set('<p class="muted">No signposted routes mapped near here.</p>');
     nearbyCards.rc.set(`<ul class="nearby">${rows.map(({ r, best }, i) => nearRow(`r:${r.id}`, r.icon, one(r.name), best, r.color, i, `Show the closest ${one(r.name)} on the map`)).join('')}</ul>
-      <p class="explain">Tap an icon to see the whole route on the map. Distance to the nearest point of each kind of route, from OpenStreetMap route relations.</p>`);
+      <p class="explain">${esc(t('routes.nearby_explain'))}</p>`);
   }
 }
 
@@ -1394,6 +1470,7 @@ singleTap(map, (e) => {
   // On a phone the layers sheet covers most of the map: a tap on what is left of it closes the
   // sheet, like tapping outside any other sheet, instead of drilling a spot by accident.
   if (isPhone() && document.body.classList.contains('drawer-open')) return setDrawer(false);
+  if (onMapTap(e.latlng)) return; // drawing a route (js/myroutes.js)
   drill(e.latlng.lat, e.latlng.lng);
 });
 
@@ -1451,6 +1528,7 @@ function activeItems() {
     if (o) items.push({ key: `l:${id}`, icon: ui(o.group).emoji, name: o.name, c: `var(--${o.group})` });
     else if (p) items.push({ key: `l:${id}`, icon: p.icon, name: p.name, c: p.color });
     else if (id === SUGGEST_LAYER) items.push({ key: `l:${id}`, icon: '🙋', name: t('suggest.layer.name'), c: '#0f766e' });
+    else if (id === MY_LAYER) items.push({ key: `l:${id}`, icon: '🧭', name: t('my.title'), c: '#7c3aed' });
     else if (price) items.push({ key: `l:${id}`, icon: '🏠', name: `${price.short}s`, c: 'var(--home)' });
   }
   const s = find?.active();
@@ -1587,6 +1665,7 @@ initReport();
 initBusiness({ map, state, reportBtn, writeHash, showLegend, renderLegends });
 initUnverified({ reportBtn });
 initSuggest({ map, state, reportBtn, writeHash, showLegend, renderLegends });
+initMyRoutes({ map, state, toast, writeHash, showLegend, renderLegends, closeDrawer: () => { if (isPhone()) setDrawer(false); } });
 setBase(state.base);
 setDrawer(state.layers.size > 0 && !isPhone());
 loadBoundary().then((lines) => {
