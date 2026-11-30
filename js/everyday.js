@@ -109,7 +109,7 @@ function getGrid() {
 // ---------- travel profile ----------
 // The Nearby travel choice decides everything here: walking speeds use the walking graph, the bike
 // uses the cycling graph; car and "just distance" are scored on foot (said on the card).
-function travel() {
+export function travel() {
   const p = ctx.getProfile();
   if (p.id === 'bike') return { mode: 'bike', kmh: p.kmh, profile: p, note: '' };
   if (p.costing === 'pedestrian') return { mode: 'walk', kmh: p.kmh, profile: p, note: '' };

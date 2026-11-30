@@ -20,6 +20,7 @@ import { toGpx, fileNameFor } from '../lib/tracks.js';
 import { saveFile } from './files.js';
 import { initMyRoutes, myRoutesHtml, bindMyRoutes, show as showMyRoutes, MY_LAYER, onMapTap } from './myroutes.js';
 import { initEveryday, everydayCard, refreshEveryday, forgetCard, travelChanged, toggleScoreMap, scoreLegendHtml, scoreChipHtml, prefsHash, readPrefsHash, SCORE_LAYER } from './everyday.js';
+import { initLoops, loopsCard, forgetLoops, loopsTravelChanged } from './loops.js';
 import { initSheet } from './sheet.js';
 import { initQuickZoom, singleTap } from './gestures.js';
 import { initI18n, t, lang } from './i18n.js';
@@ -1108,7 +1109,7 @@ function setReach(profileId, value) {
   writeHash();
   syncReachControls();
   updateReach();
-  if (modeChanged) { travelChanged(); refreshEveryday(); if (state.layers.has(SCORE_LAYER)) renderLegends(); }
+  if (modeChanged) { travelChanged(); refreshEveryday(); loopsTravelChanged(); if (state.layers.has(SCORE_LAYER)) renderLegends(); }
 }
 
 // The Nearby cards are drawn from data already in hand, so changing the reach just redraws them.
@@ -1396,6 +1397,7 @@ async function drill(lat, lon, { pan = false } = {}) {
     nearbyCards.rc = rc;
     refreshNearby();
   });
+  loopsCard(card('nearby', 'loops', t('loops.title'), 'osm', [viewerFor('osm', lat, lon)]), lat, lon);
   if (TRANSIT.providers.length) transitCard(lat, lon, alive);
   updateReach();
 }
@@ -1489,6 +1491,7 @@ function closeCore() {
   if (reachArea) { map.removeLayer(reachArea); reachArea = null; }
   clearHighlight();
   forgetCard();
+  forgetLoops();
   clearTimeout(reachTimer);
   reach.key = '';
   state.point = null;
@@ -1707,6 +1710,7 @@ initEveryday({
   map, placesReady, writeHash, setLayer, activeKey: () => hl.key,
   getProfile: () => state.reach.profile, setProfile: (id) => setReach(id, state.reach.value),
 });
+initLoops({ map, fit: fitClear });
 setBase(state.base);
 setDrawer(state.layers.size > 0 && !isPhone());
 loadBoundary().then((lines) => {

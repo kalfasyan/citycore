@@ -1033,3 +1033,11 @@ ul.nearby.every .walk { white-space: normal; flex-wrap: wrap; gap: 2px 6px; }
   .prefs-list li { grid-template-columns: 1fr 96px; }
   .prefs-list input[type=range] { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* suggested loops (js/loops.js) */
+ul.loops { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 6px; }
+ul.loops li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px; border-left: 4px dashed var(--pc); background: var(--panel-2); font-size: 12px; }
+ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
+.loop-show { justify-self: start; border: 0; background: none; padding: 0; font: 700 13px/1.3 inherit; color: var(--ink); cursor: pointer; text-align: left; }
+.loop-acts { display: flex; gap: 12px; }
+.every-acts .pill[aria-pressed="true"] { background: var(--accent); color: #fff; }

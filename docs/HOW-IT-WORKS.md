@@ -155,3 +155,15 @@ renderer ([`js/satellite-layer.js`](../js/satellite-layer.js)) are ported from V
 ([kalfasyan/vresto](https://github.com/kalfasyan/vresto), `web/stac.js` and `web/cog.js`). They are copied rather than
 imported because Vresto Lite draws with MapLibre and this map with Leaflet, and because importing code from another
 live site would let a change there break this one. The library has it too, as the opt-in `satellite` dataset.
+
+## 🔁 Suggested loops
+
+Under Nearby, "Suggested loops from here" offers round trips of 3, 5 or 10 km on foot (10, 20 or
+30 km by bike) from the picked spot. Your browser works them out on the saved street and path
+network ([`lib/loops.js`](../lib/loops.js)): two turning points about a quarter of the length away,
+tried in eight directions; each leg takes the cheapest way, where quiet paths cost less than their
+length, main roads twice it, and a street already used in the loop three times it. The three best
+loops within 25 % of the length, pointing different ways, are shown as dashed lines. They are
+suggestions, not signposted routes, and say so; each can be downloaded as GPX or kept in My routes.
+Nothing is sent anywhere. (The plan had them worked out weekly on the server; doing it on demand
+needs no extra files and works for any spot.)
