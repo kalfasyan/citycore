@@ -174,6 +174,30 @@ export function isNetworkLeg(t = {}) {
 /** The ROUTES kind a route relation's tags belong to, or undefined. */
 export const routeKind = (t = {}) => ROUTES.find((r) => r.route.includes(t.route) && !!r.network === isNetworkLeg(t));
 
+// Everyday services, for the distances card and the personal score (lib/access.js, js/score.js).
+// Each category gathers places the map already has: `places` are PLACES ids, `biz` BUSINESSES ids,
+// with `only` / `not` filtering a business by its kind (the first word of its `what`).
+// `weight` (0 to 5), `half` (minutes at which the category scores half) and `nth` (1: the nearest
+// counts; 3: the third nearest, where having a choice matters) are the defaults a visitor can change.
+export const CATEGORIES = [
+  { id: 'supermarket', name: 'Supermarkets', icon: '🛒', color: '#ea580c', from: [{ places: 'supermarket' }], weight: 5, half: 8, nth: 1 },
+  { id: 'health', name: 'Doctors, pharmacies and hospitals', icon: '🩺', color: '#059669', from: [{ places: 'pharmacy' }, { places: 'hospital' }, { biz: 'biz_health', not: ['veterinary', 'optician', 'hearing aids', 'medical supply'] }], weight: 5, half: 12, nth: 1 },
+  { id: 'transit', name: 'Bus stops and stations', icon: '🚌', color: '#ca8a04', from: [{ places: 'bus_stop' }, { places: 'station' }], weight: 4, half: 5, nth: 1 },
+  { id: 'green', name: 'Parks and playgrounds', icon: '🌳', color: '#15803d', from: [{ places: 'park' }, { places: 'playground' }], weight: 4, half: 6, nth: 1 },
+  { id: 'eat', name: 'Restaurants and cafés', icon: '🍽️', color: '#be123c', from: [{ biz: 'biz_food' }, { biz: 'biz_drink' }], weight: 3, half: 10, nth: 3 },
+  { id: 'sports', name: 'Sports and fitness', icon: '⚽', color: '#0e7490', from: [{ places: 'sports' }, { places: 'fitness_station' }], weight: 3, half: 15, nth: 1 },
+  { id: 'schools', name: 'Schools and childcare', icon: '🏫', color: '#4338ca', from: [{ places: 'school' }, { places: 'childcare' }], weight: 2, half: 12, nth: 1 },
+  { id: 'food_shops', name: 'Bakeries, butchers and other food shops', icon: '🥖', color: '#b45309', from: [{ biz: 'biz_groceries', not: ['supermarket'] }], weight: 2, half: 10, nth: 3 },
+  { id: 'services', name: 'Library, post and public services', icon: '🏛️', color: '#57534e', from: [{ places: 'library' }, { places: 'post_office' }, { places: 'townhall' }, { places: 'community_centre' }], weight: 2, half: 15, nth: 1 },
+];
+// How steeply a category's score falls around its half-score time, and the presets in "What matters
+// to me" (lib/score.js, js/everyday.js, docs/SCORING.md).
+export const SCORE = { steep: 3, presets: {
+  family: { mode: 'walk', weights: { supermarket: 5, health: 4, transit: 3, green: 5, eat: 2, sports: 3, schools: 5, food_shops: 2, services: 3 } },
+  student: { mode: 'bike', weights: { supermarket: 5, health: 2, transit: 4, green: 3, eat: 5, sports: 4, schools: 0, food_shops: 2, services: 3 } },
+  older: { mode: 'slow', weights: { supermarket: 5, health: 5, transit: 5, green: 4, eat: 3, sports: 1, schools: 0, food_shops: 3, services: 4 } },
+} };
+
 // The core sample: what the panel shows for a clicked point, top to bottom. What is nearby
 // comes first, because that is what most people want to know about a place.
 const ALL_STRATA = [

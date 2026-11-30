@@ -3,6 +3,7 @@ import { PLACES, ROUTES, CITY, ROUTING, routeKind } from './config.js';
 import { politeFetch } from './net.js';
 import { fetchWithTimeout } from './wms.js';
 import { buildStreets, AREA_PLACES } from './streets.js';
+import { buildGraph, HIGHWAYS } from '../lib/graph.js';
 
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const DAY = 24 * 3600 * 1000;
@@ -327,6 +328,23 @@ export async function liveStreets() {
   const places = AREA_PLACES.join('|');
   const j = await overpass(`[out:json][timeout:180];${AREA}(way["highway"]["name"](area.a);node["place"~"^(${places})$"]["name"](area.a););out geom;`);
   return buildStreets(j.elements, { langs: CITY.languages || [] });
+}
+
+// The walking and cycling street graph (lib/graph.js), for distances along streets and paths.
+// Only from the saved copy in the browser: the query is far too heavy to send from a visitor's
+// browser, so a city without data/osm/<id>/graph.json falls back to straight lines.
+let graphOnce;
+export function loadGraphJson() {
+  graphOnce ||= readSnapshot('graph').then((snap) => {
+    if (!snap?.data?.edges) return null;
+    OSM_DATES.graph = snap.fetched;
+    return snap.data;
+  });
+  return graphOnce;
+}
+export async function liveGraph() {
+  const j = await overpass(`[out:json][timeout:240];${AREA}way["highway"~"^(${HIGHWAYS.join('|')})$"](area.a);out body qt;>;out skel qt;`, 260000);
+  return buildGraph(j.elements || []);
 }
 
 // The municipal boundary as a list of [lat, lon] lines (outer ways, unstitched).

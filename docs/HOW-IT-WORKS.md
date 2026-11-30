@@ -72,7 +72,9 @@ copy exists:
 
 * [`scripts/fetch-osm.mjs`](../scripts/fetch-osm.mjs) asks Overpass the same queries the map would,
   one at a time, and writes `data/osm/<city id>/<layer>.json` (`boundary`, `places`, `routes`,
-  `streets` and one file per `BUSINESSES` group). Each file is `{fetched, source, licence, data}`. A layer that
+  `streets`, `graph` (the street and path network), `access` (distances to everyday services for
+  each 100 m square, worked out from the other files: see [SCORING.md](SCORING.md)) and one file per
+  `BUSINESSES` group). Each file is `{fetched, source, licence, data}`. A layer that
   fails, or comes back with less than half of what it had, keeps its previous file.
 * The [Refresh OpenStreetMap copies](../.github/workflows/osm-snapshot.yml) GitHub Action runs it
   every Monday at 03:17 UTC, on any change to the script, the workflow, `js/config.js` or
