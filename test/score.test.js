@@ -1,7 +1,7 @@
 // The personal score (lib/score.js) and the grid of distances it is drawn from (lib/access.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { proximity, minutesFor, overall, scoreColor, RAMP, grade, levelWeight, LEVELS } from '../lib/score.js';
+import { proximity, minutesFor, overall, scoreColor, RAMP, grade, levelWeight, LEVELS, share, CHOICE } from '../lib/score.js';
 import { buildAccess, categoryPoints, cellAt, insideLines } from '../lib/access.js';
 import { buildGraph, Graph } from '../lib/graph.js';
 import { CATEGORIES, SCORE, PLACES, BUSINESSES } from '../js/config.js';
@@ -43,6 +43,20 @@ test('each importance level weighs twice the one below; essential is the top', (
   assert.equal(LEVELS, 6);
 });
 
+test('choice: many nearby score well above a single one at the same distance', () => {
+  const one = share([2, null, null], 10);
+  const many = share([2, 3, 6], 10);
+  assert.ok(one > 0.49 && one < 0.5, `one café 2 min away: ${one}`);
+  assert.ok(many > 0.9, `ten within 6 min: ${many}`);
+  assert.equal(share(2, 10), proximity(2, 10), 'nearest only: as before');
+  assert.equal(CHOICE.mix.reduce((a, b) => a + b, 0), 1);
+});
+
+test('one is enough for a train station, a bus stop, a park and the vet', () => {
+  for (const id of ['train', 'bus', 'green', 'vet']) assert.equal(CATEGORIES.find((c) => c.id === id).choice, false, id);
+  for (const id of ['eat', 'food_shops']) assert.equal(CATEGORIES.find((c) => c.id === id).choice, true, id);
+});
+
 test('grade words', () => {
   assert.equal(grade(92), 'excellent');
   assert.equal(grade(65), 'very_good');
@@ -65,7 +79,7 @@ test('categories and presets are complete and point at layers that exist', () =>
   const ids = CATEGORIES.map((c) => c.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const c of CATEGORIES) {
-    assert.ok(c.weight >= 0 && c.weight <= LEVELS && c.half > 0 && [1, 3].includes(c.nth), c.id);
+    assert.ok(c.weight >= 0 && c.weight <= LEVELS && c.half > 0 && typeof c.choice === 'boolean', c.id);
     for (const f of c.from) {
       if (f.places) assert.ok(PLACES.some((p) => p.id === f.places), `${c.id}: no place layer ${f.places}`);
       if (f.biz) assert.ok(BUSINESSES.some((b) => b.id === f.biz), `${c.id}: no business layer ${f.biz}`);
@@ -118,5 +132,8 @@ test('the grid holds distances along streets to the nearest and third nearest pl
   const along = g.walk.shop[jt] * 10;
   assert.ok(along > 640 && along < 780, `about 555 m up and 110 m along, from the middle of the square: ${along}`);
   assert.ok(g.walk.none.every((v) => v === -1), 'no places: -1 everywhere');
+  assert.deepEqual(g.ranks, [1, 3, 10]);
+  assert.equal(g.walk.shop.length, 3 * n);
+  assert.ok(g.walk.shop.slice(2 * n).every((v) => v === -1), 'only 3 shops: no 10th nearest');
   assert.equal(cellAt(g, 0, 0), -1);
 });

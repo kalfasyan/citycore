@@ -121,7 +121,7 @@ export const isRecyclingPark = (t, pt) => t.amenity === 'recycling' && PARKS.som
 export async function loadPlaces() {
   const out = Object.fromEntries(PLACES.map((p) => [p.id, bundledPoints(p)]));
   let osm;
-  try { osm = await layered('places', 'places.v6', DAY, livePlaces); } catch { return { ...out, failed: true }; }
+  try { osm = await layered('places', 'places.v7', DAY, livePlaces); } catch { return { ...out, failed: true }; }
   // Kinds the city keeps itself (`points`) are not mixed with OpenStreetMap, even when an older
   // saved copy or browser cache still has them.
   const own = new Set(PLACES.filter((p) => p.points).map((p) => p.id));

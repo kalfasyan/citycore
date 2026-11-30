@@ -322,7 +322,6 @@
   "every.min_bike": "{n} min met de fiets",
   "every.detour": "omweg",
   "every.detour_hint": "Veel langer via straten dan in vogelvlucht: er ligt een spoorweg, rivier of grote weg tussen.",
-  "every.third": "derde dichtste {d}",
   "every.no_data": "Geen gegevens voor deze stad, telt niet mee",
   "every.none_near": "Geen binnen bereik",
   "every.not_counted": "telt niet mee",
@@ -360,9 +359,6 @@
   "prefs.w4": "Erg belangrijk",
   "prefs.w5": "Heel belangrijk",
   "prefs.half": "Halve punten bij",
-  "prefs.nth": "Tel",
-  "prefs.nth1": "de dichtste",
-  "prefs.nth3": "de derde dichtste (keuze)",
   "prefs.advanced": "Hoe de score werkt",
   "prefs.advanced_lead": "Elke soort plek krijgt een deel tussen 0 en 1: vol als ze om de hoek is, half bij de tijd die je kiest, en bijna niets ver daarna. Je score is het gemiddelde van die delen, op 100, waarbij elke stap van belang dubbel telt.",
   "prefs.steep": "Hoe snel de punten daarna dalen",
@@ -416,5 +412,13 @@
   "prefs.w6": "Onmisbaar",
   "prefs.preset_done": "{name}: gewichten en vervoerswijze ingesteld. Je score is bijgewerkt.",
   "prefs.reset_done": "Terug naar de standaardgewichten.",
-  "prefs.mode_done": "Score {name}."
+  "prefs.mode_done": "Score {name}.",
+  "every.choice": "{n} binnen {min} min",
+  "every.choice_one": "maar 1 binnen {min} min",
+  "prefs.choice": "Keuze belonen: veel in de buurt telt meer",
+  "prefs.step_pick": "Wat telt voor jou? Tik om te kiezen",
+  "prefs.step_rate": "Hoe belangrijk is elk?",
+  "prefs.none_picked": "Kies hierboven minstens één soort plek.",
+  "prefs.picked": "{name} telt nu mee voor je score.",
+  "prefs.unpicked": "{name} telt niet meer mee."
 }
