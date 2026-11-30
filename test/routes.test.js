@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ROUTES, routeKind, isNetworkLeg, PLACES } from '../js/config.js';
-import { parseRoutes, lineLength } from '../js/data.js';
+import { parseRoutes, lineLength, routesQuery } from '../js/data.js';
 
 const way = (ref, pts) => ({ type: 'way', ref, geometry: pts.map((p) => (p == null ? null : { lat: p[0], lon: p[1] })) });
 
@@ -45,4 +45,11 @@ test('parseRoutes: one entry per relation, ways listed twice counted once, lengt
   assert.equal(out.cycle_routes.length, 0);
   assert.deepEqual(out.junctions.cycle_network.map((j) => j.ref), ['23', '41']);
   assert.deepEqual(out.junctions.walk_network.map((j) => j.ref), ['7']);
+});
+
+test('the routes query asks for members with their points, and junctions with their position', () => {
+  const q = routesQuery([[50.8, 4.6], [50.9, 4.8]]);
+  assert.match(q, /rel\["type"="route"\]\["route"~"\^\([a-z|]+\)\$"\]\(50\.8,4\.6,50\.9,4\.8\);out body geom\(50\.8,4\.6,50\.9,4\.8\);/);
+  assert.match(q, /node\["rcn_ref"\]/);
+  assert.ok(!/out tags/.test(q), 'out tags leaves out members and positions');
 });

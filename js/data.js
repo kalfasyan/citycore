@@ -238,12 +238,17 @@ const r5 = (v) => Math.round(v * 1e5) / 1e5;
 // The query uses the city box rather than the boundary: an area filter on relations is slow on
 // Overpass, and that query timed out in the weekly refresh.
 export const loadRoutes = () => layered('routes', 'routes.v3', 7 * DAY, liveRoutes);
-export async function liveRoutes() {
+// `out body geom` gives each relation its tags and its member ways with their points; `out tags`
+// would leave the members (and a node's position) out, and every route would come back empty.
+export function routesQuery(bounds = CITY.bounds) {
   const kinds = [...new Set(ROUTES.flatMap((r) => r.route))].join('|');
-  const [[s, w], [n, e]] = CITY.bounds;
+  const [[s, w], [n, e]] = bounds;
   const box = `${s},${w},${n},${e}`;
   const junctionTags = ROUTES.filter((r) => r.junction).map((r) => `node["${r.junction}"](${box});`).join('');
-  const j = await overpass(`[out:json][timeout:170];rel["type"="route"]["route"~"^(${kinds})$"](${box});out tags geom(${box});${junctionTags ? `(${junctionTags});out tags;` : ''}`, 180000);
+  return `[out:json][timeout:170];rel["type"="route"]["route"~"^(${kinds})$"](${box});out body geom(${box});${junctionTags ? `(${junctionTags});out body;` : ''}`;
+}
+export async function liveRoutes() {
+  const j = await overpass(routesQuery(), 180000);
   return parseRoutes(j.elements || []);
 }
 
