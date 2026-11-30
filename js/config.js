@@ -186,8 +186,9 @@ export const CATEGORIES = [
   { id: 'health', name: 'Doctors, pharmacies and hospitals', icon: '🩺', color: '#059669', from: [{ places: 'pharmacy' }, { places: 'hospital' }, { biz: 'biz_health' }, { biz: 'biz_dentist' }], weight: 5, half: 12, nth: 1 },
   // A train station opens up the rest of the country (work in other cities, the airport), so it
   // weighs most and people will go further for one than for a bus stop.
-  { id: 'train', name: 'Train station', icon: '🚆', color: '#1d4ed8', from: [{ places: 'station' }], weight: 5, half: 15, nth: 1, min: 0 },
+  { id: 'train', name: 'Train station', icon: '🚆', color: '#1d4ed8', from: [{ places: 'station' }], weight: 6, half: 15, nth: 1, min: 0 },
   { id: 'bus', name: 'Bus stops', icon: '🚌', color: '#ca8a04', from: [{ places: 'bus_stop' }], weight: 3, half: 5, nth: 1 },
+  { id: 'car_sharing', name: 'Shared cars', icon: '🚙', color: '#0369a1', from: [{ places: 'car_sharing' }], weight: 2, half: 8, nth: 1, min: 1 },
   { id: 'green', name: 'Parks and playgrounds', icon: '🌳', color: '#15803d', from: [{ places: 'park' }, { places: 'playground' }], weight: 4, half: 6, nth: 1 },
   { id: 'eat', name: 'Restaurants and cafés', icon: '🍽️', color: '#be123c', from: [{ biz: 'biz_food' }, { biz: 'biz_drink' }], weight: 3, half: 10, nth: 3 },
   { id: 'sports', name: 'Sports and fitness', icon: '⚽', color: '#0e7490', from: [{ places: 'sports' }, { places: 'fitness_station' }], weight: 3, half: 15, nth: 1 },
@@ -197,11 +198,11 @@ export const CATEGORIES = [
 ];
 // How steeply a category's score falls around its half-score time, and the presets in "What matters
 // to me" (lib/score.js, js/everyday.js, docs/SCORING.md).
-export const SCORE = { steep: 3, power: 2, presets: {
-  commuter: { mode: 'bike', weights: { supermarket: 4, health: 2, train: 5, bus: 3, green: 2, eat: 3, sports: 2, schools: 0, food_shops: 2, services: 2 } },
-  family: { mode: 'walk', weights: { supermarket: 5, health: 4, train: 4, bus: 3, green: 5, eat: 2, sports: 3, schools: 5, food_shops: 2, services: 3 } },
-  student: { mode: 'bike', weights: { supermarket: 5, health: 2, train: 5, bus: 2, green: 3, eat: 5, sports: 4, schools: 0, food_shops: 2, services: 3 } },
-  older: { mode: 'slow', weights: { supermarket: 5, health: 5, train: 3, bus: 5, green: 4, eat: 3, sports: 1, schools: 0, food_shops: 3, services: 4 } },
+export const SCORE = { steep: 3, presets: {
+  commuter: { mode: 'bike', weights: { supermarket: 4, health: 2, train: 6, bus: 3, car_sharing: 3, green: 2, eat: 3, sports: 2, schools: 0, food_shops: 2, services: 2 } },
+  family: { mode: 'walk', weights: { supermarket: 5, health: 4, train: 5, bus: 3, car_sharing: 3, green: 5, eat: 2, sports: 3, schools: 5, food_shops: 2, services: 3 } },
+  student: { mode: 'bike', weights: { supermarket: 5, health: 2, train: 6, bus: 2, car_sharing: 1, green: 3, eat: 5, sports: 4, schools: 0, food_shops: 2, services: 3 } },
+  older: { mode: 'slow', weights: { supermarket: 5, health: 5, train: 4, bus: 5, car_sharing: 1, green: 4, eat: 3, sports: 1, schools: 0, food_shops: 3, services: 4 } },
 } };
 
 // The core sample: what the panel shows for a clicked point, top to bottom. What is nearby

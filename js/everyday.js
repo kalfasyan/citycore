@@ -13,7 +13,7 @@ import { CATEGORIES, SCORE, BUSINESSES, CITY, TRAVEL } from './config.js';
 import { loadGraphJson, readSnapshot, loadBusinesses, distance, OSM_DATES } from './data.js';
 import { Graph } from '../lib/graph.js';
 import { categoryPoints, cellAt, ACCESS_CAP } from '../lib/access.js';
-import { overall, minutesFor, scoreColor, RAMP, grade } from '../lib/score.js';
+import { overall, minutesFor, scoreColor, RAMP, grade, LEVELS, levelWeight } from '../lib/score.js';
 import { t } from './i18n.js';
 import { setGraphSnap } from './myroutes.js';
 
@@ -50,7 +50,7 @@ export function prefsHash() {
 }
 /** Weights from a link (#w=554433222) override the saved ones for this visit. */
 export function readPrefsHash(w) {
-  if (!/^[0-5]+$/.test(w || '') || w.length !== CATEGORIES.length) return;
+  if (!/^[0-6]+$/.test(w || '') || w.length !== CATEGORIES.length) return;
   CATEGORIES.forEach((c, i) => { prefs.weights[c.id] = Number(w[i]); });
 }
 
@@ -162,7 +162,7 @@ function scoreOf(rows) {
   return overall(rows.map((r) => ({
     id: r.cat.id, weight: prefs.weights[r.cat.id], minutes: r.minutes, half: prefs.half[r.cat.id],
     missing: r.failed || r.count < minPoints(r.cat),
-  })), prefs.steep, SCORE.power);
+  })), prefs.steep);
 }
 
 /** The street-following line to a category's nearest place, for the map. */
@@ -197,7 +197,7 @@ function rowHtml(r, part, i, active) {
 }
 function scoreBar(part, w) {
   if (!part.counted) return `<span class="every-pts muted" title="${esc(t('every.not_counted_hint'))}">${esc(w ? t('every.not_counted') : t('every.ignored'))}</span>`;
-  return `<span class="every-pts" title="${esc(t('every.pts_hint', { w, s: Math.round(part.s * 100) }))}"><i style="--s:${part.s}"></i>+${Math.round(part.share)}</span>`;
+  return `<span class="every-pts" title="${esc(t('every.pts_hint', { w: t(`prefs.w${w}`), x: levelWeight(w), s: Math.round(part.s * 100) }))}"><i style="--s:${part.s}"></i>+${Math.round(part.share)}</span>`;
 }
 
 // The two kinds that lift the score most, and the two important ones that hold it back.
@@ -380,7 +380,7 @@ function prefsHtml() {
       ${modes.map((p) => `<button type="button" class="pill" data-mode="${p.id}" aria-pressed="${p.id === prof.id}">${p.icon} ${esc(p.name)}</button>`).join('')}</div>
     <ul class="prefs-list">${CATEGORIES.map((c) => `<li style="--c:${c.color}">
       <label for="w-${c.id}"><span aria-hidden="true">${c.icon}</span> ${esc(c.name)}</label>
-      <input type="range" id="w-${c.id}" min="0" max="5" step="1" value="${prefs.weights[c.id]}" data-w="${c.id}" aria-valuetext="${esc(t(`prefs.w${prefs.weights[c.id]}`))}">
+      <input type="range" id="w-${c.id}" min="0" max="${LEVELS}" step="1" value="${prefs.weights[c.id]}" data-w="${c.id}" aria-valuetext="${esc(t(`prefs.w${prefs.weights[c.id]}`))}">
       <output for="w-${c.id}">${esc(t(`prefs.w${prefs.weights[c.id]}`))}</output>
       <span class="prefs-adv"><label>${esc(t('prefs.half'))} <input type="number" min="2" max="30" step="1" value="${prefs.half[c.id]}" data-half="${c.id}"> min</label>
         <label>${esc(t('prefs.nth'))} <select data-nth="${c.id}"><option value="1"${prefs.nth[c.id] === 1 ? ' selected' : ''}>${esc(t('prefs.nth1'))}</option><option value="3"${prefs.nth[c.id] === 3 ? ' selected' : ''}>${esc(t('prefs.nth3'))}</option></select></label></span>
@@ -454,7 +454,7 @@ function gridScore(grid, lists, j, kmh) {
   return overall(CATEGORIES.map((c, i) => {
     const v = lists[i] ? lists[i][(prefs.nth[c.id] === 3 ? n : 0) + j] : -1;
     return { id: c.id, weight: prefs.weights[c.id], half: prefs.half[c.id], minutes: v >= 0 ? minutesFor(v * 10, kmh) : null, missing: !lists[i] || (grid.counts?.[c.id] ?? 0) < minPoints(c) };
-  }), prefs.steep, SCORE.power).score;
+  }), prefs.steep).score;
 }
 /** The score for a square of the saved grid (for checks): null when the spot is not in the grid. */
 export async function gridScoreAt(lat, lon) {
