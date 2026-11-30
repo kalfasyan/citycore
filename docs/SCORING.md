@@ -7,26 +7,33 @@ check it or argue with it.
 ## What is measured
 
 For each spot, and for every 100 m square of the city, CityCore finds the distance **along streets
-and paths** to the nearest place of each kind below, and to the third nearest (for kinds where
-choice matters, such as restaurants). The kinds, with their starting weight and the time at which a
+and paths** to the nearest place of each kind below and, for kinds where choice matters (cafés,
+shops, doctors), also to the 3rd and the 10th nearest. The kinds, with their starting weight and the time at which a
 place earns half its points:
 
-| Kind | From (OpenStreetMap) | Importance (0 to 6) | Half the points at | Counts |
+| Kind | From (OpenStreetMap) | Importance (0 to 6) | Half the points at | Choice counts |
 |---|---|---|---|---|
-| 🛒 Supermarkets | `shop=supermarket` | 5 | 8 min | closest |
-| 🩺 Doctors, pharmacies and hospitals | pharmacies, hospitals, doctors and clinics, dentists | 5 | 12 min | closest |
-| 🚆 Train station | railway stations | 6 (essential) | 15 min | closest |
-| 🚌 Bus stops | bus stops | 3 | 5 min | closest |
-| 🚙 Shared cars | car-sharing spots (`amenity=car_sharing`) | 2 | 8 min | closest |
-| 🌳 Parks and playgrounds | parks, playgrounds | 4 | 6 min | closest |
-| 🍽️ Restaurants and cafés | restaurants, takeaways, cafés, bars | 3 | 10 min | third closest |
-| ⚽ Sports and fitness | sports halls, pools, pitches (not private), gyms, outdoor fitness | 3 | 15 min | closest |
-| 🏫 Schools and childcare | schools, kindergartens, childcare | 2 | 12 min | closest |
-| 🥖 Bakeries, butchers and other food shops | bakeries, butchers, fishmongers, greengrocers, delis | 2 | 10 min | third closest |
-| 🏛️ Library, post, bank and public services | libraries, post offices and parcel lockers, town hall, community centres, banks | 2 | 15 min | closest |
+| 🛒 Supermarkets | `shop=supermarket` | 5 | 8 min | yes |
+| 🩺 Doctors, pharmacies and hospitals | pharmacies, hospitals, doctors and clinics, dentists | 5 | 12 min | yes |
+| 🚆 Train station | railway stations | 6 (essential) | 15 min | no |
+| 🚌 Bus stops | bus stops | 3 | 5 min | no |
+| 🚙 Shared cars | car-sharing spots (`amenity=car_sharing`) | 2 | 8 min | no |
+| 🌳 Parks and playgrounds | parks, playgrounds | 4 | 6 min | no |
+| 🍽️ Restaurants and cafés | restaurants, takeaways, cafés, bars | 3 | 10 min | yes |
+| ⚽ Sports and fitness | sports halls, pools, pitches (not private), gyms, outdoor fitness | 3 | 15 min | yes |
+| 🏫 Schools and childcare | schools, kindergartens, childcare | 2 | 12 min | yes |
+| 🥖 Bakeries, butchers and other food shops | bakeries, butchers, fishmongers, greengrocers, delis | 2 | 10 min | yes |
+| 🏛️ Library, post, bank and public services | libraries, post offices and parcel lockers, town hall, community centres, banks | 2 | 15 min | no |
+| 🐶 Vets | vets | 1 | 15 min | no |
+| 🐕 Dog parks | fenced dog areas (`leisure=dog_park`) | 0 (off; pick it if you have a dog) | 10 min | no |
 
 The list lives in `CATEGORIES` in [`js/config.js`](../js/config.js). Everyone can change the
-importance (0 to 6), the half-score time and "closest / third closest" under **What matters to me**.
+importance (0 to 6), the half-score time and whether choice counts, under **What matters to me**.
+There you first **pick what counts for you** (a dog park only if you have a dog, schools only if
+you have children), then rate how much each picked kind matters.
+
+Police and fire stations are on the map (Everyday places) but not in the score: they come to you,
+so how far away they are says little about daily life.
 
 ## The formula
 
@@ -41,6 +48,11 @@ W_c     = 2^(level_c − 1), and 0 for level 0
 * A place next door gives a share of 1, a place at the half-score time 0.5, and one at twice that
   time about 0.11 (with k = 3). The curve is smooth, so a minute more never makes a sudden jump.
 * The score is a weighted average, so it is always between 0 and 100, whatever weights you choose.
+* **Choice.** Where having many within reach matters, the share is
+  `½ share(nearest) + ¼ share(3rd nearest) + ¼ share(10th nearest)`. One café 2 minutes away earns
+  half the points; ten cafés within 6 minutes earn over 90 %. The card says how many there are
+  within the half-score time ("14 within 10 min"). Where one is all you need (a train station, a
+  bus stop, a park, a shared car, the vet, a dog park, public services) only the nearest counts.
 * Importance has seven levels, and **each counts twice the one below**: not for me 0, a little 1,
   somewhat 2, matters 4, important 8, very important 16, **essential 32**. So one thing you cannot
   do without outweighs several nice-to-haves together, and is not drowned out by them.

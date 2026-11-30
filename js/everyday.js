@@ -12,8 +12,8 @@
 import { CATEGORIES, SCORE, BUSINESSES, CITY, TRAVEL } from './config.js';
 import { loadGraphJson, readSnapshot, loadBusinesses, distance, OSM_DATES } from './data.js';
 import { Graph } from '../lib/graph.js';
-import { categoryPoints, cellAt, ACCESS_CAP } from '../lib/access.js';
-import { overall, minutesFor, scoreColor, RAMP, grade, LEVELS, levelWeight } from '../lib/score.js';
+import { categoryPoints, cellAt, gridRanks, ACCESS_CAP } from '../lib/access.js';
+import { overall, minutesFor, scoreColor, RAMP, grade, LEVELS, levelWeight, CHOICE } from '../lib/score.js';
 import { t } from './i18n.js';
 import { setGraphSnap } from './myroutes.js';
 
@@ -28,14 +28,15 @@ const PREF_KEY = `${CITY.id}.prefs.v1`;
 const defaults = () => ({
   weights: Object.fromEntries(CATEGORIES.map((c) => [c.id, c.weight])),
   half: Object.fromEntries(CATEGORIES.map((c) => [c.id, c.half])),
-  nth: Object.fromEntries(CATEGORIES.map((c) => [c.id, c.nth])),
+  choice: Object.fromEntries(CATEGORIES.map((c) => [c.id, !!c.choice])),
   steep: SCORE.steep,
 });
 function loadPrefs() {
   const p = defaults();
   try {
     const s = JSON.parse(localStorage.getItem(PREF_KEY));
-    for (const k of ['weights', 'half', 'nth']) for (const c of CATEGORIES) if (Number.isFinite(s?.[k]?.[c.id])) p[k][c.id] = s[k][c.id];
+    for (const k of ['weights', 'half']) for (const c of CATEGORIES) if (Number.isFinite(s?.[k]?.[c.id])) p[k][c.id] = s[k][c.id];
+    for (const c of CATEGORIES) if (typeof s?.choice?.[c.id] === 'boolean') p.choice[c.id] = s.choice[c.id];
     if ([2, 3, 5].includes(s?.steep)) p.steep = s.steep;
   } catch { /* storage blocked or empty */ }
   return p;
@@ -120,7 +121,7 @@ export function travel() {
 // ---------- one spot ----------
 let last = null; // { lat, lon, mode, tree, rows } of the spot on the card
 
-/** Distances from a spot to every category: rows of { cat, best, nth, count, failed }. */
+/** Distances from a spot to every category: rows of { cat, items (nearest first), best, count, failed }. */
 async function measure(lat, lon) {
   const [g, pts] = await Promise.all([getGraph(), getPoints()]);
   const { mode, kmh } = travel();
@@ -144,12 +145,13 @@ async function measure(lat, lon) {
   last = { lat, lon, mode, kmh, g, tree, rows };
   return pick(last);
 }
-/** The place that counts for each category (the nearest, or the third nearest) and its minutes. */
+/** The minutes that count for each category: to the nearest, or (choice) to the 1st, 3rd and 10th. */
 function pick(m) {
+  const mins = (x) => (x ? minutesFor(x.along ?? x.straight, m.kmh) : null);
   for (const r of m.rows) {
-    const nth = Math.min(prefs.nth[r.cat.id] || 1, 3);
-    r.pick = r.items[nth - 1] || null;
-    r.minutes = r.pick ? minutesFor(r.pick.along ?? r.pick.straight, m.kmh) : null;
+    r.minutes = prefs.choice[r.cat.id] ? CHOICE.ranks.map((k) => mins(r.items[k - 1])) : mins(r.items[0]);
+    // How many are within the half-score time: the "choice" shown on the card.
+    r.within = r.items.filter((x) => mins(x) <= prefs.half[r.cat.id]).length;
   }
   return m;
 }
@@ -188,7 +190,7 @@ function rowHtml(r, part, i, active) {
   const d = best.along ?? best.straight;
   const mins = Math.max(1, Math.round(minutesFor(d, how.kmh)));
   const detour = best.along != null && best.along > DETOUR * best.straight && best.along - best.straight > 150;
-  const third = prefs.nth[cat.id] === 3 && r.pick && r.pick !== best ? ` · ${esc(t('every.third', { d: metres(r.pick.along ?? r.pick.straight) }))}` : '';
+  const third = prefs.choice[cat.id] ? ` · <b class="every-choice">${esc(t(r.within === 1 ? 'every.choice_one' : 'every.choice', { n: r.within, min: prefs.half[cat.id] }))}</b>` : '';
   return `<li class="every-row${off ? ' off' : ''}${active ? ' on' : ''}" style="--pc:${cat.color};--n:${i}">
     <button type="button" data-hl="c:${cat.id}" aria-pressed="${active}" title="${esc(t('every.show'))}" aria-label="${esc(t('every.show_aria', { name: cat.name }))}">${cat.icon}</button>
     <span><span class="what"><b>${esc(cat.name)}</b>${best.name ? ` · ${esc(best.name)}` : ''}</span>
@@ -285,7 +287,7 @@ export async function refreshEveryday() {
   if (!cardRef || !last) return;
   const { c, targets } = cardRef;
   const { mode, kmh } = travel();
-  // Same graph: only the speed, weights or "nth" changed, so the distances stay and are re-picked.
+  // Same graph: only the speed, weights or choice changed, so the distances stay and are re-picked.
   const m = mode === last.mode ? pick(Object.assign(last, { kmh })) : await measure(last.lat, last.lon);
   if (cardRef?.c === c) paintCard(c, m, targets);
 }
@@ -381,12 +383,16 @@ function prefsHtml() {
     <p class="prefs-status" role="status" aria-live="polite"></p>
     <div class="prefs-row" role="group" aria-label="${esc(t('prefs.how'))}"><span class="prefs-lbl">${esc(t('prefs.how'))}</span>
       ${modes.map((p) => `<button type="button" class="pill" data-mode="${p.id}" aria-pressed="${p.id === prof.id}">${p.icon} ${esc(p.name)}</button>`).join('')}</div>
-    <ul class="prefs-list">${CATEGORIES.map((c) => `<li style="--c:${c.color}">
+    <h3 class="prefs-step">1. ${esc(t('prefs.step_pick'))}</h3>
+    <div class="prefs-picks" role="group" aria-label="${esc(t('prefs.step_pick'))}">${CATEGORIES.map((c) => `<button type="button" class="chipbtn" data-pick="${c.id}" aria-pressed="${prefs.weights[c.id] > 0}" style="--c:${c.color}"><span aria-hidden="true">${c.icon}</span> ${esc(c.name)}</button>`).join('')}</div>
+    <h3 class="prefs-step">2. ${esc(t('prefs.step_rate'))}</h3>
+    ${CATEGORIES.some((c) => prefs.weights[c.id] > 0) ? '' : `<p class="muted">${esc(t('prefs.none_picked'))}</p>`}
+    <ul class="prefs-list">${CATEGORIES.filter((c) => prefs.weights[c.id] > 0).map((c) => `<li style="--c:${c.color}">
       <label for="w-${c.id}"><span aria-hidden="true">${c.icon}</span> ${esc(c.name)}</label>
-      <input type="range" id="w-${c.id}" min="0" max="${LEVELS}" step="1" value="${prefs.weights[c.id]}" data-w="${c.id}" aria-valuetext="${esc(t(`prefs.w${prefs.weights[c.id]}`))}">
+      <input type="range" id="w-${c.id}" min="1" max="${LEVELS}" step="1" value="${prefs.weights[c.id]}" data-w="${c.id}" aria-valuetext="${esc(t(`prefs.w${prefs.weights[c.id]}`))}">
       <output for="w-${c.id}">${esc(t(`prefs.w${prefs.weights[c.id]}`))}</output>
       <span class="prefs-adv"><label>${esc(t('prefs.half'))} <input type="number" min="2" max="30" step="1" value="${prefs.half[c.id]}" data-half="${c.id}"> min</label>
-        <label>${esc(t('prefs.nth'))} <select data-nth="${c.id}"><option value="1"${prefs.nth[c.id] === 1 ? ' selected' : ''}>${esc(t('prefs.nth1'))}</option><option value="3"${prefs.nth[c.id] === 3 ? ' selected' : ''}>${esc(t('prefs.nth3'))}</option></select></label></span>
+        <label class="prefs-choice"><input type="checkbox" data-choice="${c.id}"${prefs.choice[c.id] ? ' checked' : ''}> ${esc(t('prefs.choice'))}</label></span>
     </li>`).join('')}</ul>
     <details class="prefs-more"><summary>${esc(t('prefs.advanced'))}</summary>
       <p class="muted">${esc(t('prefs.advanced_lead'))}</p>
@@ -422,7 +428,7 @@ function onPrefsInput(e) {
     return changed();
   }
   if (el.dataset.half && e.type === 'change') { const v = Math.max(2, Math.min(30, Math.round(Number(el.value) || 0))); el.value = v; prefs.half[el.dataset.half] = v; return changed(); }
-  if (el.dataset.nth) { prefs.nth[el.dataset.nth] = Number(el.value); return changed(); }
+  if (el.dataset.choice && e.type === 'change') { prefs.choice[el.dataset.choice] = el.checked; return changed(); }
   if (el.matches('[data-steep]')) { prefs.steep = Number(el.value); return changed(); }
   if (el.matches('[data-map]') && e.type === 'change') return ctx.setLayer(SCORE_LAYER, el.checked);
 }
@@ -431,6 +437,7 @@ function note(text) {
   const el = document.querySelector('#prefs .prefs-status');
   if (el) el.textContent = `✓ ${text}`;
 }
+const lastLevel = {}; // the level a kind had before it was un-picked, to give it back
 function onPrefsClick(e) {
   const d = document.getElementById('prefs');
   if (e.target.closest('[data-close]')) return d.close();
@@ -443,6 +450,17 @@ function onPrefsClick(e) {
     changed();
     openPrefs();
     return note(t(k === 'reset' ? 'prefs.reset_done' : 'prefs.preset_done', { name: t(`prefs.preset.${k}`) }));
+  }
+  const pk = e.target.closest('[data-pick]');
+  if (pk) {
+    const id = pk.dataset.pick;
+    if (prefs.weights[id] > 0) { lastLevel[id] = prefs.weights[id]; prefs.weights[id] = 0; }
+    else prefs.weights[id] = lastLevel[id] || CATEGORIES.find((c) => c.id === id).weight || 3;
+    changed();
+    const y = d.scrollTop;
+    openPrefs();
+    d.scrollTop = y;
+    return note(t(prefs.weights[id] ? 'prefs.picked' : 'prefs.unpicked', { name: CATEGORIES.find((c) => c.id === id).name }));
   }
   const m = e.target.closest('[data-mode]');
   if (m) { const name = m.textContent.trim(); ctx.setProfile(m.dataset.mode); changed(); openPrefs(); return note(t('prefs.mode_done', { name })); }
@@ -460,10 +478,15 @@ export function initEveryday(c) {
 export function travelChanged() { if (gridOn) paintGrid(); }
 function gridScore(grid, lists, j, kmh) {
   const n = grid.cells.length;
-  return overall(CATEGORIES.map((c, i) => {
-    const v = lists[i] ? lists[i][(prefs.nth[c.id] === 3 ? n : 0) + j] : -1;
-    return { id: c.id, weight: prefs.weights[c.id], half: prefs.half[c.id], minutes: v >= 0 ? minutesFor(v * 10, kmh) : null, missing: !lists[i] || (grid.counts?.[c.id] ?? 0) < minPoints(c) };
-  }), prefs.steep).score;
+  const ranks = gridRanks(grid);
+  const at = (list, k) => { const q = ranks.indexOf(k); const v = q < 0 ? -1 : list[q * n + j]; return v >= 0 ? minutesFor(v * 10, kmh) : null; };
+  // A version 1 grid has no 10th nearest: score choice there by the nearest only.
+  const choice = (c) => prefs.choice[c.id] && CHOICE.ranks.every((k) => ranks.includes(k));
+  return overall(CATEGORIES.map((c, i) => ({
+    id: c.id, weight: prefs.weights[c.id], half: prefs.half[c.id],
+    minutes: !lists[i] ? null : choice(c) ? CHOICE.ranks.map((k) => at(lists[i], k)) : at(lists[i], 1),
+    missing: !lists[i] || (grid.counts?.[c.id] ?? 0) < minPoints(c),
+  })), prefs.steep).score;
 }
 /** The score for a square of the saved grid (for checks): null when the spot is not in the grid. */
 export async function gridScoreAt(lat, lon) {

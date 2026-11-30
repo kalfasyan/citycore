@@ -128,6 +128,8 @@ const GLOBAL_PLACES = [
     tag: ['leisure=sports_centre;access!=private', 'leisure=swimming_pool;access!=private', 'leisure=fitness_centre', 'leisure=pitch;access!=private', 'leisure=stadium'] },
   { id: 'post_office', name: 'Post offices and parcel points', icon: '📮', color: '#b91c1c', tag: ['amenity=post_office', 'amenity=parcel_locker'] },
   { id: 'townhall', name: 'Town hall and service centres', icon: '🏛️', color: '#57534e', tag: 'amenity=townhall' },
+  { id: 'police', name: 'Police stations', icon: '👮', color: '#1e3a8a', tag: 'amenity=police' },
+  { id: 'fire_station', name: 'Fire stations', icon: '🚒', color: '#dc2626', tag: 'amenity=fire_station' },
   { id: 'defibrillator', name: 'Defibrillators (AED)', icon: '❤️', color: '#dc2626', tag: 'emergency=defibrillator', type: 'node' },
 ];
 function withCityPlaces(list, extras = {}) {
@@ -176,33 +178,38 @@ export function isNetworkLeg(t = {}) {
 /** The ROUTES kind a route relation's tags belong to, or undefined. */
 export const routeKind = (t = {}) => ROUTES.find((r) => r.route.includes(t.route) && !!r.network === isNetworkLeg(t));
 
-// Everyday services, for the distances card and the personal score (lib/access.js, js/score.js).
+// Everyday services, for the distances card and the Everyday Score (lib/access.js, lib/score.js).
 // Each category gathers places the map already has: `places` are PLACES ids, `biz` BUSINESSES ids,
 // with `only` / `not` filtering a business by its kind (the first word of its `what`).
-// `weight` (0 to 5), `half` (minutes at which the category scores half) and `nth` (1: the nearest
-// counts; 3: the third nearest, where having a choice matters) are the defaults a visitor can change.
+// `weight` (importance 0 to 6), `half` (minutes at which the category scores half) and `choice`
+// are the defaults a visitor can change. `choice: true` rewards having many within reach (cafés,
+// shops, doctors): half the share comes from the nearest, a quarter each from the 3rd and the 10th
+// nearest. `choice: false` where one is all you need: a train station, a bus stop, a park, the vet.
+// `min`: fewer places than this in the city's data means "no data" rather than a real absence.
 export const CATEGORIES = [
-  { id: 'supermarket', name: 'Supermarkets', icon: '🛒', color: '#ea580c', from: [{ places: 'supermarket' }], weight: 5, half: 8, nth: 1 },
-  { id: 'health', name: 'Doctors, pharmacies and hospitals', icon: '🩺', color: '#059669', from: [{ places: 'pharmacy' }, { places: 'hospital' }, { biz: 'biz_health' }, { biz: 'biz_dentist' }], weight: 5, half: 12, nth: 1 },
+  { id: 'supermarket', name: 'Supermarkets', icon: '🛒', color: '#ea580c', from: [{ places: 'supermarket' }], weight: 5, half: 8, choice: true },
+  { id: 'health', name: 'Doctors, pharmacies and hospitals', icon: '🩺', color: '#059669', from: [{ places: 'pharmacy' }, { places: 'hospital' }, { biz: 'biz_health' }, { biz: 'biz_dentist' }], weight: 5, half: 12, choice: true },
   // A train station opens up the rest of the country (work in other cities, the airport), so it
   // weighs most and people will go further for one than for a bus stop.
-  { id: 'train', name: 'Train station', icon: '🚆', color: '#1d4ed8', from: [{ places: 'station' }], weight: 6, half: 15, nth: 1, min: 0 },
-  { id: 'bus', name: 'Bus stops', icon: '🚌', color: '#ca8a04', from: [{ places: 'bus_stop' }], weight: 3, half: 5, nth: 1 },
-  { id: 'car_sharing', name: 'Shared cars', icon: '🚙', color: '#0369a1', from: [{ places: 'car_sharing' }], weight: 2, half: 8, nth: 1, min: 1 },
-  { id: 'green', name: 'Parks and playgrounds', icon: '🌳', color: '#15803d', from: [{ places: 'park' }, { places: 'playground' }], weight: 4, half: 6, nth: 1 },
-  { id: 'eat', name: 'Restaurants and cafés', icon: '🍽️', color: '#be123c', from: [{ biz: 'biz_food' }, { biz: 'biz_drink' }], weight: 3, half: 10, nth: 3 },
-  { id: 'sports', name: 'Sports and fitness', icon: '⚽', color: '#0e7490', from: [{ places: 'sports' }, { places: 'fitness_station' }], weight: 3, half: 15, nth: 1 },
-  { id: 'schools', name: 'Schools and childcare', icon: '🏫', color: '#4338ca', from: [{ places: 'school' }, { places: 'childcare' }], weight: 2, half: 12, nth: 1 },
-  { id: 'food_shops', name: 'Bakeries, butchers and other food shops', icon: '🥖', color: '#b45309', from: [{ biz: 'biz_bakery' }, { biz: 'biz_butcher' }, { biz: 'biz_fish' }, { biz: 'biz_greengrocer' }, { biz: 'biz_deli' }], weight: 2, half: 10, nth: 3 },
-  { id: 'services', name: 'Library, post, bank and public services', icon: '🏛️', color: '#57534e', from: [{ places: 'library' }, { places: 'post_office' }, { places: 'townhall' }, { places: 'community_centre' }, { biz: 'biz_bank' }], weight: 2, half: 15, nth: 1 },
+  { id: 'train', name: 'Train station', icon: '🚆', color: '#1d4ed8', from: [{ places: 'station' }], weight: 6, half: 15, choice: false, min: 0 },
+  { id: 'bus', name: 'Bus stops', icon: '🚌', color: '#ca8a04', from: [{ places: 'bus_stop' }], weight: 3, half: 5, choice: false },
+  { id: 'car_sharing', name: 'Shared cars', icon: '🚙', color: '#0369a1', from: [{ places: 'car_sharing' }], weight: 2, half: 8, choice: false, min: 1 },
+  { id: 'green', name: 'Parks and playgrounds', icon: '🌳', color: '#15803d', from: [{ places: 'park' }, { places: 'playground' }], weight: 4, half: 6, choice: false },
+  { id: 'eat', name: 'Restaurants and cafés', icon: '🍽️', color: '#be123c', from: [{ biz: 'biz_food' }, { biz: 'biz_drink' }], weight: 3, half: 10, choice: true },
+  { id: 'sports', name: 'Sports and fitness', icon: '⚽', color: '#0e7490', from: [{ places: 'sports' }, { places: 'fitness_station' }], weight: 3, half: 15, choice: true },
+  { id: 'schools', name: 'Schools and childcare', icon: '🏫', color: '#4338ca', from: [{ places: 'school' }, { places: 'childcare' }], weight: 2, half: 12, choice: true },
+  { id: 'food_shops', name: 'Bakeries, butchers and other food shops', icon: '🥖', color: '#b45309', from: [{ biz: 'biz_bakery' }, { biz: 'biz_butcher' }, { biz: 'biz_fish' }, { biz: 'biz_greengrocer' }, { biz: 'biz_deli' }], weight: 2, half: 10, choice: true },
+  { id: 'services', name: 'Library, post, bank and public services', icon: '🏛️', color: '#57534e', from: [{ places: 'library' }, { places: 'post_office' }, { places: 'townhall' }, { places: 'community_centre' }, { biz: 'biz_bank' }], weight: 2, half: 15, choice: false },
+  { id: 'vet', name: 'Vets', icon: '🐶', color: '#65a30d', from: [{ biz: 'biz_vet' }], weight: 1, half: 15, choice: false, min: 1 },
+  { id: 'dog_park', name: 'Dog parks', icon: '🐕', color: '#b45309', from: [{ places: 'dog_park' }], weight: 0, half: 10, choice: false, min: 1 },
 ];
 // How steeply a category's score falls around its half-score time, and the presets in "What matters
 // to me" (lib/score.js, js/everyday.js, docs/SCORING.md).
 export const SCORE = { steep: 3, presets: {
-  commuter: { mode: 'bike', weights: { supermarket: 4, health: 2, train: 6, bus: 3, car_sharing: 3, green: 2, eat: 3, sports: 2, schools: 0, food_shops: 2, services: 2 } },
-  family: { mode: 'walk', weights: { supermarket: 5, health: 4, train: 5, bus: 3, car_sharing: 3, green: 5, eat: 2, sports: 3, schools: 5, food_shops: 2, services: 3 } },
-  student: { mode: 'bike', weights: { supermarket: 5, health: 2, train: 6, bus: 2, car_sharing: 1, green: 3, eat: 5, sports: 4, schools: 0, food_shops: 2, services: 3 } },
-  older: { mode: 'slow', weights: { supermarket: 5, health: 5, train: 4, bus: 5, car_sharing: 1, green: 4, eat: 3, sports: 1, schools: 0, food_shops: 3, services: 4 } },
+  commuter: { mode: 'bike', weights: { supermarket: 4, health: 2, train: 6, bus: 3, car_sharing: 3, green: 2, eat: 3, sports: 2, schools: 0, food_shops: 2, services: 2, vet: 0, dog_park: 0 } },
+  family: { mode: 'walk', weights: { supermarket: 5, health: 4, train: 5, bus: 3, car_sharing: 3, green: 5, eat: 2, sports: 3, schools: 5, food_shops: 2, services: 3, vet: 1, dog_park: 0 } },
+  student: { mode: 'bike', weights: { supermarket: 5, health: 2, train: 6, bus: 2, car_sharing: 1, green: 3, eat: 5, sports: 4, schools: 0, food_shops: 2, services: 3, vet: 0, dog_park: 0 } },
+  older: { mode: 'slow', weights: { supermarket: 5, health: 5, train: 4, bus: 5, car_sharing: 1, green: 4, eat: 3, sports: 1, schools: 0, food_shops: 3, services: 4, vet: 1, dog_park: 0 } },
 } };
 
 // The core sample: what the panel shows for a clicked point, top to bottom. What is nearby

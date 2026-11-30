@@ -322,7 +322,6 @@
   "every.min_bike": "{n} min by bike",
   "every.detour": "detour",
   "every.detour_hint": "Much longer along streets than in a straight line: a railway, a river or a big road is in the way.",
-  "every.third": "third closest {d}",
   "every.no_data": "No data for this city, not counted",
   "every.none_near": "None within reach",
   "every.not_counted": "not counted",
@@ -360,9 +359,6 @@
   "prefs.w4": "Important",
   "prefs.w5": "Very important",
   "prefs.half": "Half the points at",
-  "prefs.nth": "Count",
-  "prefs.nth1": "the closest",
-  "prefs.nth3": "the third closest (choice)",
   "prefs.advanced": "How the score works",
   "prefs.advanced_lead": "Each kind of place gets a share between 0 and 1: full when it is next door, half at the time you set, and close to nothing well beyond. Your score is the average of those shares, out of 100, where each step of importance counts twice the one below.",
   "prefs.steep": "How fast points drop after that time",
@@ -416,5 +412,13 @@
   "prefs.w6": "Essential",
   "prefs.preset_done": "{name}: weights and travel mode set. Your score is updated.",
   "prefs.reset_done": "Back to the standard weights.",
-  "prefs.mode_done": "Scoring {name}."
+  "prefs.mode_done": "Scoring {name}.",
+  "every.choice": "{n} within {min} min",
+  "every.choice_one": "only 1 within {min} min",
+  "prefs.choice": "Reward choice: many nearby count more",
+  "prefs.step_pick": "What counts for you? Tap to pick",
+  "prefs.step_rate": "How much does each matter?",
+  "prefs.none_picked": "Pick at least one kind of place above.",
+  "prefs.picked": "{name} now counts for your score.",
+  "prefs.unpicked": "{name} no longer counts."
 }
