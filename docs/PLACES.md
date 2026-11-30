@@ -70,6 +70,18 @@ the map shows OpenStreetMap's cafés as usual plus the unverified ones, and the 
   (item `overture:<Overture id>`), so the keeper sees which ones to look at.
 - **Confirming one:** there is no confirm button yet. A confirmed place belongs in OpenStreetMap; once
   it is there, the next monthly refresh finds it in the OpenStreetMap copy and drops the unverified pin.
+- **Next to visitors' places and edits:** the map settles them every time it loads
+  (`settleUnverified()` in `js/found-core.js`), so nothing waits for the monthly refresh and nothing is
+  written back:
+  - a visitor adds a place that Overture already shows, and you approve it: the visitor's place
+    replaces the unverified pin. They match by the Overture id (when the visitor picked it under
+    "Is it one of these?") or by a matching name within 100 m. The form also stops offering it.
+  - you approve an edit to an unverified place: the popup shows the new name and website, a new kind
+    moves the pin to that kind's layer, and **closed for good** takes the pin off the map.
+  - Overture gives the place a new id in a later release: the edit still finds it, by the name it had
+    and where it was (the `visitor_edits` view has `lat, lon` for this: run `supabase-places.sql` again).
+  - OpenStreetMap gains the place: the weekly OSM copy has it, and its unverified pin goes at once;
+    the next monthly refresh leaves it out of the file too. Tick the edit **Fixed at the source** then.
 - **Turning it off for a city:** delete `data/overture/<city id>/`, or raise `ON_MAP.minConfidence`.
 
 ## Suggest an edit

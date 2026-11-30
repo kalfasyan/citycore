@@ -4,32 +4,38 @@
 // opening hours. Which places qualify: onMap() in js/found-core.js. The data is the monthly copy in
 // data/overture/<city id>/places.json that the "Add a missing place" form also reads (docs/PLACES.md).
 // Their popups offer ✏️ Suggest an edit like any other place (target overture:<id>).
+// Before drawing, settleUnverified() (js/found-core.js) drops pins that a visitor's approved place or
+// an OpenStreetMap place now covers, hides places an approved edit says closed for good, and moves a
+// place to the kind an approved edit gave it.
 import { CITY, SOURCES } from './config.js';
 import { politeFetch } from './net.js';
-import { unverifiedByKind } from './found-core.js';
+import { onMap, settleUnverified, byKind } from './found-core.js';
 import { osmLinks, placeTarget } from './suggest-core.js';
-import { withEdit, editNoteHtml } from './suggest.js';
+import { withEdit, editNoteHtml, editsReady, approvedEdits, visitorPlaces } from './suggest.js';
 import { t } from './i18n.js';
 
 const L = window.L;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = (u) => (/^https?:\/\//i.test(u) ? u : /^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(u || '') ? `https://${u}` : '');
 
-let file = null;   // promise of {release, byKind}, or of null when the city has no copy
+let file = null;   // promise of {release, places}, or of null when the city has no copy
 const layers = {};
 let reportBtn = null;
 
 /** Hand over the map's report button (main.js), so an unverified place can be flagged as wrong or closed. */
 export function initUnverified(c) { reportBtn = c.reportBtn; }
 
-const load = () => (file ||= politeFetch(new URL(`data/overture/${CITY.id}/places.json`, location.href).href, {}, 15000)
-  .then((r) => (r.ok ? r.json() : null))
-  .then((j) => (j?.data ? { release: j.release || '', byKind: unverifiedByKind(j.data) } : null))
-  .catch(() => null));
+// The copy, settled against visitors' approved places and edits (loaded at most once, in parallel).
+const load = () => (file ||= Promise.all([
+  politeFetch(new URL(`data/overture/${CITY.id}/places.json`, location.href).href, {}, 15000).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  visitorPlaces(), editsReady(),
+]).then(([j, visitor]) => (j?.data
+  ? { release: j.release || '', byKind: byKind(settleUnverified(j.data.filter((p) => onMap(p)), { visitor, edits: approvedEdits() })) }
+  : null)));
 
 function popupHtml(kind, p, release) {
   // A visitor's approved edit (js/suggest.js) wins over what Overture says.
-  const target = placeTarget({ overture: p.id });
+  const target = p.target || placeTarget({ overture: p.id });
   const ed = withEdit(target, { name: p.name, website: p.web || '' });
   const rows = [`<small class="unverified-tag">${esc(t('unverified.tag'))}</small>`];
   if (p.addr) rows.push(`<small>📍 ${esc(p.addr)}</small>`);
@@ -50,13 +56,14 @@ function popupHtml(kind, p, release) {
  * Add or remove the unverified places of one kind (an entry of PLACES or BUSINESSES).
  * Returns how many are drawn, so the layer's chip can say so; 0 when there are none or no copy.
  */
-export async function toggleUnverified(map, kind, on) {
+export async function toggleUnverified(map, kind, on, osm = []) {
   if (!on) {
     if (layers[kind.id]) map.removeLayer(layers[kind.id]);
     return 0;
   }
   const f = await load();
-  const list = f?.byKind[kind.id] || [];
+  // OpenStreetMap is copied every week, Overture every month: drop what OSM has gained since.
+  const list = settleUnverified(f?.byKind[kind.id] || [], { osm });
   if (!list.length) return 0;
   if (!layers[kind.id]) {
     const g = L.layerGroup();

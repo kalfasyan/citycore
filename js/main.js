@@ -307,7 +307,7 @@ async function togglePlace(p, on) {
     state.layers.add(p.id);
     showLegend('places');
     // Places Overture Maps knows and OpenStreetMap does not, marked unverified (js/unverified.js).
-    const extra = await toggleUnverified(map, p, true);
+    const extra = await toggleUnverified(map, p, true, places[p.id]);
     if (row && !row.querySelector('input').checked) toggleUnverified(map, p, false); // turned off meanwhile
     else if (extra) { if (status) status.textContent = t('unverified.count', { n: places[p.id].length, extra }); renderLegends(); }
   } else {
