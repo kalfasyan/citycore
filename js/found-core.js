@@ -191,3 +191,51 @@ export function unverifiedByKind(places, opts) {
   for (const p of places || []) if (onMap(p, opts)) (out[p.cat] ||= []).push(p);
   return out;
 }
+
+/** Places grouped by kind, without filtering: {biz_food: [...], ...}. */
+export function byKind(places) {
+  const out = {};
+  for (const p of places || []) (out[p.cat] ||= []).push(p);
+  return out;
+}
+
+// ---------- Overture places meet visitors' places, edits and OpenStreetMap ----------
+// The Overture copy changes once a month; visitors' places, approved edits and the OpenStreetMap
+// copy change in between. settleUnverified() reconciles them in the browser, every time the map
+// loads, so nothing waits for the next monthly refresh and nothing has to be written back:
+//  - a place visitors added and a reviewer approved replaces the Overture pin it matches (the same
+//    Overture id in its details, from "Is it one of these?", or a matching name within 100 m);
+//  - an OpenStreetMap place of a matching name within 100 m does too (OSM is copied every week);
+//  - an approved edit applies to its place, found by its Overture id or, if Overture gave the place a
+//    new id since, by the name it had and where it was: closed for good hides the pin, a new kind
+//    moves it, and the popup shows the new name and website.
+
+/** The Overture id in a suggestion's details ("Found in Overture Maps Places (...): <id>"), or null. */
+export const foundId = (details) => /Found in Overture Maps Places[^:\n]*: ([\w.:-]+?)[,.]?(?:\s|$)/.exec(String(details ?? ''))?.[1] || null;
+
+/**
+ * The unverified places as they should be drawn now. `places` are onMap() places from the copy;
+ * `visitor` the approved visitors' places ({id, name, lat, lon, details}); `edits` the approved edits
+ * ({target, name, category, website, closed, was, lat, lon}); `osm` named OpenStreetMap points.
+ * Returns the places to draw, each with `target` (the edit target its popup uses) and, when a new
+ * kind was approved, the new `cat`. `kinds` limits a new kind to the ones that can draw pins.
+ */
+export function settleUnverified(places, { visitor = [], edits = [], osm = [], kinds = FOUND_KINDS, radius = FOUND.sameRadius } = {}) {
+  const byTarget = new Map(edits.filter((e) => e?.target).map((e) => [e.target, e]));
+  const visitorIds = new Set(visitor.map((r) => foundId(r.details)).filter(Boolean));
+  const near = (a, b) => Number.isFinite(b?.lat) && Number.isFinite(b?.lon) && metres(a, b) <= radius;
+  const out = [];
+  for (const p of places || []) {
+    if (visitorIds.has(p.id)) continue;
+    if (visitor.some((r) => near(p, r) && sameName(r.name, p.name))) continue;
+    if (osm.some((o) => o.name && near(p, o) && sameName(o.name, p.name))) continue;
+    const target = `overture:${p.id}`;
+    // An edit made when the place had another Overture id: same old name, same spot.
+    const e = byTarget.get(target)
+      || edits.find((x) => /^overture:/.test(x.target) && near(p, x) && x.was?.name && sameName(x.was.name, p.name));
+    if (e?.closed) continue;
+    const cat = e?.category && e.category !== p.cat && kinds.has(e.category) ? e.category : p.cat;
+    out.push({ ...p, cat, target: e?.target || p.target || target });
+  }
+  return out;
+}

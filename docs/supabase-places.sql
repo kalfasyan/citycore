@@ -151,7 +151,8 @@ grant select on public.visitor_places to anon, authenticated;
 -- Approved edits that are not fixed at the source yet (on OpenStreetMap, or in the visitor's place):
 -- the map shows them in the place's popup until the keeper ticks "Fixed on OSM now".
 create or replace view public.visitor_edits as
-  select id, city, target, reviewed_at, name, category, category_label, opening_hours, website, closed, was
+  select id, city, target, reviewed_at, name, category, category_label, opening_hours, website, closed, was,
+         lat, lon -- where the place was: finds an Overture place again if Overture gives it a new id
   from public.place_suggestions
   where status = 'approved' and not in_osm and kind = 'edit';
 grant select on public.visitor_edits to anon, authenticated;

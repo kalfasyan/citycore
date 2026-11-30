@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { PLACES, BUSINESSES, CITY, SOURCES } from '../js/config.js';
-import { OVERTURE_KINDS, kindOf, nameWords, sameName, gaps, nearbyFound, foundNote, withoutFoundNote, FOUND_KINDS, insideLines, onMap, unverifiedByKind, ON_MAP } from '../js/found-core.js';
+import { OVERTURE_KINDS, kindOf, nameWords, sameName, gaps, nearbyFound, foundNote, withoutFoundNote, FOUND_KINDS, insideLines, onMap, unverifiedByKind, ON_MAP, foundId, settleUnverified } from '../js/found-core.js';
 import { suggestCategories } from '../js/suggest-core.js';
 
 const ROOT = new URL('..', import.meta.url);
@@ -161,4 +161,38 @@ test('saved Overture copies stay inside the city and draw a sensible number of u
     const shown = data.filter((p) => onMap(p)).length;
     assert.ok(shown > 0 && shown < data.length, `${id}: ${shown} of ${data.length} on the map`);
   }
+});
+
+test('foundId reads the Overture id back from a suggestion\'s details', () => {
+  const p = { id: '45de27a8-4fef-40d4-94d8-ab06992ae687', lat: 50.8, lon: 4.7, from: ['meta'], addr: 'Hoogstraat 33' };
+  assert.equal(foundId(`Nice place.\n\n${foundNote(p, '2026-11-18.0')}`), p.id);
+  assert.equal(foundId(foundNote({ ...p, from: [], addr: '' })), p.id);
+  assert.equal(foundId('Just a note'), null);
+  assert.equal(foundId(null), null);
+});
+
+test('settleUnverified: visitors\' places, edits and OpenStreetMap win over Overture pins', () => {
+  const ov = (id, name, cat = 'biz_drink', d = 0) => ({ id, name, cat, conf: 0.95, from: ['meta'], ...at(d) });
+  const places = [ov('a', 'Steki'), ov('b', 'Café Belge', 'biz_drink', 0.003), ov('c', 'Koffie Onan', 'biz_drink', 0.006), ov('d', 'Bakkerij Jan', 'biz_shops', 0.009), ov('e', 'Old Name', 'biz_drink', 0.012), ov('f', 'Untouched', 'biz_drink', 0.015)];
+  const visitor = [
+    { id: 1, name: 'Something else entirely', details: foundNote(places[0], 'r'), ...at(0) }, // picked from "Is it one of these?", renamed
+    { id: 2, name: 'Belge', details: '', ...at(0.003) }, // typed by hand, same place
+  ];
+  const edits = [
+    { target: 'overture:c', closed: true }, // closed for good
+    { target: 'overture:d', category: 'biz_food', name: 'Bakkerij Jan' }, // it is a bakery café, not a shop
+    { target: 'overture:old-id', was: { name: 'Old Name' }, name: 'New Name', ...at(0.012) }, // Overture changed the id since
+  ];
+  const out = settleUnverified(places, { visitor, edits });
+  assert.deepEqual(out.map((p) => p.id), ['d', 'e', 'f']);
+  assert.equal(out[0].cat, 'biz_food', 'moved to the kind the edit gave it');
+  assert.equal(out[1].target, 'overture:old-id', 'the edit follows the place to its new id');
+  assert.equal(out[2].target, 'overture:f');
+  // A second pass (against OpenStreetMap only) keeps what the first one found.
+  const again = settleUnverified(out, { osm: [{ name: 'Untouched', ...at(0.0151) }] });
+  assert.deepEqual(again.map((p) => [p.id, p.target]), [['d', 'overture:d'], ['e', 'overture:old-id']], 'OpenStreetMap now has "Untouched"');
+  // Far away or a different name: no match.
+  assert.equal(settleUnverified([ov('g', 'Steki')], { visitor: [{ name: 'Steki', details: '', ...at(0.01) }] }).length, 1);
+  assert.equal(settleUnverified([ov('h', 'Steki')], { edits: [{ target: 'overture:zzz', closed: true, was: { name: 'Other' }, ...at(0) }] }).length, 1);
+  assert.equal(settleUnverified([ov('i', 'Steki')], { edits: [{ target: 'overture:i', category: 'not_a_kind' }] })[0].cat, 'biz_drink');
 });

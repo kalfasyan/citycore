@@ -90,7 +90,7 @@ export async function toggleBusiness(b, on) {
     if (status) status.textContent = `${data[b.id].length}`;
     ctx.showLegend('business');
     // Places Overture Maps knows and OpenStreetMap does not, marked unverified (js/unverified.js).
-    const extra = await toggleUnverified(ctx.map, b, true);
+    const extra = await toggleUnverified(ctx.map, b, true, data[b.id]);
     if (!ctx.state.layers.has(b.id)) { toggleUnverified(ctx.map, b, false); return; } // switched off meanwhile
     if (extra && status) status.textContent = t('unverified.count', { n: data[b.id].length, extra });
     if (extra) ctx.renderLegends();

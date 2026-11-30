@@ -14,7 +14,7 @@
 // fixes the place at its source (OpenStreetMap, or the visitor's place) and ticks it off.
 import { CITY, PLACES, BUSINESSES } from './config.js';
 import { politeFetch } from './net.js';
-import { FOUND_KINDS, nearbyFound, foundNote, sameName, withoutFoundNote } from './found-core.js';
+import { FOUND_KINDS, nearbyFound, foundNote, foundId, sameName, withoutFoundNote } from './found-core.js';
 import { SB, sb, REPORT } from './report.js';
 import { t, translate } from './i18n.js';
 import { initHoursEditor, resetHours, setHours, hoursValue } from './hours-editor.js';
@@ -112,7 +112,8 @@ async function showFound(cat) {
   if ($('#suggest-category').value !== cat) return; // the visitor picked another kind meanwhile
   if (!file?.data) { box.hidden = true; return; }
   // Leave out what visitors already added and a reviewer approved.
-  const added = (p) => (rows || []).some((r) => metres(r, p) <= 100 && sameName(r.name, p.name));
+  const approved = await visitorPlaces();
+  const added = (p) => approved.some((r) => foundId(r.details) === p.id || (metres(r, p) <= 100 && sameName(r.name, p.name)));
   const list = nearbyFound(file.data, spot, cat).filter((p) => !added(p));
   const credit = `<p class="credit">${esc(t('suggest.found.credit', { release: file.release || '' }))}</p>`;
   if (!list.length) {
@@ -217,14 +218,27 @@ export function initSuggest(c) {
 }
 
 // ---------- approved edits, shown in the places' popups ----------
-async function loadEdits() {
+let editsLoad = null;
+const EDIT_COLS = 'id,target,name,category,category_label,opening_hours,website,closed,was,reviewed_at';
+/** Loads the approved edits once; resolves when they are in (or could not be loaded). */
+export const editsReady = () => (editsLoad ||= (async () => {
   if (!SB) return;
   try {
-    const r = await sb(`visitor_edits?select=id,target,name,category,category_label,opening_hours,website,closed,was,reviewed_at&city=eq.${encodeURIComponent(CITY.id)}&order=reviewed_at.asc&limit=5000`);
+    const q = (cols) => sb(`visitor_edits?select=${cols}&city=eq.${encodeURIComponent(CITY.id)}&order=reviewed_at.asc&limit=5000`);
+    // lat, lon let an edit find its Overture place after Overture renamed its id; older views lack them.
+    let r = await q(`${EDIT_COLS},lat,lon`);
+    if (!r.ok) r = await q(EDIT_COLS);
     if (!r.ok) return; // no view yet (docs/supabase-places.sql not run again): popups show the map's own values
     for (const e of await r.json()) edits.set(e.target, { ...e, kind: 'edit' }); // the newest approved edit wins
   } catch { /* offline: popups show the map's own values */ }
-}
+})());
+const loadEdits = editsReady;
+/** The approved edits, once editsReady() has resolved. */
+export const approvedEdits = () => [...edits.values()];
+
+/** The approved visitors' places, loaded once and shared ([] without Supabase or when it fails). */
+let rowsLoad = null;
+export const visitorPlaces = () => (rowsLoad ||= (SB ? loadRows().then((r) => (rows = r)).catch(() => { rowsLoad = null; return []; }) : Promise.resolve([])));
 
 /**
  * What a popup shows for a place, with an approved edit applied: {name, opening_hours, website,
@@ -304,7 +318,9 @@ export async function toggleSuggestLayer(on) {
   ctx.writeHash();
   if (!rows) {
     if (status) status.textContent = t('suggest.layer.loading');
-    try { rows = await loadRows(); } catch {
+    rows = await visitorPlaces();
+    if (!rowsLoad) { // the load failed
+      rows = null;
       if (status) status.textContent = t('suggest.layer.failed');
       ctx.state.layers.delete(SUGGEST_LAYER);
       ctx.writeHash();
