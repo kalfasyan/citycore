@@ -58,3 +58,14 @@ test('the language is picked from the URL, then the last pick, then the browser'
   assert.equal(pickLanguage(av, { url: 'https://x/', stored: null, browser: ['fr-BE', 'nl-BE'] }), 'nl');
   assert.equal(pickLanguage(av, { url: 'https://x/?lang=xx', stored: null, browser: ['de'] }), 'en');
 });
+
+test('Leuven covers Herent, Korbeek-Lo and Linden too', LEUVEN_ONLY, async () => {
+  const { CITY_REL, CITY_AREAS } = await import('../js/data.js');
+  assert.deepEqual(CITY_AREAS.map((a) => a.name), ['Leuven', 'Herent', 'Korbeek-Lo', 'Linden']);
+  // One Overpass union, so every city-wide query (places, shops, streets, the walking graph) takes in all four.
+  assert.match(CITY_REL, /^\(.*;\)$/);
+  for (const a of CITY_AREAS) assert.ok(CITY_REL.includes(`["admin_level"="${a.adminLevel}"]["name"="${a.name}"]`), a.name);
+  // The extra areas are looked up inside the map's pan box, so a namesake elsewhere never matches.
+  assert.ok(CITY_REL.includes(`["name"="Linden"](${CITY.maxBounds.flat().join(',')})`));
+});
+

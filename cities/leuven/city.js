@@ -16,14 +16,26 @@ export const CITY = {
   region: 'Flanders',
   // Map start view and the box the map covers (south-west, north-east). Search, "Surprise me",
   // routes and the "you are outside the area" checks all use this box.
-  center: [50.8798, 4.7005], zoom: 13, bounds: [[50.83, 4.62], [50.93, 4.79]],
+  // The box takes in Herent (west and north) and Korbeek-Lo and Linden (east): Herent and Bierbeek from
+  // the Flemish outlines in data/municipalities.geojson; Linden's east edge (4.83) is an estimate, and
+  // check-city warns with the exact box once data/osm/leuven/boundary.json holds all four outlines.
+  center: [50.8798, 4.7005], zoom: 13, bounds: [[50.82, 4.59], [50.95, 4.83]],
   // How far the map may pan (default: the box above plus 0.25°). Here: the area of our land cover copy.
   maxBounds: [[50.6, 4.2], [51.15, 5.2]],
   // The municipality in OpenStreetMap: places, shops and the city outline are fetched inside it.
-  osmArea: { name: 'Leuven', adminLevel: 8 },
+  // `also`: neighbours the map covers as part of Leuven. Herent is a municipality (admin_level 8);
+  // Korbeek-Lo (Bierbeek) and Linden (Lubbeek) are sections of a municipality (deelgemeenten, admin_level 9).
+  osmArea: {
+    name: 'Leuven', adminLevel: 8,
+    also: [
+      { name: 'Herent', adminLevel: 8 },
+      { name: 'Korbeek-Lo', adminLevel: 9 },
+      { name: 'Linden', adminLevel: 9 },
+    ],
+  },
   timezone: 'Europe/Brussels',
   // Address search (Nominatim): limit to this country and prefer this box.
-  geocoder: { countrycodes: 'be', viewbox: [4.62, 50.93, 4.79, 50.83] },
+  geocoder: { countrycodes: 'be', viewbox: [4.59, 50.95, 4.83, 50.82] },
   // Interface languages offered in the switcher (locales/<code>.json); the first is the default.
   languages: ['en', 'nl'],
   // Where to send people when the live weather does not answer.

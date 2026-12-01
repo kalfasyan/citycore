@@ -27,7 +27,7 @@ Without internet the file is still written, with `TODO(new-city)` marks on what 
 | Field | How to find it |
 |---|---|
 | `center`, `zoom`, `bounds` | Draw a box around the city on [bboxfinder.com](http://bboxfinder.com); bounds are `[[south, west], [north, east]]` |
-| `osmArea` | Search the city on [openstreetmap.org](https://www.openstreetmap.org), open its boundary relation, copy `name`, `admin_level` and the relation id |
+| `osmArea` | Search the city on [openstreetmap.org](https://www.openstreetmap.org), open its boundary relation, copy `name`, `admin_level` and the relation id. To cover neighbours as part of the city, list their boundaries in `osmArea.also` (same fields) and widen `bounds` |
 | `timezone` | The [IANA name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), e.g. `Europe/Lisbon` |
 | `geocoder` | Country code(s) and the same box as `west, north, east, south` |
 | `tryHere` | 3 to 5 places everyone knows, with coordinates |
