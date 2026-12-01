@@ -254,6 +254,8 @@ export const TRANSIT = { providers: ['transitous'], radius: 400, stops: 3, perSt
 
 // Optional city parts: home prices, a glossary for what local services answer, lookup links.
 export const HOUSING = city.HOUSING || null;
+// When homes were built, per neighbourhood (Belgium only): { file }, saved by scripts/fetch-building-age.mjs.
+export const BUILDING_AGE = city.BUILDING_AGE || null;
 export const GLOSSARY = city.GLOSSARY || {};
 const osm = (lat, lon) => `https://www.openstreetmap.org/#map=18/${lat}/${lon}`;
 export const LOOKUP = { default: { text: 'OpenStreetMap', url: osm }, ...(city.LOOKUP || {}), osm: { text: 'OpenStreetMap', url: osm } };

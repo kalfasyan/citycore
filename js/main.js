@@ -120,8 +120,10 @@ async function overlayLayer(cfg) {
   } else if (cfg.kind === 'worldcover') {
     try { layer = await landCoverLayer(cfg); } catch { cfg._why = 'could not be read'; }
   } else if (cfg.kind === 'areas') {
-    // Zones drawn from a saved city map (FEEDS of kind 'kml-areas'). Not clickable themselves:
-    // a click on the map opens the core sample, whose card says which zone the spot is in.
+    // Zones drawn from a saved city map (FEEDS of kind 'kml-areas', or a file next to the site in
+    // `areasUrl`). Not clickable themselves: a click on the map opens the core sample, whose card
+    // says which zone the spot is in.
+    try { await loadAreas(cfg); } catch { /* not saved yet: said below */ }
     if (cfg.areas?.length) {
       layer = L.featureGroup(cfg.areas.map((a) => L.polygon(a.polygons, {
         interactive: false, color: a.color, weight: 1.5, opacity: 0.9, fillColor: a.color, fillOpacity: cfg.opacity ?? 0.35,
@@ -139,6 +141,17 @@ async function overlayLayer(cfg) {
   }
   overlayLayers[cfg.id] = layer;
   return layer;
+}
+
+// Areas kept in a file next to the site (`cfg.areasUrl`, turned into areas by `cfg.toAreas`), read
+// the first time the layer is shown or a spot is drilled, so the page itself stays light.
+function loadAreas(cfg) {
+  if (cfg.areas || !cfg.areasUrl) return Promise.resolve(cfg.areas || []);
+  cfg._areas ||= fetch(cfg.areasUrl)
+    .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+    .then((f) => (cfg.areas = cfg.toAreas ? cfg.toAreas(f) : f.areas || []))
+    .catch((e) => { cfg._areas = null; throw e; });
+  return cfg._areas;
 }
 
 // Land cover (ESA WorldCover 2021), drawn and read from our own copy of the map around Leuven
@@ -1406,6 +1419,8 @@ async function drill(lat, lon, { pan = false } = {}) {
       viewerFor(cfg.source, lat, lon)]);
     (async () => {
       if (cfg.kind === 'areas') {
+        try { await loadAreas(cfg); } catch { if (alive()) c.fail('This map is not saved yet.', lookupLink(cfg.source, lat, lon)); return; }
+        if (!alive()) return;
         const here = (cfg.areas || []).filter((a) => a.polygons.some((p) => inPolygon(lat, lon, p)));
         const body = here.length
           ? here.map((a) => `<p><i class="sw sw-fill" style="--c:${esc(a.color)};--c2:${esc(a.color)};--s:rgba(0,0,0,.25);--o:0.6" aria-hidden="true"></i> <b>${esc(a.label)}</b>${a.info ? `<br>${esc(a.info)}` : ''}</p>`).join('')
