@@ -229,15 +229,31 @@ function cardHtml(m, res, activeKey) {
     ? `<p class="muted">${esc(t('every.no_score'))}</p>`
     : `<div class="every-score"><p class="big" style="--sc:${scoreColor(res.score)}"><span class="every-num">${Math.round(res.score)}</span><span class="every-grade"><b>${esc(t(`every.grade.${g}`))}</b><small>${esc(t('every.my_score'))}</small></span></p>
        ${sw.strong ? `<p class="every-sum">👍 ${esc(t('every.strong', { list: sw.strong }))}</p>` : ''}${sw.weak ? `<p class="every-sum">👎 ${esc(t('every.weak', { list: sw.weak }))}</p>` : ''}
-       <p class="every-cov muted">${esc(t('every.coverage', { n: res.parts.filter((p) => p.counted).length, of: res.parts.filter((p) => p.weight > 0).length, pct: Math.round(res.coverage * 100) }))}${res.coverage < 0.75 ? ` ${esc(t('every.low_cov'))}` : ''}</p></div>`;
+       ${res.coverage < 0.75 ? `<p class="every-cov muted">${esc(t('every.low_cov'))}</p>` : ''}</div>`;
   const rows = m.rows.map((r, i) => ({ r, part: res.parts[i], i }))
     .sort((a, b) => (b.part.weight - a.part.weight) || ((a.r.best?.along ?? a.r.best?.straight ?? 1e9) - (b.r.best?.along ?? b.r.best?.straight ?? 1e9)));
   const basis = m.tree ? t('every.basis_graph', { speed: how.kmh }) : t('every.basis_straight');
+  // The card itself stays short: the score, what lifts it and what holds it back. The row by row
+  // breakdown folds open on request (or from the score next to the spot's name).
+  const open = fullOpen || String(activeKey || '').startsWith('c:');
   return `${head}
     <p class="every-acts"><button type="button" class="pill" data-prefs>🎯 ${esc(t('prefs.open'))}</button>${res.score == null ? '' : ` <button type="button" class="pill" data-share-score>📤 ${esc(t('every.share'))}</button>`} <span class="muted">${esc(t(`every.mode.${how.profile.id}`))}${how.note ? ` · ${esc(how.note)}` : ''}</span></p>
+    <details class="every-full"${open ? ' open' : ''}><summary>${esc(t('every.full'))}</summary>
+    ${res.score == null ? '' : `<p class="every-cov muted">${esc(t('every.coverage', { n: res.parts.filter((p) => p.counted).length, of: res.parts.filter((p) => p.weight > 0).length, pct: Math.round(res.coverage * 100) }))}${res.coverage < 0.75 ? ` ${esc(t('every.low_cov'))}` : ''}</p>`}
     <ul class="nearby every">${rows.map(({ r, part, i }) => rowHtml(r, part, i, activeKey === `c:${r.cat.id}`)).join('')}</ul>
-    <p class="explain">${esc(basis)} ${esc(t('every.explain'))}</p>`;
+    <p class="explain">${esc(basis)} ${esc(t('every.explain'))}</p></details>`;
 }
+let fullOpen = false; // the breakdown stays open across redraws once the visitor opened it
+/** Open the full cityScore on the card and bring it into view (the score next to the spot's name). */
+export function openFullScore() {
+  fullOpen = true;
+  const c = document.querySelector('[data-key="services"]');
+  if (!c) return;
+  const d = c.querySelector('details.every-full');
+  if (d) d.open = true;
+  c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.every-full')) fullOpen = e.target.open; }, true);
 
 /**
  * The card for a drilled spot. `card` is main.js's card handle; `targets` its highlight map.
@@ -291,7 +307,7 @@ async function shareScore() {
 }
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-share-score]')) shareScore();
-  if (e.target.closest('#core-score')) document.querySelector('[data-key="services"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (e.target.closest('#core-score')) openFullScore();
 });
 /** Redraw the card with new weights or a new travel mode (main.js calls this from refreshNearby). */
 export async function refreshEveryday() {
@@ -302,7 +318,7 @@ export async function refreshEveryday() {
   const m = mode === last.mode ? pick(Object.assign(last, { kmh })) : await measure(last.lat, last.lon);
   if (cardRef?.c === c) paintCard(c, m, targets);
 }
-export const forgetCard = () => { cardRef = null; last = null; shown = null; badge(null); };
+export const forgetCard = () => { cardRef = null; fullOpen = false; last = null; shown = null; badge(null); };
 
 // ---------- the score map ----------
 let overlay = null;
