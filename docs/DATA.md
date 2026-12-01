@@ -10,10 +10,11 @@ Bierbeek, admin_level 9) and Linden (section of Lubbeek, admin_level 9), added 2
 in `cities/leuven/city.js`). Every OpenStreetMap layer, the outline, the street list, the walking-distance
 grid and the Overture places are fetched inside these four boundaries. The three were added by name and
 admin_level without checking the relations live (no Overpass access from the test environment); the weekly
-refresh fails loudly if any of them matches no relation or more than one. `CITY.bounds` was widened with
-the Flemish outlines in `data/municipalities.geojson`: all of Herent, and all of Bierbeek for Korbeek-Lo. Linden is
-the western part of Lubbeek (which runs east to 4.91°), so its east edge of 4.83° is an estimate.
-`npm run check-city -- leuven` warns, with the exact box, if the saved outline reaches outside it.
+refresh fails loudly if any of them matches no relation or more than one. The first refresh (2026-12-01) matched each name
+to exactly one relation. `CITY.bounds` is the saved outline's box (50.824-50.947 N, 4.598-4.798 E), rounded out.
+`npm run check-city -- leuven` warns, with the exact box, if the outline ever reaches outside it. It also warns
+that `data/osm/leuven/access.json` is 5.9 MB: that is the walking-distance grid for the larger area (39,688
+squares of 50 m, up from 20,854); it is 1.2 MB gzipped as served.
 
 ## In this version (all live, fetched in the browser)
 
