@@ -23,8 +23,8 @@ analytics tool or embedded third-party script would need a consent banner.
 
 ## What you have to do
 
-1. **Fill in the controller.** Replace the two highlighted placeholders in `privacy.html` (English and
-   Dutch) with your name and an email address you read.
+1. **Fill in the controller.** In `privacy.html`, under "Who is responsible" (English) and "Wie is verantwoordelijk"
+   (Dutch), replace the Leuven site's name and email with yours: an address you read.
 2. **Run [`supabase-privacy.sql`](supabase-privacy.sql)** after enabling **pg_cron** (Database > Extensions).
    It schedules the nightly `privacy_cleanup()`. Check it ran: `select * from cron.job_run_details order by start_time desc limit 5;`
 3. **Keep the Supabase project in an EU region** (Frankfurt or similar), so the database stays in the EU.

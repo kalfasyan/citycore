@@ -12,7 +12,10 @@ the nearest toilet, playground and bus stop within a 15-minute walk.
 
 [**▶ Try the Leuven map**](https://kalfasyan.github.io/citycore/) · [Bring it to your city](docs/NEW-CITY.md) · [For AI agents](AGENTS.md)
 
-<img src="docs/screenshots/after-desktop-nearby.jpg" alt="The Leuven map: layers on the left, a core sample of one street on the right" width="860">
+**Live in Leuven?** [Open the map](https://kalfasyan.github.io/citycore/), click your street, and see what it gets wrong.
+Free, in English and Dutch, no account, no tracking. [Tell us what's missing](https://github.com/kalfasyan/citycore/issues/60).
+
+<img src="docs/screenshots/leuven-desktop.jpg" alt="The Leuven map: everything within a 15-minute walk of a street in the centre, with its cityScore of 73 and the nearest toilet, AED and park on the right" width="860">
 
 </div>
 
@@ -23,6 +26,7 @@ the nearest toilet, playground and bus stop within a 15-minute walk.
 | | | |
 |---|---|---|
 | 🚶 **Within reach** | Nearest of 28 kinds of everyday place, on foot, by wheelchair, bike or car, following real streets | OpenStreetMap, Valhalla |
+| 🎯 **cityScore** | A score from 0 to 100 for any spot: how close the everyday places you need are, weighted by what matters to you (schools only if you have kids, a dog park only if you have a dog). A map of every 50 m square, and a Share button. [How it's worked out](docs/SCORING.md) | OpenStreetMap |
 | 🔎 **Plain-words search** | "somewhere to pee", "dog park", "apotheek": the five nearest, numbered on the map. Street names are suggested as you type; an address with a house number goes straight there | OpenStreetMap |
 | ☁️ **Sky** | Weather now, rain hour by hour, air quality, rain radar | Open-Meteo, CAMS, RainViewer |
 | 🛰️ **Surface** | Height, land cover, buildings, the latest satellite picture | Copernicus, ESA WorldCover, Sentinel-2 |
@@ -37,8 +41,8 @@ Every card names its publisher and licence and links to the raw answer. No accou
 build step, no tracking.
 
 <table><tr>
-<td><img src="docs/screenshots/map-key-two-layers.jpg" alt="Two layers on with the map key explaining every colour" width="420"></td>
-<td><img src="docs/screenshots/after-phone.jpg" alt="The map on a phone" width="190"></td>
+<td><img src="docs/screenshots/cityscore-map.jpg" alt="The cityScore map over Leuven: darker squares have more everyday places close by; the card explains the score of one street" width="420"></td>
+<td><img src="docs/screenshots/phone-toilets.jpg" alt="On a phone: the five nearest public toilets, numbered on the map" width="190"></td>
 <td><img src="docs/screenshots/reach-bike.png" alt="The area you can reach in 15 minutes by bike" width="260"></td>
 </tr></table>
 
@@ -87,6 +91,8 @@ See [docs/API.md](docs/API.md) and a toy [house rater](examples/rate-house.js).
 | [NEW-CITY.md](docs/NEW-CITY.md) | Set it up for your city, with a checklist of where public data lives |
 | [AGENTS.md](AGENTS.md) | The same recipe, written for AI coding agents |
 | [HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) | Architecture, polite API use, languages, satellite, home prices |
+| [SCORING.md](docs/SCORING.md) | How the cityScore is worked out, every number explained |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Fix a place, report a mistake, translate, or send code |
 | [DATA.md](docs/DATA.md) | Every Leuven dataset, its endpoint, licence and check date |
 | [API.md](docs/API.md) | Library and command line |
 | [REPORTS.md](docs/REPORTS.md) | Mistake reports and their database |
@@ -98,6 +104,10 @@ Built on [OpenStreetMap](https://www.openstreetmap.org/copyright), [Leaflet](htt
 [Open-Meteo](https://open-meteo.com), [Valhalla by FOSSGIS](https://valhalla.github.io/valhalla/),
 Copernicus and every public publisher in the Sources list. Satellite search and drawing come from
 [vresto](https://github.com/kalfasyan/vresto); the national-scale sibling is [eu-civ](https://github.com/kalfasyan/eu-civ).
+
+Made by [Ioannis Kalfas](https://github.com/kalfasyan) with a lot of help from Claude, an AI coding assistant:
+many commits are written with it. The data sources, checks and tests are all in this repo, so you can verify
+every number yourself.
 
 Free and ad-free. If it's useful, [buy me a coffee ☕](https://buymeacoffee.com/kalfasyan).
 
