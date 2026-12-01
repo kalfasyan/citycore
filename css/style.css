@@ -491,7 +491,14 @@ ul.comments li .muted { display: block; font-size: 11px; }
 .foot-r ul.comments { flex-basis: 100%; }
 
 /* ---------- reach: travel profile and time/radius control on the Nearby section ---------- */
-.reach { margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--nearby) 8%, var(--panel)); border: 1px solid color-mix(in srgb, var(--nearby) 25%, transparent); }
+.reach { margin: 0 0 10px; padding: 6px 12px; border-radius: 14px; background: color-mix(in srgb, var(--nearby) 8%, var(--panel)); border: 1px solid color-mix(in srgb, var(--nearby) 25%, transparent); }
+.reach > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; list-style: none; cursor: pointer; font-size: 13px; }
+.reach > summary::-webkit-details-marker { display: none; }
+.reach-change { flex: none; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--nearby); background: var(--panel); border: 1px solid color-mix(in srgb, var(--nearby) 30%, transparent); }
+.reach-change::after { content: " ▾"; }
+.reach[open] .reach-change::after { content: " ▴"; }
+.reach[open] > summary { margin-bottom: 8px; }
+.reach[open] { padding-bottom: 10px; }
 .reach-modes { display: flex; flex-wrap: wrap; gap: 6px; }
 .reach-modes button { font: inherit; font-size: 12.5px; padding: 5px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--nearby) 30%, transparent); background: var(--panel); color: inherit; cursor: pointer; transition: background .15s, transform .15s; }
 .reach-modes button:hover { transform: translateY(-1px); }
@@ -1098,7 +1105,17 @@ ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
   body { --sheet-peek: calc(112px + env(safe-area-inset-bottom)); }
   body.core-min #strata { visibility: hidden; }
   body.sheet-dragging { -webkit-user-select: none; user-select: none; }
-  /* The "check by hand" links only when the sheet is all the way up, so half a sheet is mostly readings. */
-  #core-links { padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
-  body:not(.core-full) #core-links .core-lookup { display: none; }
+  /* On a phone the report / add / check-by-hand links end the scroll instead of taking a band of the sheet. */
+  #strata #core-links { margin: 18px 0 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); line-height: 2; }
+  #strata { padding-bottom: 0; }
 }
+
+/* Near here: the first few, then a button for the rest. */
+.near-more { margin: 6px 0 2px; }
+/* cityScore: a short summary; the breakdown folds open. */
+.every-full { margin-top: 8px; border-top: 1px solid var(--line); }
+.every-full > summary { display: flex; align-items: center; justify-content: space-between; min-height: 40px; cursor: pointer; list-style: none; font-size: 13px; font-weight: 600; color: var(--ink); }
+.every-full > summary::-webkit-details-marker { display: none; }
+.every-full > summary::after { content: "▾"; color: var(--muted); transition: transform .2s; }
+.every-full[open] > summary::after { transform: rotate(180deg); }
+.every-sum { margin: 6px 0 0; font-size: 13px; line-height: 1.4; }

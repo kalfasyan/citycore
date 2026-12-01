@@ -746,6 +746,15 @@ function hideToast() {
 }
 
 const isPhone = () => matchMedia('(max-width: 760px)').matches;
+// "Something wrong here?", "Add a missing place" and the check-by-hand links: pinned under the
+// readings on a wide screen, but at the end of the scroll on a phone, where height is scarce.
+function placeCoreLinks() {
+  const links = $('#core-links');
+  const strata = $('#strata');
+  if (!links || !strata) return;
+  if (isPhone()) { if (links.parentElement !== strata) strata.appendChild(links); } else if (links.previousElementSibling !== strata) strata.after(links);
+}
+matchMedia('(max-width: 760px)').addEventListener('change', placeCoreLinks);
 
 // Centre a point in the part of the map that no panel covers.
 function focusPoint(lat, lon, zoom = map.getZoom(), { fly = true, onlyIfHidden = false } = {}) {
@@ -1088,14 +1097,18 @@ function reachControlsHtml() {
   const { profile, value } = state.reach;
   const steps = profile.id === 'dist' ? TRAVEL_METRES : TRAVEL_MINUTES;
   const idx = Math.max(0, steps.indexOf(value));
-  return `<div class="reach" role="group" aria-label="How far to look">
+  // Folded into one line by default, so what is near comes first; the header already says how far.
+  return `<details class="reach"${reachOpen ? ' open' : ''}><summary><span class="reach-now"><span aria-hidden="true">${profile.icon}</span> ${esc(profile.name)} · <b>${profile.id === 'dist' ? metres(value) : `${value} min`}</b></span><span class="reach-change">${esc(t('reach.change'))}</span></summary>
+    <div role="group" aria-label="${esc(t('reach.aria'))}">
     <div class="reach-modes">${TRAVEL.map((t) => `<button type="button" data-mode="${t.id}" aria-pressed="${t.id === profile.id}" title="${esc(t.name)}${t.hint ? ` (${esc(t.hint)})` : ''}"><span aria-hidden="true">${t.icon}</span> ${esc(t.name)}</button>`).join('')}</div>
     <label class="reach-range"><span class="reach-what">${profile.id === 'dist' ? 'Radius' : 'Time'}</span>
       <input type="range" min="0" max="${steps.length - 1}" step="1" value="${idx}" aria-valuetext="${esc(reachTitle())}">
       <output>${profile.id === 'dist' ? metres(value) : `${value} min`}</output></label>
     <p class="reach-note" aria-live="polite"></p>
-  </div>`;
+  </div></details>`;
 }
+let reachOpen = false;
+document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.reach')) reachOpen = e.target.open; }, true);
 function reachNoteHtml() {
   const { profile } = state.reach;
   const r = `about ${metres(reachMetres())}`;
@@ -1127,7 +1140,9 @@ function setReach(profileId, value) {
 
 // The Nearby cards are drawn from data already in hand, so changing the reach just redraws them.
 // `targets` maps each row's key to what the map should point out when that row is tapped.
-const nearbyCards = { nb: null, rc: null, lat: 0, lon: 0, targets: new Map() };
+const nearbyCards = { nb: null, rc: null, lat: 0, lon: 0, all: false, targets: new Map() };
+const NEAR_FIRST = 8;
+document.addEventListener('click', (e) => { if (e.target.closest('[data-near-all]')) { nearbyCards.all = true; refreshNearby(); } });
 function nearRow(key, icon, name, best, color, i, aria) {
   const R = reachMetres();
   const on = key === hl.key;
@@ -1158,9 +1173,13 @@ function refreshNearby() {
     }).filter((r) => r.best).sort((a, b) => a.best.d - b.best.d);
     const close = rows.filter((r) => inReach(r.best, r.best.d)).length;
     for (const { pl, best } of rows) nearbyCards.targets.set(`p:${pl.id}`, { icon: pl.icon, color: pl.color, kind: one(pl.name), best, osm: best.osm });
-    nearbyCards.nb.set(`<p class="big">${close} of ${rows.length} <small>kinds of place ${esc(reachTitle().toLowerCase())}</small></p>
-      <ul class="nearby">${rows.map(({ pl, best }, i) => nearRow(`p:${pl.id}`, pl.icon, one(pl.name), best, pl.color, i, `Show the closest ${pl.name} on the map`)).join('')}</ul>
-      <p class="explain">Tap an icon to see exactly which one it is on the map. ${reach.area ? 'Faded rows are outside the shaded area.' : 'Faded rows are outside the circle.'} Distances are in a straight line${state.reach.profile.id === 'dist' ? '' : `; times use ${state.reach.profile.kmh} km/h, so real trips take a bit longer`}. Only places inside the city of Leuven are counted.</p>`);
+    // The closest few first; the rest fold out, so a phone shows what is near without scrolling past 28 rows.
+    const all = nearbyCards.all || rows.length <= NEAR_FIRST + 2;
+    const shown = all ? rows : rows.slice(0, NEAR_FIRST);
+    nearbyCards.nb.set(`<p class="big">${close} / ${rows.length} <small>${esc(t('near.count', { reach: reachTitle().toLowerCase() }))}</small></p>
+      <ul class="nearby">${shown.map(({ pl, best }, i) => nearRow(`p:${pl.id}`, pl.icon, one(pl.name), best, pl.color, i, t('near.show_aria', { name: one(pl.name) }))).join('')}</ul>
+      ${shown.length < rows.length ? `<p class="near-more"><button type="button" class="pill" data-near-all>${esc(t('near.all', { n: rows.length - shown.length }))}</button></p>` : ''}
+      <p class="explain">${esc(t('near.explain'))} ${esc(t(reach.area ? 'near.faded_area' : 'near.faded_circle'))} ${esc(state.reach.profile.id === 'dist' ? t('near.straight') : t('near.straight_time', { kmh: state.reach.profile.kmh }))} ${esc(t('near.inside', { city: CITY.name }))}</p>`);
   }
   if (nearbyCards.rc && routes) {
     const rows = ROUTES.map((r) => {
@@ -1176,8 +1195,8 @@ function refreshNearby() {
       return { r, best };
     }).filter((x) => x.best).sort((a, b) => a.best.d - b.best.d);
     for (const { r, best } of rows) nearbyCards.targets.set(`r:${r.id}`, { icon: r.icon, color: r.color, kind: one(r.name), best, lines: best.route.lines });
-    if (!rows.length) return nearbyCards.rc.set('<p class="muted">No signposted routes mapped near here.</p>');
-    nearbyCards.rc.set(`<ul class="nearby">${rows.map(({ r, best }, i) => nearRow(`r:${r.id}`, r.icon, one(r.name), best, r.color, i, `Show the closest ${one(r.name)} on the map`)).join('')}</ul>
+    if (!rows.length) return nearbyCards.rc.set(`<p class="muted">${esc(t('near.no_routes'))}</p>`);
+    nearbyCards.rc.set(`<ul class="nearby">${rows.map(({ r, best }, i) => nearRow(`r:${r.id}`, r.icon, one(r.name), best, r.color, i, t('near.show_aria', { name: one(r.name) }))).join('')}</ul>
       <p class="explain">${esc(t('routes.nearby_explain'))}</p>`);
   }
 }
@@ -1194,11 +1213,16 @@ function markHighlightRows() {
     b.closest('li')?.classList.toggle('on', on);
   });
 }
+// The pointed-out place stays on the map when the sheet is lowered or closed, until the visitor
+// takes it off (its chip in the map key, or Clear) or points out another one.
 function clearHighlight() {
+  const had = !!hl.key;
   hl.layer.clearLayers();
   hl.key = '';
+  hl.item = null;
   hl.seq++;
   markHighlightRows();
+  if (had) renderLegends();
 }
 // Fit bounds in the part of the map that no panel covers.
 function fitClear(bounds) {
@@ -1214,8 +1238,10 @@ function highlight(key) {
   if (!t) return;
   hl.layer.clearLayers();
   hl.key = key;
+  hl.item = { icon: t.icon, kind: t.kind, color: t.color };
   const my = ++hl.seq;
   markHighlightRows();
+  renderLegends();
   const { best, color } = t;
   const at = [best.lat, best.lon];
   const from = state.point && [state.point.lat, state.point.lon];
@@ -1240,7 +1266,6 @@ function highlight(key) {
   }).bindTooltip(`<b>${esc(title)}</b><small>${esc(t.lines ? `nearest point: ${travelLabel(best.d)}` : t.label || travelLabel(best.d))}</small>`,
     { permanent: true, direction: 'top', offset: [0, -42], className: 'hl-tip', interactive: false })
     .addTo(hl.layer);
-  pin.on('click', clearHighlight);
   // Show the spot and the place together, close enough to tell which one it is.
   const pts = from ? [from, at] : [at];
   if (from && distance(state.point, best) > 1500) fitClear(L.latLngBounds([at]).pad(0.002)); // far away: go to the place
@@ -1303,7 +1328,9 @@ async function drill(lat, lon, { pan = false } = {}) {
   }).catch(() => {});
   $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button><button type="button" class="flag flag-add" data-suggest>${esc(t('suggest.button'))}</button> <span class="core-lookup">🔎 Check by hand: ${[...new Map(Object.values(LOOKUP).map((l) => [l.text, l])).values()].map((l) => `<a target="_blank" rel="noopener" href="${esc(l.url(lat, lon))}">${esc(l.text)}</a>`).join(' · ')}</span>`;
   $('#core-nav').innerHTML = STRATA.map((s) => `<button type="button" data-go="${s.id}" style="--c:var(--${s.id})">${ui(s.id).emoji} ${esc(s.id === 'nearby' ? 'Nearby' : s.name)}</button>`).join('');
+  $('#strata').after($('#core-links')); // out of the way before the readings are replaced
   $('#strata').innerHTML = STRATA.map(section).join('');
+  placeCoreLinks();
   $('#st-sky .cards')?.insertAdjacentHTML('afterend', VRESTO_BTN);
   $('#st-surface .cards')?.insertAdjacentHTML('afterend', '<p class="sat-ask"><button type="button" class="pill" data-sat>🛰️ Show the latest satellite image here</button></p>');
   $('#strata').scrollTop = 0;
@@ -1393,20 +1420,22 @@ async function drill(lat, lon, { pan = false } = {}) {
   nearbyCards.lat = lat; nearbyCards.lon = lon; nearbyCards.nb = null; nearbyCards.rc = null;
   $('#st-nearby .cards').insertAdjacentHTML('beforebegin', reachControlsHtml());
   forgetCard();
-  const ev = card('nearby', 'services', t('every.title'), 'osm', [viewerFor('osm', lat, lon)]);
-  everydayCard(ev, lat, lon, alive, nearbyCards.targets);
-  const nb = card('nearby', 'nearby', 'Closest of each', 'osm', [viewerFor('osm', lat, lon)]);
+  nearbyCards.all = false;
+  // What is near comes first: it is why most people drill. The cityScore sums it up below.
+  const nb = card('nearby', 'nearby', t('near.title'), 'osm', [viewerFor('osm', lat, lon)]);
   placesReady.then((p) => {
     if (!alive()) return;
-    if (!p || p.failed) return nb.fail('OpenStreetMap (Overpass) did not answer.');
+    if (!p || p.failed) return nb.fail(t('near.failed'));
     nearbyCards.nb = nb;
     refreshNearby();
   });
+  const ev = card('nearby', 'services', t('every.title'), 'osm', [viewerFor('osm', lat, lon)]);
+  everydayCard(ev, lat, lon, alive, nearbyCards.targets);
 
-  const rc = card('nearby', 'routes', 'Closest signposted routes', 'osm', [{ text: 'route map', href: `https://hiking.waymarkedtrails.org/#?map=15/${lat}/${lon}` }, viewerFor('osm', lat, lon)]);
+  const rc = card('nearby', 'routes', t('near.routes'), 'osm', [{ text: 'route map', href: `https://hiking.waymarkedtrails.org/#?map=15/${lat}/${lon}` }, viewerFor('osm', lat, lon)]);
   routesReady.then((rs) => {
     if (!alive()) return;
-    if (!rs) return rc.fail('OpenStreetMap (Overpass) did not answer.');
+    if (!rs) return rc.fail(t('near.failed'));
     nearbyCards.rc = rc;
     refreshNearby();
   });
@@ -1451,7 +1480,7 @@ function markNav() {
   const box = $('#strata');
   let cur = STRATA[0]?.id;
   for (const s of box.querySelectorAll('.stratum')) if (s.offsetTop - box.offsetTop <= box.scrollTop + 40) cur = s.id.slice(3);
-  if (box.scrollTop + box.clientHeight >= box.scrollHeight - 4) cur = box.querySelector('.stratum:last-child')?.id.slice(3) || cur;
+  if (box.scrollTop + box.clientHeight >= box.scrollHeight - 4) cur = box.querySelector('.stratum:last-of-type')?.id.slice(3) || cur;
   document.querySelectorAll('#core-nav button').forEach((b) => b.classList.toggle('on', b.dataset.go === cur));
 }
 $('#strata').addEventListener('scroll', markNav, { passive: true });
@@ -1502,7 +1531,6 @@ function closeCore() {
   if (marker) { map.removeLayer(marker); marker = null; }
   if (walkRing) { map.removeLayer(walkRing); walkRing = null; }
   if (reachArea) { map.removeLayer(reachArea); reachArea = null; }
-  clearHighlight();
   forgetCard();
   forgetLoops();
   clearTimeout(reachTimer);
@@ -1627,6 +1655,7 @@ function activeItems() {
   const s = find?.active();
   if (s) items.push({ key: 'search', icon: s.icon, name: t('clear.search', { name: s.name.toLowerCase() }), c: 'var(--accent)' });
   if (state.point) items.push({ key: 'spot', icon: '📍', name: t('clear.spot'), c: 'var(--nearby)' });
+  if (hl.item) items.push({ key: 'hl', icon: hl.item.icon, name: t('clear.closest', { name: hl.item.kind.toLowerCase() }), c: hl.item.color });
   return items;
 }
 function onMapHtml(items) {
@@ -1653,6 +1682,7 @@ function removeItem(key) {
   if (!item) return;
   const snap = snapshot();
   if (key === 'spot') closeCore();
+  else if (key === 'hl') clearHighlight();
   else if (key === 'search') find.clear();
   else setLayer(key.slice(2), false);
   renderLegends();
@@ -1664,6 +1694,7 @@ function clearMap() {
   for (const id of snap.layers) setLayer(id, false);
   if (snap.search) find.clear();
   if (state.point) closeCore();
+  clearHighlight();
   renderLegends();
   offerUndo(snap, t('clear.done'));
 }
