@@ -74,6 +74,9 @@ export const TRANSIT = { providers: ['transitous'], radius: 400 };
 // ---------- 5. Home prices (optional) ----------
 // null hides the Home stratum. See cities/leuven/city.js and js/home.js for the Belgian version.
 export const HOUSING = null;
+// When homes were built, per neighbourhood (Belgium only, from the land register): { file }, saved by
+// scripts/fetch-building-age.mjs. See cities/leuven/city.js. null for every other country.
+export const BUILDING_AGE = null;
 
 // ---------- 6. Glossary (optional) ----------
 // Translates words that your region's map services answer in the local language:

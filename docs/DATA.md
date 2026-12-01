@@ -60,6 +60,7 @@ Checked against the live servers on 2026-11-28: GetMap over Leuven, GetFeatureIn
 | Street names (search suggestions) | OpenStreetMap | `data/osm/leuven/streets.json`, saved weekly from Overpass | ODbL | n/a (same site) |
 | Home prices per municipality (saved, not live) | Statbel | be.STAT tables `ebb1c75a-…` (houses with 2 or 3 façades), `fa9b51ee-…` (4 or more façades), `cdca21fd-…` (apartments): quarterly median prices from registered sales, drilled down to the municipalities of the Leuven arrondissement and saved in `data/housing.json` by `scripts/fetch-housing.mjs`. Quarters with too few sales are blank in the source and stay blank | Statbel open data, with credit | yes (read 2026-11-28, Q2 2023 to Q2 2026) |
 | Municipality outlines (saved) | Digitaal Vlaanderen | `geo.api.vlaanderen.be/VRBG2025/wfs`, `VRBG2025:RefgemG10`, NIS codes 24xxx, saved in `data/municipalities.geojson` | MLGH | yes |
+| Building age by neighbourhood (saved yearly) | FPS Finance (land register, AAPD/GAPD) and Statbel | FPS Finance "Characteristics of the cadastral parcels - Condition of the building" ([record](https://publish.geo.be/geonetwork/srv/api/records/857b351e-51ca-11eb-a86d-3448ed25ad7c)), file `StatisticalUnitWideBuildingState_<year>0101.csv` in `opendata.fin.belgium.be/download/datasets/857b351e-…_<year>0101_csv_NA_01000.zip`: per statistical sector and kind of parcel, the number of parcels built before 1850, 1850-1874, … 2021-2030 and of unknown date (column meanings from the technical specification `BuildingState_20260101_TechSpec_NL.pdf`). Homes = `TYPE_HOUSE` (parcel kinds 200, 223) + `TYPE_APART` (one parcel per apartment). Sector outlines: Statbel `sh_statbel_statistical_sectors_3812_<year>0101.geojson.zip` (Lambert 2008), simplified to 6 m. About 190 sectors lie in the area covered (Leuven, Herent, Korbeek-Lo, Linden: 188 by sub-municipality code); the script keeps those mostly inside the saved outline. `scripts/fetch-building-age.mjs` saves `data/building-age/leuven.json`; `.github/workflows/building-age.yml` runs it every September (FPS Finance updates the figures once a year, around July) | CC BY 4.0 (FPS Finance); Statbel open data licence | Read in a browser on 2026-12-01: both files download, the 2026 table has 224 sectors for the four municipalities, as many as the 2026 outlines. Neither host is reachable from the test environment: the saved file is made by the GitHub Action |
 
 ### Public transport: what exists and why the app uses what it uses (2026-11-29)
 
@@ -96,6 +97,18 @@ Checked against the live servers on 2026-11-28: GetMap over Leuven, GetFeatureIn
   `cambio.be/en/opendata` and the national access point `transportdata.be`), but the host is not allowed from the
   test environment, so its format, licence, CORS header and Leuven coverage are not checked yet. Other operators
   (Poppy, Getaround, Partago, Dégage) were not checked for open feeds.
+
+### Construction year of single buildings: what exists (2026-12-01)
+
+| Option | Per building? | Open? | Verdict |
+|---|---|---|---|
+| Land register (cadastre) construction year, FPS Finance | yes, per parcel | no: only for owners, notaries and some public bodies (MyMinfin, patrimonial documentation) | Not usable. Its open counterpart is the per-sector table above |
+| "Percelen Vlaamse en Lokale Overheden" (Digitaal Vlaanderen, parcels with land register attributes) | yes | no: for Flemish and local governments only | Not usable |
+| GRB buildings (`GRB_GBG`) | outlines | yes (MLGH) | `OPNDATUM` is the date the outline was surveyed, not built; no construction year |
+| Building and address register (Gebouwenregister) | outlines and status | yes | No construction year; its dates are when the record was made (since about 2018) |
+| Heritage inventory (Inventaris Onroerend Erfgoed) | yes, for about 2,000 objects in Leuven | yes (MLGH), API with CORS | Dating is a period ("eerste kwart 19de eeuw"), only for inventoried heritage. Could later enrich the monuments card |
+| OpenStreetMap `start_date` | yes | yes (ODbL) | Filled for a small share of buildings only; not counted (Overpass was too busy on 2026-12-01) |
+| Statbel census 2021, period of construction | per municipality (statistical sectors only in census 2011) | yes | Coarser than the land register table, which is per sector and newer |
 
 ## Next
 

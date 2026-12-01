@@ -1,0 +1,50 @@
+# Refreshes when the homes in each neighbourhood were built (data/building-age/<city id>.json), for
+# the "Building age (by neighbourhood)" layer. See scripts/fetch-building-age.mjs and lib/building-age.js.
+# FPS Finance publishes the land register figures once a year (edition of 1 January, online around
+# July), so this runs once a year, and straight away when the script changes, on the branch that
+# changed it. Only cities whose city file has BUILDING_AGE (Belgian cities) are refreshed.
+name: Refresh building ages
+
+on:
+  schedule:
+    - cron: '41 4 15 9 *' # 15 September, 04:41 UTC
+  push:
+    paths: [scripts/fetch-building-age.mjs, lib/building-age.js, .github/workflows/building-age.yml]
+  workflow_dispatch:
+    inputs:
+      year:
+        description: 'Edition year (empty = the newest online)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: building-age-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download the land register figures and the sector outlines
+        env:
+          YEAR: ${{ github.event.inputs.year }}
+        run: |
+          for id in $(node scripts/list-cities.mjs); do
+            CITYCORE_CITY=$id node scripts/fetch-building-age.mjs ${YEAR:+--year $YEAR}
+          done
+      - name: Commit the new figures
+        run: |
+          git add data/building-age 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Refresh building ages ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0; sleep 10; done
+          exit 1

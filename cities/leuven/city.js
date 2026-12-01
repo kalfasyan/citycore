@@ -8,6 +8,7 @@
 
 import chargingFeed from './feeds/charging.js';
 import parkingFeed from './feeds/parking-zones.js';
+import { buildingAgeAreas, buildingAgeLegend } from '../../lib/building-age.js';
 
 // ---------- 1. Who and where ----------
 export const CITY = {
@@ -88,6 +89,13 @@ export const SOURCES = {
     title: 'Flemish heritage map services', publisher: 'Flemish Heritage Agency (Onroerend Erfgoed)',
     licence: 'Free reuse with attribution', url: 'https://www.onroerenderfgoed.be/',
     via: 'WMS via Mercator (live)', note: 'Protected monuments.',
+  },
+  fin_cadastre: {
+    title: 'Characteristics of the cadastral parcels: condition of the building', publisher: 'FPS Finance (land register) and Statbel',
+    licence: 'CC BY 4.0 (FPS Finance); Statbel open data licence (sector outlines)',
+    url: 'https://publish.geo.be/geonetwork/srv/api/records/857b351e-51ca-11eb-a86d-3448ed25ad7c',
+    via: 'Saved once a year in data/building-age/ by scripts/fetch-building-age.mjs',
+    note: 'How many homes in each neighbourhood (statistical sector) were built in each period, from the land register; sector outlines from Statbel. The year of a single building is not public.',
   },
   statbel: {
     title: 'Real estate sales per municipality (be.STAT)', publisher: 'Statbel (Statistics Belgium)',
@@ -216,6 +224,10 @@ const FLOOD_CLASSES = {
 // when its publisher states a limit: 'host.example': { concurrency, gap (ms), ttl (ms) }.
 export const HOSTS = {};
 
+// When the homes in each neighbourhood were built (lib/building-age.js), saved once a year by
+// scripts/fetch-building-age.mjs from the land register's open figures per statistical sector.
+export const BUILDING_AGE = { file: 'data/building-age/leuven.json' };
+
 // ---------- 3. Map layers from regional map services (WMS) ----------
 // `group` is the stratum of the core sample (sky, surface, outdoors, rules, water, underground).
 export const OVERLAYS = [
@@ -228,6 +240,15 @@ export const OVERLAYS = [
   { id: 'buildings', group: 'surface', name: 'Buildings', kind: 'wms', source: 'dv',
     url: `${VL}/GRB/wms`, layer: 'GRB_GBG', opacity: 0.8, query: true, minZoom: 15, fields: ['LBLTYPE', 'OPPERVL', 'OPNDATUM'],
     explain: 'Building outlines from the official Flemish base map.' },
+  { id: 'buildingage', group: 'surface', name: 'Building age (by neighbourhood)', kind: 'areas', source: 'fin_cadastre',
+    areasUrl: BUILDING_AGE.file, toAreas: buildingAgeAreas, opacity: 0.45, query: true,
+    none: 'Outside the neighbourhoods we have building ages for.',
+    legend: {
+      lead: 'When the typical (middle) home in each neighbourhood was built: houses and apartments, from the land register.',
+      items: buildingAgeLegend(),
+      note: 'Per neighbourhood, not per building: the construction year of a single building is not public in Belgium.',
+    },
+    explain: 'From the land register (FPS Finance), per neighbourhood. The year of a single building is not public.' },
 
   { id: 'flood', group: 'water', name: 'Flood-prone areas (rivers)', kind: 'wms', source: 'vmm',
     url: `${WATERINFO}/overstromingsgevoelige_gebieden_fluviaal/MapServer/WMSServer`, layer: '0', opacity: 0.6, query: true,
@@ -451,5 +472,6 @@ export const LOOKUP = {
   default: { text: 'Geopunt map', url: (lat, lon) => `https://www.geopunt.be/kaart?lat=${lat}&lon=${lon}&zoom=17` },
   dov: { text: 'DOV viewer', url: (lat, lon) => `https://www.dov.vlaanderen.be/portaal/?module=verkenner&pos=${lat},${lon}` },
   leuven_parking: { text: "The city's parking zone map", url: () => PARKING_MAP },
+  fin_cadastre: { text: 'FPS Finance building figures', url: () => 'https://eservices.minfin.fgov.be/arcgis/apps/sites/#/dashboard-nl/pages/gebouwde-en-gerenoveerde-percelen' },
   erfgoed: { text: 'Heritage inventory', url: (lat, lon) => `https://inventaris.onroerenderfgoed.be/erfgoedobjecten?bbox=${lon - 0.002},${lat - 0.0015},${lon + 0.002},${lat + 0.0015}` },
 };
