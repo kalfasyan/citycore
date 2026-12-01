@@ -18,6 +18,7 @@ export const CITY = {
   // ✏️ The city's boundary in OpenStreetMap: its exact `name` tag and `admin_level` (8 for most
   // municipalities in Europe; check the boundary relation on openstreetmap.org). Add
   // `relation: <id>` (from openstreetmap.org/relation/<id>) to make it exact; new-city does this.
+  // To cover neighbours as part of the city, add `also: [{ name, adminLevel, relation? }, ...]`.
   osmArea: { name: 'Utrecht', adminLevel: 8 },
   timezone: 'Europe/Amsterdam', // ✏️ IANA time zone
   geocoder: { countrycodes: 'nl', viewbox: [5.0, 52.14, 5.2, 52.03] }, // ✏️ west, north, east, south

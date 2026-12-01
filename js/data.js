@@ -42,13 +42,22 @@ export async function overpass(query, ms = 60000) {
 
 // The city in OpenStreetMap, as an Overpass filter. Every city-wide query runs inside it.
 // `osmArea.relation` (the boundary's OSM relation id) is exact and preferred; name + admin_level is
-// the fallback and can match several places that share a name.
-export const CITY_REL = CITY.osmArea.relation
-  ? `rel(${Number(CITY.osmArea.relation)})`
-  : `rel["boundary"="administrative"]["admin_level"="${CITY.osmArea.adminLevel}"]["name"="${CITY.osmArea.name}"]`;
+// the fallback and can match several places that share a name. `osmArea.also` lists more boundaries
+// (neighbouring municipalities or their sections) that the map covers as part of the city; a name
+// lookup for those is limited to the box the map may pan to, so a namesake elsewhere never matches.
+const relSel = ({ name, adminLevel, relation }, box) => relation
+  ? `rel(${Number(relation)})`
+  : `rel["boundary"="administrative"]["admin_level"="${adminLevel}"]["name"="${name}"]${box ? `(${box.flat().join(',')})` : ''}`;
+export const CITY_AREAS = [CITY.osmArea, ...(CITY.osmArea.also || [])];
+export const CITY_REL = CITY_AREAS.length === 1
+  ? relSel(CITY.osmArea)
+  : `(${[relSel(CITY.osmArea), ...CITY.osmArea.also.map((a) => relSel(a, CITY.maxBounds || CITY.bounds))].join(';')};)`;
 const AREA = `${CITY_REL};map_to_area->.a;`;
-// Browser storage keys are prefixed with the city, so two cities on one domain never mix.
-const K = (key) => `${CITY.id}.${key}`;
+// Browser storage keys are prefixed with the city, so two cities on one domain never mix. With
+// `osmArea.also` the extra areas are part of the prefix: changing what the city covers starts afresh
+// instead of showing a visitor's copy of the old area for weeks.
+const AREA_KEY = (CITY.osmArea.also || []).map((a) => a.relation || a.name).join('+');
+const K = (key) => `${CITY.id}${AREA_KEY ? `+${AREA_KEY}` : ''}.${key}`;
 
 // ---------- saved copies of the city-wide OpenStreetMap layers ----------
 // A city-wide Overpass query takes from a few seconds to over a minute, and fails when the public
@@ -352,13 +361,20 @@ export async function liveGraph() {
   return buildGraph(j.elements || []);
 }
 
-// The municipal boundary as a list of [lat, lon] lines (outer ways, unstitched).
+// The municipal boundary as a list of [lat, lon] lines (outer ways, unstitched). With `osmArea.also`,
+// the outer lines of every boundary together: the areas do not overlap, so the even-odd "inside" test
+// (insideLines) still holds, and the map draws the borders between them too.
 export const loadBoundary = () => layered('boundary', 'boundary.v1', 30 * DAY, liveBoundary);
 export async function liveBoundary() {
-  const j = await overpass(`[out:json][timeout:60];${CITY_REL};out geom;`);
-  const rel = (j.elements || [])[0];
-  const lines = (rel?.members || []).filter((m) => m.type === 'way' && m.role !== 'inner' && m.geometry)
-    .map((m) => m.geometry.map((g) => [g.lat, g.lon]));
+  const j = await overpass(`[out:json][timeout:90];${CITY_REL};out geom;`);
+  let rels = (j.elements || []).filter((e) => e.type === 'relation');
+  if (CITY_AREAS.length === 1) rels = rels.slice(0, 1);
+  // One relation per configured area: fewer means a name did not match, more that one matched twice.
+  else if (rels.length !== CITY_AREAS.length) {
+    throw new Error(`expected ${CITY_AREAS.length} boundary relation(s) (${CITY_AREAS.map((a) => a.relation || a.name).join(', ')}), got ${rels.length}${rels.length ? ` (${rels.map((r) => `${r.id} ${r.tags?.name}`).join(', ')})` : ''}`);
+  }
+  const lines = rels.flatMap((rel) => (rel.members || []).filter((m) => m.type === 'way' && m.role !== 'inner' && m.geometry)
+    .map((m) => m.geometry.map((g) => [g.lat, g.lon])));
   if (!lines.length) throw new Error('boundary not found');
   return lines;
 }

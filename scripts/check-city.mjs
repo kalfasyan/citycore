@@ -51,24 +51,28 @@ async function liveChecks(id) {
     try { return await politeFetch(url, { cache: 'no-store' }, ms); } catch (e) { return { ok: false, status: 0, error: e.message, headers: new Headers(), text: async () => '' }; }
   };
 
-  // 1. The OSM boundary: exactly one relation, with the expected tags.
-  const { name, adminLevel, relation } = C.osmArea || {};
-  const sel = relation ? `rel(${relation})` : `rel["boundary"="administrative"]["admin_level"="${adminLevel}"]["name"="${name}"]`;
-  try {
-    const r = await politeFetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: `data=${encodeURIComponent(`[out:json][timeout:60];${sel};out tags center;`)}`, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, cache: 'no-store' }, 70000);
-    const els = r.ok ? (await r.json()).elements || [] : null;
-    if (!els) add('warn', 'CITY.osmArea (live)', `Overpass answered HTTP ${r.status}`, 'try again in a few minutes; Overpass is often busy');
-    else if (els.length === 0) add('error', 'CITY.osmArea (live)', `no relation matches ${sel}`, 'open the boundary on openstreetmap.org and copy its name and admin_level exactly, or set osmArea.relation');
-    else if (els.length > 1) add('error', 'CITY.osmArea (live)', `${els.length} relations match (ids ${els.map((e) => e.id).join(', ')})`, 'set osmArea.relation to the id of the right one');
-    else {
-      const t = els[0].tags || {};
-      if (t.boundary !== 'administrative') add('warn', 'CITY.osmArea (live)', `relation ${els[0].id} is boundary=${t.boundary}`, 'use the administrative boundary of the municipality');
-      if (relation && (t.name !== name || String(t.admin_level) !== String(adminLevel))) add('warn', 'CITY.osmArea (live)', `relation ${relation} is "${t.name}", admin_level ${t.admin_level}`, `set name: '${t.name}', adminLevel: ${t.admin_level}`);
-      const c = els[0].center;
-      if (c && C.bounds && !(c.lat > C.bounds[0][0] && c.lat < C.bounds[1][0] && c.lon > C.bounds[0][1] && c.lon < C.bounds[1][1])) add('error', 'CITY.osmArea (live)', `the boundary's centre (${c.lat.toFixed(3)}, ${c.lon.toFixed(3)}) is outside CITY.bounds`, 'wrong relation, or bounds are off');
-      console.log(`  live: boundary ok, relation ${els[0].id} "${t.name}" admin_level ${t.admin_level}`);
-    }
-  } catch (e) { add('warn', 'CITY.osmArea (live)', `Overpass did not answer: ${e.message}`, 'try again later'); }
+  // 1. The OSM boundary: exactly one relation per area (osmArea and each of osmArea.also), with the expected tags.
+  const box = C.maxBounds || C.bounds;
+  const areas = [['CITY.osmArea', C.osmArea || {}, ''], ...(C.osmArea?.also || []).map((x, i) => [`CITY.osmArea.also[${i}]`, x, box ? `(${box.flat().join(',')})` : ''])];
+  for (const [where, { name, adminLevel, relation }, within] of areas) {
+    const W = `${where} (live)`;
+    const sel = relation ? `rel(${relation})` : `rel["boundary"="administrative"]["admin_level"="${adminLevel}"]["name"="${name}"]${within}`;
+    try {
+      const r = await politeFetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: `data=${encodeURIComponent(`[out:json][timeout:60];${sel};out tags center;`)}`, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, cache: 'no-store' }, 70000);
+      const els = r.ok ? (await r.json()).elements || [] : null;
+      if (!els) add('warn', W, `Overpass answered HTTP ${r.status}`, 'try again in a few minutes; Overpass is often busy');
+      else if (els.length === 0) add('error', W, `no relation matches ${sel}`, 'open the boundary on openstreetmap.org and copy its name and admin_level exactly, or set relation');
+      else if (els.length > 1) add('error', W, `${els.length} relations match (ids ${els.map((e) => e.id).join(', ')})`, 'set relation to the id of the right one');
+      else {
+        const t = els[0].tags || {};
+        if (t.boundary !== 'administrative') add('warn', W, `relation ${els[0].id} is boundary=${t.boundary}`, 'use the administrative boundary of the municipality');
+        if (relation && (t.name !== name || String(t.admin_level) !== String(adminLevel))) add('warn', W, `relation ${relation} is "${t.name}", admin_level ${t.admin_level}`, `set name: '${t.name}', adminLevel: ${t.admin_level}`);
+        const c = els[0].center;
+        if (c && C.bounds && !(c.lat > C.bounds[0][0] && c.lat < C.bounds[1][0] && c.lon > C.bounds[0][1] && c.lon < C.bounds[1][1])) add('error', W, `the boundary's centre (${c.lat.toFixed(3)}, ${c.lon.toFixed(3)}) is outside CITY.bounds`, 'wrong relation, or bounds are off');
+        console.log(`  live: boundary ok, relation ${els[0].id} "${t.name}" admin_level ${t.admin_level}`);
+      }
+    } catch (e) { add('warn', W, `Overpass did not answer: ${e.message}`, 'try again later'); }
+  }
 
   // 2. Each WMS layer exists in GetCapabilities; note CORS.
   const caps = new Map();

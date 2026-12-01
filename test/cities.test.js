@@ -34,13 +34,14 @@ test('the checker catches the usual mistakes', async () => {
     .replace("id: 'utrecht'", "id: 'zz-broken-test'")
     .replace('bounds: [[52.03, 5.0], [52.14, 5.2]]', 'bounds: [[5.0, 52.03], [5.2, 52.14]]') // lat/lon swapped
     .replace("timezone: 'Europe/Amsterdam'", "timezone: 'Europe/Utrecht'")
+    .replace("osmArea: { name: 'Utrecht', adminLevel: 8 }", "osmArea: { name: 'Utrecht', adminLevel: 8, also: [{ name: 'Zeist', adminLevel: 'eight' }, { adminLevel: 8, relation: -3 }] }")
     .replace("languages: ['en', 'nl']", "languages: ['en', 'xx']")
     .replace("export const OVERLAYS = [];", "export const OVERLAYS = [{ id: 'flood', group: 'floods', kind: 'wms', source: 'nope', url: 'http://x', name: 'F' }]; // TODO(new-city): check");
   writeFileSync(new URL('city.js', dir), src);
   try {
     const { issues } = await validateCity('zz-broken-test', { citiesDir: root });
     const text = issues.map((i) => `${i.where}: ${i.problem}`).join('\n');
-    for (const expect of [/CITY\.center: lies outside/, /CITY\.timezone/, /locales\/xx\.json/, /group: "floods"/, /source: "nope"/, /explain: missing/, /url: "http:\/\/x"/, /unfinished/, /DATA\.md: missing/]) {
+    for (const expect of [/CITY\.center: lies outside/, /CITY\.timezone/, /locales\/xx\.json/, /group: "floods"/, /source: "nope"/, /explain: missing/, /url: "http:\/\/x"/, /unfinished/, /DATA\.md: missing/, /osmArea\.also\[0\]: adminLevel eight/, /osmArea\.also\[1\]: has no name/, /osmArea\.also\[1\]: -3 is not an OSM relation id/]) {
       assert.match(text, expect);
     }
   } finally { rmSync(root, { recursive: true, force: true }); }

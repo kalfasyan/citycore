@@ -3,6 +3,18 @@
 Licence shorthand: **MLGH** is the Flemish *Modellicentie Gratis Hergebruik* (free reuse with attribution,
 compatible with CC BY 4.0).
 
+## Area covered
+
+Leuven (municipality, admin_level 8) plus Herent (municipality, admin_level 8), Korbeek-Lo (section of
+Bierbeek, admin_level 9) and Linden (section of Lubbeek, admin_level 9), added 2026-12-01 (`osmArea.also`
+in `cities/leuven/city.js`). Every OpenStreetMap layer, the outline, the street list, the walking-distance
+grid and the Overture places are fetched inside these four boundaries. The three were added by name and
+admin_level without checking the relations live (no Overpass access from the test environment); the weekly
+refresh fails loudly if any of them matches no relation or more than one. `CITY.bounds` was widened with
+the Flemish outlines in `data/municipalities.geojson`: all of Herent, and all of Bierbeek for Korbeek-Lo. Linden is
+the western part of Lubbeek (which runs east to 4.91°), so its east edge of 4.83° is an estimate.
+`npm run check-city -- leuven` warns, with the exact box, if the saved outline reaches outside it.
+
 ## In this version (all live, fetched in the browser)
 
 Checked against the live servers on 2026-11-28: GetMap over Leuven, GetFeatureInfo at a point, and the
