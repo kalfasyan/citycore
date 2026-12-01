@@ -17,6 +17,7 @@ const WC_FILE = WC_FILE_PATH && new URL(`../${WC_FILE_PATH}`, import.meta.url).h
 import { loadPlaces, loadRoutes, loadBoundary, OSM_DATES, loadShape, weather, airQuality, elevation, radarFrames, distance, isochrone, isochroneUrl, insideArea, API_URLS } from './data.js';
 import { initLocate } from './locate.js';
 import { toGpx, fileNameFor } from '../lib/tracks.js';
+import { inPolygon } from '../lib/kml.js';
 import { saveFile } from './files.js';
 import { initMyRoutes, myRoutesHtml, bindMyRoutes, show as showMyRoutes, MY_LAYER, onMapTap } from './myroutes.js';
 import { initEveryday, everydayCard, refreshEveryday, forgetCard, travelChanged, toggleScoreMap, scoreLegendHtml, scoreChipHtml, prefsHash, readPrefsHash, SCORE_LAYER } from './everyday.js';
@@ -118,6 +119,15 @@ async function overlayLayer(cfg) {
     return satelliteLayer(cfg); // not kept in overlayLayers: a new cloud limit or a failure asks again
   } else if (cfg.kind === 'worldcover') {
     try { layer = await landCoverLayer(cfg); } catch { cfg._why = 'could not be read'; }
+  } else if (cfg.kind === 'areas') {
+    // Zones drawn from a saved city map (FEEDS of kind 'kml-areas'). Not clickable themselves:
+    // a click on the map opens the core sample, whose card says which zone the spot is in.
+    if (cfg.areas?.length) {
+      layer = L.featureGroup(cfg.areas.map((a) => L.polygon(a.polygons, {
+        interactive: false, color: a.color, weight: 1.5, opacity: 0.9, fillColor: a.color, fillOpacity: cfg.opacity ?? 0.35,
+        dashArray: a.dash ? '4 4' : null,
+      })), { attribution: esc(SOURCES[cfg.source].publisher) });
+    } else cfg._why = 'not saved yet';
   } else {
     const res = await resolveLayer(cfg);
     if (res.name) {
@@ -1395,6 +1405,13 @@ async function drill(lat, lon, { pan = false } = {}) {
       ...(lyr && cfg.kind !== 'worldcover' ? [{ text: 'raw answer', href: featureInfoUrl(cfg.url, lyr, lat, lon, cfg.radius || 15) }] : []),
       viewerFor(cfg.source, lat, lon)]);
     (async () => {
+      if (cfg.kind === 'areas') {
+        const here = (cfg.areas || []).filter((a) => a.polygons.some((p) => inPolygon(lat, lon, p)));
+        const body = here.length
+          ? here.map((a) => `<p><i class="sw sw-fill" style="--c:${esc(a.color)};--c2:${esc(a.color)};--s:rgba(0,0,0,.25);--o:0.6" aria-hidden="true"></i> <b>${esc(a.label)}</b>${a.info ? `<br>${esc(a.info)}` : ''}</p>`).join('')
+          : `<p class="muted">${esc(cfg.none || 'Nothing mapped at this spot.')}</p>`;
+        return c.set(body + (cfg.explain ? `<p class="explain">${esc(cfg.explain)}</p>` : ''));
+      }
       if (cfg.kind === 'worldcover') {
         let code = null;
         try { code = await landCoverAt(lat, lon); } catch { if (alive()) c.fail('The land cover map could not be read. Try reloading the page.', { href: WC_VIEWER, text: 'Look it up in the Terrascope viewer' }); return; }

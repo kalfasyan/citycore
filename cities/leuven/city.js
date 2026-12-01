@@ -7,6 +7,7 @@
 // See docs/NEW-CITY.md.
 
 import chargingFeed from './feeds/charging.js';
+import parkingFeed from './feeds/parking-zones.js';
 
 // ---------- 1. Who and where ----------
 export const CITY = {
@@ -115,6 +116,12 @@ export const SOURCES = {
     via: `The city's own map of charging points (Google My Maps, exported as KML), saved weekly by scripts/fetch-feeds.mjs (last read ${chargingFeed.fetched.slice(0, 10)})`,
     note: 'Public charging points on the street and semi-public ones in car parks, shops, companies and campuses, as the city lists them. Points that are announced but not built yet are left out.',
   },
+  leuven_parking: {
+    title: 'Parking zones in Leuven', publisher: 'City of Leuven (Stad Leuven)', licence: 'Public information, linked to its source',
+    url: 'https://leuven.be/straatparkeren',
+    via: `The city's own map of parking zones (Google My Maps, exported as KML), saved weekly by scripts/fetch-feeds.mjs (last read ${(parkingFeed.fetched || 'never').slice(0, 10)}); prices copied by hand from leuven.be/straatparkeren (checked 2026-12-01)`,
+    note: 'Paid parking (LEU1, LEU3), blue zones with a parking disc, permit-only streets and no-parking areas, as the city draws them. The city says its map is for information only: the signs on the street always win.',
+  },
   ecowerf: {
     title: 'Recycling parks (container parks) in Leuven', publisher: 'EcoWerf (waste authority for the Leuven region)', licence: 'Public information, linked to its source',
     url: 'https://www.ecowerf.be/recyclagepark-leuven', via: 'Addresses, opening hours, what is free and the fees, copied by hand into js/config.js (checked 2026-11-28)',
@@ -126,6 +133,54 @@ export const SOURCES = {
     note: 'Departures of Belgian trains with live delays and platforms. Used when Transitous does not answer.',
   },
 };
+
+// Parking zones from the city's own map (FEEDS below), linked from leuven.be/straatparkeren. The map
+// has four folders: "Betalende zone" (paid parking, zones LEU1 and LEU3), "Blauwe zone" (parking disc,
+// 2, 4 or 10 hours), "Parkeerkaart voor bewoners, autodelen en zorgverstrekkers" (the low-traffic
+// centre: permit holders only) and "Parkeervrije zone" (no parking at all). Each area's name says what
+// it is ("Blauwe zone - max. 2 uur (tussen 9 en 18 uur)") and its fields give the days and hours
+// ("Tijdsvenst: ma-za: 9-18u"). Streets outside every area have no paid or disc parking.
+// Our own colours: red and orange for paying, blues for the disc (darker = shorter), purple for permits.
+const PARKING_MAP = 'https://www.google.com/maps/d/viewer?mid=1T9apMes3-Apy6Zqh2o1oc3aNWZs5PYs';
+// Prices from leuven.be/straatparkeren (checked 2026-12-01). The same in LEU1 and LEU3.
+const PARKING_PRICE = 'Paid per started quarter hour: €2.50 for the 1st hour, +€3.40 the 2nd, +€4.50 the 3rd, then +€5 an hour. Twice a day 15 minutes free (start a free session). Pay by app, text message (4411) or at the machine. Free on Sundays and public holidays.';
+const DAYS = { 'ma-za': 'Monday to Saturday', 'ma-vr': 'Monday to Friday', 'ma-zo': 'every day' };
+// "ma-za: 9-18u" or the name's "(tussen 9 en 18 uur)" -> "Monday to Saturday, 9:00 to 18:00".
+export function parkingHours(a) {
+  const m = /(ma-\w\w)\s*:\s*(\d{1,2})\s*-\s*(\d{1,2})\s*u/i.exec(a.data?.Tijdsvenst || '');
+  if (m) return `${DAYS[m[1].toLowerCase()] || m[1]}, ${m[2]}:00 to ${m[3]}:00`;
+  const n = /tussen (\d{1,2}) en (\d{1,2}) uur/i.exec(a.name);
+  return n ? `${n[1]}:00 to ${n[2]}:00` : '';
+}
+export function parkingZone(a) {
+  const hours = parkingHours(a);
+  const when = hours ? ` ${hours}.` : '';
+  const code = (/\bLEU\d\b/.exec(`${a.data?.Tariefcode || ''} ${a.name}`) || [])[0];
+  const disc = /blauwe zone/i.test(a.name) && /max\.?\s*(\d+)\s*uur/i.exec(a.name);
+  if (disc) {
+    const h = Number(disc[1]);
+    const color = h <= 2 ? '#1e40af' : h <= 4 ? '#2563eb' : '#60a5fa';
+    return { key: `disc${h}`, label: `Blue zone: parking disc, ${h} hours at most`, color, polygons: a.polygons,
+      info: `Put a blue parking disc behind the windscreen showing when you arrived.${when ? ` Applies${when}` : ''} Free, but no longer than ${h} hours.` };
+  }
+  if (/betalend/i.test(a.name) || /betalend/i.test(a.data?.Zone || '')) {
+    const late = code === 'LEU1' || /21 uur/.test(a.name);
+    return { key: code || (late ? 'LEU1' : 'LEU3'), label: `Paid parking${code ? ` (zone ${code})` : ''}`, color: late ? '#dc2626' : '#f97316', polygons: a.polygons,
+      info: `${when ? `Pay${when} ` : ''}${PARKING_PRICE}` };
+  }
+  if (/parkeervrij/i.test(a.name)) {
+    return { key: 'none', label: 'No parking (parking-free zone)', color: '#4b5563', dash: true, polygons: a.polygons,
+      info: 'No parking on the street here, except where signs or markings allow it.' };
+  }
+  if (/parkeerkaart/i.test(a.name)) {
+    return { key: 'permit', label: 'Permit holders only (low-traffic centre)', color: '#7c3aed', polygons: a.polygons,
+      info: 'Only cars with a parking card for residents, car sharing or care providers may park on the street here. Visitors: use a car park.' };
+  }
+  return { key: 'other', label: a.name, color: '#6b7280', polygons: a.polygons, info: a.description }; // a new kind of zone: shown as the city names it
+}
+const PARKING_ZONES = parkingFeed.areas.map(parkingZone);
+// The key lists each kind once, in this order, with only the kinds the saved map has.
+const PARKING_KEY = ['LEU1', 'LEU3', 'disc2', 'disc4', 'disc10', 'permit', 'none', 'other'];
 
 const VL = 'https://geo.api.vlaanderen.be';
 const wmts = (svc, layer, fmt = 'image/png') =>
@@ -219,6 +274,17 @@ export const OVERLAYS = [
   { id: 'heritage', group: 'rules', name: 'Protected monuments', kind: 'wms', source: 'erfgoed',
     url: MERCATOR, layer: 'ps:ps_bes_monument', opacity: 0.8, query: true, radius: 25, fields: ['naam', 'type_naam', 'locatie', 'geld_start'],
     explain: 'Buildings and sites protected as heritage.' },
+  // Parking zones from the city's own map (see PARKING_ZONES above), drawn by the app itself.
+  // Left out until the first weekly run of scripts/fetch-feeds.mjs has saved the map.
+  ...(PARKING_ZONES.length ? [{ id: 'parkingzones', group: 'rules', name: 'Parking zones (paid, blue zone, permits)', kind: 'areas', source: 'leuven_parking',
+    areas: PARKING_ZONES, opacity: 0.3, query: true,
+    none: 'Not in a paid, blue-zone or permit-only area on the city\'s map: street parking here is free, unless signs say otherwise.',
+    legend: {
+      lead: 'Where you pay, use a parking disc or need a permit to park on the street. Elsewhere street parking is free.',
+      items: PARKING_KEY.map((k) => PARKING_ZONES.find((z) => z.key === k)).filter(Boolean).map((z) => ({ c: z.color, label: z.label, ...(z.dash ? { kind: 'hatch' } : {}) })),
+      note: 'Paid zones: LEU1 inside and on the ring, LEU3 outside it. The city\'s map is for information only: the signs on the street always win.',
+    },
+    explain: 'From the city\'s parking zone map. Signs on the street always win.' }] : []),
 ];
 
 // ---------- 4. Local additions to the everyday places ----------
@@ -268,6 +334,7 @@ const EV_CHARGERS = chargingFeed.placemarks.map(evPoint).filter(Boolean);
 // Point maps the city publishes itself, saved next to the site every week (scripts/fetch-feeds.mjs).
 export const FEEDS = [
   { id: 'charging', kind: 'kml', url: `${EV_MAP.replace('/viewer?', '/kml?')}&forcekml=1`, file: 'cities/leuven/feeds/charging.js' },
+  { id: 'parking-zones', kind: 'kml-areas', url: `${PARKING_MAP.replace('/viewer?', '/kml?')}&forcekml=1`, file: 'cities/leuven/feeds/parking-zones.js' },
 ];
 
 // `add`: kinds only this city has, placed `after` a global kind. `patch`: local notes, names and
@@ -383,5 +450,6 @@ export const GLOSSARY = {
 export const LOOKUP = {
   default: { text: 'Geopunt map', url: (lat, lon) => `https://www.geopunt.be/kaart?lat=${lat}&lon=${lon}&zoom=17` },
   dov: { text: 'DOV viewer', url: (lat, lon) => `https://www.dov.vlaanderen.be/portaal/?module=verkenner&pos=${lat},${lon}` },
+  leuven_parking: { text: "The city's parking zone map", url: () => PARKING_MAP },
   erfgoed: { text: 'Heritage inventory', url: (lat, lon) => `https://inventaris.onroerenderfgoed.be/erfgoedobjecten?bbox=${lon - 0.002},${lat - 0.0015},${lon + 0.002},${lat + 0.0015}` },
 };
