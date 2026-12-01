@@ -439,5 +439,6 @@
   "near.no_routes": "No signposted routes mapped near here.",
   "reach.change": "Change",
   "reach.aria": "How far to look",
-  "clear.closest": "Closest {name}"
+  "clear.closest": "Closest {name}",
+  "find.customers_only": "customers only"
 }

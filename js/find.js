@@ -14,6 +14,9 @@ import { streetIndex, matchStreets, hasNumber, shortPlace } from './streets.js';
 import { politeFetch } from './net.js';
 import { t } from './i18n.js';
 
+// A place only customers may use (OpenStreetMap access=customers, such as a café's toilet) says so.
+const accessNote = (p) => (p.tags?.access === 'customers' ? ` · ${esc(t('find.customers_only'))}` : '');
+
 const L = window.L;
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -380,7 +383,7 @@ export function initFind(ctx) {
 
   const ENGINE = { bike: 'fossgis_osrm_bike', car: 'fossgis_osrm_car' };
   const dirUrl = (from, p) => `https://www.openstreetmap.org/directions?engine=${ENGINE[ctx.travelMode?.()] || 'fossgis_osrm_foot'}&route=${from.lat.toFixed(5)},${from.lon.toFixed(5)};${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
-  const popup = (k, p, from) => `<b>${esc(p.name || one(k.name))}</b><br><small>${esc(ctx.walkLabel(p.d))} from ${esc(from.label)}</small>` +
+  const popup = (k, p, from) => `<b>${esc(p.name || one(k.name))}</b><br><small>${esc(ctx.walkLabel(p.d))} from ${esc(from.label)}${accessNote(p)}</small>` +
     Object.entries(p.tags || {}).slice(0, k.kind === 'place' && PLACES.find((x) => x.id === k.id)?.points ? 3 : 4).map(([t, v]) => `<br><small>${esc(t.replace(/_/g, ' '))}: ${esc(v)}</small>`).join('') +
     [p.link, PLACES.find((x) => x.id === k.id)?.link].filter(Boolean).map((l) => `<br><small><a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.text)} ↗</a></small>`).join('') +
     `<br><small><a href="${esc(dirUrl(from, p))}" target="_blank" rel="noopener">Directions ↗</a>` +
@@ -422,7 +425,7 @@ export function initFind(ctx) {
 
   function list(k, near, from) {
     const rows = near.slice(0, TOP).map((p, i) => `<li><button type="button" data-i="${i}"><i>${i + 1}</i>
-        <span><b>${esc(p.name || one(k.name))}</b><small>${esc(ctx.walkLabel(p.d))}</small></span></button></li>`).join('');
+        <span><b>${esc(p.name || one(k.name))}</b><small>${esc(ctx.walkLabel(p.d))}${accessNote(p)}</small></span></button></li>`).join('');
     const spot = ctx.getPoint();
     const btns = [
       from.key !== 'me' && '<button type="button" class="find-me" data-from="me">📍 Near me</button>',

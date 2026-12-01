@@ -97,7 +97,7 @@ const GLOBAL_PLACES = [
   { id: 'playground', name: 'Playgrounds', icon: '🛝', color: '#db2777', tag: 'leisure=playground' },
   { id: 'park', name: 'Parks', icon: '🌳', color: '#15803d', tag: 'leisure=park' },
   { id: 'drinking_water', name: 'Drinking fountains', icon: '🚰', color: '#0284c7', tag: 'amenity=drinking_water' },
-  { id: 'toilets', name: 'Public toilets', icon: '🚻', color: '#7c3aed', tag: 'amenity=toilets' },
+  { id: 'toilets', name: 'Public toilets', icon: '🚻', color: '#7c3aed', tag: 'amenity=toilets;access!=private;access!=no' },
   { id: 'waste_basket', name: 'Litter bins', icon: '🗑️', color: '#475569', tag: 'amenity=waste_basket', type: 'node' },
   { id: 'glass', name: 'Glass bottle banks', icon: '🍾', color: '#0d9488', tag: [`${RECYCLE};recycling:glass_bottles=yes`, `${RECYCLE};recycling:glass=yes`] },
   { id: 'clothes', name: 'Clothes and shoe containers', icon: '👕', color: '#9333ea', tag: [`${RECYCLE};recycling:clothes=yes`, `${RECYCLE};recycling:shoes=yes`, `${RECYCLE};recycling:textiles=yes`],
