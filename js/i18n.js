@@ -6,8 +6,9 @@
 // - In index.html, `data-i18n="key"` sets an element's text, `data-i18n-html="key"` its HTML
 //   (locale files are ours, so this is safe), and `data-i18n-attr="placeholder:key;title:key2"`
 //   its attributes.
-// - The language is, in order: ?lang= in the URL, the visitor's last pick, the browser's
-//   languages, then the city's first language. The switcher appears when the city lists more
+// - The language is, in order: ?lang= in the URL, the visitor's last pick, then the city's first
+//   language (English for Leuven). The browser's language is not used: a Dutch-speaking browser
+//   would hide that the map is in English too. The switcher appears when the city lists more
 //   than one (CITY.languages); picking one reloads the page so every card is drawn in it.
 //
 // To add a language: copy locales/en.json to locales/<code>.json, translate the values, add the
@@ -23,12 +24,12 @@ export let lang = 'en';
 export const LANGUAGE_NAMES = { en: 'English', nl: 'Nederlands', fr: 'Français', de: 'Deutsch', es: 'Español', it: 'Italiano', pt: 'Português', pl: 'Polski', el: 'Ελληνικά', tr: 'Türkçe', ar: 'العربية', uk: 'Українська', zh: '中文', ja: '日本語' };
 const RTL = new Set(['ar', 'he', 'fa', 'ur']);
 
-export function pickLanguage(available, { url = globalThis.location?.href, stored, browser = globalThis.navigator?.languages } = {}) {
+export function pickLanguage(available, { url = globalThis.location?.href, stored } = {}) {
   const ok = (c) => c && available.includes(c) ? c : null;
   const short = (c) => String(c || '').toLowerCase().split('-')[0];
   try { stored ??= globalThis.localStorage?.getItem(STORE); } catch { /* storage blocked */ }
   const fromUrl = url ? new URL(url).searchParams.get('lang') : null;
-  return ok(short(fromUrl)) || ok(short(stored)) || (browser || []).map(short).find(ok) || available[0] || 'en';
+  return ok(short(fromUrl)) || ok(short(stored)) || available[0] || 'en';
 }
 
 export function t(key, vars = {}) {
@@ -66,9 +67,10 @@ function switcher(available) {
   sel.innerHTML = available.map((c) => `<option value="${c}" label="🌐 ${c.toUpperCase()}"${c === lang ? ' selected' : ''}>${LANGUAGE_NAMES[c] || c}</option>`).join('');
   sel.addEventListener('change', () => {
     try { localStorage.setItem(STORE, sel.value); } catch { /* storage blocked */ }
+    // Reload so every card is drawn in the new language. location.replace() to the same address
+    // only jumps to its #hash (which holds the picked spot) and would not reload: use reload().
     const u = new URL(location.href);
-    u.searchParams.delete('lang');
-    location.replace(u);
+    if (u.searchParams.has('lang')) { u.searchParams.delete('lang'); location.replace(u); } else location.reload();
   });
   nav.append(sel);
 }

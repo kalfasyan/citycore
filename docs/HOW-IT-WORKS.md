@@ -37,8 +37,8 @@ flowchart LR
 Interface texts live in `locales/<code>.json` (flat `"key": "text"`, English is the reference and
 fallback). In `index.html` an element carries `data-i18n="key"` (text), `data-i18n-html` (HTML)
 or `data-i18n-attr="placeholder:key;title:key2"`; in code, `t('key', { vars })`. The language
-comes from `?lang=`, then the visitor's last pick, then the browser, then the city's first
-language. A switcher appears when `CITY.languages` has more than one.
+comes from `?lang=`, then the visitor's last pick, then the city's first language (the browser's
+language is not used). Picking a language in the switcher reloads the page in it. A switcher appears when `CITY.languages` has more than one.
 
 **Status:** the page shell (header, search, welcome, panels, report form) is translated; the cards
 drawn by `main.js` are still English. Move their strings into `locales/en.json` one card at a
