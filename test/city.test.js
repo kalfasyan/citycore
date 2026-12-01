@@ -51,12 +51,13 @@ test('every locale has every English key, and every city language has a locale',
   for (const code of CITY.languages) assert.ok(readdirSync(dir).includes(`${code}.json`), `locales/${code}.json`);
 });
 
-test('the language is picked from the URL, then the last pick, then the browser', () => {
+test('the language is picked from the URL, then the last pick, then the city default', () => {
   const av = ['en', 'nl'];
-  assert.equal(pickLanguage(av, { url: 'https://x/?lang=nl', stored: 'en', browser: ['en'] }), 'nl');
-  assert.equal(pickLanguage(av, { url: 'https://x/', stored: 'nl', browser: ['en'] }), 'nl');
-  assert.equal(pickLanguage(av, { url: 'https://x/', stored: null, browser: ['fr-BE', 'nl-BE'] }), 'nl');
-  assert.equal(pickLanguage(av, { url: 'https://x/?lang=xx', stored: null, browser: ['de'] }), 'en');
+  assert.equal(pickLanguage(av, { url: 'https://x/?lang=nl', stored: 'en' }), 'nl');
+  assert.equal(pickLanguage(av, { url: 'https://x/', stored: 'nl' }), 'nl');
+  assert.equal(pickLanguage(av, { url: 'https://x/', stored: null }), 'en');
+  assert.equal(pickLanguage(av, { url: 'https://x/?lang=xx', stored: 'de' }), 'en');
+  assert.equal(pickLanguage(['nl', 'en'], { url: 'https://x/', stored: null }), 'nl');
 });
 
 test('Leuven covers Herent, Korbeek-Lo and Linden too', LEUVEN_ONLY, async () => {
