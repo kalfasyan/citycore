@@ -544,7 +544,10 @@ function showLegend(id) {
   legendOrder.unshift(id);
   if (isPhone()) for (const k of legendOpen.keys()) legendOpen.set(k, false);
   legendOpen.set(id, true);
-  if (!booting) setLegendsMin(false);
+  // On a phone the open key would cover most of the little map left between the header and the
+  // sheet, so it stays a small button there and only nudges, to show something was added to it.
+  if (!booting && !isPhone()) setLegendsMin(false);
+  else if (!booting) bumpLegends();
   renderLegends();
 }
 
@@ -651,7 +654,17 @@ function setLegendsMin(min) {
   document.body.classList.toggle('legends-min', min);
   $('#legends-toggle').setAttribute('aria-expanded', String(!min));
 }
-$('#legends-toggle').addEventListener('click', () => setLegendsMin(!document.body.classList.contains('legends-min')));
+function bumpLegends() {
+  const el = $('#legends-toggle');
+  el.classList.remove('bump');
+  void el.offsetWidth; // restart the animation
+  el.classList.add('bump');
+}
+$('#legends-toggle').addEventListener('click', () => {
+  const open = document.body.classList.contains('legends-min');
+  setLegendsMin(!open);
+  if (open && isPhone()) setFocus(false);
+});
 
 // ---------- home prices by municipality (choropleth) ----------
 const priceLayers = {};
@@ -1288,7 +1301,7 @@ async function drill(lat, lon, { pan = false } = {}) {
     $('#core-place').textContent = n.title;
     $('#core-where').textContent = `${n.area ? `${n.area} · ` : ''}${lat.toFixed(5)}° N, ${lon.toFixed(5)}° E`;
   }).catch(() => {});
-  $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button><button type="button" class="flag flag-add" data-suggest>${esc(t('suggest.button'))}</button> 🔎 Check by hand: ${[...new Map(Object.values(LOOKUP).map((l) => [l.text, l])).values()].map((l) => `<a target="_blank" rel="noopener" href="${esc(l.url(lat, lon))}">${esc(l.text)}</a>`).join(' · ')}`;
+  $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button><button type="button" class="flag flag-add" data-suggest>${esc(t('suggest.button'))}</button> <span class="core-lookup">🔎 Check by hand: ${[...new Map(Object.values(LOOKUP).map((l) => [l.text, l])).values()].map((l) => `<a target="_blank" rel="noopener" href="${esc(l.url(lat, lon))}">${esc(l.text)}</a>`).join(' · ')}</span>`;
   $('#core-nav').innerHTML = STRATA.map((s) => `<button type="button" data-go="${s.id}" style="--c:var(--${s.id})">${ui(s.id).emoji} ${esc(s.id === 'nearby' ? 'Nearby' : s.name)}</button>`).join('');
   $('#strata').innerHTML = STRATA.map(section).join('');
   $('#st-sky .cards')?.insertAdjacentHTML('afterend', VRESTO_BTN);
@@ -1500,7 +1513,47 @@ function closeCore() {
   renderLegends();
 }
 $('#core-close').addEventListener('click', closeCore);
-initSheet({ panel: $('#core'), handles: [$('#core-grip'), $('.core-head')], isPhone });
+const sheet = initSheet({ panel: $('#core'), handles: [$('#core-grip'), $('.core-head')], isPhone, onDismiss: closeCore });
+
+// ---------- phones: keep the map free ----------
+// Moving the map tidies everything away, the way map apps do: the core sample drops to its peek,
+// the map key shrinks to its button, the welcome card and the layers sheet go. The "hide panels"
+// button does the same and also folds the row of buttons under the search; a second tap brings
+// them back.
+function tidyForMap() {
+  if (!isPhone()) return;
+  if (document.body.classList.contains('drawer-open')) setDrawer(false);
+  if (!$('#core').hidden && sheet.state() !== 'min') sheet.set('min');
+  setLegendsMin(true);
+  document.body.classList.add('welcome-hidden');
+}
+function setFocus(on) {
+  document.body.classList.toggle('map-focus', on);
+  const b = $('#btn-focus');
+  if (b) {
+    b.setAttribute('aria-pressed', String(on));
+    b.title = t(on ? 'map.unfocus' : 'map.focus');
+    b.setAttribute('aria-label', b.title);
+  }
+  if (on) tidyForMap();
+  requestAnimationFrame(syncLayout);
+}
+map.on('dragstart quickzoomstart', () => { if (!booting) tidyForMap(); });
+const FocusControl = L.Control.extend({
+  options: { position: 'bottomright' },
+  onAdd() {
+    const b = L.DomUtil.create('button', 'focus-btn');
+    b.id = 'btn-focus';
+    b.type = 'button';
+    b.title = t('map.focus');
+    b.setAttribute('aria-label', b.title);
+    b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="f-in" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/><path class="f-out" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+    L.DomEvent.disableClickPropagation(b);
+    b.addEventListener('click', () => setFocus(!document.body.classList.contains('map-focus')));
+    return b;
+  },
+});
 // Double-tap zooms in and double-tap-and-drag zooms in and out (js/gestures.js), so a tap on the
 // map drills only once it is clear it was not the first half of a double-tap.
 initQuickZoom(map);
@@ -1711,6 +1764,7 @@ initEveryday({
   getProfile: () => state.reach.profile, setProfile: (id) => setReach(id, state.reach.value),
 });
 initLoops({ map, fit: fitClear });
+new FocusControl().addTo(map); // after my-location, so it sits just above it
 setBase(state.base);
 setDrawer(state.layers.size > 0 && !isPhone());
 loadBoundary().then((lines) => {

@@ -178,7 +178,7 @@ export function isNetworkLeg(t = {}) {
 /** The ROUTES kind a route relation's tags belong to, or undefined. */
 export const routeKind = (t = {}) => ROUTES.find((r) => r.route.includes(t.route) && !!r.network === isNetworkLeg(t));
 
-// Everyday services, for the distances card and the Everyday Score (lib/access.js, lib/score.js).
+// Everyday services, for the distances card and the cityScore (lib/access.js, lib/score.js).
 // Each category gathers places the map already has: `places` are PLACES ids, `biz` BUSINESSES ids,
 // with `only` / `not` filtering a business by its kind (the first word of its `what`).
 // `weight` (importance 0 to 6), `half` (minutes at which the category scores half) and `choice`

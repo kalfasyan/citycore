@@ -1,6 +1,6 @@
-# 🎯 How the Everyday Score works
+# 🎯 How the cityScore works
 
-The **Everyday Score** (0 to 100, with a word: excellent, very good, good, fair, limited) says how well a spot suits **you**: how close the everyday places you care about are,
+The **cityScore** (0 to 100, with a word: excellent, very good, good, fair, limited) says how well a spot suits **you**: how close the everyday places you care about are,
 along real streets and paths, at the speed you travel. This page explains every number, so you can
 check it or argue with it.
 

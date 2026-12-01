@@ -1042,7 +1042,7 @@ ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
 .loop-acts { display: flex; gap: 12px; }
 .every-acts .pill[aria-pressed="true"] { background: var(--accent); color: #fff; }
 
-/* the Everyday Score: badge by the spot's name, grade, strong and weak points, welcome line */
+/* the cityScore: badge by the spot's name, grade, strong and weak points, welcome line */
 #core-score { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 0 auto; padding: 4px 10px 4px 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); cursor: pointer; text-align: left; flex-shrink: 0; animation: popin .4s var(--ease-bounce); }
 #core-score[hidden] { display: none; }
 #core-score .n { display: grid; place-items: center; min-width: 40px; height: 36px; border-radius: 10px; background: var(--sc); color: #fff; font: 800 18px/1 var(--display); text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
@@ -1066,7 +1066,7 @@ ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
 .every-choice { font-weight: 600; color: var(--ink); }
 .prefs-picks .chipbtn[aria-pressed="true"]::before { content: "✓"; font-weight: 800; color: var(--c); }
 
-/* the distance curve on each Everyday Score row */
+/* the distance curve on each cityScore row */
 .every-pts { flex-direction: column; align-items: flex-end; }
 .every-pts small { font-weight: 500; color: var(--muted); }
 .every-pts > i { display: none; }
@@ -1075,3 +1075,30 @@ ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
 .every-curve line { stroke: var(--line); stroke-dasharray: 2 2; }
 .every-curve circle { fill: var(--pc); stroke: var(--panel); stroke-width: 1; }
 .every-curve circle.o { fill: var(--panel); stroke: var(--pc); stroke-width: 1.2; }
+
+/* ---------- phones: keep the map free (js/main.js tidyForMap, setFocus) ---------- */
+.focus-btn { display: none; }
+.lg-head.bump { animation: lg-bump .6s var(--ease-bounce); }
+@keyframes lg-bump { 30% { transform: scale(1.08); } }
+@media (max-width: 760px) {
+  /* "Hide panels": a round button above my-location. Arrows in to hide, arrows out to show again. */
+  .focus-btn {
+    display: grid; place-items: center; width: 44px; height: 44px; margin: 0 calc(var(--gap) + 2px) 10px 0; padding: 0; border: 0; border-radius: 50%;
+    background: var(--panel); color: var(--muted); box-shadow: var(--shadow); transition: transform .2s var(--ease-bounce), color .2s;
+  }
+  .focus-btn:active { transform: scale(.92); }
+  .focus-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .focus-btn .f-out, body.map-focus .focus-btn .f-in { display: none; }
+  body.map-focus .focus-btn .f-out { display: inline; }
+  body.map-focus .focus-btn { color: var(--accent-ink); background: var(--accent); }
+  body.map-focus #top > nav, body.map-focus #quick, body.map-focus #welcome, body.map-focus #legends { display: none; }
+  body.map-focus #search-msg { display: none; }
+
+  /* A shorter peek: just the handle, the name of the spot and its score. */
+  body { --sheet-peek: calc(112px + env(safe-area-inset-bottom)); }
+  body.core-min #strata { visibility: hidden; }
+  body.sheet-dragging { -webkit-user-select: none; user-select: none; }
+  /* The "check by hand" links only when the sheet is all the way up, so half a sheet is mostly readings. */
+  #core-links { padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  body:not(.core-full) #core-links .core-lookup { display: none; }
+}
