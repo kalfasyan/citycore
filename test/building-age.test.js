@@ -37,7 +37,7 @@ test('summarize finds the middle home and the shares', () => {
   assert.equal(classOf(summarize(NEW)), CLASSES.at(-1));
   assert.equal(classOf(summarize([3, ...Array(15).fill(0)])), FEW);
   assert.equal(classOf(summarize([20, ...Array(15).fill(0)])), CLASSES[0]);
-  assert.match(describe(s), /^174 homes .*middle home dates from 1951–1960\. 35% were built before 1919, 36% in 2001 or later\. 3 have no known date\.$/);
+  assert.match(describe(s), /^174 homes \(houses and apartments\)\. The middle home \(half are older, half newer\) dates from 1951–1960\. 35% were built before 1919, 36% in 2001 or later\. 3 have no known date\.$/);
 });
 
 test('the saved file becomes areas the map can draw and find a spot in', () => {
