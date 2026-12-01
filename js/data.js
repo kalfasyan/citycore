@@ -130,7 +130,7 @@ export const isRecyclingPark = (t, pt) => t.amenity === 'recycling' && PARKS.som
 export async function loadPlaces() {
   const out = Object.fromEntries(PLACES.map((p) => [p.id, bundledPoints(p)]));
   let osm;
-  try { osm = await layered('places', 'places.v7', DAY, livePlaces); } catch { return { ...out, failed: true }; }
+  try { osm = await layered('places', 'places.v8', DAY, livePlaces); } catch { return { ...out, failed: true }; }
   // Kinds the city keeps itself (`points`) are not mixed with OpenStreetMap, even when an older
   // saved copy or browser cache still has them.
   const own = new Set(PLACES.filter((p) => p.points).map((p) => p.id));
@@ -475,7 +475,7 @@ export function insideArea(pt, polys) {
 // light for Overpass. It is asked only when someone searches, and kept in localStorage for a day
 // for that kind and a 1 km square, so nearby searches share it.
 export async function loadNear(id, selectors, lat, lon) {
-  const key = K(`near.${id}.${lat.toFixed(2)},${lon.toFixed(2)}.v1`);
+  const key = K(`near.${id}.${lat.toFixed(2)},${lon.toFixed(2)}.v2`);
   const cached = cacheGet(key, DAY);
   if (cached) return cached;
   let out = [];

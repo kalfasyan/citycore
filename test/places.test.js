@@ -40,3 +40,19 @@ test('the three Leuven recycling parks are bundled and keep OSM duplicates out o
   // A street glass bank tagged "centre" by mistake, far from any park, stays in.
   assert.ok(!isRecyclingPark({ amenity: 'recycling', recycling_type: 'centre', 'recycling:glass_bottles': 'yes' }, { lat: 50.8774961, lon: 4.6829671, osm: 'node/13075822971' }));
 });
+
+test('public toilets leave out private ones and those with no access', () => {
+  const toilets = kind('toilets');
+  assert.ok(matchesPlace({ amenity: 'toilets' }, toilets));
+  assert.ok(matchesPlace({ amenity: 'toilets', access: 'yes' }, toilets));
+  assert.ok(matchesPlace({ amenity: 'toilets', access: 'customers' }, toilets));
+  assert.ok(!matchesPlace({ amenity: 'toilets', access: 'private' }, toilets));
+  assert.ok(!matchesPlace({ amenity: 'toilets', access: 'no' }, toilets));
+});
+
+test('the saved toilets have no private ones', LEUVEN_ONLY, async () => {
+  const { readFile } = await import('node:fs/promises');
+  const snap = JSON.parse(await readFile(new URL('../data/osm/leuven/places.json', import.meta.url), 'utf8'));
+  const bad = snap.data.toilets.filter((p) => ['private', 'no'].includes(p.tags?.access));
+  assert.deepEqual(bad, []);
+});

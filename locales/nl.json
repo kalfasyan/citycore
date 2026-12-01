@@ -439,5 +439,6 @@
   "near.no_routes": "Geen bewegwijzerde routes in kaart gebracht hier in de buurt.",
   "reach.change": "Wijzig",
   "reach.aria": "Hoe ver kijken",
-  "clear.closest": "Dichtste: {name}"
+  "clear.closest": "Dichtste: {name}",
+  "find.customers_only": "alleen voor klanten"
 }
