@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseKml, kmlText } from '../lib/kml.js';
-import { evPoint, evWords, FEEDS } from '../cities/leuven/city.js';
+import { parseKml, parseKmlAreas, inPolygon, kmlText } from '../lib/kml.js';
+import { evPoint, evWords, FEEDS, parkingZone, parkingHours } from '../cities/leuven/city.js';
 import { PLACES, CITY } from '../js/config.js';
 
 // Leuven-only checks run when the selected city is leuven (the default); other cities skip them.
@@ -65,5 +65,64 @@ test('the charging kind uses the saved city map, not OpenStreetMap', LEUVEN_ONLY
     assert.ok(p.name && p.lat > 50.8 && p.lat < 50.95 && p.lon > 4.6 && p.lon < 4.8, `${p.name} at ${p.lat},${p.lon}`);
     assert.doesNotMatch(p.tags.chargers || '', /laad|publiek/i, `untranslated: ${p.tags.chargers}`);
   }
-  assert.deepEqual(FEEDS.map((f) => [f.id, f.kind]), [['charging', 'kml']]);
+  assert.deepEqual(FEEDS.map((f) => [f.id, f.kind]), [['charging', 'kml'], ['parking-zones', 'kml-areas']]);
+});
+
+// Shaped like the city's parking zone map (Google My Maps export, 2026-12-01): areas as a
+// MultiGeometry of polygons, one with a hole, fields for the zone and its hours; a point to skip.
+const AREAS_KML = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Parkeerzones</name>
+<Folder><name>Betalende zone</name>
+<Placemark><name>Betalend parkeren (tussen 9 en 21 uur)</name>
+<description><![CDATA[Zone: Betalende Zone<br>Tariefcode: LEU1<br>Tijdsvenst: ma-za: 9-21u]]></description>
+<ExtendedData><Data name="Zone"><value>Betalende Zone</value></Data><Data name="Tariefcode"><value>LEU1</value></Data><Data name="Tijdsvenst"><value>ma-za: 9-21u</value></Data></ExtendedData>
+<MultiGeometry>
+<Polygon><outerBoundaryIs><LinearRing><tessellate>1</tessellate><coordinates>
+  4.70,50.87,0 4.72,50.87,0 4.72,50.89,0 4.70,50.89,0 4.70,50.87,0
+</coordinates></LinearRing></outerBoundaryIs>
+<innerBoundaryIs><LinearRing><coordinates>4.705,50.875,0 4.715,50.875,0 4.715,50.885,0 4.705,50.885,0 4.705,50.875,0</coordinates></LinearRing></innerBoundaryIs></Polygon>
+<Polygon><outerBoundaryIs><LinearRing><coordinates>4.60,50.80,0 4.61,50.80,0 4.61,50.81,0 4.60,50.80,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+</MultiGeometry></Placemark>
+<Placemark><name>Blauwe zone - max. 10 uur (tussen 7 en 19 uur)</name>
+<ExtendedData><Data name="Zone"><value>Blauwe zone</value></Data><Data name="Tariefcode"><value>10 uur</value></Data><Data name="Tijdsvenst"><value>ma-za: 7-19u</value></Data></ExtendedData>
+<Polygon><outerBoundaryIs><LinearRing><coordinates>4.75,50.86,0 4.76,50.86,0 4.76,50.87,0 4.75,50.86,0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>
+<Placemark><name>Automaat</name><Point><coordinates>4.70,50.88,0</coordinates></Point></Placemark>
+</Folder>
+<Folder><name>Parkeervrije zone</name>
+<Placemark><name>Parkeervrije zone</name>
+<Polygon><outerBoundaryIs><LinearRing><coordinates>4.706,50.876,0 4.714,50.876,0 4.714,50.884,0 4.706,50.876,0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>
+</Folder></Document></kml>`;
+
+test('parseKmlAreas reads polygons, holes, fields and folders; points are skipped', () => {
+  const areas = parseKmlAreas(AREAS_KML);
+  assert.deepEqual(areas.map((a) => [a.folder, a.polygons.length]), [['Betalende zone', 2], ['Betalende zone', 1], ['Parkeervrije zone', 1]]);
+  const [paid] = areas;
+  assert.deepEqual(paid.data, { Zone: 'Betalende Zone', Tariefcode: 'LEU1', Tijdsvenst: 'ma-za: 9-21u' });
+  assert.equal(paid.description, '', 'the description only repeats the fields');
+  assert.equal(paid.polygons[0].length, 2, 'outer ring and one hole');
+  assert.deepEqual(paid.polygons[0][0][0], [50.87, 4.7], 'latitude first');
+  assert.equal(parseKml(AREAS_KML).length, 1, 'parseKml still reads only the point');
+});
+
+test('inPolygon respects holes', () => {
+  const [poly] = parseKmlAreas(AREAS_KML)[0].polygons;
+  assert.equal(inPolygon(50.872, 4.71, poly), true, 'in the ring');
+  assert.equal(inPolygon(50.88, 4.71, poly), false, 'in the hole');
+  assert.equal(inPolygon(50.88, 4.73, poly), false, 'outside');
+});
+
+test('Leuven parking zones become plain-English areas', () => {
+  const [paid, disc, none] = parseKmlAreas(AREAS_KML).map(parkingZone);
+  assert.equal(paid.key, 'LEU1');
+  assert.equal(paid.label, 'Paid parking (zone LEU1)');
+  assert.match(paid.info, /^Pay Monday to Saturday, 9:00 to 21:00\. /);
+  assert.equal(disc.key, 'disc10', 'a blue zone filed under the paid folder is still a blue zone');
+  assert.match(disc.info, /Monday to Saturday, 7:00 to 19:00/);
+  assert.equal(none.key, 'none');
+  // Every name on the city's map as read on 2026-12-01.
+  const keys = ['Betalend parkeren (tussen 9 en 19 uur)', 'Blauwe zone - max. 4 uur (tussen 9 en 18 uur)', 'Blauwe zone - max. 2 uur (tussen 9 en 18 uur)',
+    'Parkeerkaart voor bewoners, autodelen en zorgverstrekkers'].map((name) => parkingZone({ name, data: {}, polygons: [] }).key);
+  assert.deepEqual(keys, ['LEU3', 'disc4', 'disc2', 'permit']);
+  assert.equal(parkingHours({ name: 'Blauwe zone - max. 2 uur (tussen 9 en 18 uur)', data: {} }), '9:00 to 18:00');
+  for (const z of [paid, disc, none]) assert.doesNotMatch(`${z.label} ${z.info}`, /uur|betalend|blauwe|tussen/i, 'no Dutch left');
 });

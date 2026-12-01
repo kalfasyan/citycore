@@ -61,6 +61,8 @@ export const PLACE_EXTRAS = {
 // scripts/fetch-feeds.mjs: { id, kind: 'kml', url, file: 'cities/<id>/feeds/<name>.js' }. Import
 // the saved file here and give a kind `points` and a `source` (see cities/leuven/city.js, EV charging).
 // Before the first run, create the file as `export default { fetched: '', url: '', placemarks: [] };`.
+// An area map (zones drawn as shapes) uses kind: 'kml-areas', starts as `{ fetched: '', url: '', areas: [] }`,
+// and feeds an overlay of kind 'areas' (see cities/leuven/city.js, parking zones).
 export const FEEDS = [];
 
 // ---------- 4b. Public transport (optional) ----------
