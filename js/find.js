@@ -12,7 +12,6 @@ import { PLACES, ROUTES, OVERLAYS, CITY } from './config.js';
 import { loadNear, placeSelectors, bundledPoints, distance, loadStreets } from './data.js';
 import { streetIndex, matchStreets, hasNumber, shortPlace } from './streets.js';
 import { politeFetch } from './net.js';
-import { singleTap } from './gestures.js';
 import { t, tn } from './i18n.js';
 
 // A place only customers may use (OpenStreetMap access=customers, such as a café's toilet) says so.
@@ -300,13 +299,13 @@ export function initFind(ctx) {
   // visitor gives a place, then the search runs again from there.
   let askFor = null;
   let picking = null;
-  // A single tap on the map says where they are. main.js drills the same tap: its handler was
-  // registered first, so the spot exists by the time the search runs again from it.
-  singleTap(map, () => {
+  // main.js calls this after it drills the visitor's single tap on the map, so the spot exists by
+  // the time the search runs again from it.
+  const mapPicked = () => {
     const k = picking;
     picking = null;
     if (k) findKind(k, 'spot');
-  });
+  };
   const stopAsking = () => { askFor = null; picking = null; };
   function askWhere(k, note) {
     say('');
@@ -630,6 +629,7 @@ export function initFind(ctx) {
   // off and put it back. A layer asked for by name is not counted here: it is a layer like any other.
   const shown = () => (last && last.kind !== 'layer' ? last : null);
   return {
+    mapPicked,
     active: () => shown() && { icon: shown().icon, name: tn(shown().name) },
     snapshot: () => shown() && { k: shown(), want: lastWant, q: input.value },
     restore: (s) => { input.value = s.q; if (s.k.street) showStreet(s.k.street); else findKind(s.k, s.want); },
