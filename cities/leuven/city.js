@@ -38,7 +38,7 @@ export const CITY = {
   // Address search (Nominatim): limit to this country and prefer this box.
   geocoder: { countrycodes: 'be', viewbox: [4.59, 50.95, 4.81, 50.82] },
   // Interface languages offered in the switcher (locales/<code>.json); the first is the default.
-  languages: ['en', 'nl'],
+  languages: ['en', 'nl', 'fr'],
   // Where to send people when the live weather does not answer.
   weatherFallback: { text: 'KMI forecast for Leuven', href: 'https://www.meteo.be/en/leuven' },
   // Our own copy of ESA WorldCover for this area (scripts/clip-worldcover.py). Leave out to skip it.
