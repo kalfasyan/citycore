@@ -1623,6 +1623,7 @@ singleTap(map, (e) => {
   if (isPhone() && document.body.classList.contains('drawer-open')) return setDrawer(false);
   if (onMapTap(e.latlng)) return; // drawing a route (js/myroutes.js)
   drill(e.latlng.lat, e.latlng.lng);
+  find?.mapPicked?.(); // a "click the map" answer to the search's where-are-you prompt (js/find.js)
 });
 
 // ---------- my location: the blue dot (js/locate.js) ----------

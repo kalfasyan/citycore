@@ -258,6 +258,7 @@ export function initFind(ctx) {
         .bindTooltip(esc(st.name) + (st.area ? ` · ${esc(st.area)}` : ''), { sticky: true }).addTo(found);
     }
     ctx.drill(st.lat, st.lon, { pan: !lines.length });
+    if (askFor) return askDone();
     if (lines.length) {
       const phone = matchMedia('(max-width: 760px)').matches;
       const top = $('#top').getBoundingClientRect().bottom + 30;
@@ -270,7 +271,8 @@ export function initFind(ctx) {
 
   // Where "nearest" is measured from. By default the visitor: the browser asks them once for
   // their location. If they say no, are outside the city or the browser cannot tell, the spot they
-  // drilled stands in, else the middle of the map, and the list says why. `want` forces one.
+  // drilled stands in; with no spot either, the panel asks them for one (an address or a map
+  // click) instead of measuring from somewhere arbitrary. `want` forces one.
   let denied = false;
   async function origin(want) {
     const spot = ctx.getPoint();
@@ -282,15 +284,41 @@ export function initFind(ctx) {
       say('📍 Asking your browser where you are…');
       const p = await locate();
       if (p.pos && inCity(p.pos)) return { ...p.pos, label: 'you', key: 'me' };
-      if (p.pos) note = `You seem to be outside ${CITY.name}.`;
-      else if (p.denied) { denied = true; note = 'Location is off for this site, so we can’t measure from you. You can allow it in the browser’s address bar.'; }
-      else note = 'Your browser could not tell where you are.';
+      if (p.pos) note = t('find.where_outside', { city: CITY.name });
+      else if (p.denied) { denied = true; note = t('find.where_denied'); }
+      else note = t('find.where_unknown');
     } else {
-      note = 'Location is off for this site.';
+      note = t('find.where_denied_short');
     }
     if (spot) return { ...spot, label: 'the spot you picked', key: 'spot', note };
-    return { ...centre(), note: `${note} Measuring from the middle of the map instead: drag the map or click a spot to change it.` };
+    return { ...centre(), note, ask: true };
   }
+
+  // No location and no drilled spot: instead of guessing, ask where to measure from. The kind
+  // waits in `askFor` (for an address search) or `picking` (for the next map click) until the
+  // visitor gives a place, then the search runs again from there.
+  let askFor = null;
+  let picking = null;
+  // main.js calls this after it drills the visitor's single tap on the map, so the spot exists by
+  // the time the search runs again from it.
+  const mapPicked = () => {
+    const k = picking;
+    picking = null;
+    if (k) findKind(k, 'spot');
+  };
+  const stopAsking = () => { askFor = null; picking = null; };
+  function askWhere(k, note) {
+    say('');
+    const ref = `${k.kind}:${k.id}`;
+    open(`<div class="find-head"><span class="find-emo" style="--c:${k.color || '#ea580c'}">${k.icon}</span>
+        <div><b>${esc(t('find.where_title'))}</b><small>${esc(note)}</small></div>
+        <button type="button" class="x find-x" aria-label="Close results">×</button></div>
+      <p class="find-note">${esc(t('find.where_ask', { what: tn(k.name).toLowerCase() }))}</p>
+      <div class="find-foot"><button type="button" class="find-me" data-ask-address="${esc(ref)}">🔍 ${esc(t('find.where_address'))}</button>
+        <button type="button" class="find-me" data-ask-map="${esc(ref)}">🗺️ ${esc(t('find.where_map'))}</button></div>`);
+    box.dataset.mode = 'results';
+  }
+  const askDone = () => { const k = askFor; askFor = null; if (k) findKind(k, 'spot'); };
 
   // Ask the browser for the visitor's position. Resolves {pos} or {denied} or {} (unavailable).
   // A fresh fix from the my-location button is used as is; a new one is shared with it, so the
@@ -345,6 +373,7 @@ export function initFind(ctx) {
 
   async function findKind(k, want) {
     const my = ++seq;
+    stopAsking();
     last = k;
     lastWant = want;
     ctx.changed?.();
@@ -360,6 +389,7 @@ export function initFind(ctx) {
     say(`${k.icon} looking for ${tn(k.name).toLowerCase()}…`);
     const from = await origin(want);
     if (my !== seq) return;
+    if (from.ask) return askWhere(k, from.note);
     say(`${k.icon} looking for ${tn(k.name).toLowerCase()}…`);
     let pts;
     try { pts = await pointsOf(k, from); } catch { pts = null; }
@@ -458,7 +488,7 @@ export function initFind(ctx) {
       say('');
       // The same spot twice (a building and its address) counts once.
       const hits = j.filter((h, i) => !j.slice(0, i).some((o) => distance({ lat: +o.lat, lon: +o.lon }, { lat: +h.lat, lon: +h.lon }) < 30));
-      if (hits.length === 1) { input.blur(); ctx.drill(+hits[0].lat, +hits[0].lon, { pan: true }); return; }
+      if (hits.length === 1) { input.blur(); ctx.drill(+hits[0].lat, +hits[0].lon, { pan: true }); if (askFor) askDone(); return; }
       const rows = hits.map((h, i) => { const p = shortPlace(h); return `<li><button type="button" data-hit="${i}"><i>${i + 1}</i>
         <span><b>${esc(p.title)}</b><small>${esc(p.sub)}</small></span></button></li>`; }).join('');
       open(`<div class="find-head"><span class="find-emo">🔎</span>
@@ -539,7 +569,24 @@ export function initFind(ctx) {
   box.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.classList.contains('find-x')) return clear();
+    if (b.classList.contains('find-x')) { stopAsking(); return clear(); }
+    if (b.dataset.askAddress) {
+      const k = kindOf(b.dataset.askAddress);
+      if (!k) return;
+      askFor = k;
+      close();
+      say('');
+      input.focus();
+      return;
+    }
+    if (b.dataset.askMap) {
+      const k = kindOf(b.dataset.askMap);
+      if (!k) return;
+      close();
+      picking = k;
+      say(`🗺️ ${t('find.where_map_hint')}`, 8000);
+      return;
+    }
     if (b.dataset.kind) { box.dataset.mode = ''; input.value = kindOf(b.dataset.kind).words[0] || kindOf(b.dataset.kind).name; return findKind(kindOf(b.dataset.kind)); }
     if (b.dataset.address) { box.dataset.mode = ''; return findAddress(input.value.trim()); }
     if (b.dataset.street) {
@@ -553,7 +600,9 @@ export function initFind(ctx) {
       if (!h) return;
       close();
       input.blur();
-      return ctx.drill(+h.lat, +h.lon, { pan: true });
+      ctx.drill(+h.lat, +h.lon, { pan: true });
+      if (askFor) askDone();
+      return;
     }
     if (b.dataset.from && last) return findKind(last, b.dataset.from);
     if (b.dataset.retry && last) return findKind(last, lastWant);
@@ -574,15 +623,16 @@ export function initFind(ctx) {
     }
   });
   document.addEventListener('click', (e) => { if (box.dataset.mode === 'suggest' && !e.target.closest('#search, #find')) close(); });
-  input.addEventListener('search', () => { if (!input.value) clear(); }); // the clear (×) of a search field
+  input.addEventListener('search', () => { if (!input.value) { stopAsking(); clear(); } }); // the clear (×) of a search field
 
   // For the map's "Clear" button (main.js): what the search has on the map, and a way to take it
   // off and put it back. A layer asked for by name is not counted here: it is a layer like any other.
   const shown = () => (last && last.kind !== 'layer' ? last : null);
   return {
+    mapPicked,
     active: () => shown() && { icon: shown().icon, name: tn(shown().name) },
     snapshot: () => shown() && { k: shown(), want: lastWant, q: input.value },
     restore: (s) => { input.value = s.q; if (s.k.street) showStreet(s.k.street); else findKind(s.k, s.want); },
-    clear: () => { seq++; input.value = ''; say(''); clear(); },
+    clear: () => { seq++; stopAsking(); input.value = ''; say(''); clear(); },
   };
 }

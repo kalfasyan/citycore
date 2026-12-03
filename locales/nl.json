@@ -440,5 +440,14 @@
   "reach.change": "Wijzig",
   "reach.aria": "Hoe ver kijken",
   "clear.closest": "Dichtste: {name}",
-  "find.customers_only": "alleen voor klanten"
+  "find.customers_only": "alleen voor klanten",
+  "find.where_title": "Waar ben je?",
+  "find.where_denied": "Locatie staat uit voor deze site, dus we kunnen niet vanaf jouw plek meten. Je mag het toestaan in de adresbalk van de browser.",
+  "find.where_denied_short": "Locatie staat uit voor deze site.",
+  "find.where_outside": "Je lijkt buiten {city} te zijn.",
+  "find.where_unknown": "Je browser kon niet zeggen waar je bent.",
+  "find.where_ask": "Zeg ons waar je bent en we zoeken de dichtstbijzijnde {what} vanaf daar.",
+  "find.where_address": "Adres invoeren",
+  "find.where_map": "Klik op de kaart",
+  "find.where_map_hint": "Klik nu op de kaart waar je bent…"
 }

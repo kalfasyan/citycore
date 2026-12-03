@@ -440,5 +440,14 @@
   "reach.change": "Changer",
   "reach.aria": "Jusqu’où chercher",
   "clear.closest": "Le plus proche : {name}",
-  "find.customers_only": "clients uniquement"
+  "find.customers_only": "clients uniquement",
+  "find.where_title": "Où êtes-vous ?",
+  "find.where_denied": "La localisation est désactivée pour ce site, nous ne pouvons donc pas mesurer depuis chez vous. Vous pouvez l’autoriser dans la barre d’adresse du navigateur.",
+  "find.where_denied_short": "La localisation est désactivée pour ce site.",
+  "find.where_outside": "Vous semblez être en dehors de {city}.",
+  "find.where_unknown": "Votre navigateur n’a pas pu dire où vous êtes.",
+  "find.where_ask": "Dites-nous où vous êtes et nous chercherons ce qu’il y a de plus proche comme {what} à partir de là.",
+  "find.where_address": "Taper une adresse",
+  "find.where_map": "Cliquer sur la carte",
+  "find.where_map_hint": "Cliquez maintenant sur la carte à l’endroit où vous êtes…"
 }
