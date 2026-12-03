@@ -440,5 +440,14 @@
   "reach.change": "Change",
   "reach.aria": "How far to look",
   "clear.closest": "Closest {name}",
-  "find.customers_only": "customers only"
+  "find.customers_only": "customers only",
+  "find.where_title": "Where are you?",
+  "find.where_denied": "Location is off for this site, so we can’t measure from you. You can allow it in the browser’s address bar.",
+  "find.where_denied_short": "Location is off for this site.",
+  "find.where_outside": "You seem to be outside {city}.",
+  "find.where_unknown": "Your browser could not tell where you are.",
+  "find.where_ask": "Tell us where you are and we’ll look for the nearest {what} from there.",
+  "find.where_address": "Type an address",
+  "find.where_map": "Click the map",
+  "find.where_map_hint": "Now click the map where you are…"
 }
