@@ -41,6 +41,23 @@ test('the three Leuven recycling parks are bundled and keep OSM duplicates out o
   assert.ok(!isRecyclingPark({ amenity: 'recycling', recycling_type: 'centre', 'recycling:glass_bottles': 'yes' }, { lat: 50.8774961, lon: 4.6829671, osm: 'node/13075822971' }));
 });
 
+test('hand-kept extra points ride along with an OpenStreetMap kind', () => {
+  const p = { id: 'x', tag: 'amenity=townhall', extraPoints: [{ name: 'Stadskantoor', lat: 50.88, lon: 4.71, osm: 'way/80194312', tags: { opening_hours: 'Mo-Fr 09:00-16:30' } }] };
+  const pts = bundledPoints(p);
+  assert.equal(pts.length, 1);
+  assert.equal(pts[0].osm, 'way/80194312');
+  assert.equal(pts[0].tags.opening_hours, 'Mo-Fr 09:00-16:30');
+  assert.deepEqual(bundledPoints({ id: 'x', tag: 'amenity=townhall' }), []);
+});
+
+test('the Leuven Stadskantoor is kept by hand on the town hall kind until OpenStreetMap tags it', LEUVEN_ONLY, () => {
+  const extra = bundledPoints(kind('townhall'));
+  assert.equal(extra.length, 1);
+  assert.equal(extra[0].name, 'Stadskantoor');
+  assert.equal(extra[0].osm, 'way/80194312');
+  assert.ok(extra[0].tags.opening_hours);
+});
+
 test('public toilets leave out private ones and those with no access', () => {
   const toilets = kind('toilets');
   assert.ok(matchesPlace({ amenity: 'toilets' }, toilets));

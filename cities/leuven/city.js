@@ -367,6 +367,12 @@ export const PLACE_EXTRAS = {
   ],
   patch: {
     glass: { note: 'Bottles and jars only, between 07:00 and 22:00. Plate glass and drinking glasses go to a container park.' },
+    townhall: {
+      source: 'osm',
+      extraPoints: [{ name: 'Stadskantoor', lat: 50.8800947, lon: 4.715935, osm: 'way/80194312',
+        tags: { opening_hours: 'Jan-Dec: Mo-We,Fr 09:00-16:30; Th 12:00-20:00' } }],
+      note: 'The Stadskantoor by the station, not the Stadhuis on the Grote Markt, is where citizens go for city services. OpenStreetMap does not tag it amenity=townhall yet, so it is kept here by hand (checked 2026-12-04).',
+    },
     bike_rental: { name: 'Shared bikes (Velo, Blue-bike)' },
     charging: { source: 'leuven_ev', points: EV_CHARGERS,
       note: 'Cambio, Battmobility and car-sharing points are kept for those shared cars.', link: { text: "The city's charging map", href: EV_MAP } },
