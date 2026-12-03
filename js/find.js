@@ -12,7 +12,7 @@ import { PLACES, ROUTES, OVERLAYS, CITY } from './config.js';
 import { loadNear, placeSelectors, bundledPoints, distance, loadStreets } from './data.js';
 import { streetIndex, matchStreets, hasNumber, shortPlace } from './streets.js';
 import { politeFetch } from './net.js';
-import { t } from './i18n.js';
+import { t, tn } from './i18n.js';
 
 // A place only customers may use (OpenStreetMap access=customers, such as a café's toilet) says so.
 const accessNote = (p) => (p.tags?.access === 'customers' ? ` · ${esc(t('find.customers_only'))}` : '');
@@ -352,22 +352,22 @@ export function initFind(ctx) {
       ctx.showLayer(k.id);
       close();
       found.clearLayers();
-      say(k.id === 'satellite' ? '🛰️ Fetching the newest Sentinel-2 image of this area…' : `🗺️ Turned on “${k.name}”. Click the map to read it for a spot.`, 5000);
+      say(k.id === 'satellite' ? '🛰️ Fetching the newest Sentinel-2 image of this area…' : `🗺️ Turned on “${tn(k.name)}”. Click the map to read it for a spot.`, 5000);
       return;
     }
     close();
     document.body.classList.add('welcome-hidden'); // the visitor has found their way in
-    say(`${k.icon} looking for ${k.name.toLowerCase()}…`);
+    say(`${k.icon} looking for ${tn(k.name).toLowerCase()}…`);
     const from = await origin(want);
     if (my !== seq) return;
-    say(`${k.icon} looking for ${k.name.toLowerCase()}…`);
+    say(`${k.icon} looking for ${tn(k.name).toLowerCase()}…`);
     let pts;
     try { pts = await pointsOf(k, from); } catch { pts = null; }
     if (my !== seq) return;
     if (!pts) {
       say('');
       open(`<div class="find-head"><span class="find-emo" style="--c:${k.color || '#ea580c'}">${k.icon}</span>
-        <div><b>OpenStreetMap is busy</b><small>We couldn’t get ${esc(k.name.toLowerCase())} just now.</small></div>
+        <div><b>OpenStreetMap is busy</b><small>We couldn’t get ${esc(tn(k.name).toLowerCase())} just now.</small></div>
         <button type="button" class="x find-x" aria-label="Close">×</button></div>
         <div class="find-foot"><button type="button" class="find-me" data-retry="1">↻ Try again</button><span>Data: OpenStreetMap</span></div>`);
       box.dataset.mode = 'results';
@@ -383,7 +383,7 @@ export function initFind(ctx) {
 
   const ENGINE = { bike: 'fossgis_osrm_bike', car: 'fossgis_osrm_car' };
   const dirUrl = (from, p) => `https://www.openstreetmap.org/directions?engine=${ENGINE[ctx.travelMode?.()] || 'fossgis_osrm_foot'}&route=${from.lat.toFixed(5)},${from.lon.toFixed(5)};${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
-  const popup = (k, p, from) => `<b>${esc(p.name || one(k.name))}</b><br><small>${esc(ctx.walkLabel(p.d))} from ${esc(from.label)}${accessNote(p)}</small>` +
+  const popup = (k, p, from) => `<b>${esc(p.name || one(tn(k.name)))}</b><br><small>${esc(ctx.walkLabel(p.d))} from ${esc(from.label)}${accessNote(p)}</small>` +
     Object.entries(p.tags || {}).slice(0, k.kind === 'place' && PLACES.find((x) => x.id === k.id)?.points ? 3 : 4).map(([t, v]) => `<br><small>${esc(t.replace(/_/g, ' '))}: ${esc(v)}</small>`).join('') +
     [p.link, PLACES.find((x) => x.id === k.id)?.link].filter(Boolean).map((l) => `<br><small><a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.text)} ↗</a></small>`).join('') +
     `<br><small><a href="${esc(dirUrl(from, p))}" target="_blank" rel="noopener">Directions ↗</a>` +
@@ -401,7 +401,7 @@ export function initFind(ctx) {
     // Kinds that are not a map layer of their own get all their markers here.
     if (near.own) {
       for (const p of near.slice(TOP)) {
-        L.marker([p.lat, p.lon], { icon: L.divIcon({ className: 'poi', html: `<span style="--c:${k.color}"><b>${k.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }), title: p.name || one(k.name) })
+        L.marker([p.lat, p.lon], { icon: L.divIcon({ className: 'poi', html: `<span style="--c:${k.color}"><b>${k.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }), title: p.name || one(tn(k.name)) })
           .bindPopup(() => popup(k, p, from)).addTo(found);
       }
     }
@@ -409,7 +409,7 @@ export function initFind(ctx) {
       p.marker = L.marker([p.lat, p.lon], {
         zIndexOffset: 1000 - i,
         icon: L.divIcon({ className: 'poi find-hit', html: `<span style="--c:${k.color || '#ea580c'}"><b>${k.icon}</b></span><i>${i + 1}</i>`, iconSize: [36, 36], iconAnchor: [18, 36], popupAnchor: [0, -34] }),
-        title: p.name || one(k.name),
+        title: p.name || one(tn(k.name)),
       }).bindPopup(() => popup(k, p, from)).addTo(found);
     });
     // Fit the start and the three nearest, clear of the header, this list and the core sample panel.
@@ -425,7 +425,7 @@ export function initFind(ctx) {
 
   function list(k, near, from) {
     const rows = near.slice(0, TOP).map((p, i) => `<li><button type="button" data-i="${i}"><i>${i + 1}</i>
-        <span><b>${esc(p.name || one(k.name))}</b><small>${esc(ctx.walkLabel(p.d))}${accessNote(p)}</small></span></button></li>`).join('');
+        <span><b>${esc(p.name || one(tn(k.name)))}</b><small>${esc(ctx.walkLabel(p.d))}${accessNote(p)}</small></span></button></li>`).join('');
     const spot = ctx.getPoint();
     const btns = [
       from.key !== 'me' && '<button type="button" class="find-me" data-from="me">📍 Near me</button>',
@@ -433,7 +433,7 @@ export function initFind(ctx) {
       from.key !== 'centre' && '<button type="button" class="find-me" data-from="centre">Near the map centre</button>',
     ].filter(Boolean).join('');
     open(`<div class="find-head"><span class="find-emo" style="--c:${k.color || '#ea580c'}">${k.icon}</span>
-        <div><b>${near.length ? `Nearest ${esc(k.name.toLowerCase())}` : `No ${esc(k.name.toLowerCase())} found`}</b>
+        <div><b>${near.length ? `Nearest ${esc(tn(k.name).toLowerCase())}` : `No ${esc(tn(k.name).toLowerCase())} found`}</b>
         <small>from ${esc(from.label)}${near.length > TOP ? ` · ${near.length} found, all on the map` : ''}</small></div>
         <button type="button" class="x find-x" aria-label="Close results">×</button></div>
       ${from.note ? `<p class="find-note">${esc(from.note)}</p>` : ''}
@@ -492,7 +492,7 @@ export function initFind(ctx) {
     box.dataset.mode = 'suggest';
     box._streets = ss;
     const kRows = ks.map((k) => `<li><button type="button" role="option" data-kind="${esc(k.kind)}:${esc(k.id)}">
-        <span class="find-emo" style="--c:${k.color || '#ea580c'}">${k.icon}</span><span>${k.kind === 'layer' ? `Show the ${esc(k.name)} layer` : `Nearest ${esc(k.name.toLowerCase())}`}</span></button></li>`);
+        <span class="find-emo" style="--c:${k.color || '#ea580c'}">${k.icon}</span><span>${k.kind === 'layer' ? `Show the ${esc(k.name)} layer` : `Nearest ${esc(tn(k.name).toLowerCase())}`}</span></button></li>`);
     const sRows = ss.map((st, i) => `<li><button type="button" role="option" data-street="${i}">
         <span class="find-emo" style="--c:${STREET.color}">${STREET.icon}</span><span>${esc(st.name)}<small>${esc(st.area ? t('search.street_in', { area: st.area }) : t('search.street'))}</small></span></button></li>`);
     const aRow = `<li><button type="button" data-address="1"><span class="find-emo">${number ? '📍' : '🔎'}</span><span>${esc(t('search.address_row', { q: text }))}</span></button></li>`;
@@ -580,7 +580,7 @@ export function initFind(ctx) {
   // off and put it back. A layer asked for by name is not counted here: it is a layer like any other.
   const shown = () => (last && last.kind !== 'layer' ? last : null);
   return {
-    active: () => shown() && { icon: shown().icon, name: shown().name },
+    active: () => shown() && { icon: shown().icon, name: tn(shown().name) },
     snapshot: () => shown() && { k: shown(), want: lastWant, q: input.value },
     restore: (s) => { input.value = s.q; if (s.k.street) showStreet(s.k.street); else findKind(s.k, s.want); },
     clear: () => { seq++; input.value = ''; say(''); clear(); },

@@ -151,6 +151,10 @@ export const RECYCLING_PARKS = city.RECYCLING_PARKS || [];
 // and turns it into `points` for a kind above.
 export const FEEDS = city.FEEDS || [];
 
+// Translations of the names the city gives its layers, base maps and place kinds, keyed by the
+// English name (js/i18n.js tn()). A name without an entry falls back to English.
+export const TRANSLATIONS = city.TRANSLATIONS || {};
+
 // Shops, food and services from OpenStreetMap. Unlike the everyday places these are many, so each
 // kind is asked from Overpass only when someone switches it on, for the whole city, and kept
 // in the browser for a day. Volunteers keep OpenStreetMap current, so nothing here is kept by hand.
