@@ -87,3 +87,10 @@ export const GLOSSARY = {};
 // `default` is the official map viewer for your region; add one per source id if useful.
 // { default: { text: 'PDOK viewer', url: (lat, lon) => `https://...` } }
 export const LOOKUP = {};
+
+// ---------- 8. Translating the names on the map (optional) ----------
+// If CITY.languages offers more than English, translate the names your layers, base maps and place
+// kinds use, so visitors switching language do not see an English map. Keyed by the exact English
+// name; anything left out falls back to English. check-city lists the names still missing.
+// See cities/leuven/city.js for a worked example.
+export const TRANSLATIONS = {}; // { nl: { 'Flood-prone areas': 'Overstromingsgevoelige gebieden' } }

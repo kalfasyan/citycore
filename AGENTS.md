@@ -168,7 +168,13 @@ npm run i18n                           # lists missing keys
 Then add `'<lc>'` to `CITY.languages` (English stays first), and its native name to
 `LANGUAGE_NAMES` in `js/i18n.js` if it is not there.
 
-**Checkpoint:** `npm run i18n` exits 0; `npm run smoke -- <id>` passes.
+Also translate the names on the map: the layers, base maps and place kinds the city file names.
+Add a `TRANSLATIONS = { '<lc>': { '<English name>': '<translated name>' } }` export (keyed by the
+exact English name; Leuven has a worked example). `check-city` lists any name still missing for a
+language the city offers; untranslated names fall back to English, never blank.
+
+**Checkpoint:** `npm run i18n` exits 0; `npm run check-city -- <id>` reports no `TRANSLATIONS`
+warning; `npm run smoke -- <id>` passes.
 
 ### Step 7. Optional local touches
 
@@ -220,7 +226,7 @@ js/wms.js:               WMS GetCapabilities / GetFeatureInfo.
 js/find.js:              The search box: kinds of place, streets (suggested while typing), addresses (Nominatim).
 js/streets.js:           Street list from the OSM copy (data/osm/<id>/streets.json) and its matching.
 js/net.js:               politeFetch(): per-host pacing, retries, caching.
-js/i18n.js:              t(), language pick, switcher. Texts in locales/<code>.json.
+js/i18n.js:              t(), tn() (city name translations), language pick, switcher. Texts in locales/<code>.json.
 js/home.js:              Home prices (Belgian Statbel shape). Used only when the city has HOUSING.
 js/legend.js:            Map key. Class tables per overlay id (currently Flemish layers).
 lib/, cli/:              JSON library and CLI (node cli/citycore.js help).

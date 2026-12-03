@@ -1,4 +1,4 @@
-import { CITY, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, BUSINESSES, STRATA, GLOSSARY, LINKS, LOOKUP, lookupLink, TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES, HOUSING, TRANSIT } from './config.js';
+import { CITY, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, BUSINESSES, STRATA, GLOSSARY, LINKS, LOOKUP, lookupLink, TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES, HOUSING, TRANSIT, TRANSLATIONS } from './config.js';
 import { nearbyDepartures, MODES, PROVIDERS } from './transit.js';
 import { loadHousing, priceLayer, homeCards } from './home.js';
 import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
@@ -24,11 +24,11 @@ import { initEveryday, everydayCard, refreshEveryday, forgetCard, travelChanged,
 import { initLoops, loopsCard, forgetLoops, loopsTravelChanged } from './loops.js';
 import { initSheet } from './sheet.js';
 import { initQuickZoom, singleTap } from './gestures.js';
-import { initI18n, t, lang } from './i18n.js';
+import { initI18n, t, tn, lang } from './i18n.js';
 import { rate as rateAir, worst as worstAir } from './air.js';
 
-// Interface language first, so everything drawn below can use t().
-await initI18n(CITY.languages || ['en'], { city: CITY.name });
+// Interface language first, so everything drawn below can use t() and tn().
+await initI18n(CITY.languages || ['en'], { city: CITY.name }, TRANSLATIONS);
 
 const L = window.L;
 const $ = (s, el = document) => el.querySelector(s);
@@ -171,7 +171,7 @@ async function landCoverLayer(cfg) {
   layer.on('tileerror', () => {
     if (++bad !== 3 || ok || !map.hasLayer(layer)) return;
     setStatus(cfg, 'could not be read');
-    toast(`😕 ${cfg.name} could not be loaded. Try reloading the page.`, 6000);
+    toast(`😕 ${tn(cfg.name)} could not be loaded. Try reloading the page.`, 6000);
   });
   return layer;
 }
@@ -265,7 +265,7 @@ async function toggleOverlay(cfg, on) {
     if (status && !(cfg.kind === 'sentinel' && layer.isLoading?.())) status.textContent = layer._status || (layer._label ? `frame ${layer._label}` : (tooFar ? 'zoom in to see' : ''));
     state.layers.add(cfg.id);
     showLegend(cfg.id);
-    if (tooFar && !booting) toast(`🔍 ${cfg.name} only appear when you zoom in to street level.`, 4500);
+    if (tooFar && !booting) toast(`🔍 ${tn(cfg.name)} only appear when you zoom in to street level.`, 4500);
   } else {
     if (overlayLayers[cfg.id]) map.removeLayer(overlayLayers[cfg.id]);
     if (cfg.kind === 'sentinel') { sat.seq++; busy(null); } // a search still running is no longer wanted
@@ -392,7 +392,7 @@ function placeFacts(p, pt) {
 function placePopup(p, pt) {
   const target = placeTarget({ osm: pt.osm, kind: p.id, lat: pt.lat, lon: pt.lon });
   const tags = pt.tags || {};
-  const name = pt.name || one(p.name);
+  const name = pt.name || one(tn(p.name));
   const ed = withEdit(target, { name, opening_hours: tags.opening_hours || '', website: tags.website || '' });
   const shownTags = { ...tags };
   for (const k of ['opening_hours', 'website']) { if (ed[k]) shownTags[k] = ed[k]; else delete shownTags[k]; }
@@ -409,7 +409,7 @@ function placeLayer(p) {
   for (const pt of places?.[p.id] || []) {
     L.marker([pt.lat, pt.lon], {
       icon: L.divIcon({ className: 'poi', html: `<span style="--c:${p.color}"><b>${p.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }),
-      title: pt.name || p.name,
+      title: pt.name || tn(p.name),
     }).bindPopup(() => placePopup(p, pt))
       .addTo(g);
   }
@@ -612,7 +612,7 @@ function renderLegends() {
         // Kinds the city keeps itself name their publisher instead of OpenStreetMap.
         const own = [...new Set(placeOn.filter((p) => p.source).map((p) => SOURCES[p.source]?.publisher).filter(Boolean))];
         const from = placeOn.every((p) => p.source) ? own.join(', ') : ['OpenStreetMap', ...own].join(', ');
-        sec('places', 'Everyday places', `<p class="lg-lead">Pins from ${esc(from)}. Click a pin for its name and details.</p>${keyList(placeOn.map((p) => ({ kind: 'icon', icon: p.icon, c: p.color, label: p.name })))}${unverifiedKey(placeOn)}`, placeOn.some((p) => !p.source) ? osmSub(['places']) : '');
+        sec('places', 'Everyday places', `<p class="lg-lead">Pins from ${esc(from)}. Click a pin for its name and details.</p>${keyList(placeOn.map((p) => ({ kind: 'icon', icon: p.icon, c: p.color, label: tn(p.name) })))}${unverifiedKey(placeOn)}`, placeOn.some((p) => !p.source) ? osmSub(['places']) : '');
       }
       continue;
     }
@@ -623,7 +623,7 @@ function renderLegends() {
     }
     if (id === 'routes') {
       const osmOn = routeOn.some((r) => r.id !== MY_LAYER);
-      if (routeOn.length) sec('routes', 'Routes and trails', `<p class="lg-lead">${esc(t(osmOn ? 'routes.legend' : 'my.legend'))}</p><ul class="lg-items">${routeOn.map((r) => `<li><i class="sw sw-line${r.network ? ' sw-dash' : ''}" style="--c:${r.color}" aria-hidden="true"></i><span>${esc(r.name)}</span></li>`).join('')}</ul>`, osmOn ? osmSub(['routes']) : '');
+      if (routeOn.length) sec('routes', 'Routes and trails', `<p class="lg-lead">${esc(t(osmOn ? 'routes.legend' : 'my.legend'))}</p><ul class="lg-items">${routeOn.map((r) => `<li><i class="sw sw-line${r.network ? ' sw-dash' : ''}" style="--c:${r.color}" aria-hidden="true"></i><span>${esc(tn(r.name))}</span></li>`).join('')}</ul>`, osmOn ? osmSub(['routes']) : '');
       continue;
     }
     if (id === 'score') {
@@ -641,7 +641,7 @@ function renderLegends() {
     }
     const cfg = OVERLAYS.find((o) => o.id === id);
     if (!cfg || !state.layers.has(id)) continue;
-    sec(id, cfg.name, zoomNote(cfg) + legendBody(id, cfg) + (cfg.kind === 'sentinel' ? satLegend() : '') + (cfg.query ? '<p class="lg-tip">Click any spot on the map for the exact value there.</p>' : ''), SOURCES[cfg.source]?.publisher || '');
+    sec(id, tn(cfg.name), zoomNote(cfg) + legendBody(id, cfg) + (cfg.kind === 'sentinel' ? satLegend() : '') + (cfg.query ? '<p class="lg-tip">Click any spot on the map for the exact value there.</p>' : ''), SOURCES[cfg.source]?.publisher || '');
   }
   const layerCount = sections.length;
   if (layerCount || state.point) sec('symbols', 'Other marks on the map', keyList(mapSymbols(state.point && { title: reachTitle(), area: !!reach.area })));
@@ -848,24 +848,24 @@ function buildDrawer() {
   const el = $('#layers-body');
   const baseHtml = BASEMAPS.map((b) => {
     const thumb = b.url.replace('{z}', TILE.z).replace('{x}', TILE.x).replace('{y}', TILE.y);
-    return `<label class="base" title="${esc(b.name)}"><input type="radio" name="base" value="${b.id}">
-      <span class="thumb ${esc(b.className || '')}" style="background-image:url('${esc(thumb)}')"></span><span>${esc(b.name.replace(/\s*\(.*\)/, '').replace('OpenStreetMap', 'OSM'))}</span></label>`;
+    return `<label class="base" title="${esc(tn(b.name))}"><input type="radio" name="base" value="${b.id}">
+      <span class="thumb ${esc(b.className || '')}" style="background-image:url('${esc(thumb)}')"></span><span>${esc(tn(b.name).replace(/\s*\(.*\)/, '').replace('OpenStreetMap', 'OSM'))}</span></label>`;
   }).join('');
   const groups = STRATA.filter((s) => s.id !== 'nearby').map((s) => {
     const items = OVERLAYS.filter((o) => o.group === s.id);
     if (!items.length) return '';
     return `<h3 style="--c:var(--${s.id})"><span class="dot">${ui(s.id).emoji}</span>${esc(s.name)}</h3>` + items.map((o) => `
       <label class="row" data-layer="${o.id}" title="${esc(o.explain || '')}" style="--c:var(--${s.id})">
-        <input type="checkbox" value="${o.id}"><span class="switch"></span><span class="label">${esc(o.name)}</span><em class="status"></em>
+        <input type="checkbox" value="${o.id}"><span class="switch"></span><span class="label">${esc(tn(o.name))}</span><em class="status"></em>
       </label>${o.kind === 'sentinel' ? satOptsHtml() : ''}`).join('') + (s.id === 'sky' ? VRESTO_BTN : '');
   }).join('');
   const placeHtml = `<h3 style="--c:var(--nearby)"><span class="dot">📍</span>Everyday places</h3><div class="chips">` + PLACES.map((p) => `
       <label class="chip" data-layer="${p.id}" style="--c:${p.color}">
-        <input type="checkbox" value="${p.id}"><span class="emo">${p.icon}</span><span>${esc(p.name)}</span><em class="status"></em>
+        <input type="checkbox" value="${p.id}"><span class="emo">${p.icon}</span><span>${esc(tn(p.name))}</span><em class="status"></em>
       </label>`).join('') + '</div>';
   const routeHtml = ROUTES.length ? `<h3 style="--c:var(--outdoors)"><span class="dot">🥾</span>Routes and trails</h3><div class="chips">` + ROUTES.map((r) => `
       <label class="chip" data-layer="${r.id}" style="--c:${r.color}">
-        <input type="checkbox" value="${r.id}"><span class="emo">${r.icon}</span><span>${esc(r.name)}</span><em class="status"></em>
+        <input type="checkbox" value="${r.id}"><span class="emo">${r.icon}</span><span>${esc(tn(r.name))}</span><em class="status"></em>
       </label>`).join('') + '</div>' : '';
   const homeHtml = !HOUSING ? '' : `<h3 style="--c:var(--home)"><span class="dot">🏠</span>Home prices (Statbel)</h3>` + Object.entries(HOUSING.types).map(([id, t]) => `
       <label class="row" data-layer="price_${id}" title="Median sale price per municipality, latest published quarter" style="--c:var(--home)">
@@ -1195,12 +1195,12 @@ function refreshNearby() {
       return { pl, best };
     }).filter((r) => r.best).sort((a, b) => a.best.d - b.best.d);
     const close = rows.filter((r) => inReach(r.best, r.best.d)).length;
-    for (const { pl, best } of rows) nearbyCards.targets.set(`p:${pl.id}`, { icon: pl.icon, color: pl.color, kind: one(pl.name), best, osm: best.osm });
+    for (const { pl, best } of rows) nearbyCards.targets.set(`p:${pl.id}`, { icon: pl.icon, color: pl.color, kind: one(tn(pl.name)), best, osm: best.osm });
     // The closest few first; the rest fold out, so a phone shows what is near without scrolling past 28 rows.
     const all = nearbyCards.all || rows.length <= NEAR_FIRST + 2;
     const shown = all ? rows : rows.slice(0, NEAR_FIRST);
     nearbyCards.nb.set(`<p class="big">${close} / ${rows.length} <small>${esc(t('near.count', { reach: reachTitle().toLowerCase() }))}</small></p>
-      <ul class="nearby">${shown.map(({ pl, best }, i) => nearRow(`p:${pl.id}`, pl.icon, one(pl.name), best, pl.color, i, t('near.show_aria', { name: one(pl.name) }))).join('')}</ul>
+      <ul class="nearby">${shown.map(({ pl, best }, i) => nearRow(`p:${pl.id}`, pl.icon, one(tn(pl.name)), best, pl.color, i, t('near.show_aria', { name: one(tn(pl.name)) }))).join('')}</ul>
       ${shown.length < rows.length ? `<p class="near-more"><button type="button" class="pill" data-near-all>${esc(t('near.all', { n: rows.length - shown.length }))}</button></p>` : ''}
       <p class="explain">${esc(t('near.explain'))} ${esc(t(reach.area ? 'near.faded_area' : 'near.faded_circle'))} ${esc(state.reach.profile.id === 'dist' ? t('near.straight') : t('near.straight_time', { kmh: state.reach.profile.kmh }))} ${esc(t('near.inside', { city: CITY.name }))}</p>`);
   }
@@ -1217,9 +1217,9 @@ function refreshNearby() {
       }
       return { r, best };
     }).filter((x) => x.best).sort((a, b) => a.best.d - b.best.d);
-    for (const { r, best } of rows) nearbyCards.targets.set(`r:${r.id}`, { icon: r.icon, color: r.color, kind: one(r.name), best, lines: best.route.lines });
+    for (const { r, best } of rows) nearbyCards.targets.set(`r:${r.id}`, { icon: r.icon, color: r.color, kind: one(tn(r.name)), best, lines: best.route.lines });
     if (!rows.length) return nearbyCards.rc.set(`<p class="muted">${esc(t('near.no_routes'))}</p>`);
-    nearbyCards.rc.set(`<ul class="nearby">${rows.map(({ r, best }, i) => nearRow(`r:${r.id}`, r.icon, one(r.name), best, r.color, i, t('near.show_aria', { name: one(r.name) }))).join('')}</ul>
+    nearbyCards.rc.set(`<ul class="nearby">${rows.map(({ r, best }, i) => nearRow(`r:${r.id}`, r.icon, one(tn(r.name)), best, r.color, i, t('near.show_aria', { name: one(tn(r.name)) }))).join('')}</ul>
       <p class="explain">${esc(t('routes.nearby_explain'))}</p>`);
   }
 }
@@ -1414,7 +1414,7 @@ async function drill(lat, lon, { pan = false } = {}) {
   // WMS strata
   for (const cfg of OVERLAYS.filter((o) => o.query)) {
     const lyr = cfg.layer || cfg.fallback;
-    const c = card(cfg.group, cfg.id, cfg.name, cfg.source, [
+    const c = card(cfg.group, cfg.id, tn(cfg.name), cfg.source, [
       ...(lyr && cfg.kind !== 'worldcover' ? [{ text: 'raw answer', href: featureInfoUrl(cfg.url, lyr, lat, lon, cfg.radius || 15) }] : []),
       viewerFor(cfg.source, lat, lon)]);
     (async () => {
@@ -1677,8 +1677,8 @@ function activeItems() {
     const bz = BUSINESSES.find((x) => x.id === id);
     const p = PLACES.find((x) => x.id === id) || (bz && { ...bz, name: bizName(bz) }) || ROUTES.find((x) => x.id === id);
     const price = HOUSING && id.startsWith('price_') && HOUSING.types[id.slice(6)];
-    if (o) items.push({ key: `l:${id}`, icon: ui(o.group).emoji, name: o.name, c: `var(--${o.group})` });
-    else if (p) items.push({ key: `l:${id}`, icon: p.icon, name: p.name, c: p.color });
+    if (o) items.push({ key: `l:${id}`, icon: ui(o.group).emoji, name: tn(o.name), c: `var(--${o.group})` });
+    else if (p) items.push({ key: `l:${id}`, icon: p.icon, name: tn(p.name), c: p.color });
     else if (id === SUGGEST_LAYER) items.push({ key: `l:${id}`, icon: '🙋', name: t('suggest.layer.name'), c: '#0f766e' });
     else if (id === MY_LAYER) items.push({ key: `l:${id}`, icon: '🧭', name: t('my.title'), c: '#7c3aed' });
     else if (id === SCORE_LAYER) items.push({ key: `l:${id}`, icon: '🎯', name: t('score.layer'), c: '#0868ac' });

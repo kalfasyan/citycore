@@ -101,6 +101,17 @@ Add `'pt'` to `CITY.languages` and a switcher appears in the header. `{city}` in
 replaced by the city's name. Words the local services answer in (zoning classes, soil types) go in
 the city's `GLOSSARY`, so English readers see a translation and the original side by side.
 
+The names on the map itself — your layers, base maps and place kinds — are English strings in the
+city file. Translate them with a `TRANSLATIONS` export, keyed by the exact English name (Leuven has
+a worked example):
+
+```js
+export const TRANSLATIONS = { pt: { 'Flood-prone areas': 'Zonas inundáveis' } };
+```
+
+A name without an entry falls back to English. `check-city` lists the names still missing for every
+language the city offers.
+
 ## 5. Local touches (optional)
 
 * `PLACE_EXTRAS.patch`: local notes on global kinds (the emergency number on AEDs, the pharmacy on duty).

@@ -16,6 +16,14 @@ for (const id of listCities({ template: true })) {
   });
 }
 
+test('every name on the map is translated into the languages each city offers', async () => {
+  for (const id of listCities({ template: true })) {
+    const r = await validateCity(id);
+    const tr = r.issues.filter((i) => i.where.startsWith('TRANSLATIONS'));
+    assert.deepEqual(tr, [], `\n${formatReport({ ...r, issues: tr })}`);
+  }
+});
+
 test('the city is picked from ?city=, then CITYCORE_CITY, then the default', () => {
   assert.equal(pickCityId({ url: 'https://x/?city=porto', env: { CITYCORE_CITY: 'utrecht' } }), 'porto');
   assert.equal(pickCityId({ url: 'https://x/', env: { CITYCORE_CITY: 'utrecht' } }), 'utrecht');

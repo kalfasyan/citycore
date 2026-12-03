@@ -10,6 +10,10 @@
 //   language (English for Leuven). The browser's language is not used: a Dutch-speaking browser
 //   would hide that the map is in English too. The switcher appears when the city lists more
 //   than one (CITY.languages); picking one reloads the page so every card is drawn in it.
+// - Names the city gives its layers, base maps and place kinds are data, not interface text: they
+//   stay in the city file (cities/<id>/city.js). The city may translate them with a TRANSLATIONS
+//   export, keyed by the exact English name; tn() picks the current language and falls back to
+//   English when a name has no translation.
 //
 // To add a language: copy locales/en.json to locales/<code>.json, translate the values, add the
 // code to CITY.languages. Run `node scripts/i18n-check.mjs` to list missing keys.
@@ -35,6 +39,16 @@ export function pickLanguage(available, { url = globalThis.location?.href, store
 export function t(key, vars = {}) {
   const s = dict[key] ?? fallback[key] ?? key;
   return s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : k in vars0 ? vars0[k] : m));
+}
+
+// The city's TRANSLATIONS: { <language>: { '<English name>': '<translated name>' } }.
+let cityNames = {};
+export function setNameTranslations(names) { cityNames = names || {}; }
+
+// A layer, base map or place-kind name for the interface language. English falls through.
+export function tn(name) {
+  if (typeof name !== 'string') return name;
+  return cityNames[lang]?.[name] ?? name;
 }
 
 async function load(code) {
@@ -77,8 +91,9 @@ function switcher(available) {
 
 // Pick the language, load its texts and translate the page. Never throws: on any failure the
 // page stays in English.
-export async function initI18n(available = ['en'], vars = {}) {
+export async function initI18n(available = ['en'], vars = {}, names = {}) {
   vars0 = vars;
+  setNameTranslations(names);
   lang = pickLanguage(available);
   try { fallback = await load('en'); } catch { fallback = {}; }
   try { dict = lang === 'en' ? fallback : await load(lang); } catch { dict = fallback; lang = 'en'; }
