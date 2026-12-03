@@ -117,8 +117,9 @@ export const matchesPlace = (t, p) => tagsOf(p).some((tag) => hasTag(t, tag));
 // Overpass element filters for a PLACES entry, e.g. ['node["amenity"="waste_basket"]'].
 export const placeSelectors = (p) => tagsOf(p).map((tag) => `${p.type || 'nwr'}${tagFilter(tag)}`);
 
-// Kinds kept in config.js (`points`), in the same shape as OpenStreetMap places.
-export const bundledPoints = (p) => (p.points || []).map(({ lat, lon, name, tags, osm, link }) => ({ lat, lon, name, tags: { ...tags }, osm, link }));
+// Kinds kept in config.js (`points`), in the same shape as OpenStreetMap places. `extraPoints` adds
+// hand-kept places to a kind OpenStreetMap also covers, each with the OSM element it came from.
+export const bundledPoints = (p) => [].concat(p.points || [], p.extraPoints || []).map(({ lat, lon, name, tags, osm, link }) => ({ lat, lon, name, tags: { ...tags }, osm, link }));
 // The recycling parks are mapped on OpenStreetMap too, sometimes with glass or clothes tags: those
 // are not street containers, so they are left out of the container layers.
 const PARKS = PLACES.filter((p) => p.points && p.id === 'recycling_park').flatMap((p) => p.points);
@@ -132,9 +133,14 @@ export async function loadPlaces() {
   let osm;
   try { osm = await layered('places', 'places.v8', DAY, livePlaces); } catch { return { ...out, failed: true }; }
   // Kinds the city keeps itself (`points`) are not mixed with OpenStreetMap, even when an older
-  // saved copy or browser cache still has them.
+  // saved copy or browser cache still has them. Hand-kept extras (`extraPoints`) are: once
+  // OpenStreetMap has the same element, the OSM copy wins and the extra is not shown twice.
   const own = new Set(PLACES.filter((p) => p.points).map((p) => p.id));
-  for (const [id, pts] of Object.entries(osm)) if (out[id] && !own.has(id)) out[id].push(...pts);
+  for (const [id, pts] of Object.entries(osm)) {
+    if (!out[id] || own.has(id)) continue;
+    const have = new Set(out[id].map((q) => q.osm).filter(Boolean));
+    out[id].push(...pts.filter((q) => !q.osm || !have.has(q.osm)));
+  }
   return out;
 }
 
