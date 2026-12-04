@@ -1,0 +1,43 @@
+# Runs the offline checks on every push to main and every pull request: the test suite (for the
+# default city and for the _template profile), the translation check, the city check and a syntax
+# check of every script. Nothing here needs network access or an install step (no dependencies).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22] # package.json "engines" says >=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Syntax check of every script (vendor/ excluded)
+        run: git ls-files '*.js' '*.mjs' | grep -v '^vendor/' | xargs -n1 node --check
+      - name: Tests (default city)
+        run: npm test
+      - name: Tests (_template profile, Leuven-only tests skip)
+        run: npm test
+        env:
+          CITYCORE_CITY: _template
+      - name: Translations
+        run: npm run i18n
+      - name: City check, every city
+        run: npm run check-city -- --all
