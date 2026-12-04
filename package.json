@@ -9,8 +9,7 @@
     "./coords": "./lib/coords.js"
   },
   "bin": {
-    "citycore": "cli/citycore.js",
-    "leuven": "cli/citycore.js"
+    "citycore": "cli/citycore.js"
   },
   "files": [
     "lib/",

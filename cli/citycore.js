@@ -17,7 +17,7 @@ Usage
   citycore query  --batch FILE|-   [options]     one answer per line (JSON Lines)
   citycore datasets                              what can be asked, with sources and licences
   citycore places                                place kinds for --places
-  leuven convert (--lat N --lon N | --x N --y N [--crs 31370|3812])
+  citycore convert (--lat N --lon N | --x N --y N [--crs 31370|3812])
   citycore geocode TEXT                          address to lat/lon (OpenStreetMap Nominatim)
 
 Options for query
@@ -46,7 +46,7 @@ Examples
 `;
 
 function fail(msg, code = 2) {
-  process.stderr.write(`leuven: ${msg}\n`);
+  process.stderr.write(`citycore: ${msg}\n`);
   process.exit(code);
 }
 

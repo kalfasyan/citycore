@@ -26,6 +26,7 @@ Then pick your task:
 ## 1. Rules (always)
 
 1. **No city names outside `cities/`.** Shared code reads `CITY.name`, `CITY.bounds`, ... from `js/config.js`.
+   `test/city-names.test.js` fails on a new mention; older ones are listed there and only shrink.
 2. **No build step, no dependencies, no API keys.** Plain ES modules; vendored libraries live in `vendor/`.
 3. **Every network call goes through `politeFetch()`** (`js/net.js`). A host whose publisher states
    limits gets a rule in the city's `HOSTS`, with a link to the policy.

@@ -13,8 +13,6 @@
 import * as city from './city.js';
 
 export const CITY = city.CITY;
-/** @deprecated Use CITY. Kept so code written against the Leuven-only version still runs. */
-export const LEUVEN = CITY;
 
 const GLOBAL_SOURCES = {
   osm: {
@@ -265,4 +263,4 @@ const osm = (lat, lon) => `https://www.openstreetmap.org/#map=18/${lat}/${lon}`;
 export const LOOKUP = { default: { text: 'OpenStreetMap', url: osm }, ...(city.LOOKUP || {}), osm: { text: 'OpenStreetMap', url: osm } };
 // Where to look things up by hand for a layer from `sourceId`.
 export const lookupLink = (sourceId, lat, lon) => { const l = LOOKUP[sourceId] || LOOKUP.default; return { text: l.text, href: l.url(lat, lon) }; };
-export const LINKS = { osm, ...Object.fromEntries(Object.entries(LOOKUP).filter(([k]) => k !== 'default').map(([k, l]) => [k, l.url])), geopunt: LOOKUP.default.url };
+export const LINKS = { osm, ...Object.fromEntries(Object.entries(LOOKUP).filter(([k]) => k !== 'default').map(([k, l]) => [k, l.url])) };

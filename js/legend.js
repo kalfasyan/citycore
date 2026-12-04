@@ -211,9 +211,10 @@ function itemsHtml(items, opacity) {
 
 // One legend section's inner HTML. `cfg` is the overlay config (name, opacity, minZoom).
 // A city layer can bring its own key as `cfg.legend` ({ lead, items, note }), for classes that
-// only that city has (Leuven's parking zones, for one).
+// only that city has. It takes precedence over a shared key with the same layer id.
 export function legendBody(id, cfg = {}) {
-  const lg = LEGENDS[id] || cfg.legend;
+  // The city's own key wins: its publisher's classes are the ones the layer actually draws.
+  const lg = cfg.legend || LEGENDS[id];
   if (!lg) return cfg.explain ? `<p class="lg-lead">${esc(cfg.explain)}</p>` : '';
   let html = lg.lead ? `<p class="lg-lead">${esc(lg.lead)}</p>` : '';
   if (lg.ramp) {
