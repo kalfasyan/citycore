@@ -26,7 +26,7 @@ const KNOWN = {
   'scripts/clip-worldcover.py': 2,
   'scripts/fetch-building-age.mjs': 1,
   'scripts/fetch-housing.mjs': 6,
-  'index.html': 7,
+  'index.html': 7, // written from DEFAULT_CITY by scripts/brand.mjs (test/brand.test.js keeps them in step)
 };
 
 function files(p) {
