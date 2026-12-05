@@ -25,7 +25,11 @@ import { createInterface } from 'node:readline';
 import { CITY, BUILDING_AGE } from '../js/config.js';
 import { politeFetch } from '../js/net.js';
 import { insideLines } from '../js/found-core.js';
-import { PERIODS, HOME_TYPES, lambert2008ToLatLon, simplify } from '../lib/building-age.js';
+import { PERIODS, HOME_TYPES, simplify } from '../lib/building-age.js';
+import { toWgs84 } from '../lib/coords.js';
+
+// Statbel publishes its sector outlines in Belgian Lambert 2008 (EPSG:3812); [lat, lon] for a point.
+const lambert2008ToLatLon = (x, y) => { const p = toWgs84(x, y, 3812); return [p.lat, p.lon]; };
 import { r5 } from '../js/geo.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
