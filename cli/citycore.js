@@ -10,6 +10,15 @@ import {
 } from '../lib/index.js';
 import { CITY } from '../js/config.js';
 
+// Examples come from the city file, so `help` shows spots in the city being worked on.
+const [EX_LAT, EX_LON] = CITY.center;
+const EX_L72 = normalizePoint({ lat: EX_LAT, lon: EX_LON }).lambert72;
+const EX_X = Math.round(EX_L72.x);
+const EX_Y = Math.round(EX_L72.y);
+// A landmark from the welcome card, without its emoji or "(explanation)": "Grote Markt (main square)" → "Grote Markt".
+const EX_SPOT = (CITY.tryHere?.[0]?.name || '').replace(/\([^)]*\)/g, '').replace(/[^\p{L}\p{N}\s'.,-]/gu, '').trim();
+const EX_ADDRESS = EX_SPOT ? `${EX_SPOT}, ${CITY.name}` : CITY.name;
+
 const HELP = `citycore ${VERSION}: public data about any point around ${CITY.name}, as JSON.
 
 Usage
@@ -40,9 +49,9 @@ Batch input: JSON Lines ({"id":..,"lat":..,"lon":..} or {"x":..,"y":..,"crs":..}
 {"address":".."}) or CSV with a header naming lat,lon or x,y (and optionally id, crs, address).
 
 Examples
-  citycore query --lat 50.8798 --lon 4.7005 --radius 800 --datasets places,water,rules
-  citycore query --x 173347 --y 174434 --datasets soil,flood,floodrain
-  citycore query --address "Naamsestraat 22, Leuven" --travel walk:10 --places playground,bus_stop
+  citycore query --lat ${EX_LAT} --lon ${EX_LON} --radius 800 --datasets places,water,rules
+  citycore query --x ${EX_X} --y ${EX_Y} --crs 31370 --datasets water,underground   (Belgian Lambert 72)
+  citycore query --address "${EX_ADDRESS}" --travel walk:10 --places playground,bus_stop
 `;
 
 function fail(msg, code = 2) {
@@ -121,7 +130,7 @@ async function main() {
     }
     case 'geocode': {
       const text = positionals.slice(1).join(' ') || o.address;
-      if (!text) fail('give an address, e.g. citycore geocode "Grote Markt 9, Leuven"');
+      if (!text) fail(`give an address, e.g. citycore geocode "${EX_ADDRESS}"`);
       const g = await geocode(text);
       return print({ ...normalizePoint(g), display_name: g.display_name });
     }

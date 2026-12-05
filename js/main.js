@@ -128,8 +128,8 @@ function loadAreas(cfg) {
   return cfg._areas;
 }
 
-// Land cover (ESA WorldCover 2021), drawn and read from our own copy of the map around Leuven
-// (data/worldcover-leuven.tif, cut from ESA's files on AWS: see js/worldcover.js). No outside
+// Land cover (ESA WorldCover 2021), drawn and read from our own copy of the map around the city
+// (CITY.worldcover.file, cut from ESA's files on AWS: see js/worldcover.js). No outside
 // service is involved, so it cannot go down; if the file cannot be read, say so plainly.
 function setStatus(cfg, text) {
   const status = document.querySelector(`[data-layer="${cfg.id}"] .status`);

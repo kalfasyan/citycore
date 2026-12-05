@@ -7,7 +7,7 @@
 //   (locale files are ours, so this is safe), and `data-i18n-attr="placeholder:key;title:key2"`
 //   its attributes.
 // - The language is, in order: ?lang= in the URL, the visitor's last pick, then the city's first
-//   language (English for Leuven). The browser's language is not used: a Dutch-speaking browser
+//   language (usually English). The browser's language is not used: a Dutch-speaking browser
 //   would hide that the map is in English too. The switcher appears when the city lists more
 //   than one (CITY.languages); picking one reloads the page so every card is drawn in it.
 // - Names the city gives its layers, base maps and place kinds are data, not interface text: they

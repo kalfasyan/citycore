@@ -17,27 +17,19 @@ const SCAN = ['js', 'lib', 'cli', 'scripts', 'css', 'index.html', 'review.html',
 const EXTS = new Set(['.js', '.mjs', '.html', '.css', '.py', '.yml']);
 
 const KNOWN = {
-  'js/business.js': 1,
   'js/city.js': 1, // DEFAULT_CITY: the city the published site shows (AGENTS.md rule 9)
   'js/find.js': 6,
   'js/found-core.js': 1,
   'js/home.js': 7,
-  'js/i18n.js': 1,
   'js/legend.js': 2,
-  'js/main.js': 2,
   'js/streets.js': 1,
-  'js/worldcover.js': 2,
   'lib/building-age.js': 1,
   'lib/cache.js': 2, // the older LEUVEN_CACHE_DIR setting, still read
-  'lib/index.js': 1,
   'lib/validate-city.js': 6,
-  'cli/citycore.js': 2,
   'scripts/clip-worldcover.py': 2,
   'scripts/fetch-building-age.mjs': 1,
   'scripts/fetch-housing.mjs': 6,
-  'css/style.css': 1,
   'index.html': 7,
-  '.github/workflows/osm-snapshot.yml': 1,
 };
 
 function files(p) {
