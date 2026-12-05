@@ -1,7 +1,7 @@
 import { CITY, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, BUSINESSES, STRATA, GLOSSARY, LINKS, LOOKUP, lookupLink, TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES, HOUSING, TRANSIT, TRANSLATIONS } from './config.js';
 import { nearbyDepartures, MODES, PROVIDERS } from './transit.js';
 import { loadHousing, priceLayer, homeCards } from './home.js';
-import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
+import { resolveLayer, featureInfo, featureInfoUrl, BORING_FIELDS as BORING } from './wms.js';
 import { openReport, initReport, votesHtml, meToo, countsReady, toggleComments } from './report.js';
 import { openSuggest, openEdit, initSuggest, suggestLayerHtml, toggleSuggestLayer, SUGGEST_LAYER, withEdit, editNoteHtml, placeTarget } from './suggest.js';
 import { politeFetch } from './net.js';
@@ -12,7 +12,7 @@ import { bizName } from './biz-names.js';
 import { initUnverified, toggleUnverified, unverifiedShown, chipCount } from './unverified.js';
 import { latestScene, vrestoLiteUrl } from './satellite.js';
 import { loadLibs, sentinelLayer, cogLayer, pixelAt } from './satellite-layer.js';
-import { PALETTE as WC_PALETTE, VIEWER as WC_VIEWER, FILE as WC_FILE_PATH, BOUNDS as WC_BOUNDS } from './worldcover.js';
+import { WORLDCOVER, PALETTE as WC_PALETTE, VIEWER as WC_VIEWER, FILE as WC_FILE_PATH, BOUNDS as WC_BOUNDS } from './worldcover.js';
 const WC_FILE = WC_FILE_PATH && new URL(`../${WC_FILE_PATH}`, import.meta.url).href;
 import { loadPlaces, loadRoutes, loadBoundary, OSM_DATES, loadShape, weather, airQuality, elevation, radarFrames, distance, isochrone, isochroneUrl, insideArea, API_URLS } from './data.js';
 import { initLocate } from './locate.js';
@@ -26,6 +26,7 @@ import { initSheet } from './sheet.js';
 import { initQuickZoom, singleTap } from './gestures.js';
 import { initI18n, t, tn, lang } from './i18n.js';
 import { rate as rateAir, worst as worstAir } from './air.js';
+import { esc } from './dom.js';
 
 // Interface language first, so everything drawn below can use t() and tn().
 await initI18n(CITY.languages || ['en'], { city: CITY.name }, TRANSLATIONS);
@@ -34,7 +35,6 @@ const L = window.L;
 const $ = (s, el = document) => el.querySelector(s);
 // 'Benches' -> 'Bench', 'Libraries' -> 'Library', 'Outdoor fitness' stays.
 const one = (s) => s.replace(/(ch|sh)es$/, '$1').replace(/ies$/, 'y').replace(/([^s])s$/, '$1');
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- state in the URL: #p=lat,lon&b=base&l=a,b&t=profile.value&sc=maxcloud ----------
 function readHash() {
@@ -925,7 +925,6 @@ const WMO = {
   95: 'thunderstorm', 96: 'thunderstorm with hail', 99: 'thunderstorm with heavy hail',
 };
 const wmoEmoji = (c) => (c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 67 ? '🌧️' : c <= 77 ? '🌨️' : c <= 82 ? '🌦️' : c <= 86 ? '🌨️' : '⛈️');
-const WORLDCOVER = { 10: 'Trees', 20: 'Shrubland', 30: 'Grassland', 40: 'Cropland', 50: 'Built-up', 60: 'Bare or sparse vegetation', 70: 'Snow and ice', 80: 'Open water', 90: 'Herbaceous wetland', 95: 'Mangroves', 100: 'Moss and lichen' };
 const WORLDCOVER_EMOJI = { 10: '🌳', 20: '🌿', 30: '🌾', 40: '🚜', 50: '🏘️', 60: '🏜️', 70: '❄️', 80: '🌊', 90: '🪷', 95: '🌴', 100: '🍄' };
 const AQI = [[20, 'good', '😊'], [40, 'fair', '🙂'], [60, 'moderate', '😐'], [80, 'poor', '😷'], [100, 'very_poor', '😫'], [Infinity, 'extremely_poor', '☠️']];
 // One row per pollutant: plain name, what it is, a coloured level and a bar over the EEA bands (js/air.js).
@@ -944,7 +943,6 @@ function fieldName(s) {
   const en = GLOSSARY[k.toLowerCase()];
   return en ? `<span title="${esc(k)}">${esc(en[0].toUpperCase() + en.slice(1))}</span>` : esc(k);
 }
-const BORING = /^(fid|gid|id|objectid|oidn|uidn|shape.*|geom.*|the_geom|bbox|ogc_fid|lengte|oppervl|area|perimeter|versie.*|datum.*|lbl.*|grbref|grb.*ref|uri|url|link|kleur|color|style.*)$/i;
 
 // Some values read better formatted: areas, dates, decibel classes.
 const FIELD_FMT = {

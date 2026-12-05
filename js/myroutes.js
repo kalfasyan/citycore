@@ -15,13 +15,13 @@ import { distance } from './data.js';
 import { t } from './i18n.js';
 import { parseTracks, toGpx, toGeoJson, fileNameFor, TrackError, simplify } from '../lib/tracks.js';
 import { saveFile } from './files.js';
+import { esc } from './dom.js';
+import { r5 } from './geo.js';
 
 const L = window.L;
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const MY_LAYER = 'my_routes';
 const EDIT_MAX = 400;
 const COLORS = ['#7c3aed', '#db2777', '#0891b2', '#ca8a04', '#4f46e5', '#059669'];
-const r5 = (v) => Math.round(v * 1e5) / 1e5;
 const km = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`);
 export const routeMetres = (lines) => lines.reduce((s, l) => s + l.reduce((a, p, i) => a + (i ? distance({ lat: l[i - 1][0], lon: l[i - 1][1] }, { lat: p[0], lon: p[1] }) : 0), 0), 0);
 

@@ -13,13 +13,13 @@ import { loadNear, placeSelectors, bundledPoints, distance, loadStreets } from '
 import { streetIndex, matchStreets, hasNumber, shortPlace } from './streets.js';
 import { politeFetch } from './net.js';
 import { t, tn } from './i18n.js';
+import { esc } from './dom.js';
 
 // A place only customers may use (OpenStreetMap access=customers, such as a café's toilet) says so.
 const accessNote = (p) => (p.tags?.access === 'customers' ? ` · ${esc(t('find.customers_only'))}` : '');
 
 const L = window.L;
 const $ = (s, el = document) => el.querySelector(s);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const one = (s) => s.replace(/(ch|sh)es$/, '$1').replace(/ies$/, 'y').replace(/([^s])s$/, '$1');
 
 // Words for the kinds the map already has (PLACES and ROUTES ids).

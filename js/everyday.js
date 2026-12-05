@@ -19,9 +19,9 @@ import { t } from './i18n.js';
 // A score category's name in the interface language (locales: cat.<id>); English from config otherwise.
 const catName = (c) => { const k = `cat.${c.id}`; const v = t(k); return v === k ? c.name : v; };
 import { setGraphSnap } from './myroutes.js';
+import { esc } from './dom.js';
 
 const L = window.L;
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const metres = (d) => (d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1).replace(/\.0$/, '')} km`);
 export const SCORE_LAYER = 'score_map';
 const DETOUR = 1.6; // along streets more than this times the straight line: say why it is far

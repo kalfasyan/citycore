@@ -4,6 +4,7 @@ import { politeFetch } from './net.js';
 import { fetchWithTimeout } from './wms.js';
 import { buildStreets, AREA_PLACES } from './streets.js';
 import { buildGraph, HIGHWAYS } from '../lib/graph.js';
+import { r5, distance } from './geo.js';
 
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const DAY = 24 * 3600 * 1000;
@@ -244,7 +245,6 @@ export function businessTags(t) {
   return out;
 }
 
-const r5 = (v) => Math.round(v * 1e5) / 1e5;
 
 // Signposted routes crossing the city, grouped by ROUTES id:
 // {id: [{name, ref, network, osm, km, round, from, to, lines: [[[lat, lon], ...], ...]}], junctions: {id: [{lat, lon, ref}]}}.
@@ -425,13 +425,8 @@ export async function radarFrames() {
   return { host: j.host, frames: j.radar?.past || [] };
 }
 
-// Distance in metres (equirectangular is plenty at city scale).
-export function distance(a, b) {
-  const k = Math.PI / 180;
-  const x = (b.lon - a.lon) * k * Math.cos(((a.lat + b.lat) / 2) * k);
-  const y = (b.lat - a.lat) * k;
-  return Math.sqrt(x * x + y * y) * 6371000;
-}
+// Distance in metres: js/geo.js, re-exported here for the modules that already import it from data.js.
+export { distance };
 
 // The area reachable from a spot in `minutes`, following streets, as a list of polygons; each polygon
 // is a list of rings of [lat, lon] (the first ring is the outline, the rest are holes).

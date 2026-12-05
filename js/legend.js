@@ -7,6 +7,7 @@
 // `nl` so people can match what they see in the official viewers. See docs/DATA.md.
 
 import { CITY } from './config.js';
+import { esc } from './dom.js';
 
 // kind: 'fill' (default), 'hatch' (diagonal lines over the fill), 'grid' (thin squares), 'dots', 'cross',
 // 'line', 'dash' (dotted line), 'up' / 'down' / 'diamond' / 'dot' (point symbols), 'outline'.
@@ -192,7 +193,6 @@ export function mapSymbols(reach) {
   ];
 }
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function swatch(it, opacity = 1) {
   const kind = it.kind || 'fill';
