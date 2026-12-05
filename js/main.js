@@ -1,7 +1,7 @@
 import { CITY, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, BUSINESSES, STRATA, GLOSSARY, LINKS, LOOKUP, lookupLink, TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES, HOUSING, TRANSIT, TRANSLATIONS } from './config.js';
 import { nearbyDepartures, MODES, PROVIDERS } from './transit.js';
 import { loadHousing, priceLayer, homeCards } from './home.js';
-import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
+import { resolveLayer, featureInfo, featureInfoUrl, BORING_FIELDS as BORING } from './wms.js';
 import { openReport, initReport, votesHtml, meToo, countsReady, toggleComments } from './report.js';
 import { openSuggest, openEdit, initSuggest, suggestLayerHtml, toggleSuggestLayer, SUGGEST_LAYER, withEdit, editNoteHtml, placeTarget } from './suggest.js';
 import { politeFetch } from './net.js';
@@ -12,7 +12,7 @@ import { bizName } from './biz-names.js';
 import { initUnverified, toggleUnverified, unverifiedShown, chipCount } from './unverified.js';
 import { latestScene, vrestoLiteUrl } from './satellite.js';
 import { loadLibs, sentinelLayer, cogLayer, pixelAt } from './satellite-layer.js';
-import { PALETTE as WC_PALETTE, VIEWER as WC_VIEWER, FILE as WC_FILE_PATH, BOUNDS as WC_BOUNDS } from './worldcover.js';
+import { WORLDCOVER, PALETTE as WC_PALETTE, VIEWER as WC_VIEWER, FILE as WC_FILE_PATH, BOUNDS as WC_BOUNDS } from './worldcover.js';
 const WC_FILE = WC_FILE_PATH && new URL(`../${WC_FILE_PATH}`, import.meta.url).href;
 import { loadPlaces, loadRoutes, loadBoundary, OSM_DATES, loadShape, weather, airQuality, elevation, radarFrames, distance, isochrone, isochroneUrl, insideArea, API_URLS } from './data.js';
 import { initLocate } from './locate.js';
@@ -26,6 +26,7 @@ import { initSheet } from './sheet.js';
 import { initQuickZoom, singleTap } from './gestures.js';
 import { initI18n, t, tn, lang } from './i18n.js';
 import { rate as rateAir, worst as worstAir } from './air.js';
+import { esc } from './dom.js';
 import { SITE } from './site.js';
 
 // Interface language first, so everything drawn below can use t() and tn().
@@ -35,7 +36,6 @@ const L = window.L;
 const $ = (s, el = document) => el.querySelector(s);
 // 'Benches' -> 'Bench', 'Libraries' -> 'Library', 'Outdoor fitness' stays.
 const one = (s) => s.replace(/(ch|sh)es$/, '$1').replace(/ies$/, 'y').replace(/([^s])s$/, '$1');
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- state in the URL: #p=lat,lon&b=base&l=a,b&t=profile.value&sc=maxcloud ----------
 function readHash() {
@@ -855,7 +855,7 @@ function buildDrawer() {
   const groups = STRATA.filter((s) => s.id !== 'nearby').map((s) => {
     const items = OVERLAYS.filter((o) => o.group === s.id);
     if (!items.length) return '';
-    return `<h3 style="--c:var(--${s.id})"><span class="dot">${ui(s.id).emoji}</span>${esc(s.name)}</h3>` + items.map((o) => `
+    return `<h3 style="--c:var(--${s.id})"><span class="dot">${ui(s.id).emoji}</span>${esc(t(`stratum.${s.id}`))}</h3>` + items.map((o) => `
       <label class="row" data-layer="${o.id}" title="${esc(o.explain || '')}" style="--c:var(--${s.id})">
         <input type="checkbox" value="${o.id}"><span class="switch"></span><span class="label">${esc(tn(o.name))}</span><em class="status"></em>
       </label>${o.kind === 'sentinel' ? satOptsHtml() : ''}`).join('') + (s.id === 'sky' ? VRESTO_BTN : '');
@@ -926,7 +926,6 @@ const WMO = {
   95: 'thunderstorm', 96: 'thunderstorm with hail', 99: 'thunderstorm with heavy hail',
 };
 const wmoEmoji = (c) => (c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 67 ? '🌧️' : c <= 77 ? '🌨️' : c <= 82 ? '🌦️' : c <= 86 ? '🌨️' : '⛈️');
-const WORLDCOVER = { 10: 'Trees', 20: 'Shrubland', 30: 'Grassland', 40: 'Cropland', 50: 'Built-up', 60: 'Bare or sparse vegetation', 70: 'Snow and ice', 80: 'Open water', 90: 'Herbaceous wetland', 95: 'Mangroves', 100: 'Moss and lichen' };
 const WORLDCOVER_EMOJI = { 10: '🌳', 20: '🌿', 30: '🌾', 40: '🚜', 50: '🏘️', 60: '🏜️', 70: '❄️', 80: '🌊', 90: '🪷', 95: '🌴', 100: '🍄' };
 const AQI = [[20, 'good', '😊'], [40, 'fair', '🙂'], [60, 'moderate', '😐'], [80, 'poor', '😷'], [100, 'very_poor', '😫'], [Infinity, 'extremely_poor', '☠️']];
 // One row per pollutant: plain name, what it is, a coloured level and a bar over the EEA bands (js/air.js).
@@ -945,7 +944,6 @@ function fieldName(s) {
   const en = GLOSSARY[k.toLowerCase()];
   return en ? `<span title="${esc(k)}">${esc(en[0].toUpperCase() + en.slice(1))}</span>` : esc(k);
 }
-const BORING = /^(fid|gid|id|objectid|oidn|uidn|shape.*|geom.*|the_geom|bbox|ogc_fid|lengte|oppervl|area|perimeter|versie.*|datum.*|lbl.*|grbref|grb.*ref|uri|url|link|kleur|color|style.*)$/i;
 
 // Some values read better formatted: areas, dates, decibel classes.
 const FIELD_FMT = {
@@ -982,7 +980,7 @@ function section(s, i) {
   const u = ui(s.id);
   return `<section class="stratum s-${s.id}" id="st-${s.id}" style="--i:${i}">
     <span class="badge" aria-hidden="true">${u.emoji}</span>
-    <header><span class="depth">${esc(u.depth)}</span><h2>${esc(s.name)}</h2><p>${esc(s.tagline)}</p></header>
+    <header><span class="depth">${esc(u.depth)}</span><h2>${esc(t(`stratum.${s.id}`))}</h2><p>${esc(t(`stratum.${s.id}.tagline`))}</p></header>
     <div class="cards"></div>
   </section>`;
 }
@@ -996,8 +994,8 @@ function updateProgress() {
   const finished = total && done >= total;
   box.classList.toggle('done', !!finished);
   $('#progress-text').textContent = finished
-    ? `✓ ${total - failed} of ${total} readings${failed ? ` · ${failed} out of reach` : ''}`
-    : `Drilling… ${done} of ${total}`;
+    ? `✓ ${t('progress.done', { ok: total - failed, total })}${failed ? ` · ${t('progress.unreachable', { n: failed })}` : ''}`
+    : t('progress.drilling', { done, total });
 }
 
 // Links that let anyone double-check a card against the publisher: the raw answer and a viewer.
@@ -1351,7 +1349,7 @@ async function drill(lat, lon, { pan = false } = {}) {
     $('#core-where').textContent = `${n.area ? `${n.area} · ` : ''}${lat.toFixed(5)}° N, ${lon.toFixed(5)}° E`;
   }).catch(() => {});
   $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button><button type="button" class="flag flag-add" data-suggest>${esc(t('suggest.button'))}</button> <span class="core-lookup">🔎 Check by hand: ${[...new Map(Object.values(LOOKUP).map((l) => [l.text, l])).values()].map((l) => `<a target="_blank" rel="noopener" href="${esc(l.url(lat, lon))}">${esc(l.text)}</a>`).join(' · ')}</span>`;
-  $('#core-nav').innerHTML = STRATA.map((s) => `<button type="button" data-go="${s.id}" style="--c:var(--${s.id})">${ui(s.id).emoji} ${esc(s.id === 'nearby' ? 'Nearby' : s.name)}</button>`).join('');
+  $('#core-nav').innerHTML = STRATA.map((s) => `<button type="button" data-go="${s.id}" style="--c:var(--${s.id})">${ui(s.id).emoji} ${esc(t(s.id === 'nearby' ? 'stratum.nearby.tab' : `stratum.${s.id}`))}</button>`).join('');
   $('#strata').after($('#core-links')); // out of the way before the readings are replaced
   $('#strata').innerHTML = STRATA.map(section).join('');
   placeCoreLinks();

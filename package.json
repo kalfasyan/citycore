@@ -18,6 +18,7 @@
     "js/city.js",
     "js/config.js",
     "js/data.js",
+    "js/geo.js",
     "js/net.js",
     "js/satellite.js",
     "js/site.js",

@@ -13,9 +13,12 @@ the nearest toilet, playground and bus stop within a 15-minute walk.
 [**▶ Try the Leuven map**](https://kalfasyan.github.io/citycore/) · [Bring it to your city](docs/NEW-CITY.md) · [For AI agents](AGENTS.md)
 
 **Live in Leuven?** [Open the map](https://kalfasyan.github.io/citycore/), click your street, and see what it gets wrong.
-Free, in English and Dutch, no account, no tracking. [Tell us what's missing](https://github.com/kalfasyan/citycore/issues/60).
+Free, in English, Dutch and French, no account, no tracking. [Tell us what's missing](https://github.com/kalfasyan/citycore/issues/60).
 
-<img src="docs/screenshots/leuven-desktop.jpg" alt="The Leuven map: everything within a 15-minute walk of a street in the centre, with its cityScore of 73 and the nearest toilet, AED and park on the right" width="860">
+<img src="docs/media/citycore-demo.gif" alt="A 15-second tour of the Leuven map: the nearest toilets, a 15-minute walk, flood risk, traffic noise, the cityScore, and the map on a phone in English and Dutch" width="860">
+
+<a href="docs/media/citycore-trailer.mp4"><img src="docs/media/citycore-trailer-poster.jpg" alt="Play the one-minute narrated trailer" width="420"></a><br>
+<sub>▶ <a href="docs/media/citycore-trailer.mp4">Watch the one-minute trailer, with voice-over</a></sub>
 
 </div>
 

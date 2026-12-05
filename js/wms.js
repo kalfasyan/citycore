@@ -6,6 +6,10 @@ const capsCache = new Map();
 const TIMEOUT = 12000;
 
 // All requests go through politeFetch (js/net.js): per-host pacing, retries on 429/5xx, caching.
+// Feature info fields that say nothing to a citizen (ids, geometry, styling, bookkeeping), left out of
+// cards unless a layer lists its `fields`. Used by the map (js/main.js) and the library (lib/datasets.js).
+export const BORING_FIELDS = /^(fid|gid|id|objectid|oidn|uidn|shape.*|geom.*|the_geom|bbox|ogc_fid|lengte|oppervl|area|perimeter|versie.*|datum.*|lbl.*|grbref|grb.*ref|uri|url|link|kleur|color|style.*)$/i;
+
 export function fetchWithTimeout(url, opts = {}, ms = TIMEOUT) {
   return politeFetch(url, opts, ms);
 }

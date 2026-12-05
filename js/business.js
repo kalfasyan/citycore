@@ -9,9 +9,9 @@ import { loadBusinesses } from './data.js';
 import { openNow } from './hours.js';
 import { withEdit, editNoteHtml, placeTarget } from './suggest.js';
 import { toggleUnverified, chipCount } from './unverified.js';
+import { esc } from './dom.js';
 
 const L = window.L;
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const layers = {};
 const data = {};
 let ctx = null;

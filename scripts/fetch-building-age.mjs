@@ -26,6 +26,7 @@ import { CITY, BUILDING_AGE } from '../js/config.js';
 import { politeFetch } from '../js/net.js';
 import { insideLines } from '../js/found-core.js';
 import { PERIODS, HOME_TYPES, lambert2008ToLatLon, simplify } from '../lib/building-age.js';
+import { r5 } from '../js/geo.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -38,7 +39,6 @@ const fromDir = fromAt >= 0 ? args[fromAt + 1] : null;
 const FIN = (y) => `https://opendata.fin.belgium.be/download/datasets/857b351e-51ca-11eb-a86d-3448ed25ad7c_${y}0101_csv_NA_01000.zip`;
 const SECTORS = (y) => `https://statbel.fgov.be/sites/default/files/files/opendata/Statistische%20sectoren/sh_statbel_statistical_sectors_3812_${y}0101.geojson.zip`;
 const TOLERANCE = 6; // metres: outlines are simplified this much before saving (keeps the file small)
-const r5 = (x) => Math.round(x * 1e5) / 1e5; // about 1 m
 
 if (!BUILDING_AGE?.file) {
   console.log(`${CITY.id}: no BUILDING_AGE in its city file; nothing to do.`);

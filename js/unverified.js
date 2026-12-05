@@ -13,9 +13,9 @@ import { onMap, settleUnverified, byKind } from './found-core.js';
 import { osmLinks, placeTarget } from './suggest-core.js';
 import { withEdit, editNoteHtml, editsReady, approvedEdits, visitorPlaces, visitorMarker } from './suggest.js';
 import { t } from './i18n.js';
+import { esc } from './dom.js';
 
 const L = window.L;
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = (u) => (/^https?:\/\//i.test(u) ? u : /^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(u || '') ? `https://${u}` : '');
 
 let file = null;   // promise of {release, places}, or of null when the city has no copy

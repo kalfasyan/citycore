@@ -19,6 +19,7 @@
 // at one spot), so several reports on the same thing add up like votes.
 import { politeFetch } from './net.js';
 import { CITY } from './config.js';
+import { esc } from './dom.js';
 import { SITE } from './site.js';
 
 export const REPORT = {
@@ -62,7 +63,6 @@ const KINDS = [
 ];
 
 const $ = (s, el = document) => el.querySelector(s);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let ctx = null;
 

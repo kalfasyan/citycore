@@ -5,6 +5,8 @@
 //
 // No browser globals here, so the tests and the refresh script can use it in Node.
 
+import { r5, distanceLatLon } from './geo.js';
+
 // Lowercase ASCII words: accents off, anything else a space. "Rue de l'Église" -> "rue de l eglise".
 export const normStreet = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -17,13 +19,7 @@ export const SKIP_HIGHWAY = /^(proposed|construction|abandoned|razed|disused|pla
 // The places a street is "in", so two streets with one name can be told apart.
 export const AREA_PLACES = ['city', 'town', 'village', 'suburb', 'quarter', 'borough'];
 
-const r5 = (v) => Math.round(v * 1e5) / 1e5;
-const rad = Math.PI / 180;
-function metres(a, b) {
-  const x = (b[1] - a[1]) * rad * Math.cos(((a[0] + b[0]) / 2) * rad);
-  const y = (b[0] - a[0]) * rad;
-  return Math.sqrt(x * x + y * y) * 6371000;
-}
+const metres = distanceLatLon;
 
 // Douglas-Peucker on [lat, lon] points, tolerance in metres: a street line light enough to ship.
 export function simplify(pts, tol = 4) {
