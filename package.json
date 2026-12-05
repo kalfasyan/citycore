@@ -19,6 +19,7 @@
     "js/config.js",
     "js/data.js",
     "js/geo.js",
+    "js/housing.js",
     "js/net.js",
     "js/satellite.js",
     "js/site.js",

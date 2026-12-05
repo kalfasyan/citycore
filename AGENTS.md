@@ -230,8 +230,8 @@ js/find.js:              The search box: kinds of place, streets (suggested whil
 js/streets.js:           Street list from the OSM copy (data/osm/<id>/streets.json) and its matching.
 js/net.js:               politeFetch(): per-host pacing, retries, caching.
 js/i18n.js:              t(), tn() (city name translations), language pick, switcher. Texts in locales/<code>.json.
-js/home.js:              Home prices (Belgian Statbel shape). Used only when the city has HOUSING.
-js/housing.js:           Home price providers and the countries each covers (check-city reads it).
+js/home.js:              The Home cards and price map. Used only when the city has HOUSING; names no place.
+js/housing.js:           Home price providers: countries covered, script, and the words the cards use for each.
 js/legend.js:            Map key. Global layers' keys; a city layer brings its own as `legend` in its overlay.
 js/stopwords.js:         Words search and name matching ignore, per language in CITY.languages, plus the city's name.
 lib/, cli/:              JSON library and CLI (node cli/citycore.js help).
@@ -243,7 +243,7 @@ data/osm/<id>/:          Saved OpenStreetMap layers per city, refreshed weekly b
 data/overture/<id>/:     Overture Maps places inside the city that OSM lacks: offered in the Add a missing place form, and the
                          surest drawn on the map as unverified pins (js/unverified.js); refreshed monthly.
 scripts/:                new-city, check-city, smoke, fetch-osm, fetch-feeds, list-cities, i18n-check,
-                         clip-worldcover.py (land cover copy), fetch-housing (Leuven only),
+                         clip-worldcover.py (land cover copy), fetch-housing (the Statbel provider, any city with HOUSING.statbel),
                          fetch-overture.py + overture-gaps (places OSM lacks, for the Add a missing place form).
 test/:                   npm test (node --test, no dependencies, no network).
 js/suggest.js:           "Add a missing place" form and the approved-places layer (docs/PLACES.md).
@@ -294,7 +294,10 @@ docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, API, REPORTS, PLA
 Do not try these inside a city task; mention them to the human instead.
 
 - **Home prices outside Belgium.** The only provider in `js/housing.js` is Statbel (BE); `check-city`
-  says so for any other country. Another country needs a new provider; until then `HOUSING = null`.
+  says so for any other country. Another country needs a new provider (an entry in `js/housing.js` and a
+  script that writes the same two files); until then `HOUSING = null`. A Belgian city can use Statbel
+  with its own `HOUSING` (copy Leuven's: its rows to open, outlines URL, cards' text) and a run of
+  `CITYCORE_CITY=<id> node scripts/fetch-housing.mjs`.
 - **Mistake reports.** `js/report.js` sends every city's reports to one Supabase project (with
   coordinates). A fork that wants its own inbox changes `REPORT` there (docs/REPORTS.md).
   Places added by visitors use the same project (docs/PLACES.md).

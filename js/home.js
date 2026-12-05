@@ -1,17 +1,20 @@
 // Buying, renting and safety: official figures only, at the level they are published.
 //
-// Sale prices are Statbel's quarterly median prices per municipality (be.STAT), saved in
-// data/housing.json by scripts/fetch-housing.mjs, with the municipality outlines in
-// data/municipalities.geojson. Both files are served with the site, so this costs the
-// publishers nothing at runtime. Nothing here is modelled or estimated: where Statbel
-// publishes no figure, neither do we.
+// Sale prices are a provider's median prices per area (js/housing.js; today Statbel's quarterly
+// medians per municipality), saved in the city's HOUSING.prices file with the area outlines in
+// HOUSING.areas. Both files are served with the site, so this costs the publishers nothing at
+// runtime. Nothing here is modelled or estimated: where the provider publishes no figure, neither
+// do we. Everything local (areas to compare with, the rent and safety cards) is in the city file.
 import { HOUSING } from './config.js';
+import { housingProvider } from './housing.js';
+
+const P = housingProvider(HOUSING);
 
 let ready = null;
 export function loadHousing() {
   ready ||= Promise.all([
-    fetch('data/housing.json').then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }),
-    fetch('data/municipalities.geojson').then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }),
+    fetch(HOUSING.prices).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }),
+    fetch(HOUSING.areas).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }),
   ]).then(([prices, areas]) => ({ prices, areas }));
   return ready;
 }
@@ -20,7 +23,7 @@ const eur = (v) => `€\u00a0${Math.round(v / 1000).toLocaleString('en-GB')}k`;
 const eurFull = (v) => `€\u00a0${v.toLocaleString('en-GB')}`;
 const quarterLabel = (q) => q.replace(/^(\d{4})-Q(\d)$/, 'Q$2 $1');
 
-// The most recent quarter, among the last four, for which Statbel published a median.
+// The most recent quarter, among the last four, for which the provider published a median.
 export function latest(prices, typeId, area) {
   const vals = prices.types[typeId]?.values[area] || [];
   const qs = prices.quarters;
@@ -76,13 +79,14 @@ export function priceLayer(L, data, typeId, esc) {
 // ---------- the core sample cards ----------
 // `card(stratum, key, title, source, check)` is main.js's card factory.
 export function homeCards({ card, esc, lat, lon, alive }) {
-  const priceCard = card('home', 'prices', 'What homes sell for here', 'statbel',
-    Object.values(HOUSING.types).map((t) => ({ text: `be.STAT: ${t.short}`, href: t.url })));
+  const types = Object.values(HOUSING.types);
+  const priceCard = card('home', 'prices', 'What homes sell for here', P.source,
+    types.map((t) => ({ text: `${P.table}: ${t.short}`, href: t.url })));
   loadHousing().then((data) => {
     if (!alive()) return;
     const { prices, areas } = data;
     const muni = municipalityAt(areas, lat, lon);
-    if (!muni) return priceCard.set(`<p class="muted">This spot is outside the Leuven arrondissement, which is all this map has prices for.</p>`);
+    if (!muni) return priceCard.set(`<p class="muted">${esc(HOUSING.outside || 'This spot is outside the areas this map has prices for.')}</p>`);
     const qs = prices.quarters;
     const rows = Object.entries(HOUSING.types).map(([id, t]) => {
       const vals = prices.types[id]?.values[muni] || [];
@@ -94,22 +98,24 @@ export function homeCards({ card, esc, lat, lon, alive }) {
       const bars = vals.map((v, i) => `<i class="${v == null ? 'gap' : ''}" style="height:${v == null ? 100 : 30 + ((v - lo) / span) * 70}%;--n:${i}" title="${quarterLabel(qs[i])}: ${v == null ? 'not published' : eurFull(v)}"></i>`).join('');
       return `<li><span class="emo" aria-hidden="true">${t.icon}</span><div>
         <p><b>${esc(t.short)}</b> ${x ? `<span class="price">${eur(x.v)}</span> <small>median, ${quarterLabel(x.q)}</small>` : '<small class="muted">too few sales in the last year to publish</small>'}</p>
-        ${x ? `<p class="vs">Arrondissement ${ref('Arrondissement Leuven')} · Flanders ${ref('Vlaams Gewest')}</p>` : ''}
+        ${x && HOUSING.compare?.length ? `<p class="vs">${HOUSING.compare.map((c) => `${esc(c.label)} ${ref(c.area)}`).join(' · ')}</p>` : ''}
         <div class="pbars" aria-label="Median price per quarter, ${quarterLabel(qs[0])} to ${quarterLabel(qs[qs.length - 1])}">${bars}</div></div></li>`;
     }).join('');
-    priceCard.set(`<p class="big">🏡 ${esc(muni)} <small>· whole municipality</small></p>
+    const merged = HOUSING.mergedAreas?.[muni];
+    priceCard.set(`<p class="big">🏡 ${esc(muni)} <small>· whole ${esc(P.area)}</small></p>
       <ul class="prices">${rows}</ul>
       <div class="bars-axis"><span>${quarterLabel(qs[0])}</span><span>${quarterLabel(qs[qs.length - 1])}</span></div>
-      <p class="explain">Median price in registered sales (notarial deeds), not asking prices. Statbel publishes these per municipality, so ${muni === 'Leuven' ? 'Heverlee, Kessel-Lo, Wilsele, Wijgmaal and the centre all share one figure' : 'the whole municipality shares one figure'}. Grey bars are quarters with too few sales for Statbel to publish a median. Half the homes sold for more, half for less; a single house can be far off. Saved from be.STAT on ${esc(prices.fetched)}.</p>`);
-  }).catch(() => alive() && priceCard.fail('The saved price table could not be loaded.', { href: HOUSING.types.houses.url, text: 'Open it on be.STAT' }));
+      <p class="explain">${P.explain({ shared: merged ? `${esc(merged)} all share one figure` : `the whole ${esc(P.area)} shares one figure`, fetched: esc(prices.fetched) })}</p>`);
+  }).catch(() => alive() && priceCard.fail('The saved price table could not be loaded.', { href: types[0].url, text: `Open it on ${P.table}` }));
 
-  const rent = card('home', 'rent', 'Renting', 'flanders', [{ text: 'Huurschatter', href: HOUSING.links.huurschatter }, { text: 'Rent rules (vlaanderen.be)', href: HOUSING.links.rentRules }]);
-  rent.set(`<p>We found no official source that publishes typical rents for Leuven's neighbourhoods, or even for the city as a whole, so we show none rather than guess.</p>
-    <p>For a specific home, try the <a href="${HOUSING.links.huurschatter}" target="_blank" rel="noopener">Huurschatter</a> rent estimator, which the Flemish government's <a href="${HOUSING.links.rentRules}" target="_blank" rel="noopener">page on rents</a> links to.</p>
-    <p class="explain">Rent ads (Immoweb and others) show asking rents for new leases, which are often higher than what sitting tenants pay.</p>`);
+  textCard(card, 'rent', 'Renting', HOUSING.rent);
+  textCard(card, 'safety', 'Safety', HOUSING.safety);
+}
 
-  const safe = card('home', 'safety', 'Safety', 'police', [{ text: 'Police crime statistics', href: HOUSING.links.police }, { text: 'Stadsmonitor Leuven', href: HOUSING.links.stadsmonitor }]);
-  safe.set(`<p>The Federal Police publish registered crime <b>per municipality</b>, not per street or neighbourhood, so this map cannot say whether one part of Leuven is safer than another.</p>
-    <p>For Leuven as a whole, see the <a href="${HOUSING.links.police}" target="_blank" rel="noopener">police crime statistics</a> (by type of offence and year), and the city's <a href="${HOUSING.links.stadsmonitor}" target="_blank" rel="noopener">Stadsmonitor</a> resident survey, with results for 8 city districts, including how safe people feel in their neighbourhood.</p>
-    <p class="explain">Registered crime counts reports, not risk: a city with a busy station, nightlife, many students and visitors records more offences than its residents alone would suggest.</p>`);
+// A card of plain text the city writes itself (HOUSING.rent, HOUSING.safety): { source, links,
+// text: [paragraphs, HTML], explain }. null or missing hides the card.
+function textCard(card, key, title, c) {
+  if (!c) return;
+  const html = [...(c.text || []).map((p) => `<p>${p}</p>`), ...(c.explain ? [`<p class="explain">${c.explain}</p>`] : [])];
+  card('home', key, title, c.source, c.links || []).set(html.join('\n    '));
 }

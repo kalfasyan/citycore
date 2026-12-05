@@ -75,7 +75,12 @@ export const TRANSIT = { providers: ['transitous'], radius: 400 };
 
 // ---------- 5. Home prices (optional) ----------
 // null hides the Home stratum. To show prices, the country needs a provider in js/housing.js
-// (today: statbel for BE); then HOUSING = { provider, ... } as in cities/leuven/city.js.
+// (today: statbel for BE). Then, as in cities/leuven/city.js:
+// { provider, prices: 'data/housing/<id>.json', areas: 'data/housing/<id>-areas.geojson',
+//   types: { <id>: { short, name, icon, url } }, colors: [cheap, dear], outside: 'text',
+//   compare: [{ label, area }], mergedAreas: { <area>: 'places that share its figure' },
+//   rent: { source, links, text: [paragraphs], explain } or null, safety: (same) or null,
+//   <provider>: { the provider's settings for this city, read by its script } }
 export const HOUSING = null;
 // When homes were built, per neighbourhood (Belgium only, from the land register): { file }, saved by
 // scripts/fetch-building-age.mjs. See cities/leuven/city.js. null for every other country.
