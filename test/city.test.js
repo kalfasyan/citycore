@@ -65,7 +65,9 @@ test('Leuven covers Herent, Korbeek-Lo and Linden too', LEUVEN_ONLY, async () =>
   assert.deepEqual(CITY_AREAS.map((a) => a.name), ['Leuven', 'Herent', 'Korbeek-Lo', 'Linden']);
   // One Overpass union, so every city-wide query (places, shops, streets, the walking graph) takes in all four.
   assert.match(CITY_REL, /^\(.*;\)$/);
-  for (const a of CITY_AREAS) assert.ok(CITY_REL.includes(`["admin_level"="${a.adminLevel}"]["name"="${a.name}"]`), a.name);
+  // An area with a relation id is asked by id (exact); the others by name and admin_level.
+  for (const a of CITY_AREAS) assert.ok(CITY_REL.includes(a.relation ? `rel(${a.relation})` : `["admin_level"="${a.adminLevel}"]["name"="${a.name}"]`), a.name);
+  assert.ok(CITY_REL.includes('rel(196311)'), 'Leuven itself by its relation id');
   // The extra areas are looked up inside the map's pan box, so a namesake elsewhere never matches.
   assert.ok(CITY_REL.includes(`["name"="Linden"](${CITY.maxBounds.flat().join(',')})`));
 });

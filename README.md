@@ -100,7 +100,7 @@ See [docs/API.md](docs/API.md) and a toy [house rater](examples/rate-house.js).
 | [HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) | Architecture, polite API use, languages, satellite, home prices |
 | [SCORING.md](docs/SCORING.md) | How the cityScore is worked out, every number explained |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Fix a place, report a mistake, translate, or send code |
-| [DATA.md](docs/DATA.md) | Every Leuven dataset, its endpoint, licence and check date |
+| [cities/leuven/DATA.md](cities/leuven/DATA.md) | Every Leuven dataset, its endpoint, licence and check date (each city keeps its own `cities/<id>/DATA.md`) |
 | [API.md](docs/API.md) | Library and command line |
 | [REPORTS.md](docs/REPORTS.md) | Mistake reports and their database |
 | [PLACES.md](docs/PLACES.md) | Places added by visitors, and reviewing them |
