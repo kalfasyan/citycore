@@ -33,7 +33,7 @@ jobs:
         run: git ls-files '*.js' '*.mjs' | grep -v '^vendor/' | xargs -n1 node --check
       - name: Tests (default city)
         run: npm test
-      - name: Tests (_template profile, Leuven-only tests skip)
+      - name: Tests (_template profile; tests tied to the default city skip)
         run: npm test
         env:
           CITYCORE_CITY: _template
