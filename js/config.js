@@ -141,6 +141,8 @@ function withCityPlaces(list, extras = {}) {
 export const PLACES = withCityPlaces(GLOBAL_PLACES, city.PLACE_EXTRAS);
 /** Ids of the global overlays, which a city must not reuse. */
 export const GLOBAL_OVERLAY_IDS = GLOBAL_OVERLAYS.map((o) => o.id);
+/** The shared overlays a given city shows (the land cover layer only where the city has its own copy). */
+export const globalOverlaysFor = (city) => GLOBAL_OVERLAYS.filter((o) => o.id !== 'worldcover' || city?.worldcover);
 /** Ids of the global place kinds, for `PLACE_EXTRAS.patch` keys and `add[].after` (see lib/validate-city.js). */
 export const GLOBAL_PLACE_IDS = GLOBAL_PLACES.map((p) => p.id);
 export const RECYCLING_PARKS = city.RECYCLING_PARKS || [];
