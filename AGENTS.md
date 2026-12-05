@@ -301,8 +301,8 @@ them inside a city task, mention them to the human instead.
   with its own `HOUSING` (copy Leuven's: its rows to open, outlines URL, cards' text) and a run of
   `CITYCORE_CITY=<id> node scripts/fetch-housing.mjs`.
 - **Mistake reports.** `js/report.js` sends every city's reports to one Supabase project (with
-  coordinates). A fork that wants its own inbox changes `REPORT` there (docs/REPORTS.md).
-  Places added by visitors use the same project (docs/PLACES.md).
+  coordinates and the city id; each city reads only its own counts). A fork that wants its own inbox
+  changes `SITE.supabase` in `js/site.js` (docs/REPORTS.md). Places added by visitors use the same project (docs/PLACES.md).
 - **Publishing another city as the default site.** Only when the human asks (rule 9): set `DEFAULT_CITY`
   in `js/city.js`, then `npm run brand` rewrites the static texts of `index.html` (CONTRIBUTING.md,
   "Running your own copy").
