@@ -22,7 +22,7 @@ Free, in English, Dutch and French, no account, no tracking. [Tell us what's mis
 
 <sub><b>Or the one-minute trailer, with sound</b></sub><br>
 <a href="https://kalfasyan.github.io/citycore/trailer.html"><img src="docs/media/citycore-trailer-poster.jpg" alt="Play the one-minute trailer with voice-over" width="560"></a><br>
-<sub><a href="https://kalfasyan.github.io/citycore/trailer.html">▶ Play in your browser</a> · <a href="https://kalfasyan.github.io/citycore/docs/media/citycore-trailer.mp4" download>⬇ Download (MP4, 5 MB)</a></sub>
+<sub><a href="https://kalfasyan.github.io/citycore/trailer.html">▶ Play in your browser</a> · <a href="https://raw.githubusercontent.com/kalfasyan/citycore/main/docs/media/citycore-trailer.mp4">⬇ Download (MP4, 5 MB)</a></sub>
 
 </div>
 
