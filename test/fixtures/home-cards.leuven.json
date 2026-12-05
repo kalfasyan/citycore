@@ -1,0 +1,1474 @@
+{
+ "cards": {
+  "outside": {
+   "lat": 50.5,
+   "lon": 3.5,
+   "cards": {
+    "prices": {
+     "stratum": "home",
+     "title": "What homes sell for here",
+     "source": "statbel",
+     "checks": [
+      {
+       "text": "be.STAT: Terraced or semi-detached house",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=ebb1c75a-bad0-4794-b5da-698c5c950103"
+      },
+      {
+       "text": "be.STAT: Detached house",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=fa9b51ee-1887-43a7-8954-96a5c73425b5"
+      },
+      {
+       "text": "be.STAT: Apartment",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=cdca21fd-2a16-44d8-ba60-7cd8f160defc"
+      }
+     ],
+     "html": "<p class=\"muted\">This spot is outside the Leuven arrondissement, which is all this map has prices for.</p>"
+    },
+    "rent": {
+     "stratum": "home",
+     "title": "Renting",
+     "source": "flanders",
+     "checks": [
+      {
+       "text": "Huurschatter",
+       "href": "https://www.huurschatter.be"
+      },
+      {
+       "text": "Rent rules (vlaanderen.be)",
+       "href": "https://www.vlaanderen.be/de-huurprijs"
+      }
+     ],
+     "html": "<p>We found no official source that publishes typical rents for Leuven's neighbourhoods, or even for the city as a whole, so we show none rather than guess.</p>\n    <p>For a specific home, try the <a href=\"https://www.huurschatter.be\" target=\"_blank\" rel=\"noopener\">Huurschatter</a> rent estimator, which the Flemish government's <a href=\"https://www.vlaanderen.be/de-huurprijs\" target=\"_blank\" rel=\"noopener\">page on rents</a> links to.</p>\n    <p class=\"explain\">Rent ads (Immoweb and others) show asking rents for new leases, which are often higher than what sitting tenants pay.</p>"
+    },
+    "safety": {
+     "stratum": "home",
+     "title": "Safety",
+     "source": "police",
+     "checks": [
+      {
+       "text": "Police crime statistics",
+       "href": "https://www.politie.be/statistieken/nl/criminaliteit"
+      },
+      {
+       "text": "Stadsmonitor Leuven",
+       "href": "https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor"
+      }
+     ],
+     "html": "<p>The Federal Police publish registered crime <b>per municipality</b>, not per street or neighbourhood, so this map cannot say whether one part of Leuven is safer than another.</p>\n    <p>For Leuven as a whole, see the <a href=\"https://www.politie.be/statistieken/nl/criminaliteit\" target=\"_blank\" rel=\"noopener\">police crime statistics</a> (by type of offence and year), and the city's <a href=\"https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor\" target=\"_blank\" rel=\"noopener\">Stadsmonitor</a> resident survey, with results for 8 city districts, including how safe people feel in their neighbourhood.</p>\n    <p class=\"explain\">Registered crime counts reports, not risk: a city with a busy station, nightlife, many students and visitors records more offences than its residents alone would suggest.</p>"
+    }
+   }
+  },
+  "Leuven": {
+   "lat": 50.88414,
+   "lon": 4.70537,
+   "cards": {
+    "prices": {
+     "stratum": "home",
+     "title": "What homes sell for here",
+     "source": "statbel",
+     "checks": [
+      {
+       "text": "be.STAT: Terraced or semi-detached house",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=ebb1c75a-bad0-4794-b5da-698c5c950103"
+      },
+      {
+       "text": "be.STAT: Detached house",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=fa9b51ee-1887-43a7-8954-96a5c73425b5"
+      },
+      {
+       "text": "be.STAT: Apartment",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=cdca21fd-2a16-44d8-ba60-7cd8f160defc"
+      }
+     ],
+     "html": "<p class=\"big\">🏡 Leuven <small>· whole municipality</small></p>\n      <ul class=\"prices\"><li><span class=\"emo\" aria-hidden=\"true\">🏘️</span><div>\n        <p><b>Terraced or semi-detached house</b> <span class=\"price\">€ 474k</span> <small>median, Q2 2026</small></p>\n        <p class=\"vs\">Arrondissement € 359k · Flanders € 328k</p>\n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"\" style=\"height:30%;--n:0\" title=\"Q2 2023: € 410,000\"></i><i class=\"\" style=\"height:55.328947368421055%;--n:1\" title=\"Q3 2023: € 437,500\"></i><i class=\"\" style=\"height:54.4078947368421%;--n:2\" title=\"Q4 2023: € 436,500\"></i><i class=\"\" style=\"height:92.17105263157896%;--n:3\" title=\"Q1 2024: € 477,500\"></i><i class=\"\" style=\"height:41.973684210526315%;--n:4\" title=\"Q2 2024: € 423,000\"></i><i class=\"\" style=\"height:71.44736842105263%;--n:5\" title=\"Q3 2024: € 455,000\"></i><i class=\"\" style=\"height:47.5%;--n:6\" title=\"Q4 2024: € 429,000\"></i><i class=\"\" style=\"height:57.171052631578945%;--n:7\" title=\"Q1 2025: € 439,500\"></i><i class=\"\" style=\"height:66.84210526315789%;--n:8\" title=\"Q2 2025: € 450,000\"></i><i class=\"\" style=\"height:66.84210526315789%;--n:9\" title=\"Q3 2025: € 450,000\"></i><i class=\"\" style=\"height:80.65789473684211%;--n:10\" title=\"Q4 2025: € 465,000\"></i><i class=\"\" style=\"height:100%;--n:11\" title=\"Q1 2026: € 486,000\"></i><i class=\"\" style=\"height:88.94736842105263%;--n:12\" title=\"Q2 2026: € 474,000\"></i></div></div></li><li><span class=\"emo\" aria-hidden=\"true\">🏡</span><div>\n        <p><b>Detached house</b> <span class=\"price\">€ 571k</span> <small>median, Q2 2026</small></p>\n        <p class=\"vs\">Arrondissement € 435k · Flanders € 445k</p>\n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"\" style=\"height:31.458333333333332%;--n:0\" title=\"Q2 2023: € 498,000\"></i><i class=\"\" style=\"height:57.22222222222222%;--n:1\" title=\"Q3 2023: € 551,000\"></i><i class=\"\" style=\"height:47.013888888888886%;--n:2\" title=\"Q4 2023: € 530,000\"></i><i class=\"\" style=\"height:30%;--n:3\" title=\"Q1 2024: € 495,000\"></i><i class=\"\" style=\"height:76.42361111111111%;--n:4\" title=\"Q2 2024: € 590,500\"></i><i class=\"\" style=\"height:39.72222222222222%;--n:5\" title=\"Q3 2024: € 515,000\"></i><i class=\"\" style=\"height:100%;--n:6\" title=\"Q4 2024: € 639,000\"></i><i class=\"\" style=\"height:45.3125%;--n:7\" title=\"Q1 2025: € 526,500\"></i><i class=\"\" style=\"height:48.22916666666667%;--n:8\" title=\"Q2 2025: € 532,500\"></i><i class=\"\" style=\"height:81.64930555555556%;--n:9\" title=\"Q3 2025: € 601,250\"></i><i class=\"\" style=\"height:33.15972222222222%;--n:10\" title=\"Q4 2025: € 501,500\"></i><i class=\"\" style=\"height:71.80555555555556%;--n:11\" title=\"Q1 2026: € 581,000\"></i><i class=\"\" style=\"height:66.85354166666667%;--n:12\" title=\"Q2 2026: € 570,813\"></i></div></div></li><li><span class=\"emo\" aria-hidden=\"true\">🏢</span><div>\n        <p><b>Apartment</b> <span class=\"price\">€ 319k</span> <small>median, Q2 2026</small></p>\n        <p class=\"vs\">Arrondissement € 315k · Flanders € 269k</p>\n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"\" style=\"height:53.172413793103445%;--n:0\" title=\"Q2 2023: € 274,000\"></i><i class=\"\" style=\"height:40.84468965517242%;--n:1\" title=\"Q3 2023: € 261,232\"></i><i class=\"\" style=\"height:48.3448275862069%;--n:2\" title=\"Q4 2023: € 269,000\"></i><i class=\"\" style=\"height:63.793103448275865%;--n:3\" title=\"Q1 2024: € 285,000\"></i><i class=\"\" style=\"height:63.793103448275865%;--n:4\" title=\"Q2 2024: € 285,000\"></i><i class=\"\" style=\"height:30%;--n:5\" title=\"Q3 2024: € 250,000\"></i><i class=\"\" style=\"height:48.3448275862069%;--n:6\" title=\"Q4 2024: € 269,000\"></i><i class=\"\" style=\"height:60.89655172413793%;--n:7\" title=\"Q1 2025: € 282,000\"></i><i class=\"\" style=\"height:49.310344827586206%;--n:8\" title=\"Q2 2025: € 270,000\"></i><i class=\"\" style=\"height:51.724137931034484%;--n:9\" title=\"Q3 2025: € 272,500\"></i><i class=\"\" style=\"height:96.62068965517241%;--n:10\" title=\"Q4 2025: € 319,000\"></i><i class=\"\" style=\"height:100%;--n:11\" title=\"Q1 2026: € 322,500\"></i><i class=\"\" style=\"height:96.37931034482759%;--n:12\" title=\"Q2 2026: € 318,750\"></i></div></div></li></ul>\n      <div class=\"bars-axis\"><span>Q2 2023</span><span>Q2 2026</span></div>\n      <p class=\"explain\">Median price in registered sales (notarial deeds), not asking prices. Statbel publishes these per municipality, so Heverlee, Kessel-Lo, Wilsele, Wijgmaal and the centre all share one figure. Grey bars are quarters with too few sales for Statbel to publish a median. Half the homes sold for more, half for less; a single house can be far off. Saved from be.STAT on 2026-11-28.</p>"
+    },
+    "rent": {
+     "stratum": "home",
+     "title": "Renting",
+     "source": "flanders",
+     "checks": [
+      {
+       "text": "Huurschatter",
+       "href": "https://www.huurschatter.be"
+      },
+      {
+       "text": "Rent rules (vlaanderen.be)",
+       "href": "https://www.vlaanderen.be/de-huurprijs"
+      }
+     ],
+     "html": "<p>We found no official source that publishes typical rents for Leuven's neighbourhoods, or even for the city as a whole, so we show none rather than guess.</p>\n    <p>For a specific home, try the <a href=\"https://www.huurschatter.be\" target=\"_blank\" rel=\"noopener\">Huurschatter</a> rent estimator, which the Flemish government's <a href=\"https://www.vlaanderen.be/de-huurprijs\" target=\"_blank\" rel=\"noopener\">page on rents</a> links to.</p>\n    <p class=\"explain\">Rent ads (Immoweb and others) show asking rents for new leases, which are often higher than what sitting tenants pay.</p>"
+    },
+    "safety": {
+     "stratum": "home",
+     "title": "Safety",
+     "source": "police",
+     "checks": [
+      {
+       "text": "Police crime statistics",
+       "href": "https://www.politie.be/statistieken/nl/criminaliteit"
+      },
+      {
+       "text": "Stadsmonitor Leuven",
+       "href": "https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor"
+      }
+     ],
+     "html": "<p>The Federal Police publish registered crime <b>per municipality</b>, not per street or neighbourhood, so this map cannot say whether one part of Leuven is safer than another.</p>\n    <p>For Leuven as a whole, see the <a href=\"https://www.politie.be/statistieken/nl/criminaliteit\" target=\"_blank\" rel=\"noopener\">police crime statistics</a> (by type of offence and year), and the city's <a href=\"https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor\" target=\"_blank\" rel=\"noopener\">Stadsmonitor</a> resident survey, with results for 8 city districts, including how safe people feel in their neighbourhood.</p>\n    <p class=\"explain\">Registered crime counts reports, not risk: a city with a busy station, nightlife, many students and visitors records more offences than its residents alone would suggest.</p>"
+    }
+   }
+  },
+  "Herent": {
+   "lat": 50.91249,
+   "lon": 4.65046,
+   "cards": {
+    "prices": {
+     "stratum": "home",
+     "title": "What homes sell for here",
+     "source": "statbel",
+     "checks": [
+      {
+       "text": "be.STAT: Terraced or semi-detached house",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=ebb1c75a-bad0-4794-b5da-698c5c950103"
+      },
+      {
+       "text": "be.STAT: Detached house",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=fa9b51ee-1887-43a7-8954-96a5c73425b5"
+      },
+      {
+       "text": "be.STAT: Apartment",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=cdca21fd-2a16-44d8-ba60-7cd8f160defc"
+      }
+     ],
+     "html": "<p class=\"big\">🏡 Herent <small>· whole municipality</small></p>\n      <ul class=\"prices\"><li><span class=\"emo\" aria-hidden=\"true\">🏘️</span><div>\n        <p><b>Terraced or semi-detached house</b> <span class=\"price\">€ 380k</span> <small>median, Q2 2026</small></p>\n        <p class=\"vs\">Arrondissement € 359k · Flanders € 328k</p>\n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"\" style=\"height:30%;--n:0\" title=\"Q2 2023: € 340,000\"></i><i class=\"\" style=\"height:71.49484536082474%;--n:1\" title=\"Q3 2023: € 397,500\"></i><i class=\"\" style=\"height:76.90721649484536%;--n:2\" title=\"Q4 2023: € 405,000\"></i><i class=\"\" style=\"height:62.47422680412371%;--n:3\" title=\"Q1 2024: € 385,000\"></i><i class=\"gap\" style=\"height:100%;--n:4\" title=\"Q2 2024: not published\"></i><i class=\"\" style=\"height:85.20618556701031%;--n:5\" title=\"Q3 2024: € 416,500\"></i><i class=\"\" style=\"height:56.15979381443299%;--n:6\" title=\"Q4 2024: € 376,250\"></i><i class=\"\" style=\"height:37.21649484536083%;--n:7\" title=\"Q1 2025: € 350,000\"></i><i class=\"\" style=\"height:66.08247422680412%;--n:8\" title=\"Q2 2025: € 390,000\"></i><i class=\"\" style=\"height:100%;--n:9\" title=\"Q3 2025: € 437,000\"></i><i class=\"\" style=\"height:73.04639175257732%;--n:10\" title=\"Q4 2025: € 399,650\"></i><i class=\"\" style=\"height:89.5360824742268%;--n:11\" title=\"Q1 2026: € 422,500\"></i><i class=\"\" style=\"height:58.865979381443296%;--n:12\" title=\"Q2 2026: € 380,000\"></i></div></div></li><li><span class=\"emo\" aria-hidden=\"true\">🏡</span><div>\n        <p><b>Detached house</b> <span class=\"price\">€ 495k</span> <small>median, Q2 2026</small></p>\n        <p class=\"vs\">Arrondissement € 435k · Flanders € 445k</p>\n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"\" style=\"height:100%;--n:0\" title=\"Q2 2023: € 560,000\"></i><i class=\"\" style=\"height:74.41253263707571%;--n:1\" title=\"Q3 2023: € 525,000\"></i><i class=\"\" style=\"height:52.48041775456919%;--n:2\" title=\"Q4 2023: € 495,000\"></i><i class=\"\" style=\"height:41.514360313315926%;--n:3\" title=\"Q1 2024: € 480,000\"></i><i class=\"\" style=\"height:30.548302872062663%;--n:4\" title=\"Q2 2024: € 465,000\"></i><i class=\"\" style=\"height:40.78328981723237%;--n:5\" title=\"Q3 2024: € 479,000\"></i><i class=\"gap\" style=\"height:100%;--n:6\" title=\"Q4 2024: not published\"></i><i class=\"\" style=\"height:30%;--n:7\" title=\"Q1 2025: € 464,250\"></i><i class=\"\" style=\"height:89.03394255874673%;--n:8\" title=\"Q2 2025: € 545,000\"></i><i class=\"\" style=\"height:47.911227154047%;--n:9\" title=\"Q3 2025: € 488,750\"></i><i class=\"\" style=\"height:45.16971279373368%;--n:10\" title=\"Q4 2025: € 485,000\"></i><i class=\"gap\" style=\"height:100%;--n:11\" title=\"Q1 2026: not published\"></i><i class=\"\" style=\"height:52.48041775456919%;--n:12\" title=\"Q2 2026: € 495,000\"></i></div></div></li><li><span class=\"emo\" aria-hidden=\"true\">🏢</span><div>\n        <p><b>Apartment</b> <span class=\"price\">€ 365k</span> <small>median, Q2 2026</small></p>\n        <p class=\"vs\">Arrondissement € 315k · Flanders € 269k</p>\n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"\" style=\"height:30%;--n:0\" title=\"Q2 2023: € 304,143\"></i><i class=\"\" style=\"height:65.49287674384212%;--n:1\" title=\"Q3 2023: € 335,000\"></i><i class=\"gap\" style=\"height:100%;--n:2\" title=\"Q4 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:3\" title=\"Q1 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:4\" title=\"Q2 2024: not published\"></i><i class=\"\" style=\"height:94.24881279064036%;--n:5\" title=\"Q3 2024: € 360,000\"></i><i class=\"gap\" style=\"height:100%;--n:6\" title=\"Q4 2024: not published\"></i><i class=\"\" style=\"height:85.62203197660088%;--n:7\" title=\"Q1 2025: € 352,500\"></i><i class=\"gap\" style=\"height:100%;--n:8\" title=\"Q2 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:9\" title=\"Q3 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:10\" title=\"Q4 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:11\" title=\"Q1 2026: not published\"></i><i class=\"\" style=\"height:100%;--n:12\" title=\"Q2 2026: € 365,000\"></i></div></div></li></ul>\n      <div class=\"bars-axis\"><span>Q2 2023</span><span>Q2 2026</span></div>\n      <p class=\"explain\">Median price in registered sales (notarial deeds), not asking prices. Statbel publishes these per municipality, so the whole municipality shares one figure. Grey bars are quarters with too few sales for Statbel to publish a median. Half the homes sold for more, half for less; a single house can be far off. Saved from be.STAT on 2026-11-28.</p>"
+    },
+    "rent": {
+     "stratum": "home",
+     "title": "Renting",
+     "source": "flanders",
+     "checks": [
+      {
+       "text": "Huurschatter",
+       "href": "https://www.huurschatter.be"
+      },
+      {
+       "text": "Rent rules (vlaanderen.be)",
+       "href": "https://www.vlaanderen.be/de-huurprijs"
+      }
+     ],
+     "html": "<p>We found no official source that publishes typical rents for Leuven's neighbourhoods, or even for the city as a whole, so we show none rather than guess.</p>\n    <p>For a specific home, try the <a href=\"https://www.huurschatter.be\" target=\"_blank\" rel=\"noopener\">Huurschatter</a> rent estimator, which the Flemish government's <a href=\"https://www.vlaanderen.be/de-huurprijs\" target=\"_blank\" rel=\"noopener\">page on rents</a> links to.</p>\n    <p class=\"explain\">Rent ads (Immoweb and others) show asking rents for new leases, which are often higher than what sitting tenants pay.</p>"
+    },
+    "safety": {
+     "stratum": "home",
+     "title": "Safety",
+     "source": "police",
+     "checks": [
+      {
+       "text": "Police crime statistics",
+       "href": "https://www.politie.be/statistieken/nl/criminaliteit"
+      },
+      {
+       "text": "Stadsmonitor Leuven",
+       "href": "https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor"
+      }
+     ],
+     "html": "<p>The Federal Police publish registered crime <b>per municipality</b>, not per street or neighbourhood, so this map cannot say whether one part of Leuven is safer than another.</p>\n    <p>For Leuven as a whole, see the <a href=\"https://www.politie.be/statistieken/nl/criminaliteit\" target=\"_blank\" rel=\"noopener\">police crime statistics</a> (by type of offence and year), and the city's <a href=\"https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor\" target=\"_blank\" rel=\"noopener\">Stadsmonitor</a> resident survey, with results for 8 city districts, including how safe people feel in their neighbourhood.</p>\n    <p class=\"explain\">Registered crime counts reports, not risk: a city with a busy station, nightlife, many students and visitors records more offences than its residents alone would suggest.</p>"
+    }
+   }
+  },
+  "Bierbeek": {
+   "lat": 50.8319,
+   "lon": 4.75534,
+   "cards": {
+    "prices": {
+     "stratum": "home",
+     "title": "What homes sell for here",
+     "source": "statbel",
+     "checks": [
+      {
+       "text": "be.STAT: Terraced or semi-detached house",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=ebb1c75a-bad0-4794-b5da-698c5c950103"
+      },
+      {
+       "text": "be.STAT: Detached house",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=fa9b51ee-1887-43a7-8954-96a5c73425b5"
+      },
+      {
+       "text": "be.STAT: Apartment",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=cdca21fd-2a16-44d8-ba60-7cd8f160defc"
+      }
+     ],
+     "html": "<p class=\"big\">🏡 Bierbeek <small>· whole municipality</small></p>\n      <ul class=\"prices\"><li><span class=\"emo\" aria-hidden=\"true\">🏘️</span><div>\n        <p><b>Terraced or semi-detached house</b> <small class=\"muted\">too few sales in the last year to publish</small></p>\n        \n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"gap\" style=\"height:100%;--n:0\" title=\"Q2 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:1\" title=\"Q3 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:2\" title=\"Q4 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:3\" title=\"Q1 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:4\" title=\"Q2 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:5\" title=\"Q3 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:6\" title=\"Q4 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:7\" title=\"Q1 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:8\" title=\"Q2 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:9\" title=\"Q3 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:10\" title=\"Q4 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:11\" title=\"Q1 2026: not published\"></i><i class=\"gap\" style=\"height:100%;--n:12\" title=\"Q2 2026: not published\"></i></div></div></li><li><span class=\"emo\" aria-hidden=\"true\">🏡</span><div>\n        <p><b>Detached house</b> <span class=\"price\">€ 443k</span> <small>median, Q4 2025</small></p>\n        <p class=\"vs\">Arrondissement € 431k · Flanders € 435k</p>\n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"gap\" style=\"height:100%;--n:0\" title=\"Q2 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:1\" title=\"Q3 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:2\" title=\"Q4 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:3\" title=\"Q1 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:4\" title=\"Q2 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:5\" title=\"Q3 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:6\" title=\"Q4 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:7\" title=\"Q1 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:8\" title=\"Q2 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:9\" title=\"Q3 2025: not published\"></i><i class=\"\" style=\"height:30%;--n:10\" title=\"Q4 2025: € 443,000\"></i><i class=\"gap\" style=\"height:100%;--n:11\" title=\"Q1 2026: not published\"></i><i class=\"gap\" style=\"height:100%;--n:12\" title=\"Q2 2026: not published\"></i></div></div></li><li><span class=\"emo\" aria-hidden=\"true\">🏢</span><div>\n        <p><b>Apartment</b> <small class=\"muted\">too few sales in the last year to publish</small></p>\n        \n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"gap\" style=\"height:100%;--n:0\" title=\"Q2 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:1\" title=\"Q3 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:2\" title=\"Q4 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:3\" title=\"Q1 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:4\" title=\"Q2 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:5\" title=\"Q3 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:6\" title=\"Q4 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:7\" title=\"Q1 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:8\" title=\"Q2 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:9\" title=\"Q3 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:10\" title=\"Q4 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:11\" title=\"Q1 2026: not published\"></i><i class=\"gap\" style=\"height:100%;--n:12\" title=\"Q2 2026: not published\"></i></div></div></li></ul>\n      <div class=\"bars-axis\"><span>Q2 2023</span><span>Q2 2026</span></div>\n      <p class=\"explain\">Median price in registered sales (notarial deeds), not asking prices. Statbel publishes these per municipality, so the whole municipality shares one figure. Grey bars are quarters with too few sales for Statbel to publish a median. Half the homes sold for more, half for less; a single house can be far off. Saved from be.STAT on 2026-11-28.</p>"
+    },
+    "rent": {
+     "stratum": "home",
+     "title": "Renting",
+     "source": "flanders",
+     "checks": [
+      {
+       "text": "Huurschatter",
+       "href": "https://www.huurschatter.be"
+      },
+      {
+       "text": "Rent rules (vlaanderen.be)",
+       "href": "https://www.vlaanderen.be/de-huurprijs"
+      }
+     ],
+     "html": "<p>We found no official source that publishes typical rents for Leuven's neighbourhoods, or even for the city as a whole, so we show none rather than guess.</p>\n    <p>For a specific home, try the <a href=\"https://www.huurschatter.be\" target=\"_blank\" rel=\"noopener\">Huurschatter</a> rent estimator, which the Flemish government's <a href=\"https://www.vlaanderen.be/de-huurprijs\" target=\"_blank\" rel=\"noopener\">page on rents</a> links to.</p>\n    <p class=\"explain\">Rent ads (Immoweb and others) show asking rents for new leases, which are often higher than what sitting tenants pay.</p>"
+    },
+    "safety": {
+     "stratum": "home",
+     "title": "Safety",
+     "source": "police",
+     "checks": [
+      {
+       "text": "Police crime statistics",
+       "href": "https://www.politie.be/statistieken/nl/criminaliteit"
+      },
+      {
+       "text": "Stadsmonitor Leuven",
+       "href": "https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor"
+      }
+     ],
+     "html": "<p>The Federal Police publish registered crime <b>per municipality</b>, not per street or neighbourhood, so this map cannot say whether one part of Leuven is safer than another.</p>\n    <p>For Leuven as a whole, see the <a href=\"https://www.politie.be/statistieken/nl/criminaliteit\" target=\"_blank\" rel=\"noopener\">police crime statistics</a> (by type of offence and year), and the city's <a href=\"https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor\" target=\"_blank\" rel=\"noopener\">Stadsmonitor</a> resident survey, with results for 8 city districts, including how safe people feel in their neighbourhood.</p>\n    <p class=\"explain\">Registered crime counts reports, not risk: a city with a busy station, nightlife, many students and visitors records more offences than its residents alone would suggest.</p>"
+    }
+   }
+  },
+  "Tienen": {
+   "lat": 50.80821,
+   "lon": 4.93581,
+   "cards": {
+    "prices": {
+     "stratum": "home",
+     "title": "What homes sell for here",
+     "source": "statbel",
+     "checks": [
+      {
+       "text": "be.STAT: Terraced or semi-detached house",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=ebb1c75a-bad0-4794-b5da-698c5c950103"
+      },
+      {
+       "text": "be.STAT: Detached house",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=fa9b51ee-1887-43a7-8954-96a5c73425b5"
+      },
+      {
+       "text": "be.STAT: Apartment",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=cdca21fd-2a16-44d8-ba60-7cd8f160defc"
+      }
+     ],
+     "html": "<p class=\"big\">🏡 Tienen <small>· whole municipality</small></p>\n      <ul class=\"prices\"><li><span class=\"emo\" aria-hidden=\"true\">🏘️</span><div>\n        <p><b>Terraced or semi-detached house</b> <span class=\"price\">€ 260k</span> <small>median, Q2 2026</small></p>\n        <p class=\"vs\">Arrondissement € 359k · Flanders € 328k</p>\n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"\" style=\"height:80%;--n:0\" title=\"Q2 2023: € 260,000\"></i><i class=\"\" style=\"height:63.33333333333333%;--n:1\" title=\"Q3 2023: € 250,000\"></i><i class=\"\" style=\"height:63.33333333333333%;--n:2\" title=\"Q4 2023: € 250,000\"></i><i class=\"\" style=\"height:42.5%;--n:3\" title=\"Q1 2024: € 237,500\"></i><i class=\"\" style=\"height:50.83333333333333%;--n:4\" title=\"Q2 2024: € 242,500\"></i><i class=\"\" style=\"height:75%;--n:5\" title=\"Q3 2024: € 257,000\"></i><i class=\"\" style=\"height:30%;--n:6\" title=\"Q4 2024: € 230,000\"></i><i class=\"\" style=\"height:100%;--n:7\" title=\"Q1 2025: € 272,000\"></i><i class=\"\" style=\"height:38.33333333333333%;--n:8\" title=\"Q2 2025: € 235,000\"></i><i class=\"\" style=\"height:92.5%;--n:9\" title=\"Q3 2025: € 267,500\"></i><i class=\"\" style=\"height:81.66666666666667%;--n:10\" title=\"Q4 2025: € 261,000\"></i><i class=\"\" style=\"height:70%;--n:11\" title=\"Q1 2026: € 254,000\"></i><i class=\"\" style=\"height:80%;--n:12\" title=\"Q2 2026: € 260,000\"></i></div></div></li><li><span class=\"emo\" aria-hidden=\"true\">🏡</span><div>\n        <p><b>Detached house</b> <span class=\"price\">€ 337k</span> <small>median, Q2 2026</small></p>\n        <p class=\"vs\">Arrondissement € 435k · Flanders € 445k</p>\n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"gap\" style=\"height:100%;--n:0\" title=\"Q2 2023: not published\"></i><i class=\"\" style=\"height:46.84210526315789%;--n:1\" title=\"Q3 2023: € 349,000\"></i><i class=\"gap\" style=\"height:100%;--n:2\" title=\"Q4 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:3\" title=\"Q1 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:4\" title=\"Q2 2024: not published\"></i><i class=\"\" style=\"height:30%;--n:5\" title=\"Q3 2024: € 317,000\"></i><i class=\"gap\" style=\"height:100%;--n:6\" title=\"Q4 2024: not published\"></i><i class=\"\" style=\"height:42.10526315789474%;--n:7\" title=\"Q1 2025: € 340,000\"></i><i class=\"gap\" style=\"height:100%;--n:8\" title=\"Q2 2025: not published\"></i><i class=\"\" style=\"height:77.89473684210526%;--n:9\" title=\"Q3 2025: € 408,000\"></i><i class=\"gap\" style=\"height:100%;--n:10\" title=\"Q4 2025: not published\"></i><i class=\"\" style=\"height:100%;--n:11\" title=\"Q1 2026: € 450,000\"></i><i class=\"\" style=\"height:40.526315789473685%;--n:12\" title=\"Q2 2026: € 337,000\"></i></div></div></li><li><span class=\"emo\" aria-hidden=\"true\">🏢</span><div>\n        <p><b>Apartment</b> <span class=\"price\">€ 239k</span> <small>median, Q2 2026</small></p>\n        <p class=\"vs\">Arrondissement € 315k · Flanders € 269k</p>\n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"\" style=\"height:30.76924204017641%;--n:0\" title=\"Q2 2023: € 182,500\"></i><i class=\"\" style=\"height:40.51297454907764%;--n:1\" title=\"Q3 2023: € 192,000\"></i><i class=\"\" style=\"height:88.50239563949654%;--n:2\" title=\"Q4 2023: € 238,789\"></i><i class=\"\" style=\"height:30%;--n:3\" title=\"Q1 2024: € 181,750\"></i><i class=\"\" style=\"height:35.64110829462703%;--n:4\" title=\"Q2 2024: € 187,250\"></i><i class=\"\" style=\"height:86.15466893287814%;--n:5\" title=\"Q3 2024: € 236,500\"></i><i class=\"\" style=\"height:85.46542806488007%;--n:6\" title=\"Q4 2024: € 235,828\"></i><i class=\"\" style=\"height:38.46166244194054%;--n:7\" title=\"Q1 2025: € 190,000\"></i><i class=\"\" style=\"height:64.1030637811543%;--n:8\" title=\"Q2 2025: € 215,000\"></i><i class=\"\" style=\"height:78.462248531114%;--n:9\" title=\"Q3 2025: € 229,000\"></i><i class=\"\" style=\"height:66.66720391507567%;--n:10\" title=\"Q4 2025: € 217,500\"></i><i class=\"\" style=\"height:100%;--n:11\" title=\"Q1 2026: € 249,999\"></i><i class=\"\" style=\"height:88.71880906679951%;--n:12\" title=\"Q2 2026: € 239,000\"></i></div></div></li></ul>\n      <div class=\"bars-axis\"><span>Q2 2023</span><span>Q2 2026</span></div>\n      <p class=\"explain\">Median price in registered sales (notarial deeds), not asking prices. Statbel publishes these per municipality, so the whole municipality shares one figure. Grey bars are quarters with too few sales for Statbel to publish a median. Half the homes sold for more, half for less; a single house can be far off. Saved from be.STAT on 2026-11-28.</p>"
+    },
+    "rent": {
+     "stratum": "home",
+     "title": "Renting",
+     "source": "flanders",
+     "checks": [
+      {
+       "text": "Huurschatter",
+       "href": "https://www.huurschatter.be"
+      },
+      {
+       "text": "Rent rules (vlaanderen.be)",
+       "href": "https://www.vlaanderen.be/de-huurprijs"
+      }
+     ],
+     "html": "<p>We found no official source that publishes typical rents for Leuven's neighbourhoods, or even for the city as a whole, so we show none rather than guess.</p>\n    <p>For a specific home, try the <a href=\"https://www.huurschatter.be\" target=\"_blank\" rel=\"noopener\">Huurschatter</a> rent estimator, which the Flemish government's <a href=\"https://www.vlaanderen.be/de-huurprijs\" target=\"_blank\" rel=\"noopener\">page on rents</a> links to.</p>\n    <p class=\"explain\">Rent ads (Immoweb and others) show asking rents for new leases, which are often higher than what sitting tenants pay.</p>"
+    },
+    "safety": {
+     "stratum": "home",
+     "title": "Safety",
+     "source": "police",
+     "checks": [
+      {
+       "text": "Police crime statistics",
+       "href": "https://www.politie.be/statistieken/nl/criminaliteit"
+      },
+      {
+       "text": "Stadsmonitor Leuven",
+       "href": "https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor"
+      }
+     ],
+     "html": "<p>The Federal Police publish registered crime <b>per municipality</b>, not per street or neighbourhood, so this map cannot say whether one part of Leuven is safer than another.</p>\n    <p>For Leuven as a whole, see the <a href=\"https://www.politie.be/statistieken/nl/criminaliteit\" target=\"_blank\" rel=\"noopener\">police crime statistics</a> (by type of offence and year), and the city's <a href=\"https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor\" target=\"_blank\" rel=\"noopener\">Stadsmonitor</a> resident survey, with results for 8 city districts, including how safe people feel in their neighbourhood.</p>\n    <p class=\"explain\">Registered crime counts reports, not risk: a city with a busy station, nightlife, many students and visitors records more offences than its residents alone would suggest.</p>"
+    }
+   }
+  },
+  "Kortenaken": {
+   "lat": 50.88904,
+   "lon": 5.03062,
+   "cards": {
+    "prices": {
+     "stratum": "home",
+     "title": "What homes sell for here",
+     "source": "statbel",
+     "checks": [
+      {
+       "text": "be.STAT: Terraced or semi-detached house",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=ebb1c75a-bad0-4794-b5da-698c5c950103"
+      },
+      {
+       "text": "be.STAT: Detached house",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=fa9b51ee-1887-43a7-8954-96a5c73425b5"
+      },
+      {
+       "text": "be.STAT: Apartment",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=cdca21fd-2a16-44d8-ba60-7cd8f160defc"
+      }
+     ],
+     "html": "<p class=\"big\">🏡 Kortenaken <small>· whole municipality</small></p>\n      <ul class=\"prices\"><li><span class=\"emo\" aria-hidden=\"true\">🏘️</span><div>\n        <p><b>Terraced or semi-detached house</b> <small class=\"muted\">too few sales in the last year to publish</small></p>\n        \n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"gap\" style=\"height:100%;--n:0\" title=\"Q2 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:1\" title=\"Q3 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:2\" title=\"Q4 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:3\" title=\"Q1 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:4\" title=\"Q2 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:5\" title=\"Q3 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:6\" title=\"Q4 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:7\" title=\"Q1 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:8\" title=\"Q2 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:9\" title=\"Q3 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:10\" title=\"Q4 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:11\" title=\"Q1 2026: not published\"></i><i class=\"gap\" style=\"height:100%;--n:12\" title=\"Q2 2026: not published\"></i></div></div></li><li><span class=\"emo\" aria-hidden=\"true\">🏡</span><div>\n        <p><b>Detached house</b> <small class=\"muted\">too few sales in the last year to publish</small></p>\n        \n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"gap\" style=\"height:100%;--n:0\" title=\"Q2 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:1\" title=\"Q3 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:2\" title=\"Q4 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:3\" title=\"Q1 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:4\" title=\"Q2 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:5\" title=\"Q3 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:6\" title=\"Q4 2024: not published\"></i><i class=\"\" style=\"height:30%;--n:7\" title=\"Q1 2025: € 305,000\"></i><i class=\"gap\" style=\"height:100%;--n:8\" title=\"Q2 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:9\" title=\"Q3 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:10\" title=\"Q4 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:11\" title=\"Q1 2026: not published\"></i><i class=\"gap\" style=\"height:100%;--n:12\" title=\"Q2 2026: not published\"></i></div></div></li><li><span class=\"emo\" aria-hidden=\"true\">🏢</span><div>\n        <p><b>Apartment</b> <small class=\"muted\">too few sales in the last year to publish</small></p>\n        \n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"gap\" style=\"height:100%;--n:0\" title=\"Q2 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:1\" title=\"Q3 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:2\" title=\"Q4 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:3\" title=\"Q1 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:4\" title=\"Q2 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:5\" title=\"Q3 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:6\" title=\"Q4 2024: not published\"></i><i class=\"gap\" style=\"height:100%;--n:7\" title=\"Q1 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:8\" title=\"Q2 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:9\" title=\"Q3 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:10\" title=\"Q4 2025: not published\"></i><i class=\"gap\" style=\"height:100%;--n:11\" title=\"Q1 2026: not published\"></i><i class=\"gap\" style=\"height:100%;--n:12\" title=\"Q2 2026: not published\"></i></div></div></li></ul>\n      <div class=\"bars-axis\"><span>Q2 2023</span><span>Q2 2026</span></div>\n      <p class=\"explain\">Median price in registered sales (notarial deeds), not asking prices. Statbel publishes these per municipality, so the whole municipality shares one figure. Grey bars are quarters with too few sales for Statbel to publish a median. Half the homes sold for more, half for less; a single house can be far off. Saved from be.STAT on 2026-11-28.</p>"
+    },
+    "rent": {
+     "stratum": "home",
+     "title": "Renting",
+     "source": "flanders",
+     "checks": [
+      {
+       "text": "Huurschatter",
+       "href": "https://www.huurschatter.be"
+      },
+      {
+       "text": "Rent rules (vlaanderen.be)",
+       "href": "https://www.vlaanderen.be/de-huurprijs"
+      }
+     ],
+     "html": "<p>We found no official source that publishes typical rents for Leuven's neighbourhoods, or even for the city as a whole, so we show none rather than guess.</p>\n    <p>For a specific home, try the <a href=\"https://www.huurschatter.be\" target=\"_blank\" rel=\"noopener\">Huurschatter</a> rent estimator, which the Flemish government's <a href=\"https://www.vlaanderen.be/de-huurprijs\" target=\"_blank\" rel=\"noopener\">page on rents</a> links to.</p>\n    <p class=\"explain\">Rent ads (Immoweb and others) show asking rents for new leases, which are often higher than what sitting tenants pay.</p>"
+    },
+    "safety": {
+     "stratum": "home",
+     "title": "Safety",
+     "source": "police",
+     "checks": [
+      {
+       "text": "Police crime statistics",
+       "href": "https://www.politie.be/statistieken/nl/criminaliteit"
+      },
+      {
+       "text": "Stadsmonitor Leuven",
+       "href": "https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor"
+      }
+     ],
+     "html": "<p>The Federal Police publish registered crime <b>per municipality</b>, not per street or neighbourhood, so this map cannot say whether one part of Leuven is safer than another.</p>\n    <p>For Leuven as a whole, see the <a href=\"https://www.politie.be/statistieken/nl/criminaliteit\" target=\"_blank\" rel=\"noopener\">police crime statistics</a> (by type of offence and year), and the city's <a href=\"https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor\" target=\"_blank\" rel=\"noopener\">Stadsmonitor</a> resident survey, with results for 8 city districts, including how safe people feel in their neighbourhood.</p>\n    <p class=\"explain\">Registered crime counts reports, not risk: a city with a busy station, nightlife, many students and visitors records more offences than its residents alone would suggest.</p>"
+    }
+   }
+  },
+  "Aarschot": {
+   "lat": 50.99541,
+   "lon": 4.8552,
+   "cards": {
+    "prices": {
+     "stratum": "home",
+     "title": "What homes sell for here",
+     "source": "statbel",
+     "checks": [
+      {
+       "text": "be.STAT: Terraced or semi-detached house",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=ebb1c75a-bad0-4794-b5da-698c5c950103"
+      },
+      {
+       "text": "be.STAT: Detached house",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=fa9b51ee-1887-43a7-8954-96a5c73425b5"
+      },
+      {
+       "text": "be.STAT: Apartment",
+       "href": "https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=cdca21fd-2a16-44d8-ba60-7cd8f160defc"
+      }
+     ],
+     "html": "<p class=\"big\">🏡 Aarschot <small>· whole municipality</small></p>\n      <ul class=\"prices\"><li><span class=\"emo\" aria-hidden=\"true\">🏘️</span><div>\n        <p><b>Terraced or semi-detached house</b> <span class=\"price\">€ 350k</span> <small>median, Q2 2026</small></p>\n        <p class=\"vs\">Arrondissement € 359k · Flanders € 328k</p>\n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"\" style=\"height:30%;--n:0\" title=\"Q2 2023: € 265,000\"></i><i class=\"\" style=\"height:44.73684210526316%;--n:1\" title=\"Q3 2023: € 285,000\"></i><i class=\"\" style=\"height:41.05263157894737%;--n:2\" title=\"Q4 2023: € 280,000\"></i><i class=\"\" style=\"height:100%;--n:3\" title=\"Q1 2024: € 360,000\"></i><i class=\"\" style=\"height:86.36842105263158%;--n:4\" title=\"Q2 2024: € 341,500\"></i><i class=\"\" style=\"height:41.05263157894737%;--n:5\" title=\"Q3 2024: € 280,000\"></i><i class=\"\" style=\"height:44.73684210526316%;--n:6\" title=\"Q4 2024: € 285,000\"></i><i class=\"\" style=\"height:49.15789473684211%;--n:7\" title=\"Q1 2025: € 291,000\"></i><i class=\"\" style=\"height:84.52631578947368%;--n:8\" title=\"Q2 2025: € 339,000\"></i><i class=\"\" style=\"height:73.47368421052633%;--n:9\" title=\"Q3 2025: € 324,000\"></i><i class=\"\" style=\"height:55.78947368421052%;--n:10\" title=\"Q4 2025: € 300,000\"></i><i class=\"\" style=\"height:55.78947368421052%;--n:11\" title=\"Q1 2026: € 300,000\"></i><i class=\"\" style=\"height:92.26315789473685%;--n:12\" title=\"Q2 2026: € 349,500\"></i></div></div></li><li><span class=\"emo\" aria-hidden=\"true\">🏡</span><div>\n        <p><b>Detached house</b> <span class=\"price\">€ 345k</span> <small>median, Q2 2026</small></p>\n        <p class=\"vs\">Arrondissement € 435k · Flanders € 445k</p>\n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"\" style=\"height:81.57894736842104%;--n:0\" title=\"Q2 2023: € 357,000\"></i><i class=\"\" style=\"height:100%;--n:1\" title=\"Q3 2023: € 372,000\"></i><i class=\"\" style=\"height:34.91228070175438%;--n:2\" title=\"Q4 2023: € 319,000\"></i><i class=\"\" style=\"height:30%;--n:3\" title=\"Q1 2024: € 315,000\"></i><i class=\"\" style=\"height:42.280701754385966%;--n:4\" title=\"Q2 2024: € 325,000\"></i><i class=\"\" style=\"height:30%;--n:5\" title=\"Q3 2024: € 315,000\"></i><i class=\"\" style=\"height:79.12280701754386%;--n:6\" title=\"Q4 2024: € 355,000\"></i><i class=\"\" style=\"height:76.05263157894737%;--n:7\" title=\"Q1 2025: € 352,500\"></i><i class=\"\" style=\"height:62.54385964912281%;--n:8\" title=\"Q2 2025: € 341,500\"></i><i class=\"\" style=\"height:87.71929824561403%;--n:9\" title=\"Q3 2025: € 362,000\"></i><i class=\"\" style=\"height:85.26315789473685%;--n:10\" title=\"Q4 2025: € 360,000\"></i><i class=\"\" style=\"height:60.70175438596491%;--n:11\" title=\"Q1 2026: € 340,000\"></i><i class=\"\" style=\"height:66.28947368421052%;--n:12\" title=\"Q2 2026: € 344,550\"></i></div></div></li><li><span class=\"emo\" aria-hidden=\"true\">🏢</span><div>\n        <p><b>Apartment</b> <span class=\"price\">€ 289k</span> <small>median, Q1 2026</small></p>\n        <p class=\"vs\">Arrondissement € 315k · Flanders € 265k</p>\n        <div class=\"pbars\" aria-label=\"Median price per quarter, Q2 2023 to Q2 2026\"><i class=\"\" style=\"height:73.03571428571428%;--n:0\" title=\"Q2 2023: € 275,000\"></i><i class=\"gap\" style=\"height:100%;--n:1\" title=\"Q3 2023: not published\"></i><i class=\"gap\" style=\"height:100%;--n:2\" title=\"Q4 2023: not published\"></i><i class=\"\" style=\"height:30%;--n:3\" title=\"Q1 2024: € 214,750\"></i><i class=\"gap\" style=\"height:100%;--n:4\" title=\"Q2 2024: not published\"></i><i class=\"\" style=\"height:65.89285714285714%;--n:5\" title=\"Q3 2024: € 265,000\"></i><i class=\"\" style=\"height:67.67857142857142%;--n:6\" title=\"Q4 2024: € 267,500\"></i><i class=\"\" style=\"height:100%;--n:7\" title=\"Q1 2025: € 312,750\"></i><i class=\"\" style=\"height:93.21428571428571%;--n:8\" title=\"Q2 2025: € 303,250\"></i><i class=\"\" style=\"height:93.57142857142857%;--n:9\" title=\"Q3 2025: € 303,750\"></i><i class=\"\" style=\"height:83.75%;--n:10\" title=\"Q4 2025: € 290,000\"></i><i class=\"\" style=\"height:83.03571428571429%;--n:11\" title=\"Q1 2026: € 289,000\"></i><i class=\"gap\" style=\"height:100%;--n:12\" title=\"Q2 2026: not published\"></i></div></div></li></ul>\n      <div class=\"bars-axis\"><span>Q2 2023</span><span>Q2 2026</span></div>\n      <p class=\"explain\">Median price in registered sales (notarial deeds), not asking prices. Statbel publishes these per municipality, so the whole municipality shares one figure. Grey bars are quarters with too few sales for Statbel to publish a median. Half the homes sold for more, half for less; a single house can be far off. Saved from be.STAT on 2026-11-28.</p>"
+    },
+    "rent": {
+     "stratum": "home",
+     "title": "Renting",
+     "source": "flanders",
+     "checks": [
+      {
+       "text": "Huurschatter",
+       "href": "https://www.huurschatter.be"
+      },
+      {
+       "text": "Rent rules (vlaanderen.be)",
+       "href": "https://www.vlaanderen.be/de-huurprijs"
+      }
+     ],
+     "html": "<p>We found no official source that publishes typical rents for Leuven's neighbourhoods, or even for the city as a whole, so we show none rather than guess.</p>\n    <p>For a specific home, try the <a href=\"https://www.huurschatter.be\" target=\"_blank\" rel=\"noopener\">Huurschatter</a> rent estimator, which the Flemish government's <a href=\"https://www.vlaanderen.be/de-huurprijs\" target=\"_blank\" rel=\"noopener\">page on rents</a> links to.</p>\n    <p class=\"explain\">Rent ads (Immoweb and others) show asking rents for new leases, which are often higher than what sitting tenants pay.</p>"
+    },
+    "safety": {
+     "stratum": "home",
+     "title": "Safety",
+     "source": "police",
+     "checks": [
+      {
+       "text": "Police crime statistics",
+       "href": "https://www.politie.be/statistieken/nl/criminaliteit"
+      },
+      {
+       "text": "Stadsmonitor Leuven",
+       "href": "https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor"
+      }
+     ],
+     "html": "<p>The Federal Police publish registered crime <b>per municipality</b>, not per street or neighbourhood, so this map cannot say whether one part of Leuven is safer than another.</p>\n    <p>For Leuven as a whole, see the <a href=\"https://www.politie.be/statistieken/nl/criminaliteit\" target=\"_blank\" rel=\"noopener\">police crime statistics</a> (by type of offence and year), and the city's <a href=\"https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor\" target=\"_blank\" rel=\"noopener\">Stadsmonitor</a> resident survey, with results for 8 city districts, including how safe people feel in their neighbourhood.</p>\n    <p class=\"explain\">Registered crime counts reports, not risk: a city with a busy station, nightlife, many students and visitors records more offences than its residents alone would suggest.</p>"
+    }
+   }
+  }
+ },
+ "layers": {
+  "houses": {
+   "label": "Houses with 2 or 3 façades",
+   "legend": "<span class=\"ramp\" style=\"--a:#fef3c7;--b:#be123c\"></span><span>€ 240k</span><span>€ 561k</span>",
+   "areas": [
+    {
+     "name": "Kortenaken",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Kortenaken</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Zoutleeuw",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 0%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Zoutleeuw</b><br>€ 240k <small>(Q4 2025)</small>"
+    },
+    {
+     "name": "Haacht",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Haacht</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Rotselaar",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 58%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Rotselaar</b><br>€ 427k <small>(Q1 2026)</small>"
+    },
+    {
+     "name": "Herent",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 44%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Herent</b><br>€ 380k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Leuven",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 73%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Leuven</b><br>€ 474k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Bierbeek",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Bierbeek</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Boutersem",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Boutersem</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Tienen",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 6%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Tienen</b><br>€ 260k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Oud-Heverlee",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Oud-Heverlee</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Hoegaarden",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 33%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Hoegaarden</b><br>€ 345k <small>(Q3 2025)</small>"
+    },
+    {
+     "name": "Tremelo",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Tremelo</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Keerbergen",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Keerbergen</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Boortmeerbeek",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Boortmeerbeek</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Glabbeek",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Glabbeek</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Bertem",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Bertem</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Diest",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 11%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Diest</b><br>€ 275k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Geetbets",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Geetbets</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Bekkevoort",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Bekkevoort</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Tielt-Winge",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Tielt-Winge</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Holsbeek",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Holsbeek</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Linter",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Linter</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Landen",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 9%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Landen</b><br>€ 269k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Scherpenheuvel-Zichem",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 11%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Scherpenheuvel-Zichem</b><br>€ 275k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Begijnendijk",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Begijnendijk</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Aarschot",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 34%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Aarschot</b><br>€ 350k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Lubbeek",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 67%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Lubbeek</b><br>€ 454k <small>(Q3 2025)</small>"
+    },
+    {
+     "name": "Kortenberg",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 65%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Kortenberg</b><br>€ 448k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Tervuren",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 100%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Tervuren</b><br>€ 561k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Huldenberg",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Huldenberg</b><br><small>too few sales to publish</small>"
+    }
+   ]
+  },
+  "detached": {
+   "label": "Houses with 4 or more façades",
+   "legend": "<span class=\"ramp\" style=\"--a:#fef3c7;--b:#be123c\"></span><span>€ 337k</span><span>€ 795k</span>",
+   "areas": [
+    {
+     "name": "Kortenaken",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Kortenaken</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Zoutleeuw",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Zoutleeuw</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Haacht",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 14%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Haacht</b><br>€ 400k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Rotselaar",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 37%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Rotselaar</b><br>€ 505k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Herent",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 34%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Herent</b><br>€ 495k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Leuven",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 51%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Leuven</b><br>€ 571k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Bierbeek",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 23%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Bierbeek</b><br>€ 443k <small>(Q4 2025)</small>"
+    },
+    {
+     "name": "Boutersem",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Boutersem</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Tienen",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 0%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Tienen</b><br>€ 337k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Oud-Heverlee",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 32%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Oud-Heverlee</b><br>€ 483k <small>(Q4 2025)</small>"
+    },
+    {
+     "name": "Hoegaarden",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Hoegaarden</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Tremelo",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 18%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Tremelo</b><br>€ 420k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Keerbergen",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 55%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Keerbergen</b><br>€ 590k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Boortmeerbeek",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 45%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Boortmeerbeek</b><br>€ 544k <small>(Q1 2026)</small>"
+    },
+    {
+     "name": "Glabbeek",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Glabbeek</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Bertem",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Bertem</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Diest",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 1%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Diest</b><br>€ 340k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Geetbets",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Geetbets</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Bekkevoort",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Bekkevoort</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Tielt-Winge",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Tielt-Winge</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Holsbeek",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Holsbeek</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Linter",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Linter</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Landen",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Landen</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Scherpenheuvel-Zichem",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 9%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Scherpenheuvel-Zichem</b><br>€ 380k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Begijnendijk",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 10%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Begijnendijk</b><br>€ 385k <small>(Q1 2026)</small>"
+    },
+    {
+     "name": "Aarschot",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 2%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Aarschot</b><br>€ 345k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Lubbeek",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 38%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Lubbeek</b><br>€ 513k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Kortenberg",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 48%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Kortenberg</b><br>€ 557k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Tervuren",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 100%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Tervuren</b><br>€ 795k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Huldenberg",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Huldenberg</b><br><small>too few sales to publish</small>"
+    }
+   ]
+  },
+  "apartments": {
+   "label": "Apartments",
+   "legend": "<span class=\"ramp\" style=\"--a:#fef3c7;--b:#be123c\"></span><span>€ 239k</span><span>€ 365k</span>",
+   "areas": [
+    {
+     "name": "Kortenaken",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Kortenaken</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Zoutleeuw",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Zoutleeuw</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Haacht",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Haacht</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Rotselaar",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Rotselaar</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Herent",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 100%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Herent</b><br>€ 365k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Leuven",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 63%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Leuven</b><br>€ 319k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Bierbeek",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Bierbeek</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Boutersem",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Boutersem</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Tienen",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 0%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Tienen</b><br>€ 239k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Oud-Heverlee",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Oud-Heverlee</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Hoegaarden",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Hoegaarden</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Tremelo",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Tremelo</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Keerbergen",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Keerbergen</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Boortmeerbeek",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Boortmeerbeek</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Glabbeek",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Glabbeek</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Bertem",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Bertem</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Diest",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 21%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Diest</b><br>€ 265k <small>(Q2 2026)</small>"
+    },
+    {
+     "name": "Geetbets",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Geetbets</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Bekkevoort",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Bekkevoort</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Tielt-Winge",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Tielt-Winge</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Holsbeek",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Holsbeek</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Linter",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Linter</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Landen",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Landen</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Scherpenheuvel-Zichem",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Scherpenheuvel-Zichem</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Begijnendijk",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Begijnendijk</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Aarschot",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 40%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Aarschot</b><br>€ 289k <small>(Q1 2026)</small>"
+    },
+    {
+     "name": "Lubbeek",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Lubbeek</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Kortenberg",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Kortenberg</b><br><small>too few sales to publish</small>"
+    },
+    {
+     "name": "Tervuren",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1.2,
+      "opacity": 0.7,
+      "fillColor": "color-mix(in srgb, #be123c 64%, #fef3c7)",
+      "fillOpacity": 0.5
+     },
+     "tip": "<b>Tervuren</b><br>€ 320k <small>(Q1 2026)</small>"
+    },
+    {
+     "name": "Huldenberg",
+     "style": {
+      "color": "#7c2d12",
+      "weight": 1,
+      "opacity": 0.5,
+      "fillColor": "#a8a29e",
+      "fillOpacity": 0.18,
+      "dashArray": "3 5"
+     },
+     "tip": "<b>Huldenberg</b><br><small>too few sales to publish</small>"
+    }
+   ]
+  }
+ }
+}

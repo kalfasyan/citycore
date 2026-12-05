@@ -101,7 +101,7 @@ export const SOURCES = {
   statbel: {
     title: 'Real estate sales per municipality (be.STAT)', publisher: 'Statbel (Statistics Belgium)',
     licence: 'Open data, credit Statbel', url: 'https://bestat.statbel.fgov.be/bestat/',
-    via: 'be.STAT tables, saved in data/housing.json',
+    via: 'be.STAT tables, saved in data/housing/leuven.json',
     note: 'Quarterly median sale prices of houses and apartments per municipality, from registered deeds of sale. Refreshed with scripts/fetch-housing.mjs.',
   },
   flanders: {
@@ -559,22 +559,64 @@ export const SEARCH_WORDS = {
 export const TRANSIT = { providers: ['transitous', 'irail'], radius: 400 };
 
 // ---------- 5. Home prices (optional: leave HOUSING null and the Home stratum is hidden) ----------
-// Buying and renting (see js/home.js). Prices come from data/housing.json; the urls are the
-// be.STAT tables they were read from, so anyone can check them.
+// Buying, renting and safety (js/home.js), with Statbel as the price provider (js/housing.js).
+// Prices are saved in `prices` and the municipality outlines in `areas` by scripts/fetch-housing.mjs,
+// which reads `statbel` below; the type urls are the be.STAT tables, so anyone can check them.
 const BESTAT = 'https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=';
+const HOME_LINKS = {
+  huurschatter: 'https://www.huurschatter.be',
+  rentRules: 'https://www.vlaanderen.be/de-huurprijs',
+  police: 'https://www.politie.be/statistieken/nl/criminaliteit',
+  stadsmonitor: 'https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor',
+};
+const homeLink = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
 export const HOUSING = {
   provider: 'statbel', // js/housing.js
+  prices: 'data/housing/leuven.json',
+  areas: 'data/housing/leuven-areas.geojson',
   types: {
-    houses: { short: 'Terraced or semi-detached house', icon: '🏘️', url: `${BESTAT}ebb1c75a-bad0-4794-b5da-698c5c950103` },
-    detached: { short: 'Detached house', icon: '🏡', url: `${BESTAT}fa9b51ee-1887-43a7-8954-96a5c73425b5` },
-    apartments: { short: 'Apartment', icon: '🏢', url: `${BESTAT}cdca21fd-2a16-44d8-ba60-7cd8f160defc` },
+    houses: { short: 'Terraced or semi-detached house', name: 'Houses with 2 or 3 façades (terraced and semi-detached)', icon: '🏘️', url: `${BESTAT}ebb1c75a-bad0-4794-b5da-698c5c950103` },
+    detached: { short: 'Detached house', name: 'Houses with 4 or more façades (detached)', icon: '🏡', url: `${BESTAT}fa9b51ee-1887-43a7-8954-96a5c73425b5` },
+    apartments: { short: 'Apartment', name: 'Apartments', icon: '🏢', url: `${BESTAT}cdca21fd-2a16-44d8-ba60-7cd8f160defc` },
   },
   colors: ['#fef3c7', '#be123c'],
-  links: {
-    huurschatter: 'https://www.huurschatter.be',
-    rentRules: 'https://www.vlaanderen.be/de-huurprijs',
-    police: 'https://www.politie.be/statistieken/nl/criminaliteit',
-    stadsmonitor: 'https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor',
+  // A spot outside every area in `areas`.
+  outside: 'This spot is outside the Leuven arrondissement, which is all this map has prices for.',
+  // Wider areas shown next to each price, by their name in `prices`.
+  compare: [{ label: 'Arrondissement', area: 'Arrondissement Leuven' }, { label: 'Flanders', area: 'Vlaams Gewest' }],
+  // Places that share one published figure, by area name: Leuven's deelgemeenten (merged in 1977).
+  mergedAreas: { Leuven: 'Heverlee, Kessel-Lo, Wilsele, Wijgmaal and the centre' },
+  // The Renting and Safety cards: { source, links, text: [paragraphs, HTML], explain }; null hides one.
+  rent: {
+    source: 'flanders',
+    links: [{ text: 'Huurschatter', href: HOME_LINKS.huurschatter }, { text: 'Rent rules (vlaanderen.be)', href: HOME_LINKS.rentRules }],
+    text: [
+      'We found no official source that publishes typical rents for Leuven\'s neighbourhoods, or even for the city as a whole, so we show none rather than guess.',
+      `For a specific home, try the ${homeLink(HOME_LINKS.huurschatter, 'Huurschatter')} rent estimator, which the Flemish government's ${homeLink(HOME_LINKS.rentRules, 'page on rents')} links to.`,
+    ],
+    explain: 'Rent ads (Immoweb and others) show asking rents for new leases, which are often higher than what sitting tenants pay.',
+  },
+  safety: {
+    source: 'police',
+    links: [{ text: 'Police crime statistics', href: HOME_LINKS.police }, { text: 'Stadsmonitor Leuven', href: HOME_LINKS.stadsmonitor }],
+    text: [
+      'The Federal Police publish registered crime <b>per municipality</b>, not per street or neighbourhood, so this map cannot say whether one part of Leuven is safer than another.',
+      `For Leuven as a whole, see the ${homeLink(HOME_LINKS.police, 'police crime statistics')} (by type of offence and year), and the city's ${homeLink(HOME_LINKS.stadsmonitor, 'Stadsmonitor')} resident survey, with results for 8 city districts, including how safe people feel in their neighbourhood.`,
+    ],
+    explain: 'Registered crime counts reports, not risk: a city with a busy station, nightlife, many students and visitors records more offences than its residents alone would suggest.',
+  },
+  // How scripts/fetch-housing.mjs reads be.STAT for this city: the rows to open, in order, down to
+  // the city's arrondissement; the rows the opened table also shows that are not about it; and the
+  // municipality outlines, from the Flemish reference boundaries generalised to 1:10 000 (VRBG2025,
+  // Digitaal Vlaanderen), the Leuven arrondissement's municipalities (NIS codes 24xxx).
+  statbel: {
+    open: ['Vlaams Gewest', 'Provincie Vlaams-Brabant', 'Arrondissement Leuven'],
+    skip: /^(Provincie (?!Vlaams-Brabant)|Arrondissement (?!Leuven)|Brussels|Waals)/,
+    outlines: {
+      url: 'https://geo.api.vlaanderen.be/VRBG2025/wfs?service=WFS&version=2.0.0&request=GetFeature'
+        + '&typeNames=VRBG2025:RefgemG10&outputFormat=application/json&srsName=EPSG:4326&cql_filter=' + encodeURIComponent("NISCODE LIKE '24%'"),
+      nis: 'NISCODE', name: 'NAAM',
+    },
   },
 };
 
