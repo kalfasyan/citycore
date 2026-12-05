@@ -21,7 +21,7 @@ Free, in English, Dutch and French, no account, no tracking. [Tell us what's mis
 <br>
 
 <sub><b>Or the one-minute trailer, with sound</b></sub><br>
-<a href="docs/media/citycore-trailer.mp4"><img src="docs/media/citycore-trailer-poster.jpg" alt="Play the one-minute trailer with voice-over" width="560"></a>
+<a href="https://kalfasyan.github.io/citycore/trailer.html"><img src="docs/media/citycore-trailer-poster.jpg" alt="Play the one-minute trailer with voice-over" width="560"></a>
 
 </div>
 
