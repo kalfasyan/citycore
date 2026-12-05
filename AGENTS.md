@@ -189,6 +189,7 @@ Only with a source you can name. Each is described next to its export in `cities
 | `TRANSIT` | keep `['transitous']` if [transitous.org/sources](https://transitous.org/sources/) lists the city's operators; `[]` if nothing covers it. Never a keyed API |
 | `CITY.worldcover` | 10 m land cover: run the command `check-city` prints (needs Python + rasterio) |
 | `SEARCH_WORDS` | local names for places ("gasthuisberg" for the hospital), keyed by kind id |
+| `CITY.crs` | the map grids people give x/y in (library and CLI): `[{ id, epsg, def }]`; `def` from epsg.io unless built in (UTM, Belgian Lambert) |
 | overlay `legend` | a map key with the publisher's own classes: `{ lead, items: [{ c, label }], note }`, read from its legend |
 | `HOUSING` | leave `null` unless `js/housing.js` has a provider for the country (today only Statbel, BE; see "Out of scope") |
 
@@ -291,7 +292,8 @@ docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, API, REPORTS, PLA
 
 ## 6. Out of scope for a new city (needs shared code first)
 
-Do not try these inside a city task; mention them to the human instead.
+A city needs nothing outside `cities/<id>/` and its data files. These are the exceptions; do not try
+them inside a city task, mention them to the human instead.
 
 - **Home prices outside Belgium.** The only provider in `js/housing.js` is Statbel (BE); `check-city`
   says so for any other country. Another country needs a new provider (an entry in `js/housing.js` and a

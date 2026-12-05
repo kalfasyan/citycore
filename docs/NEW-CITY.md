@@ -50,7 +50,11 @@ npm run smoke -- porto # or let a headless browser check it for you
 Click the map. You already have: 28 kinds of everyday place, shops with opening hours, walking and
 cycle routes, plain-words search, weather, rain, air, terrain height, travel-time areas and the
 latest satellite image. (To make Porto what the site shows without `?city=`, set `DEFAULT_CITY` in
-`js/city.js`.)
+`js/city.js` and run `npm run brand`; see "Running your own copy" in [CONTRIBUTING.md](../CONTRIBUTING.md).)
+
+Everything about your city lives in `cities/porto/` (plus the data files the scripts save under
+`data/`). If you find yourself editing `js/`, `lib/` or `cli/` to make your city work, that is a
+bug in CityCore: please open an issue.
 
 ## 3. Add your region's layers (one at a time)
 
@@ -85,8 +89,12 @@ country's open data portal. Outside Europe: national spatial data infrastructure
   fields: ['risk_class'], explain: 'Where rivers can flood the land, from the national flood map.' },
 ```
 
-5. If the publisher states usage limits, give the host a rule in the city's `HOSTS` (see [HOW-IT-WORKS.md](HOW-IT-WORKS.md#-being-a-good-api-citizen)). Without one it gets a mild default.
-6. Note the endpoint, licence and the date you checked it in `cities/<id>/DATA.md` (Leuven's is [cities/leuven/DATA.md](../cities/leuven/DATA.md)).
+5. Optional: a map key. Give the overlay `legend: { lead, items: [{ c: '#rrggbb', label }], note }`
+   with the classes from the publisher's own legend (its GetLegendGraphic image). An item may also
+   keep the class name the publisher uses, in `nl`, shown next to the English. Without a legend the
+   key shows the layer's `explain`.
+6. If the publisher states usage limits, give the host a rule in the city's `HOSTS` (see [HOW-IT-WORKS.md](HOW-IT-WORKS.md#-being-a-good-api-citizen)). Without one it gets a mild default.
+7. Note the endpoint, licence and the date you checked it in `cities/<id>/DATA.md` (Leuven's is [cities/leuven/DATA.md](../cities/leuven/DATA.md)).
 
 A stratum appears in the app as soon as it has one layer.
 
@@ -122,7 +130,13 @@ language the city offers.
   `source`, through `PLACE_EXTRAS.patch` to replace an OpenStreetMap kind or `.add` for a new one.
   Leuven does this for EV charging points. Check that the city publishes the map for anyone to use.
 * `LOOKUP`: your region's official map viewer, for "check by hand" links.
-* `HOUSING`: home prices per municipality. Leave `null` and the Home stratum hides itself.
+* `SEARCH_WORDS`: local names people search for, keyed by kind (`{ hospital: ['santo antonio'] }`).
+  Words such as "the" and your city's name are ignored in searches already, in each of `CITY.languages`.
+* `CITY.crs`: the map grids people give x/y in, for the library and CLI (`[{ id, epsg, def }]`; UTM
+  zones and the Belgian grids are built in, others need their proj4 definition from epsg.io).
+* `HOUSING`: home prices, from a provider in `js/housing.js` (today Statbel, Belgium only); `check-city`
+  says whether your country has one. Leave `null` and the Home stratum hides itself. The cards'
+  local text (areas to compare with, renting and safety) lives in `HOUSING` too: see Leuven's.
 * `TRANSIT`: public transport departures near a clicked spot (see below).
 * `snapshotMaxDays`: in `CITY`, how old the saved OpenStreetMap copies may be before the map asks
   Overpass live instead (default 30). See "Fast OpenStreetMap layers" below.
