@@ -1,7 +1,7 @@
-import { CITY, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, BUSINESSES, STRATA, GLOSSARY, LINKS, LOOKUP, lookupLink, TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES, HOUSING, TRANSIT, TRANSLATIONS } from './config.js';
+import { CITY, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, BUSINESSES, STRATA, LINKS, LOOKUP, lookupLink, TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES, HOUSING, TRANSIT, TRANSLATIONS } from './config.js';
 import { nearbyDepartures, MODES, PROVIDERS } from './transit.js';
 import { loadHousing, priceLayer, homeCards } from './home.js';
-import { resolveLayer, featureInfo, featureInfoUrl, BORING_FIELDS as BORING } from './wms.js';
+import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
 import { openReport, initReport, votesHtml, meToo, countsReady, toggleComments } from './report.js';
 import { openSuggest, openEdit, initSuggest, suggestLayerHtml, toggleSuggestLayer, SUGGEST_LAYER, withEdit, editNoteHtml, placeTarget } from './suggest.js';
 import { politeFetch } from './net.js';
@@ -29,6 +29,7 @@ import { rate as rateAir, worst as worstAir } from './air.js';
 import { esc } from './dom.js';
 import { SITE } from './site.js';
 import { parseHash, formatHash, SAT_CLOUD } from './url-state.js';
+import { WMO, wmoEmoji, AQI, propsHtml, niceDate, checkHtml } from './card-format.js';
 
 // Interface language first, so everything drawn below can use t() and tn().
 await initI18n(CITY.languages || ['en'], { city: CITY.name }, TRANSLATIONS);
@@ -890,63 +891,11 @@ let walkRing = null;
 let drillId = 0;
 let drillCount = 0;
 
-const WMO = {
-  0: 'clear sky', 1: 'mainly clear', 2: 'partly cloudy', 3: 'overcast', 45: 'fog', 48: 'freezing fog',
-  51: 'light drizzle', 53: 'drizzle', 55: 'heavy drizzle', 61: 'light rain', 63: 'rain', 65: 'heavy rain',
-  66: 'freezing rain', 67: 'heavy freezing rain', 71: 'light snow', 73: 'snow', 75: 'heavy snow', 77: 'snow grains',
-  80: 'light showers', 81: 'showers', 82: 'violent showers', 85: 'snow showers', 86: 'heavy snow showers',
-  95: 'thunderstorm', 96: 'thunderstorm with hail', 99: 'thunderstorm with heavy hail',
-};
-const wmoEmoji = (c) => (c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 67 ? '🌧️' : c <= 77 ? '🌨️' : c <= 82 ? '🌦️' : c <= 86 ? '🌨️' : '⛈️');
-const WORLDCOVER_EMOJI = { 10: '🌳', 20: '🌿', 30: '🌾', 40: '🚜', 50: '🏘️', 60: '🏜️', 70: '❄️', 80: '🌊', 90: '🪷', 95: '🌴', 100: '🍄' };
-const AQI = [[20, 'good', '😊'], [40, 'fair', '🙂'], [60, 'moderate', '😐'], [80, 'poor', '😷'], [100, 'very_poor', '😫'], [Infinity, 'extremely_poor', '☠️']];
 // One row per pollutant: plain name, what it is, a coloured level and a bar over the EEA bands (js/air.js).
 const aqRow = (r) => `<li class="aq-row" data-level="${r.levelId}">
     <div class="aq-head"><span class="aq-name">${esc(t(`air.${r.key}.name`))}</span><span class="aq-lvl">${esc(t(`air.level.${r.levelId}`))}</span></div>
     <div class="aq-bar" aria-hidden="true"><b style="left:${r.pos}%"></b></div>
     <p class="aq-foot"><span>${esc(t(`air.${r.key}.what`))}</span><span class="aq-raw">${r.value} µg/m³</span></p></li>`;
-
-function translate(s) {
-  const k = String(s).trim().toLowerCase();
-  return GLOSSARY[k] ? `${GLOSSARY[k]} <span class="nl">(${esc(s)})</span>` : esc(s);
-}
-// Field names: plain English only, upper-cased first letter; the Dutch original is in the tooltip.
-function fieldName(s) {
-  const k = String(s).replace(/_/g, ' ').trim();
-  const en = GLOSSARY[k.toLowerCase()];
-  return en ? `<span title="${esc(k)}">${esc(en[0].toUpperCase() + en.slice(1))}</span>` : esc(k);
-}
-
-// Some values read better formatted: areas, dates, decibel classes.
-const FIELD_FMT = {
-  OPPERVL: (v) => `${Math.round(Number(v))} m²`,
-  categorie: (v) => { const m = String(v).match(/^Lden(\d\d)(\d\d)?$/i); return m ? (m[2] ? `${m[1]}–${+m[2] + 1} dB` : `${m[1]} dB or more`) : v; },
-};
-const isDate = (v) => /^\d{4}-\d{2}-\d{2}/.test(String(v));
-const niceDate = (v) => new Date(String(v).slice(0, 10)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-
-function propsHtml(feats, cfg) {
-  if (cfg.id === 'dtm') {
-    const h = Number(feats[0]?.['Pixel Value'] ?? feats[0]?.['Stretched value']);
-    if (Number.isFinite(h)) return `<p class="big">⛰️ ${h.toFixed(1)} m <small>above sea level</small></p>`;
-  }
-  if (cfg.id === 'worldcover') {
-    const v = Object.values(feats[0] || {}).map(Number).find((n) => WORLDCOVER[n]);
-    if (v) return `<p class="big">${WORLDCOVER_EMOJI[v] || ''} ${WORLDCOVER[v]}</p>`;
-  }
-  if (cfg.classes) {
-    // Coded values with a legend in config: show the class, worst first.
-    const codes = feats.map((f) => Number(f[cfg.classes.field])).filter((n) => cfg.classes.values[n]);
-    if (codes.length) return `<p class="big">${esc(cfg.classes.values[Math.max(...codes)])}</p>`;
-  }
-  if (cfg.fields) feats = feats.map((f) => Object.fromEntries(cfg.fields.filter((k) => f[k] != null && f[k] !== '').map((k) => [k, f[k]])));
-  return feats.slice(0, 3).map((f) => {
-    const rows = Object.entries(f).filter(([k, v]) => v !== null && v !== '' && (cfg.fields || !BORING.test(k)) && String(v).length < 200).slice(0, 6);
-    if (!rows.length) return '<p class="muted">Mapped here (no details returned).</p>';
-    const val = (k, v) => (FIELD_FMT[k] ? esc(FIELD_FMT[k](v)) : isDate(v) ? esc(niceDate(v)) : translate(v));
-    return `<dl>${rows.map(([k, v]) => `<dt>${fieldName(k)}</dt><dd>${val(k, v)}</dd>`).join('')}</dl>`;
-  }).join('');
-}
 
 function section(s, i) {
   const u = ui(s.id);
@@ -970,8 +919,6 @@ function updateProgress() {
     : t('progress.drilling', { done, total });
 }
 
-// Links that let anyone double-check a card against the publisher: the raw answer and a viewer.
-const checkHtml = (links) => (links?.length ? `<p class="check">🔍 Check the source: ${links.map((l) => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.text)} ↗</a>`).join(' · ')}</p>` : '');
 const viewerFor = lookupLink;
 const osmLink = (pt) => (pt.osm ? `https://www.openstreetmap.org/${pt.osm}` : LINKS.osm(pt.lat, pt.lon));
 // Where to check a place by hand: its OpenStreetMap feature, or for a kind the city keeps itself
