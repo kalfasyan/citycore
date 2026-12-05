@@ -1,0 +1,21 @@
+// Who runs this copy of CityCore: everything a fork changes to make the site its own.
+// City facts live in cities/<id>/city.js; this file is about the deployment, not the place.
+// See "Running your own copy" in CONTRIBUTING.md.
+
+// The GitHub repository the site is built from: docs links, "report a mistake" fallback, user agent.
+const REPO = 'kalfasyan/citycore';
+
+export const SITE = {
+  repo: REPO,
+  /** Base of links into docs/ ("See docs/DATA.md"). */
+  docs: `https://github.com/${REPO}/blob/main/docs/`,
+  /** How the site names itself to the services it asks (js/net.js). Library users override it with setUserAgent(). */
+  userAgent: `citycore/0.1 (+https://github.com/${REPO})`,
+  /** Where "report a mistake" stores reports (js/report.js, docs/supabase.sql). null: reports open a GitHub issue instead.
+   *  The publishable key is meant to be public: the database rules only let visitors add reports and read counts and comments. */
+  supabase: { url: 'https://zppnrelgdkgloyugsici.supabase.co', anonKey: 'sb_publishable_ugwd6al6ARYq-sXw-bmPPA_0uD5GKzE' },
+  /** The satellite picture browser the "Look from space" button opens (js/satellite.js). */
+  vresto: 'https://vresto-yannis20.vercel.app/',
+  /** A donation link in the About dialog. null hides the line. */
+  donate: 'https://buymeacoffee.com/kalfasyan',
+};

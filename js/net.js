@@ -11,6 +11,7 @@
 // User-Agent that names this project instead; callers can replace it with setUserAgent().
 
 import * as city from './city.js';
+import { SITE } from './site.js';
 
 const GLOBAL_HOSTS = {
   // Nominatim usage policy: at most 1 request per second, no bulk, cache results.
@@ -47,7 +48,7 @@ const HOSTS = { ...GLOBAL_HOSTS, ...(city.HOSTS || {}) };
 const DEFAULT = { concurrency: 2, gap: 150, ttl: 10 * 60e3 };
 
 const IN_BROWSER = typeof window !== 'undefined' && typeof document !== 'undefined';
-let userAgent = 'citycore/0.1 (+https://github.com/kalfasyan/citycore)';
+let userAgent = SITE.userAgent;
 export function setUserAgent(ua) { if (ua) userAgent = String(ua); }
 
 const queues = new Map();

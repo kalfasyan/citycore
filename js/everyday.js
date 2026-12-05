@@ -20,6 +20,7 @@ import { t } from './i18n.js';
 const catName = (c) => { const k = `cat.${c.id}`; const v = t(k); return v === k ? c.name : v; };
 import { setGraphSnap } from './myroutes.js';
 import { esc } from './dom.js';
+import { SITE } from './site.js';
 
 const L = window.L;
 const metres = (d) => (d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1).replace(/\.0$/, '')} km`);
@@ -428,7 +429,7 @@ function prefsHtml() {
       <p class="muted">${esc(t('prefs.advanced_lead'))}</p>
       <label class="prefs-steep">${esc(t('prefs.steep'))} <select data-steep><option value="2"${prefs.steep === 2 ? ' selected' : ''}>${esc(t('prefs.steep2'))}</option><option value="3"${prefs.steep === 3 ? ' selected' : ''}>${esc(t('prefs.steep3'))}</option><option value="5"${prefs.steep === 5 ? ' selected' : ''}>${esc(t('prefs.steep5'))}</option></select></label>
       <p class="prefs-formula">${t('prefs.formula')}</p>
-      <p><a href="https://github.com/kalfasyan/citycore/blob/main/docs/SCORING.md" target="_blank" rel="noopener">${esc(t('prefs.more'))} ↗</a></p>
+      <p><a href="${SITE.docs}SCORING.md" target="_blank" rel="noopener">${esc(t('prefs.more'))} ↗</a></p>
     </details>
     <label class="field-check prefs-map"><input type="checkbox" data-map${gridOn ? ' checked' : ''}> ${esc(t('prefs.map'))}</label>
     <p class="muted prefs-private">🔒 ${esc(t('prefs.private'))}</p>

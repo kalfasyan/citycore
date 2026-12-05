@@ -20,11 +20,10 @@
 import { politeFetch } from './net.js';
 import { CITY } from './config.js';
 import { esc } from './dom.js';
+import { SITE } from './site.js';
 
 export const REPORT = {
-  // The publishable key is meant to be public: the database rules (docs/supabase.sql) only let
-  // visitors add reports and read counts and comments.
-  supabase: { url: 'https://zppnrelgdkgloyugsici.supabase.co', anonKey: 'sb_publishable_ugwd6al6ARYq-sXw-bmPPA_0uD5GKzE' },
+  supabase: SITE.supabase, // js/site.js
   formPrefill: null,
   googleForm: null,
   // googleForm: {
@@ -32,7 +31,7 @@ export const REPORT = {
   //   fields: { kind: 'entry.1', layer: 'entry.2', shown: 'entry.3', details: 'entry.4', where: 'entry.5', link: 'entry.6', contact: 'entry.7', item: 'entry.8' },
   // },
   countsCsv: null,
-  github: 'kalfasyan/citycore',
+  github: SITE.repo,
 };
 
 // Turn a pre-filled link (…/viewform?usp=pp_url&entry.123=kind&…) into {action, fields}.
