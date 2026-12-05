@@ -13,6 +13,7 @@
 //   3. the title names the city
 //   4. the welcome card lists the city's tryHere spots, and clicking the first opens a core sample
 //      with the Nearby, Sky and Surface strata, plus one per stratum that has a city layer
+//   5. every map layer can be switched on and off from the layer list, and the address follows
 // Outside services that fail (blocked network, a busy server) are listed as warnings, not failures.
 //
 // Needs Playwright with a browser (`npm i -D playwright && npx playwright install chromium` if missing).
@@ -94,6 +95,39 @@ try {
     console.log(`  core sample: ${shown.length} strata, ${cards} cards`);
     if (shot) { await page.screenshot({ path: shot }); console.log(`  screenshot: ${shot}`); }
   }
+
+  // Switch every map layer on and off the way the layer list does, and check the address follows.
+  const ids = await page.$$eval('#layers-body input[type="checkbox"]', (els) => els.map((e) => e.value).filter(Boolean));
+  if (!ids.length) fail('the layer list is empty', 'see errors above; OVERLAYS in js/config.js and the city file draw it');
+  let toggled = 0;
+  for (const id of ids) {
+    const flip = (on) => page.evaluate(([v, on]) => {
+      const input = document.querySelector(`#layers-body input[value="${v}"]`);
+      if (!input || input.checked === on) return;
+      input.checked = on;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }, [id, on]);
+    await flip(true);
+    await page.waitForTimeout(150);
+    const onHash = await page.evaluate(() => location.hash);
+    const kept = await page.evaluate((v) => document.querySelector(`#layers-body input[value="${v}"]`)?.checked, id);
+    const said = await page.evaluate((v) => document.querySelector(`[data-layer="${v}"] .status`)?.textContent?.trim() || '', id);
+    if (!kept) {
+      // The app switched it back off: its source did not answer. Expected offline; a fault online.
+      if (offline) { warns.push(`layer ${id} needs its outside service, so it stays off offline`); continue; }
+      fail(`the layer ${id} switched itself off again`, 'its service did not answer; see the warnings and the layer status in the list');
+      continue;
+    }
+    await flip(false);
+    await page.waitForTimeout(150);
+    const offHash = await page.evaluate(() => location.hash);
+    const listed = (h) => (new URLSearchParams(h.slice(1)).get('l') || '').split(',').includes(id);
+    // Offline, a layer whose source did not answer says so in its status line and stays out of the address.
+    if (!listed(onHash) && offline && /did not answer|not available|could not|loading/i.test(said)) { warns.push(`layer ${id} did not load offline: "${said}"`); continue; }
+    if (!listed(onHash) || listed(offHash)) fail(`switching the layer ${id} on and off does not show in the address (${onHash} / ${offHash})`, 'see errors above; toggleOverlay and writeHash in js/main.js');
+    else toggled++;
+  }
+  console.log(`  layers: ${toggled} of ${ids.length} switched on and off${toggled < ids.length && offline ? ' (the rest need the network)' : ''}`);
 } catch (e) {
   fail(`the smoke test itself broke: ${e.message.split('\n')[0]}`, 'if the browser is missing: npx playwright install chromium, or set CHROMIUM_PATH');
 } finally {
