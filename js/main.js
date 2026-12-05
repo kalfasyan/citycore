@@ -26,6 +26,7 @@ import { initSheet } from './sheet.js';
 import { initQuickZoom, singleTap } from './gestures.js';
 import { initI18n, t, tn, lang } from './i18n.js';
 import { rate as rateAir, worst as worstAir } from './air.js';
+import { SITE } from './site.js';
 
 // Interface language first, so everything drawn below can use t() and tn().
 await initI18n(CITY.languages || ['en'], { city: CITY.name }, TRANSLATIONS);
@@ -347,7 +348,7 @@ function satLegend() {
     <p class="lg-note"><a href="${esc(vrestoLiteUrl(c.lat, c.lng, map.getZoom(), s, state.satCloud))}" target="_blank" rel="noopener">Compare dates in Vresto Lite ↗</a> · <a href="${esc(s.item)}" target="_blank" rel="noopener">scene record ↗</a></p>`;
 }
 // Vresto Lite (the satellite image browser) opened on the spot or the middle of the map.
-const VRESTO_BTN = '<p class="sat-ask"><a class="pill" data-vresto target="_blank" rel="noopener" href="https://vresto-yannis20.vercel.app/" title="See this place in recent satellite pictures, compare dates (opens Vresto Lite)">🛰️ Look from space <small>(using vresto)</small> ↗</a></p>';
+const VRESTO_BTN = `<p class="sat-ask"><a class="pill" data-vresto target="_blank" rel="noopener" href="${esc(SITE.vresto)}" title="See this place in recent satellite pictures, compare dates (opens Vresto Lite)">🛰️ Look from space <small>(using vresto)</small> ↗</a></p>`;
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[data-vresto]');
   if (!a) return;
@@ -1799,9 +1800,9 @@ function buildAlmanac() {
       <p>${esc(s.note)}</p>
       <p class="muted">${esc(s.publisher)}</p>
       <span class="tag">${esc(s.licence)}</span> <span class="tag">${esc(s.via)}</span></article>`).join('') +
-    `<p class="muted foot">Everything is fetched live from the publishers when you open the page or click the map, ${HOUSING ? 'except the home prices, which are saved from Statbel into this site (data/housing.json) because Statbel has no live service for them' : 'except the files saved with the site, which the Sources list names'}. See <a href="https://github.com/kalfasyan/citycore/blob/main/docs/DATA.md" target="_blank" rel="noopener">docs/DATA.md</a> for the full dataset plan.</p>` +
+    `<p class="muted foot">Everything is fetched live from the publishers when you open the page or click the map, ${HOUSING ? 'except the home prices, which are saved from Statbel into this site (data/housing.json) because Statbel has no live service for them' : 'except the files saved with the site, which the Sources list names'}. See <a href="${esc(SITE.docs)}DATA.md" target="_blank" rel="noopener">docs/DATA.md</a> for the full dataset plan.</p>` +
     `<p class="muted foot">No tracking, no cookies, no ads. <a href="privacy.html" target="_blank" rel="noopener">How we handle your data</a>.</p>` +
-    `<p class="muted foot">Free and ad-free. If it helps you, you can <a href="https://buymeacoffee.com/kalfasyan" target="_blank" rel="noopener">buy me a coffee ☕</a>.</p>`;
+    (SITE.donate ? `<p class="muted foot">Free and ad-free. If it helps you, you can <a href="${esc(SITE.donate)}" target="_blank" rel="noopener">buy me a coffee ☕</a>.</p>` : '');
 }
 $('#btn-almanac').addEventListener('click', () => $('#almanac').showModal());
 $('#almanac-close').addEventListener('click', () => $('#almanac').close());

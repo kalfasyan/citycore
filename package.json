@@ -20,6 +20,7 @@
     "js/data.js",
     "js/net.js",
     "js/satellite.js",
+    "js/site.js",
     "js/streets.js",
     "js/transit.js",
     "js/wms.js",

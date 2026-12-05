@@ -54,6 +54,15 @@ Want a first task? Look for issues labelled
 [good first issue](https://github.com/kalfasyan/citycore/issues?q=is%3Aopen+label%3A%22good+first+issue%22).
 To set CityCore up for your own city, follow [docs/NEW-CITY.md](docs/NEW-CITY.md).
 
+## Running your own copy
+
+Everything that ties the site to this deployment is in [`js/site.js`](js/site.js): the GitHub
+repository (docs links, the "report a mistake" fallback, the user agent sent to data services),
+the Supabase project that stores reports (see `docs/supabase.sql`, or set it to `null` to open
+GitHub issues instead), the satellite viewer link and the donation link (`null` hides it). Change
+those values and nothing else; `test/site.test.js` fails if one of them is copied elsewhere.
+Which city the site shows is separate: see `DEFAULT_CITY` in `js/city.js` and [docs/NEW-CITY.md](docs/NEW-CITY.md).
+
 ## Pull requests
 
 Keep them small and about one thing. Say what you changed and how you checked it (a screenshot helps

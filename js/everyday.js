@@ -16,6 +16,7 @@ import { categoryPoints, cellAt, gridRanks, openGrid, ACCESS_CAP } from '../lib/
 import { overall, minutesFor, scoreColor, RAMP, grade, LEVELS, levelWeight, CHOICE, proximity } from '../lib/score.js';
 import { t } from './i18n.js';
 import { setGraphSnap } from './myroutes.js';
+import { SITE } from './site.js';
 
 const L = window.L;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -425,7 +426,7 @@ function prefsHtml() {
       <p class="muted">${esc(t('prefs.advanced_lead'))}</p>
       <label class="prefs-steep">${esc(t('prefs.steep'))} <select data-steep><option value="2"${prefs.steep === 2 ? ' selected' : ''}>${esc(t('prefs.steep2'))}</option><option value="3"${prefs.steep === 3 ? ' selected' : ''}>${esc(t('prefs.steep3'))}</option><option value="5"${prefs.steep === 5 ? ' selected' : ''}>${esc(t('prefs.steep5'))}</option></select></label>
       <p class="prefs-formula">${t('prefs.formula')}</p>
-      <p><a href="https://github.com/kalfasyan/citycore/blob/main/docs/SCORING.md" target="_blank" rel="noopener">${esc(t('prefs.more'))} ↗</a></p>
+      <p><a href="${SITE.docs}SCORING.md" target="_blank" rel="noopener">${esc(t('prefs.more'))} ↗</a></p>
     </details>
     <label class="field-check prefs-map"><input type="checkbox" data-map${gridOn ? ' checked' : ''}> ${esc(t('prefs.map'))}</label>
     <p class="muted prefs-private">🔒 ${esc(t('prefs.private'))}</p>
