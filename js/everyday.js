@@ -15,6 +15,9 @@ import { Graph } from '../lib/graph.js';
 import { categoryPoints, cellAt, gridRanks, openGrid, ACCESS_CAP } from '../lib/access.js';
 import { overall, minutesFor, scoreColor, RAMP, grade, LEVELS, levelWeight, CHOICE, proximity } from '../lib/score.js';
 import { t } from './i18n.js';
+
+// A score category's name in the interface language (locales: cat.<id>); English from config otherwise.
+const catName = (c) => { const k = `cat.${c.id}`; const v = t(k); return v === k ? c.name : v; };
 import { setGraphSnap } from './myroutes.js';
 
 const L = window.L;
@@ -184,7 +187,7 @@ function rowHtml(r, part, i, active) {
   if (!best) {
     return `<li class="every-row${off ? ' off' : ''}" style="--pc:${cat.color};--n:${i}">
       <button type="button" disabled aria-hidden="true">${cat.icon}</button>
-      <span><span class="what"><b>${esc(cat.name)}</b></span><span class="walk muted">${esc(r.failed || r.count < minPoints(cat) ? t('every.no_data') : t('every.none_near'))}</span></span>
+      <span><span class="what"><b>${esc(catName(cat))}</b></span><span class="walk muted">${esc(r.failed || r.count < minPoints(cat) ? t('every.no_data') : t('every.none_near'))}</span></span>
       ${scoreBar(part, w, r)}</li>`;
   }
   const d = best.along ?? best.straight;
@@ -192,8 +195,8 @@ function rowHtml(r, part, i, active) {
   const detour = best.along != null && best.along > DETOUR * best.straight && best.along - best.straight > 150;
   const third = prefs.choice[cat.id] ? ` · <b class="every-choice">${esc(t(r.within === 1 ? 'every.choice_one' : 'every.choice', { n: r.within, min: prefs.half[cat.id] }))}</b>` : '';
   return `<li class="every-row${off ? ' off' : ''}${active ? ' on' : ''}" style="--pc:${cat.color};--n:${i}">
-    <button type="button" data-hl="c:${cat.id}" aria-pressed="${active}" title="${esc(t('every.show'))}" aria-label="${esc(t('every.show_aria', { name: cat.name }))}">${cat.icon}</button>
-    <span><span class="what"><b>${esc(cat.name)}</b>${best.name ? ` · ${esc(best.name)}` : ''}</span>
+    <button type="button" data-hl="c:${cat.id}" aria-pressed="${active}" title="${esc(t('every.show'))}" aria-label="${esc(t('every.show_aria', { name: catName(cat) }))}">${cat.icon}</button>
+    <span><span class="what"><b>${esc(catName(cat))}</b>${best.name ? ` · ${esc(best.name)}` : ''}</span>
       <span class="walk">${best.along != null ? esc(t('every.along', { d: metres(best.along) })) : esc(t('every.straight_only', { d: metres(best.straight) }))} · ${esc(t(how.mode === 'bike' ? 'every.min_bike' : 'every.min_walk', { n: mins }))}${best.along != null ? ` <small class="muted">(${esc(t('every.straight', { d: metres(best.straight) }))})</small>` : ''}${detour ? ` <em class="detour" title="${esc(t('every.detour_hint'))}">${esc(t('every.detour'))}</em>` : ''}${third}</span></span>
     ${scoreBar(part, w, r)}</li>`;
 }
@@ -218,7 +221,7 @@ function strengths(m, res) {
   const parts = m.rows.map((r, i) => ({ r, p: res.parts[i] })).filter(({ p }) => p.counted);
   const strong = parts.filter(({ p }) => p.s >= 0.6).sort((a, b) => b.p.share - a.p.share).slice(0, 2);
   const weak = parts.filter(({ p }) => p.s < 0.35 && p.weight >= 3).sort((a, b) => b.p.weight - a.p.weight || a.p.s - b.p.s).slice(0, 2);
-  const names = (list) => list.map(({ r }) => `${r.cat.icon} ${r.cat.name.toLowerCase()}`).join(', ');
+  const names = (list) => list.map(({ r }) => `${r.cat.icon} ${catName(r.cat).toLowerCase()}`).join(', ');
   return { strong: names(strong), weak: names(weak) };
 }
 function cardHtml(m, res, activeKey) {
@@ -270,7 +273,7 @@ function paintCard(c, m, targets) {
   const res = scoreOf(m.rows);
   for (const r of m.rows) {
     if (!r.best) continue;
-    targets.set(`c:${r.cat.id}`, { icon: r.cat.icon, color: r.cat.color, kind: r.cat.name, best: { ...r.best, d: r.best.along ?? r.best.straight }, osm: r.best.osm, path: () => pathTo(r.cat.id) });
+    targets.set(`c:${r.cat.id}`, { icon: r.cat.icon, color: r.cat.color, kind: catName(r.cat), best: { ...r.best, d: r.best.along ?? r.best.straight }, osm: r.best.osm, path: () => pathTo(r.cat.id) });
   }
   c.set(cardHtml(m, res, ctx.activeKey()));
   shown = { m, res };
@@ -411,11 +414,11 @@ function prefsHtml() {
     <div class="prefs-row" role="group" aria-label="${esc(t('prefs.how'))}"><span class="prefs-lbl">${esc(t('prefs.how'))}</span>
       ${modes.map((p) => `<button type="button" class="pill" data-mode="${p.id}" aria-pressed="${p.id === prof.id}">${p.icon} ${esc(p.name)}</button>`).join('')}</div>
     <h3 class="prefs-step">1. ${esc(t('prefs.step_pick'))}</h3>
-    <div class="prefs-picks" role="group" aria-label="${esc(t('prefs.step_pick'))}">${CATEGORIES.map((c) => `<button type="button" class="chipbtn" data-pick="${c.id}" aria-pressed="${prefs.weights[c.id] > 0}" style="--c:${c.color}"><span aria-hidden="true">${c.icon}</span> ${esc(c.name)}</button>`).join('')}</div>
+    <div class="prefs-picks" role="group" aria-label="${esc(t('prefs.step_pick'))}">${CATEGORIES.map((c) => `<button type="button" class="chipbtn" data-pick="${c.id}" aria-pressed="${prefs.weights[c.id] > 0}" style="--c:${c.color}"><span aria-hidden="true">${c.icon}</span> ${esc(catName(c))}</button>`).join('')}</div>
     <h3 class="prefs-step">2. ${esc(t('prefs.step_rate'))}</h3>
     ${CATEGORIES.some((c) => prefs.weights[c.id] > 0) ? '' : `<p class="muted">${esc(t('prefs.none_picked'))}</p>`}
     <ul class="prefs-list">${CATEGORIES.filter((c) => prefs.weights[c.id] > 0).map((c) => `<li style="--c:${c.color}">
-      <label for="w-${c.id}"><span aria-hidden="true">${c.icon}</span> ${esc(c.name)}</label>
+      <label for="w-${c.id}"><span aria-hidden="true">${c.icon}</span> ${esc(catName(c))}</label>
       <input type="range" id="w-${c.id}" min="1" max="${LEVELS}" step="1" value="${prefs.weights[c.id]}" data-w="${c.id}" aria-valuetext="${esc(t(`prefs.w${prefs.weights[c.id]}`))}">
       <output for="w-${c.id}">${esc(t(`prefs.w${prefs.weights[c.id]}`))}</output>
       <span class="prefs-adv"><label>${esc(t('prefs.half'))} <input type="number" min="2" max="30" step="1" value="${prefs.half[c.id]}" data-half="${c.id}"> min</label>

@@ -854,7 +854,7 @@ function buildDrawer() {
   const groups = STRATA.filter((s) => s.id !== 'nearby').map((s) => {
     const items = OVERLAYS.filter((o) => o.group === s.id);
     if (!items.length) return '';
-    return `<h3 style="--c:var(--${s.id})"><span class="dot">${ui(s.id).emoji}</span>${esc(s.name)}</h3>` + items.map((o) => `
+    return `<h3 style="--c:var(--${s.id})"><span class="dot">${ui(s.id).emoji}</span>${esc(t(`stratum.${s.id}`))}</h3>` + items.map((o) => `
       <label class="row" data-layer="${o.id}" title="${esc(o.explain || '')}" style="--c:var(--${s.id})">
         <input type="checkbox" value="${o.id}"><span class="switch"></span><span class="label">${esc(tn(o.name))}</span><em class="status"></em>
       </label>${o.kind === 'sentinel' ? satOptsHtml() : ''}`).join('') + (s.id === 'sky' ? VRESTO_BTN : '');
@@ -981,7 +981,7 @@ function section(s, i) {
   const u = ui(s.id);
   return `<section class="stratum s-${s.id}" id="st-${s.id}" style="--i:${i}">
     <span class="badge" aria-hidden="true">${u.emoji}</span>
-    <header><span class="depth">${esc(u.depth)}</span><h2>${esc(s.name)}</h2><p>${esc(s.tagline)}</p></header>
+    <header><span class="depth">${esc(u.depth)}</span><h2>${esc(t(`stratum.${s.id}`))}</h2><p>${esc(t(`stratum.${s.id}.tagline`))}</p></header>
     <div class="cards"></div>
   </section>`;
 }
@@ -995,8 +995,8 @@ function updateProgress() {
   const finished = total && done >= total;
   box.classList.toggle('done', !!finished);
   $('#progress-text').textContent = finished
-    ? `✓ ${total - failed} of ${total} readings${failed ? ` · ${failed} out of reach` : ''}`
-    : `Drilling… ${done} of ${total}`;
+    ? `✓ ${t('progress.done', { ok: total - failed, total })}${failed ? ` · ${t('progress.unreachable', { n: failed })}` : ''}`
+    : t('progress.drilling', { done, total });
 }
 
 // Links that let anyone double-check a card against the publisher: the raw answer and a viewer.
@@ -1350,7 +1350,7 @@ async function drill(lat, lon, { pan = false } = {}) {
     $('#core-where').textContent = `${n.area ? `${n.area} · ` : ''}${lat.toFixed(5)}° N, ${lon.toFixed(5)}° E`;
   }).catch(() => {});
   $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button><button type="button" class="flag flag-add" data-suggest>${esc(t('suggest.button'))}</button> <span class="core-lookup">🔎 Check by hand: ${[...new Map(Object.values(LOOKUP).map((l) => [l.text, l])).values()].map((l) => `<a target="_blank" rel="noopener" href="${esc(l.url(lat, lon))}">${esc(l.text)}</a>`).join(' · ')}</span>`;
-  $('#core-nav').innerHTML = STRATA.map((s) => `<button type="button" data-go="${s.id}" style="--c:var(--${s.id})">${ui(s.id).emoji} ${esc(s.id === 'nearby' ? 'Nearby' : s.name)}</button>`).join('');
+  $('#core-nav').innerHTML = STRATA.map((s) => `<button type="button" data-go="${s.id}" style="--c:var(--${s.id})">${ui(s.id).emoji} ${esc(t(s.id === 'nearby' ? 'stratum.nearby.tab' : `stratum.${s.id}`))}</button>`).join('');
   $('#strata').after($('#core-links')); // out of the way before the readings are replaced
   $('#strata').innerHTML = STRATA.map(section).join('');
   placeCoreLinks();
