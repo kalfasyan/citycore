@@ -8,9 +8,9 @@ import { getGraph, travel } from './everyday.js';
 import { addRoute } from './myroutes.js';
 import { saveFile } from './files.js';
 import { t } from './i18n.js';
+import { esc } from './dom.js';
 
 const L = window.L;
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const km = (m) => (m / 1000).toFixed(1).replace(/\.0$/, '');
 const LENGTHS = { walk: [3, 5, 10], bike: [10, 20, 30] };
 const COLORS = ['#db2777', '#0891b2', '#65a30d'];

@@ -16,9 +16,9 @@ import { categoryPoints, cellAt, gridRanks, openGrid, ACCESS_CAP } from '../lib/
 import { overall, minutesFor, scoreColor, RAMP, grade, LEVELS, levelWeight, CHOICE, proximity } from '../lib/score.js';
 import { t } from './i18n.js';
 import { setGraphSnap } from './myroutes.js';
+import { esc } from './dom.js';
 
 const L = window.L;
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const metres = (d) => (d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1).replace(/\.0$/, '')} km`);
 export const SCORE_LAYER = 'score_map';
 const DETOUR = 1.6; // along streets more than this times the straight line: say why it is far

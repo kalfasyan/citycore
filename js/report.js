@@ -19,6 +19,7 @@
 // at one spot), so several reports on the same thing add up like votes.
 import { politeFetch } from './net.js';
 import { CITY } from './config.js';
+import { esc } from './dom.js';
 
 export const REPORT = {
   // The publishable key is meant to be public: the database rules (docs/supabase.sql) only let
@@ -63,7 +64,6 @@ const KINDS = [
 ];
 
 const $ = (s, el = document) => el.querySelector(s);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let ctx = null;
 
