@@ -1634,7 +1634,7 @@ function buildAlmanac() {
       <p>${esc(s.note)}</p>
       <p class="muted">${esc(s.publisher)}</p>
       <span class="tag">${esc(s.licence)}</span> <span class="tag">${esc(s.via)}</span></article>`).join('') +
-    `<p class="muted foot">Everything is fetched live from the publishers when you open the page or click the map, ${HOUSING ? 'except the home prices, which are saved from Statbel into this site (data/housing.json) because Statbel has no live service for them' : 'except the files saved with the site, which the Sources list names'}. See <a href="${esc(SITE.docs)}DATA.md" target="_blank" rel="noopener">docs/DATA.md</a> for the full dataset plan.</p>` +
+    `<p class="muted foot">Everything is fetched live from the publishers when you open the page or click the map, ${HOUSING ? 'except the home prices, which are saved from Statbel into this site (data/housing.json) because Statbel has no live service for them' : 'except the files saved with the site, which the Sources list names'}. See <a href="${esc(SITE.cities)}${esc(CITY.id)}/DATA.md" target="_blank" rel="noopener">the city's data notes (DATA.md)</a> for every source, its licence and when it was checked.</p>` +
     `<p class="muted foot">No tracking, no cookies, no ads. <a href="privacy.html" target="_blank" rel="noopener">How we handle your data</a>.</p>` +
     (SITE.donate ? `<p class="muted foot">Free and ad-free. If it helps you, you can <a href="${esc(SITE.donate)}" target="_blank" rel="noopener">buy me a coffee ☕</a>.</p>` : '');
 }

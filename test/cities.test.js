@@ -54,3 +54,24 @@ test('the checker catches the usual mistakes', async () => {
     }
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test('home prices need a provider that covers the city\'s country (js/housing.js)', async () => {
+  const { mkdirSync, writeFileSync, readFileSync, rmSync } = await import('node:fs');
+  const root = mkdtempSync(join(tmpdir(), 'citycore-'));
+  const check = async (id, housing, country) => {
+    const dir = new URL(`file://${root}/${id}/`);
+    mkdirSync(dir, { recursive: true });
+    let src = readFileSync(new URL('../cities/_template/city.js', import.meta.url), 'utf8')
+      .replace("id: 'utrecht'", `id: '${id}'`).replace('export const HOUSING = null;', `export const HOUSING = ${housing};`);
+    if (country) src = src.replace("country: 'NL'", `country: '${country}'`);
+    writeFileSync(new URL('city.js', dir), src);
+    const { issues } = await validateCity(id, { citiesDir: root });
+    return issues.filter((i) => i.where.startsWith('HOUSING')).map((i) => `${i.level} ${i.where}: ${i.problem} | ${i.fix}`).join('\n');
+  };
+  try {
+    assert.match(await check('zz-nl', "{ provider: 'statbel' }"), /error HOUSING: .*only covers BE.*no home price provider for NL.*HOUSING = null/);
+    assert.match(await check('zz-unknown', "{ provider: 'kadaster' }"), /error HOUSING\.provider: "kadaster" is not a home price provider/);
+    assert.match(await check('zz-old', '{}'), /HOUSING: .*only covers BE/); // no provider named: Statbel, as before
+    assert.doesNotMatch(await check('zz-be', "{ provider: 'statbel' }", 'BE'), /error/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

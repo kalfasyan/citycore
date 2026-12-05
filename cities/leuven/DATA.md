@@ -1,0 +1,150 @@
+# Leuven: data sources, what is in and what is next
+
+Licence shorthand: **MLGH** is the Flemish *Modellicentie Gratis Hergebruik* (free reuse with attribution,
+compatible with CC BY 4.0).
+
+## Area covered
+
+Leuven (municipality, admin_level 8) plus Herent (municipality, admin_level 8), Korbeek-Lo (section of
+Bierbeek, admin_level 9) and Linden (section of Lubbeek, admin_level 9), added 2026-12-01 (`osmArea.also`
+in `cities/leuven/city.js`). Every OpenStreetMap layer, the outline, the street list, the walking-distance
+grid and the Overture places are fetched inside these four boundaries. The three were added by name and
+admin_level without checking the relations live (no Overpass access from the test environment); the weekly
+refresh fails loudly if any of them matches no relation or more than one. The first refresh (2026-12-01) matched each name
+to exactly one relation. `CITY.bounds` is the saved outline's box (50.824-50.947 N, 4.598-4.798 E), rounded out.
+`npm run check-city -- leuven` warns, with the exact box, if the outline ever reaches outside it. It also warns
+that `data/osm/leuven/access.json` is 5.9 MB: that is the walking-distance grid for the larger area (39,688
+squares of 50 m, up from 20,854); it is 1.2 MB gzipped as served.
+
+## In this version (all live, fetched in the browser)
+
+Checked against the live servers on 2026-11-28: GetMap over Leuven, GetFeatureInfo at a point, and the
+`Access-Control-Allow-Origin` header the browser needs. "Yes" means all three worked.
+
+| Layer | Publisher | Endpoint and layer | Licence | Verified against live server? |
+|---|---|---|---|---|
+| Base map: Light, OpenStreetMap | OSM | `tile.openstreetmap.org` (Light is the same tiles with a grey CSS filter; CARTO now needs an API key) | ODbL | yes |
+| Base map: GRB | Digitaal Vlaanderen | `geo.api.vlaanderen.be/GRB/wmts`, `grb_bsk` | MLGH | yes |
+| Base map: aerial photo | Digitaal Vlaanderen | `geo.api.vlaanderen.be/OMWRGBMRVL/wmts`, `omwrgbmrvl` (PNG only; JPEG is refused) | MLGH | yes |
+| Weather, hourly rain probability | Open-Meteo | `api.open-meteo.com/v1/forecast` | CC BY 4.0 | yes (answers 429 when called too often from one address) |
+| Air quality | Copernicus CAMS via Open-Meteo | `air-quality-api.open-meteo.com` | CC BY 4.0 | yes |
+| Elevation | Copernicus DEM via Open-Meteo | `api.open-meteo.com/v1/elevation` | CC BY 4.0 | yes |
+| Rain radar | RainViewer | `api.rainviewer.com`, `tilecache.rainviewer.com` | Free, attribution | yes |
+| Land cover 10 m | ESA WorldCover (VITO Terrascope) | `services.terrascope.be/wms/v2`, `WORLDCOVER_2021_MAP` | CC BY 4.0 | no: the host is now allowed, but every request (even the root page) is cut off before the server answers, so this looks like the server refusing cloud addresses rather than a wrong layer name. Rechecked 2026-11-28 |
+| Land cover 1 m | Digitaal Vlaanderen | `geo.api.vlaanderen.be/BodemgebruikBodembedekking/wms`, `BBK1_21` (the old `/BBK/wms` service is gone) | MLGH | yes |
+| Terrain 1 m | DHM Vlaanderen II | `geo.api.vlaanderen.be/DHMV/wms`, `DHMVII_DTM_1m` | MLGH | yes |
+| Buildings | GRB | `geo.api.vlaanderen.be/GRB/wms`, `GRB_GBG` | MLGH | yes |
+| Flood-prone areas, rivers and heavy rain | VMM (Waterinfo) | `inspirepub.waterinfo.be/arcgis/services/informatieplicht/overstromingsgevoelige_gebieden_fluviaal` and `_pluviaal`, layer `0` (the old `geo.api.vlaanderen.be/Watertoets` service is gone). The server only draws at 1:25 000 or closer, so the layers start at zoom 15. GetFeatureInfo refuses JSON; `text/html` works and returns only a `gridcode` (0 none modelled, 1 small chance under climate change, 2 small chance, 3 medium chance, from the service legend), which the app turns into words | MLGH | yes (2026-11-28) |
+| Public forests and nature reserves | Agentschap Natuur en Bos, via Mercator | `mercator.vlaanderen.be/raadpleegdienstenmercatorpubliek/wms`, `am:am_patdat` (the app shows name, region and ownership, not the manager's name or email) | MLGH | yes |
+| Free-roam and play zones in woods | Agentschap Natuur en Bos, via Mercator | same, `lu:lu_natbos_toegang_anb` | MLGH | yes |
+| Groundwater level indicator | DOV | `dov.vlaanderen.be/geoserver/wms`, `gw_varia:stand_freatisch` | MLGH | yes |
+| Groundwater vulnerability | DOV | same, `gw_bescherming:gwkwb_kwbschaal` | MLGH | yes |
+| Soil map | DOV | same, `bodemkaart:bodemtypes` | MLGH | yes |
+| Zoning (Gewestplan) | Departement Omgeving (Mercator) | `mercator.vlaanderen.be/raadpleegdienstenmercatorpubliek/wms`, `lu:lu_gwp_gv` | MLGH | yes |
+| Road noise Lden 2021 | Departement Omgeving (Mercator) | same, `hh:hh_weg_aan_lden_2021_c` | MLGH | yes |
+| Protected monuments | Onroerend Erfgoed, via Mercator | same, `ps:ps_bes_monument` (`geo.onroerenderfgoed.be/geoserver/wms` answers 404) | MLGH | yes |
+| Zone 30, home zones (woonerf), bike streets | Agentschap Wegen en Verkeer | `opendata.apps.mow.vlaanderen.be/opendata-geoserver/awv/wms`, `Afgeleide_zones_zone30`, `Afgeleide_zones_woonerf`, `Afgeleide_zones_fietsstraten` (names from the dataset records on metadata.vlaanderen.be). Drawn only, not read on click: the attribute names have not been checked yet | MLGH | no: the host is not reachable from the test environment; the map was checked to ask for the right layer in a headless browser |
+| EV charging points (saved weekly) | City of Leuven | Its Google My Maps map linked from `leuven.be/waar-vind-je-een-laadpunt-voor-je-elektrische-auto`, read as KML (`google.com/maps/d/kml?mid=1fhKUnBuydbwIPL3sMEiwBbRvzHQpXJ0&forcekml=1`) by `scripts/fetch-feeds.mjs` into `cities/leuven/feeds/charging.js`. Three folders: public (156), semi-public (119), planned (3, left out). Each placemark has an address and a line like "2 publieke laadpunten", turned into plain English in `cities/leuven/city.js`. Replaces the OpenStreetMap charging stations. No licence is stated; the city publishes it for citizens, so it is linked like EcoWerf's pages | Public information, linked | yes (read 2026-11-29: 278 placemarks; the KML has no CORS header, so it is saved, not read live) |
+| Parking zones (saved weekly) | City of Leuven | Its Google My Maps map "Parkeerzones", linked as "Bekijk zones op kaart" from `leuven.be/straatparkeren`, read as KML (`google.com/maps/d/kml?mid=1T9apMes3-Apy6Zqh2o1oc3aNWZs5PYs&forcekml=1`) by `scripts/fetch-feeds.mjs` (kind `kml-areas`) into `cities/leuven/feeds/parking-zones.js`. Four folders, 8 areas: paid parking LEU1 (inside and on the ring, Mon-Sat 9-21) and LEU3 (outside the ring, Mon-Sat 9-19); blue zone with a parking disc, 2 or 4 hours (Mon-Sat 9-18) and 10 hours (Mon-Sat 7-19); permit holders only (the low-traffic centre); parking-free zone. Days and hours come from each area's `Tijdsvenst` field; the prices (per started quarter, EUR 2.50 / +3.40 / +4.50 / +5 an hour, twice a day 15 min free) were copied by hand from `leuven.be/straatparkeren` (checked 2026-12-01). Drawn by the app itself (overlay kind `areas`) in our own colours; a click says which zone the spot is in, by point-in-polygon on the saved copy. Streets outside every area have no paid or disc parking ("free"). The city calls the map informative, not binding, and so does the card. No licence is stated; linked like the charging map. The city has two related maps not used yet: resident permit zones 3 to 14 (`mid=11ac_3eTE5vuLjeNH35hJaXeo1EhH2kE`, from `leuven.be/en/where-can-you-park-your-digital-parking-permit-residents`) and paid tariff zones with 168 parking machines and 180 zone signs (`mid=1L4aRKsaLWTlq4Nf3_PHQ0JFCwm5M3Es`) | Public information, linked | yes (read in a browser 2026-12-01: 8 areas, 29 polygons, all names recognised; Google's KML host is not reachable from the test environment, so the first copy is saved by the weekly Action, and the layer stays hidden until it is) |
+| Container parks (saved by hand) | EcoWerf | `ecowerf.be/recyclagepark-leuven` and its opening-hours and fees pages: the three parks Leuven residents may use (Wilsele, Heverlee Grauwmeer, Kessel-Lo), hours, what is free, the fees per vehicle and for bulky waste, who may enter. Kept in `js/config.js` (`RECYCLING_PARKS`), positions from the parks' OpenStreetMap features. Recheck now and then: fees change | Public information, linked | yes (read 2026-11-28) |
+| Everyday places, city boundary | OpenStreetMap | Overpass: `overpass-api.de`, fallback `overpass.kumi.systems`. Places: dog parks, playgrounds, parks, drinking fountains, toilets, litter bins, glass banks (`recycling:glass_bottles` or `recycling:glass`), clothes and shoe containers (`recycling:clothes`, `shoes`, `textiles`), all recycling points (with what each takes, from its `recycling:*=yes` tags; 156 of the 173 in Leuven say), shared bikes, shared cars (`amenity=car_sharing`: Cambio stations and other car-sharing spots), free book and give-away boxes, second-hand shops and repair cafés, community centres, pharmacies, benches, picnic tables, outdoor fitness, viewpoints, bike repair stations, bike parking, bus stops, stations, libraries, AEDs, supermarkets, hospitals, schools, nurseries and childcare, sports centres, pools and public pitches, post offices and parcel points, the town hall. The Stadskantoor by the station (the main city office, OSM way/80194312) is not tagged `amenity=townhall` in OpenStreetMap (checked 2026-12-04), so until it is, the app keeps it by hand as an extra point on the town hall kind (`cities/leuven/city.js`) | ODbL | no: both hosts are now allowed, but `overpass-api.de` resets the connection and `overpass.kumi.systems` never answers from the test environment. The parsing was tested against sample Overpass replies in a headless browser |
+| Shops, food and services | OpenStreetMap | Overpass, about fifty kinds in `BUSINESSES` (`js/businesses.js`), in five sections: eat, drink and stay; food shops (bakers, butchers, …); shops (clothes, florists, books, …); services (hairdressers, lawyers, notaries, accountants, photographers, print shops, …); health and care (GPs, dentists, physios, …). Each kind lists its OpenStreetMap tags; "Other shops" takes every shop no other kind claims. Fetched for the city of Leuven only when a kind is switched on, kept a day; places without a name are left out. "Open now" is read from `opening_hours` by `js/hours.js`, which understands the common day and time ranges and says nothing for anything else (holidays, months, sunrise) | ODbL | no: same as above; tested with sample replies in a headless browser |
+| Walking, cycle and mountain bike routes; cycle and walking junction networks | OpenStreetMap | Overpass, route relations (`route=hiking/foot/walking`, `bicycle`, `mtb`) in the Leuven box (a box, not the boundary: an area filter on relations timed out in the weekly refresh of 2026-11-30), geometry clipped to the box, saved weekly as `data/osm/leuven/routes.json`. Relations with `network:type=node_network` (or an `rcn`/`rwn`-style network and a ref like `23-41`) are junction-network legs (fietsknooppunten, wandelknooppunten); their junction numbers come from nodes with `rcn_ref` / `rwn_ref` in the same query. Each route gets its length inside the box and a GPX download made in the browser | ODbL | no: same as above; tested with sample replies |
+| Street and path network (for distances along streets) | OpenStreetMap | Overpass, every `highway` way people may walk or cycle on inside the city (`out body qt; >; out skel qt;`), turned into a network of junctions by `lib/graph.js` (foot and bike access, one-way streets for bikes, quiet and busy streets) and saved weekly as `data/osm/<city>/graph.json` | ODbL | no: the sandbox cannot reach Overpass; tested with a made-up network and the saved street names (2026-11-30) |
+| Distances to everyday services, per 50 m square | Worked out from the copies above | `lib/access.js`, weekly after the graph: distance along streets to the nearest and third nearest place of each kind in `CATEGORIES`, on foot and by bike, for every 50 m square inside the boundary; `data/osm/<city>/access.json`. The browser colours it with each visitor's own weights (docs/SCORING.md) | ODbL (derived) | built locally from the saved places and the first weekly street network: 20,854 squares of 50 m in 6 s, 3 MB (0.6 MB compressed); 100 m squares until 30 Nov 2026 |
+| Official junction networks (Toerisme Vlaanderen) | Toerisme Vlaanderen | Cycle network: WFS `geodata.toerismevlaanderen.be/geoserver/routes/wfs` ([transportdata.be](https://transportdata.be/dataset/recreatief-fietsnetwerk), Lambert 72, weekly; the catalogue states no licence). Walking network: [Datavindplaats record](https://www.vlaanderen.be/datavindplaats/catalogus/toeristisch-recreatief-wandelnetwerk-vlaanderen), "open data, no usage restrictions", but the record is marked not public and lists no endpoint | to be confirmed | not yet: the host is not reachable from the test environment (2026-11-30). Not used; OpenStreetMap's copy of the same networks is. Worth a cross-check once the licence is confirmed |
+| Public transport departures | Transitous (De Lijn buses and trams, NMBS/SNCB trains, from their GTFS and live feeds) | `api.transitous.org/api/v6/stoptimes?center=<lat,lon>&radius=400&exactRadius=true&n=40`, one request per click. Keyless. Allowed for open-source, non-commercial, light use; credit with a link to `transitous.org/sources` (the card footer) | Each feed's own licence (De Lijn listed as CC BY 4.0 on transitous.org/sources) | not yet: `api.transitous.org` is not reachable from the test environment and refuses automated page readers (robots.txt). Request and answer shape follow the MOTIS 2.11.4 OpenAPI spec; tested with sample answers in a headless browser. Check in a normal browser that the card fills and that the answer carries `Access-Control-Allow-Origin` |
+| Train departures (fallback) | iRail, on NMBS/SNCB open data | `api.irail.be/v1/stations` (once) and `/v1/liveboard?id=<station>`, at most 3 requests a second | NMBS/SNCB open data via iRail | yes (liveboard for Leuven read 2026-11-29; `Access-Control-Allow-Origin: *` per the iRail docs) |
+| Address search | OpenStreetMap | `nominatim.openstreetmap.org` | ODbL | yes |
+| Places OpenStreetMap lacks ("Is it one of these?" in the Add a missing place form) | Overture Maps Foundation (from Meta, Microsoft, Foursquare, BrightQuery and others) | `data/overture/leuven/places.json`: Overture's monthly GeoParquet release read from `s3://overturemaps-us-west-2` (AWS Open Data, no account) by `scripts/fetch-overture.py`, cut to the Leuven box, then `scripts/overture-gaps.mjs` keeps open places inside the city limit with confidence ≥ 0.6, of a kind the form offers, that have no OpenStreetMap place of a matching name nearby. The surest (confidence ≥ 0.9 and a source besides the BrightQuery company register) are also drawn on the map as unverified pins, without opening hours; refreshed monthly by the Refresh Overture places Action | CDLA Permissive 2.0 (a few rows Apache 2.0 or CC0) | yes (release 2026-11-18.0 read 2026-11-30: 11 184 places in the box, 1 281 inside Leuven not in the OSM copies, 352 of them on the map; Steki Coffee Bar among them) |
+| Street names (search suggestions) | OpenStreetMap | `data/osm/leuven/streets.json`, saved weekly from Overpass | ODbL | n/a (same site) |
+| Home prices per municipality (saved, not live) | Statbel | be.STAT tables `ebb1c75a-…` (houses with 2 or 3 façades), `fa9b51ee-…` (4 or more façades), `cdca21fd-…` (apartments): quarterly median prices from registered sales, drilled down to the municipalities of the Leuven arrondissement and saved in `data/housing.json` by `scripts/fetch-housing.mjs`. Quarters with too few sales are blank in the source and stay blank | Statbel open data, with credit | yes (read 2026-11-28, Q2 2023 to Q2 2026) |
+| Municipality outlines (saved) | Digitaal Vlaanderen | `geo.api.vlaanderen.be/VRBG2025/wfs`, `VRBG2025:RefgemG10`, NIS codes 24xxx, saved in `data/municipalities.geojson` | MLGH | yes |
+| Building age by neighbourhood (saved yearly) | FPS Finance (land register, AAPD/GAPD) and Statbel | FPS Finance "Characteristics of the cadastral parcels - Condition of the building" ([record](https://publish.geo.be/geonetwork/srv/api/records/857b351e-51ca-11eb-a86d-3448ed25ad7c)), file `StatisticalUnitWideBuildingState_<year>0101.csv` in `opendata.fin.belgium.be/download/datasets/857b351e-…_<year>0101_csv_NA_01000.zip`: per statistical sector and kind of parcel, the number of parcels built before 1850, 1850-1874, … 2021-2030 and of unknown date (column meanings from the technical specification `BuildingState_20260101_TechSpec_NL.pdf`). Homes = `TYPE_HOUSE` (parcel kinds 200, 223) + `TYPE_APART` (one parcel per apartment). Sector outlines: Statbel `sh_statbel_statistical_sectors_3812_<year>0101.geojson.zip` (Lambert 2008), simplified to 6 m. About 190 sectors lie in the area covered (Leuven, Herent, Korbeek-Lo, Linden: 188 by sub-municipality code); the script keeps those mostly inside the saved outline. `scripts/fetch-building-age.mjs` saves `data/building-age/leuven.json`; `.github/workflows/building-age.yml` runs it every September (FPS Finance updates the figures once a year, around July) | CC BY 4.0 (FPS Finance); Statbel open data licence | Read in a browser on 2026-12-01: both files download, the 2026 table has 224 sectors for the four municipalities, as many as the 2026 outlines. Neither host is reachable from the test environment: the saved file is made by the GitHub Action |
+
+### Public transport: what exists and why the app uses what it uses (2026-11-29)
+
+| Option | Key? | Covers | Verdict |
+|---|---|---|---|
+| **De Lijn open data** (`data.delijn.be`: Kern Open Data API, GTFS static, GTFS-RT) | yes, a free subscription key per app (Azure API portal), limits per key | De Lijn buses and trams, live | Not used directly: a static site would have to publish the key. Usable later behind a small server, or saved to `data/` by a script with the key kept out of the repo |
+| **NMBS/SNCB open data** (GTFS, NeTEx, live) | signed licence agreement | Belgian trains | Not used directly; reaches us through Transitous and iRail |
+| **iRail** (`api.irail.be`) | no | Belgian trains, live delays and platforms | Used as Leuven's fallback provider (`irail`) |
+| **Transitous** (`api.transitous.org`, MOTIS 2) | no | De Lijn, NMBS/SNCB, STIB, TEC and many countries, live where the feeds are | Used first (`transitous`): one request answers for every stop near the spot, and the same code works in other cities. Non-commercial use only |
+| Mobility Database, Transitland | API key / account | Catalogues of GTFS feeds worldwide | Good for finding a city's feeds by hand, not for live times |
+| OpenStreetMap stops | no | Where stops and stations are, no times | Already on the map (bus stops, stations) |
+
+### Looked for, not available (2026-11-28)
+
+- **Prices per statistical sector**: Statbel publishes a yearly file of sale prices per statistical sector, but
+  `statbel.fgov.be` answers automated requests with a bot challenge, so it cannot be fetched by a script. A person
+  can download it in a browser and save it to `data/`; the Home card would then show the sector instead of the
+  municipality.
+- **Rents**: no official source publishes typical rents for Leuven or its neighbourhoods. The card links to the
+  Flemish rent rules page and the Huurschatter it links to.
+- **Crime**: the Federal Police publish registered crime per municipality only
+  (`politie.be/statistieken/nl/criminaliteit`, under maintenance on 2026-11-28). Leuven's Stadsmonitor survey has
+  feelings of safety for 8 city districts on `leuven.incijfers.be`, but only through its own viewer, with no open
+  download or documented API; the card links to it.
+
+- **Parking zones, other sources** (looked for 2026-12-01): Leuven has no open data portal (`opendata.leuven.be`
+  does not answer) and no parking-zone dataset on the Flemish catalogue (`vlaanderen.be/datavindplaats` has only
+  car parks); the parking fee regulation (`Retributiereglement parkeren`, 28 September 2026) is a PDF. OpenStreetMap
+  `parking:*` street tags were not checked (Overpass was busy). The city's own zone map is used instead (above).
+
+- **Car sharing, live availability** (looked for 2026-11-30): OpenStreetMap's `amenity=car_sharing` is the
+  source for the Shared cars layer. Cambio publishes its Belgian stations and vehicle types as open data under the
+  EU ITS directive (`cwapi.cambio-carsharing.com/pub/stations/BEL` and `/pub/vehicles/BEL`, listed on
+  `cambio.be/en/opendata` and the national access point `transportdata.be`), but the host is not allowed from the
+  test environment, so its format, licence, CORS header and Leuven coverage are not checked yet. Other operators
+  (Poppy, Getaround, Partago, Dégage) were not checked for open feeds.
+
+### Construction year of single buildings: what exists (2026-12-01)
+
+| Option | Per building? | Open? | Verdict |
+|---|---|---|---|
+| Land register (cadastre) construction year, FPS Finance | yes, per parcel | no: only for owners, notaries and some public bodies (MyMinfin, patrimonial documentation) | Not usable. Its open counterpart is the per-sector table above |
+| "Percelen Vlaamse en Lokale Overheden" (Digitaal Vlaanderen, parcels with land register attributes) | yes | no: for Flemish and local governments only | Not usable |
+| GRB buildings (`GRB_GBG`) | outlines | yes (MLGH) | `OPNDATUM` is the date the outline was surveyed, not built; no construction year |
+| Building and address register (Gebouwenregister) | outlines and status | yes | No construction year; its dates are when the record was made (since about 2018) |
+| Heritage inventory (Inventaris Onroerend Erfgoed) | yes, for about 2,000 objects in Leuven | yes (MLGH), API with CORS | Dating is a period ("eerste kwart 19de eeuw"), only for inventoried heritage. Could later enrich the monuments card |
+| OpenStreetMap `start_date` | yes | yes (ODbL) | Filled for a small share of buildings only; not counted (Overpass was too busy on 2026-12-01) |
+| Statbel census 2021, period of construction | per municipality (statistical sectors only in census 2011) | yes | Coarser than the land register table, which is per sector and newer |
+
+## Next
+
+1. **Check the two unverified sources** (WorldCover and Overpass) in a normal browser: open the live site, turn on
+   the WorldCover layer and any everyday place, and click a point. If WorldCover stays blank, the Flemish 1 m land
+   cover layer already covers Leuven and WorldCover can go.
+2. **More outdoors data that needs a host allowed first**: the Leuven open data portal (`data.leuven.be`, to check for
+   city litter bins, sports grounds or street trees) and Toerisme Vlaanderen's official walking and cycle node networks.
+3. **KMI/IRM** radar and station observations from opendata.meteo.be in place of RainViewer, and Waterinfo river
+   levels and rain gauges for the Dijle and Voer.
+4. **Neighbourhood statistics**: Statbel population, age and income per statistical sector, baked into
+   `data/` by a small Python pipeline run in a GitHub Action (as in eu-civ), shown as a choropleth and as a
+   "Neighbourhood" stratum.
+5. **More rules**: RUPs (spatial implementation plans), planning permits from the Omgevingsloket, heritage inventory.
+6. **Heat and climate**: Klimaatportaal Vlaanderen heat stress and 2050 projections.
+7. **Mobility**: De Lijn GTFS (needs a free key), Telraam counts, Blue-bike, Cambio's station feed (see above).
+8. **Then and now**: aerial photo swipe 1971 to today (Digitaal Vlaanderen historical orthophotos).
+
+The full inventory of about 60 candidate datasets is in the plan document shared in the project.
+
+## Map key (legends)
+
+Every overlay has a plain-English legend in `js/legend.js`, shown in the stacked "Map key" panel
+while the layer is on. The classes and colours come from each publisher, checked on 2026-11-28:
+
+- DOV and Mercator layers (soil, groundwater, zoning, noise, forests, play zones, monuments):
+  `GetLegendGraphic` with `FORMAT=application/json`. For the soil map (1,300+ classes) and the
+  zoning plan (380+ rules) the key lists only the classes that occur in Leuven, found with one WFS
+  request each over the Leuven bounding box (soil grouped by DOV's own "generalised legend").
+- Waterinfo flood maps: the ArcGIS `MapServer/legend?f=json` swatches.
+- Terrain height (DHMV): the server stretches its colour ramp, so the key's colours were sampled
+  from its own rendering at points whose height was read with `GetFeatureInfo`.
+- Land cover 1 m (BBK) and buildings (GRB): `GetLegendGraphic` (PNG and JSON).
+- ESA WorldCover: the official class colours from the product documentation.
+- RainViewer radar: an approximation of RainViewer's "Universal Blue" scheme (scheme 2), since
+  their colour table could not be fetched from the build environment.
+
+Layers the publisher draws only when zoomed in (flood maps and buildings, from zoom 15) show a
+"zoom in" note with a button in their legend, and a short notice when switched on from further out.

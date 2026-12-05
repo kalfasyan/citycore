@@ -190,7 +190,7 @@ Only with a source you can name. Each is described next to its export in `cities
 | `CITY.worldcover` | 10 m land cover: run the command `check-city` prints (needs Python + rasterio) |
 | `SEARCH_WORDS` | local names for places ("gasthuisberg" for the hospital), keyed by kind id |
 | overlay `legend` | a map key with the publisher's own classes: `{ lead, items: [{ c, label }], note }`, read from its legend |
-| `HOUSING` | leave `null`: the price code only understands Belgium (see "Out of scope") |
+| `HOUSING` | leave `null` unless `js/housing.js` has a provider for the country (today only Statbel, BE; see "Out of scope") |
 
 ### Step 8. Finish
 
@@ -231,6 +231,7 @@ js/streets.js:           Street list from the OSM copy (data/osm/<id>/streets.js
 js/net.js:               politeFetch(): per-host pacing, retries, caching.
 js/i18n.js:              t(), tn() (city name translations), language pick, switcher. Texts in locales/<code>.json.
 js/home.js:              Home prices (Belgian Statbel shape). Used only when the city has HOUSING.
+js/housing.js:           Home price providers and the countries each covers (check-city reads it).
 js/legend.js:            Map key. Global layers' keys; a city layer brings its own as `legend` in its overlay.
 js/stopwords.js:         Words search and name matching ignore, per language in CITY.languages, plus the city's name.
 lib/, cli/:              JSON library and CLI (node cli/citycore.js help).
@@ -248,7 +249,7 @@ test/:                   npm test (node --test, no dependencies, no network).
 js/suggest.js:           "Add a missing place" form and the approved-places layer (docs/PLACES.md).
 js/unverified.js:        Unverified Overture places drawn next to OSM places of the same kind (docs/PLACES.md).
 review.html, js/review.js: The keeper's page for approving visitors' places.
-docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, DATA (Leuven's sources), API, REPORTS, PLACES.
+docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, API, REPORTS, PLACES. Each city's sources: cities/<id>/DATA.md.
 ```
 
 ## 4. Troubleshooting
@@ -292,8 +293,8 @@ docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, DATA (Leuven's so
 
 Do not try these inside a city task; mention them to the human instead.
 
-- **Home prices outside Belgium.** `js/home.js` and `scripts/fetch-housing.mjs` read Statbel's tables
-  only. Another country needs a new reader; until then `HOUSING = null`.
+- **Home prices outside Belgium.** The only provider in `js/housing.js` is Statbel (BE); `check-city`
+  says so for any other country. Another country needs a new provider; until then `HOUSING = null`.
 - **Mistake reports.** `js/report.js` sends every city's reports to one Supabase project (with
   coordinates). A fork that wants its own inbox changes `REPORT` there (docs/REPORTS.md).
   Places added by visitors use the same project (docs/PLACES.md).

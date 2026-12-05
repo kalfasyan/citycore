@@ -27,7 +27,8 @@ export const CITY = {
   // `also`: neighbours the map covers as part of Leuven. Herent is a municipality (admin_level 8);
   // Korbeek-Lo (Bierbeek) and Linden (Lubbeek) are sections of a municipality (deelgemeenten, admin_level 9).
   osmArea: {
-    name: 'Leuven', adminLevel: 8,
+    // relation 196311: admin_level 8, ref:INS 24062 (openstreetmap.org/relation/196311, checked 2026-12-05).
+    name: 'Leuven', adminLevel: 8, relation: 196311,
     also: [
       { name: 'Herent', adminLevel: 8 },
       { name: 'Korbeek-Lo', adminLevel: 9 },
@@ -232,7 +233,7 @@ export const BUILDING_AGE = { file: 'data/building-age/leuven.json' };
 // The classes and colours were read from each publisher's own legend on 2026-11-28 (WMS
 // GetLegendGraphic, the ArcGIS legend of Waterinfo, and DOV/Mercator WFS for which classes actually
 // occur in Leuven). Dutch class names are translated; the Dutch original is kept in `nl` so people
-// can match what they see in the official viewers. See docs/DATA.md.
+// can match what they see in the official viewers. See DATA.md next to this file.
 // kind: 'fill' (default), 'hatch' (diagonal lines over the fill), 'grid' (thin squares), 'dots', 'cross',
 // 'line', 'dash' (dotted line), 'up' / 'down' / 'diamond' / 'dot' (point symbols), 'outline'.
 const KEYS = {
@@ -551,7 +552,7 @@ export const SEARCH_WORDS = {
   forests: ['heverleebos', 'meerdaalwoud'],
 };
 
-// ---------- 4b. Public transport (see js/transit.js and docs/DATA.md) ----------
+// ---------- 4b. Public transport (see js/transit.js and DATA.md) ----------
 // Transitous carries De Lijn's buses and trams and the NMBS/SNCB trains, with live data, keyless.
 // iRail (NMBS trains only) is the fallback. De Lijn's own API needs a subscription key, which a
 // static site cannot keep secret, so it is not used directly.
@@ -562,6 +563,7 @@ export const TRANSIT = { providers: ['transitous', 'irail'], radius: 400 };
 // be.STAT tables they were read from, so anyone can check them.
 const BESTAT = 'https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=';
 export const HOUSING = {
+  provider: 'statbel', // js/housing.js
   types: {
     houses: { short: 'Terraced or semi-detached house', icon: '🏘️', url: `${BESTAT}ebb1c75a-bad0-4794-b5da-698c5c950103` },
     detached: { short: 'Detached house', icon: '🏡', url: `${BESTAT}fa9b51ee-1887-43a7-8954-96a5c73425b5` },

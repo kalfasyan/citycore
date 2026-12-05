@@ -86,7 +86,7 @@ country's open data portal. Outside Europe: national spatial data infrastructure
 ```
 
 5. If the publisher states usage limits, give the host a rule in the city's `HOSTS` (see [HOW-IT-WORKS.md](HOW-IT-WORKS.md#-being-a-good-api-citizen)). Without one it gets a mild default.
-6. Note the endpoint, licence and the date you checked it in `cities/<id>/DATA.md` (Leuven's is [DATA.md](DATA.md)).
+6. Note the endpoint, licence and the date you checked it in `cities/<id>/DATA.md` (Leuven's is [cities/leuven/DATA.md](../cities/leuven/DATA.md)).
 
 A stratum appears in the app as soon as it has one layer.
 

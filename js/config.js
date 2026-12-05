@@ -55,7 +55,7 @@ const GLOBAL_SOURCES = {
   rainviewer: {
     title: 'RainViewer radar mosaic', publisher: 'RainViewer', licence: 'Free API, attribution required',
     url: 'https://www.rainviewer.com/api.html', via: 'Tiles (live)',
-    note: 'Rain radar of the last two hours. A stand-in until KMI/IRM radar is wired in (see docs/DATA.md).',
+    note: 'Rain radar of the last two hours. A stand-in until a national weather service radar is wired in.',
   },
 };
 export const SOURCES = { ...GLOBAL_SOURCES, ...(city.SOURCES || {}) };

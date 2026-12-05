@@ -22,7 +22,7 @@ const KNOWN = {
   'js/streets.js': 1,
   'lib/building-age.js': 1,
   'lib/cache.js': 2, // the older LEUVEN_CACHE_DIR setting, still read
-  'lib/validate-city.js': 6,
+  'lib/validate-city.js': 3,
   'scripts/clip-worldcover.py': 2,
   'scripts/fetch-building-age.mjs': 1,
   'scripts/fetch-housing.mjs': 6,
