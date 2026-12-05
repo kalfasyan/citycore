@@ -13,7 +13,8 @@
 //   3. the title names the city
 //   4. the welcome card lists the city's tryHere spots, and clicking the first opens a core sample
 //      with the Nearby, Sky and Surface strata, plus one per stratum that has a city layer
-//   5. every map layer can be switched on and off from the layer list, and the address follows
+//   5. every map layer can be switched on and off from the layer list, the address follows and the
+//      map key shows it
 // Outside services that fail (blocked network, a busy server) are listed as warnings, not failures.
 //
 // Needs Playwright with a browser (`npm i -D playwright && npx playwright install chromium` if missing).
@@ -111,6 +112,7 @@ try {
     await page.waitForTimeout(150);
     const onHash = await page.evaluate(() => location.hash);
     const kept = await page.evaluate((v) => document.querySelector(`#layers-body input[value="${v}"]`)?.checked, id);
+    const keyShown = await page.evaluate(() => !document.querySelector('#legends')?.hidden && !!document.querySelector('#legends-body .lg'));
     const said = await page.evaluate((v) => document.querySelector(`[data-layer="${v}"] .status`)?.textContent?.trim() || '', id);
     if (!kept) {
       // The app switched it back off: its source did not answer. Expected offline; a fault online.
@@ -124,6 +126,7 @@ try {
     const listed = (h) => (new URLSearchParams(h.slice(1)).get('l') || '').split(',').includes(id);
     // Offline, a layer whose source did not answer says so in its status line and stays out of the address.
     if (!listed(onHash) && offline && /did not answer|not available|could not|loading/i.test(said)) { warns.push(`layer ${id} did not load offline: "${said}"`); continue; }
+    if (listed(onHash) && !keyShown) fail(`the map key stays empty with the layer ${id} on`, 'see errors above; renderLegends in js/legend-panel.js');
     if (!listed(onHash) || listed(offHash)) fail(`switching the layer ${id} on and off does not show in the address (${onHash} / ${offHash})`, 'see errors above; toggleOverlay and writeHash in js/main.js');
     else toggled++;
   }
