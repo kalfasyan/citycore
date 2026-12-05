@@ -41,3 +41,33 @@ jobs:
         run: npm run i18n
       - name: City check, every city
         run: npm run check-city -- --all
+
+  # Opens the map in headless Chromium for the default city and the _template profile, with every
+  # outside host blocked (scripts/smoke.mjs --offline). Report-only for now: a failure shows red on
+  # the job but does not fail the workflow. Remove continue-on-error to make it block merges.
+  # Playwright is installed outside the project for CI only; CityCore itself stays dependency-free.
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    env:
+      PLAYWRIGHT_VERSION: 1.65.2
+      NODE_PATH: ${{ github.workspace }}/../pw/node_modules
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cache the browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
+      - name: Install Playwright (outside the project)
+        run: |
+          npm install --no-save --no-package-lock --prefix "$GITHUB_WORKSPACE/../pw" "playwright@$PLAYWRIGHT_VERSION"
+          "$GITHUB_WORKSPACE/../pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Smoke test (default city)
+        run: npm run smoke -- --offline
+      - name: Smoke test (_template profile)
+        run: npm run smoke -- _template --offline
