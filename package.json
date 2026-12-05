@@ -29,7 +29,8 @@
     "js/worldcover.js",
     "cities/",
     "data/",
-    "docs/API.md"
+    "docs/API.md",
+    "vendor/proj4/"
   ],
   "scripts": {
     "test": "node --test",

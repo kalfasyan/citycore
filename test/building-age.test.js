@@ -1,21 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PERIODS, CLASSES, FEW, lambert2008ToLatLon, latLonToLambert2008, simplify, summarize, classOf, describe, buildingAgeAreas, titleCase } from '../lib/building-age.js';
+import { PERIODS, CLASSES, FEW, simplify, summarize, classOf, describe, buildingAgeAreas, titleCase } from '../lib/building-age.js';
 import { inPolygon } from '../lib/kml.js';
-
-test('Lambert 2008: the projection origin and a round trip', () => {
-  // EPSG:3812's false origin is 50°47'52.134" N, 4°21'33.177" E at (649328, 665262).
-  const [lat, lon] = lambert2008ToLatLon(649328, 665262);
-  assert.ok(Math.abs(lat - 50.7978150) < 1e-7 && Math.abs(lon - 4.3592158) < 1e-7, `${lat} ${lon}`);
-  for (const [la, lo] of [[50.87911, 4.70109], [51.3, 3.0], [49.6, 5.8]]) {
-    const [x, y] = latLonToLambert2008(la, lo);
-    const [la2, lo2] = lambert2008ToLatLon(x, y);
-    assert.ok(Math.abs(la - la2) < 1e-9 && Math.abs(lo - lo2) < 1e-9);
-  }
-  // A corner of Statbel's sector "Leuven Centrum" (sector outlines 2026) lies by the Grote Markt.
-  const [cl, co] = lambert2008ToLatLon(673526, 674482);
-  assert.ok(Math.abs(cl - 50.879) < 0.005 && Math.abs(co - 4.703) < 0.005, `${cl} ${co}`);
-});
 
 test('simplify keeps the corners of a square and drops points on its sides', () => {
   const sq = [[0, 0], [5, 0.1], [10, 0], [10, 5], [10, 10], [5, 10], [0, 10], [0, 5], [0, 0]];

@@ -36,6 +36,12 @@ export const CITY = {
     ],
   },
   timezone: 'Europe/Brussels',
+  // Map grids people give x/y in (lib/coords.js); the first is the default. Belgian Lambert 72
+  // (BD72, still used by most Flemish services) and Lambert 2008 (ETRS89), both built into lib/coords.js.
+  crs: [
+    { id: 'lambert72', epsg: 31370, aliases: ['l72'] },
+    { id: 'lambert2008', epsg: 3812, aliases: ['l08', 'l2008'] },
+  ],
   // Address search (Nominatim): limit to this country and prefer this box.
   geocoder: { countrycodes: 'be', viewbox: [4.59, 50.95, 4.81, 50.82] },
   // Interface languages offered in the switcher (locales/<code>.json); the first is the default.

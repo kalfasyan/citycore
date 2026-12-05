@@ -21,6 +21,9 @@ export const CITY = {
   // To cover neighbours as part of the city, add `also: [{ name, adminLevel, relation? }, ...]`.
   osmArea: { name: 'Utrecht', adminLevel: 8 },
   timezone: 'Europe/Amsterdam', // ✏️ IANA time zone
+  // Optional: map grids people give x/y in (lib/coords.js), the first being the default. A grid that is
+  // not built in needs its proj4 definition from epsg.io/<code>.proj4:
+  // crs: [{ id: 'rd', epsg: 28992, name: 'RD New', def: '+proj=sterea ...' }],
   geocoder: { countrycodes: 'nl', viewbox: [5.0, 52.14, 5.2, 52.03] }, // ✏️ west, north, east, south
   languages: ['en', 'nl'], // ✏️ interface languages; each needs locales/<code>.json
   tryHere: [ // ✏️ 3 to 5 well-known spots for the welcome card

@@ -9,24 +9,28 @@ import {
   setUserAgent, setCacheDir, DEFAULT_RADIUS, MAX_RADIUS, VERSION,
 } from '../lib/index.js';
 import { CITY } from '../js/config.js';
+import { CITY_CRS } from '../lib/coords.js';
 
 // Examples come from the city file, so `help` shows spots in the city being worked on.
 const [EX_LAT, EX_LON] = CITY.center;
-const EX_L72 = normalizePoint({ lat: EX_LAT, lon: EX_LON }).lambert72;
-const EX_X = Math.round(EX_L72.x);
-const EX_Y = Math.round(EX_L72.y);
+// The city's first map grid, if it names one (CITY.crs, lib/coords.js).
+const EX_GRID = CITY_CRS[0];
+const EX_XY = EX_GRID && normalizePoint({ lat: EX_LAT, lon: EX_LON })[EX_GRID.id];
+const EX_CRS = EX_GRID ? `${EX_GRID.epsg ?? EX_GRID.id}` : '';
 // A landmark from the welcome card, without its emoji or "(explanation)": "Grote Markt (main square)" → "Grote Markt".
 const EX_SPOT = (CITY.tryHere?.[0]?.name || '').replace(/\([^)]*\)/g, '').replace(/[^\p{L}\p{N}\s'.,-]/gu, '').trim();
 const EX_ADDRESS = EX_SPOT ? `${EX_SPOT}, ${CITY.name}` : CITY.name;
 
+const CRS_HELP = [...CITY_CRS.map((c) => `${c.epsg ?? c.id} ${c.name}${CITY_CRS[0] === c ? ' (the default)' : ''}`), 'any UTM zone (e.g. 32631)', 'or a proj4 definition "+proj=..."'].join(', ');
+
 const HELP = `citycore ${VERSION}: public data about any point around ${CITY.name}, as JSON.
 
 Usage
-  citycore query  (--lat N --lon N | --x N --y N [--crs 31370|3812] | --address TEXT) [options]
+  citycore query  (--lat N --lon N | --x N --y N [--crs CODE] | --address TEXT) [options]
   citycore query  --batch FILE|-   [options]     one answer per line (JSON Lines)
   citycore datasets                              what can be asked, with sources and licences
   citycore places                                place kinds for --places
-  citycore convert (--lat N --lon N | --x N --y N [--crs 31370|3812])
+  citycore convert (--lat N --lon N | --x N --y N [--crs CODE])
   citycore geocode TEXT                          address to lat/lon (OpenStreetMap Nominatim)
 
 Options for query
@@ -45,13 +49,15 @@ General
   --user-agent UA   identify your app to the sources (recommended for anything beyond a test)
   --no-cache        do not read or write the disk cache (~/.cache/citycore)
 
+Coordinate systems (--crs): ${CRS_HELP}.
+
 Batch input: JSON Lines ({"id":..,"lat":..,"lon":..} or {"x":..,"y":..,"crs":..} or
 {"address":".."}) or CSV with a header naming lat,lon or x,y (and optionally id, crs, address).
 
 Examples
   citycore query --lat ${EX_LAT} --lon ${EX_LON} --radius 800 --datasets places,water,rules
-  citycore query --x ${EX_X} --y ${EX_Y} --crs 31370 --datasets water,underground   (Belgian Lambert 72)
-  citycore query --address "${EX_ADDRESS}" --travel walk:10 --places playground,bus_stop
+${EX_XY ? `  citycore query --x ${Math.round(EX_XY.x)} --y ${Math.round(EX_XY.y)} --crs ${EX_CRS} --datasets water,underground   (${EX_GRID.name})
+` : ''}  citycore query --address "${EX_ADDRESS}" --travel walk:10 --places playground,bus_stop
 `;
 
 function fail(msg, code = 2) {
@@ -74,7 +80,7 @@ const num = (v, name) => { const n = Number(v); if (v == null || !Number.isFinit
 
 function pointFromArgs() {
   if (o.lat != null || o.lon != null) return { lat: num(o.lat, 'lat'), lon: num(o.lon, 'lon') };
-  if (o.x != null || o.y != null) return { x: num(o.x, 'x'), y: num(o.y, 'y'), crs: o.crs || 31370 };
+  if (o.x != null || o.y != null) return { x: num(o.x, 'x'), y: num(o.y, 'y'), ...(o.crs ? { crs: o.crs } : {}) };
   return null;
 }
 

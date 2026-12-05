@@ -59,11 +59,13 @@ In a browser some Flemish services may refuse cross-origin requests; those datas
 | | |
 |---|---|
 | `{ lat, lon }` | WGS84 (GPS), decimal degrees |
-| `{ x, y, crs: 31370 }` | Lambert 72 (BD72), metres. `crs` may also be `'lambert72'`, `'l72'` or `'EPSG:31370'`. This is the default when `crs` is left out. |
-| `{ x, y, crs: 3812 }` | Lambert 2008 (ETRS89), metres. Also `'lambert2008'`, `'l08'`, `'EPSG:3812'`. |
+| `{ x, y, crs }` | A map grid, in metres. `crs` is an EPSG code (`31370`, `'EPSG:31370'`), a name the city gives its grid (Leuven: `'lambert72'`, `'l72'`, `'lambert2008'`, `'l08'`), or a proj4 definition (`'+proj=...'`). Left out, it is the city's first grid (`CITY.crs`; Leuven: Lambert 72). |
 
-Conversions are built in (`toWgs84`, `fromWgs84`, `normalizePoint` in `lib/coords.js`) and match
-proj4 to within a centimetre; the BD72 datum shift itself is good to about a metre.
+Conversions use proj4 (vendored in `vendor/proj4/`; `toWgs84`, `fromWgs84`, `normalizePoint` in
+`lib/coords.js`). Built in: Belgian Lambert 72 (31370) and 2008 (3812), Web Mercator (3857), and
+every UTM zone (WGS 84 326zz/327zz, ETRS89 258zz). A city adds its own grids, with their proj4
+definitions, in `CITY.crs`; `normalizePoint` answers in each of them. The BD72 datum shift is good
+to about a metre.
 
 Options for `query(where, options)`:
 
