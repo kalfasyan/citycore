@@ -41,6 +41,8 @@ export const SOURCES = {};
 // WMS layers from your region's open map services. `group` is a stratum of the core sample:
 // sky, surface, outdoors, rules, water, underground. Shape (see cities/leuven/city.js for 16 examples):
 // { id, group, name, kind: 'wms', source, url, layer, opacity, query: true, fields: [...], explain }
+// Optional `legend: { lead, items: [{ c: '#rrggbb', label }], note }` gives the layer a map key with
+// the publisher's own classes (read them from its legend); without it the key shows `explain`.
 export const BASEMAPS = [];
 // Request rules for these hosts, if the publisher states limits: { 'host': { concurrency, gap, ttl } }.
 // Hosts without a rule get the mild default (2 at a time, 0.15 s apart, cached 10 minutes).
@@ -94,3 +96,9 @@ export const LOOKUP = {};
 // name; anything left out falls back to English. check-city lists the names still missing.
 // See cities/leuven/city.js for a worked example.
 export const TRANSLATIONS = {}; // { nl: { 'Flood-prone areas': 'Overstromingsgevoelige gebieden' } }
+
+// ---------- 9. Local names in the search box (optional) ----------
+// Names people use for places that only make sense in this city, keyed by the kind they belong to
+// (a place kind such as hospital, a search-only kind such as university or museum, or a layer id).
+// Plain words for kinds of place ("toilet", "bin") are shared and need nothing here.
+export const SEARCH_WORDS = {}; // { hospital: ['wilhelmina'], university: ['uu'] }

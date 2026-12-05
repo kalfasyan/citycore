@@ -13,6 +13,7 @@
 // onMap below). The parts here need no browser, so the tests can run them.
 import { metres } from './suggest-core.js';
 import { BUSINESSES } from './businesses.js';
+import { nameStopWords } from './stopwords.js';
 
 /**
  * Overture category -> our kind of place (an id from PLACES in js/config.js or BUSINESSES in
@@ -49,9 +50,8 @@ export function kindOf(basic, hierarchy = []) {
 }
 
 // Words that say what a place is rather than which one it is: "Café Belge" and "Belge" are one place.
-const GENERIC = new Set(['cafe', 'café', 'coffee', 'bar', 'restaurant', 'resto', 'brasserie', 'bistro', 'eetcafe', 'taverne',
-  'de', 'het', 'den', 't', 'la', 'le', 'les', 'l', 'the', 'and', 'en', 'et', 'van', 'du', 'des', 'bv', 'bvba', 'nv', 'vzw', 'srl', 'sa',
-  'leuven', 'shop', 'store', 'winkel']);
+// Articles and company forms in the city's languages, and the city's name (js/stopwords.js).
+const GENERIC = nameStopWords();
 
 /** The words of a name, without accents, punctuation or words like "café" and "the". */
 export function nameWords(name) {

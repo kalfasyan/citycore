@@ -4,11 +4,13 @@
 // suggests them while typing. Anything else, or an address with a house number, goes to Nominatim.
 //
 // Matching is a local word list, no AI and no network: each kind of place has the words people
-// use for it (English, some Dutch and French). Kinds from PLACES in config.js reuse the places the
+// use for it (English, some Dutch and French), plus the city's own names for local places
+// (SEARCH_WORDS in cities/<id>/city.js, such as a hospital's nickname). Kinds from PLACES in config.js reuse the places the
 // map already loaded; the EXTRA kinds below are asked from Overpass only when someone searches
 // for them, one query at a time, and kept for a day. Suggestions while typing are local too
 // (Nominatim forbids autocomplete), so the address search still runs only on Enter.
-import { PLACES, ROUTES, OVERLAYS, CITY } from './config.js';
+import { PLACES, ROUTES, OVERLAYS, CITY, SEARCH_WORDS } from './config.js';
+import { searchStopWords } from './stopwords.js';
 import { loadNear, placeSelectors, bundledPoints, distance, loadStreets } from './data.js';
 import { streetIndex, matchStreets, hasNumber, shortPlace } from './streets.js';
 import { politeFetch } from './net.js';
@@ -31,15 +33,15 @@ const WORDS = {
   toilets: ['toilet', 'public toilet', 'wc', 'loo', 'restroom', 'rest room', 'bathroom', 'washroom', 'lavatory', 'pee', 'urinal', 'plaszuil', 'toiletten', 'openbaar toilet', 'sanitair', 'toilettes'],
   waste_basket: ['litter bin', 'bin', 'trash', 'trash can', 'trash bin', 'garbage', 'garbage can', 'garbage bin', 'rubbish', 'rubbish bin', 'waste bin', 'waste basket', 'wastebasket', 'dustbin', 'litter', 'dog poo bin', 'poop bag', 'vuilbak', 'vuilnisbak', 'afvalbak', 'afvalbakje', 'vuilbakje', 'poubelle'],
   recycling: ['recycling', 'recycle', 'recycling bin', 'recycling point', 'batteries', 'battery', 'cooking oil', 'sorteerstraat', 'recyclagepunt'],
-  recycling_park: ['container park', 'containerpark', 'recycling park', 'recyclagepark', 'recycling centre', 'recycling center', 'dump', 'waste disposal', 'bulky waste', 'grofvuil', 'electronics recycling', 'old furniture', 'mattress', 'paint', 'chemical waste', 'garden waste', 'rubble', 'puin', 'snoeihout', 'ecowerf', 'parc a conteneurs', 'dechetterie'],
+  recycling_park: ['container park', 'containerpark', 'recycling park', 'recyclagepark', 'recycling centre', 'recycling center', 'dump', 'waste disposal', 'bulky waste', 'grofvuil', 'electronics recycling', 'old furniture', 'mattress', 'paint', 'chemical waste', 'garden waste', 'rubble', 'puin', 'snoeihout', 'parc a conteneurs', 'dechetterie'],
   glass: ['glass', 'bottle bank', 'glass container', 'glass bin', 'glass recycling', 'bottles', 'jars', 'empty bottles', 'glasbol', 'glascontainer', 'glasbak', 'bulle a verre'],
   clothes: ['clothes container', 'textile container', 'old clothes', 'clothes', 'donate clothes', 'shoes', 'textiles', 'kledingcontainer', 'textielcontainer', 'kleding', 'oude kleren', 'kledij'],
   car_sharing: ['car sharing', 'shared car', 'cambio', 'getaround', 'poppy', 'partago', 'degage', 'autodelen', 'deelauto', 'deelwagen'],
   bike_rental: ['bike rental', 'bicycle rental', 'rent a bike', 'shared bike', 'bike share', 'blue bike', 'blue-bike', 'velo', 'fietsverhuur', 'deelfiets'],
   charging: ['ev charging', 'charging station', 'charging point', 'charger', 'electric car', 'laadpaal', 'laadpunt', 'oplaadpunt'],
   book_exchange: ['book exchange', 'free books', 'little free library', 'book box', 'bookcase', 'public bookcase', 'give box', 'give away box', 'free stuff', 'minibieb', 'boekenruilkast', 'boekenkast', 'weggeefkast', 'ruilkast'],
-  second_hand: ['second hand', 'second-hand', 'secondhand', 'thrift shop', 'thrift store', 'charity shop', 'kringwinkel', 'de kringwinkel', 'tweedehands', 'vintage', 'repair cafe', 'repair café', 'herstel', 'leuven fixt', 'herstelcafe'],
-  community_centre: ['community centre', 'community center', 'neighbourhood centre', 'neighborhood center', 'buurtcentrum', 'buurthuis', 'dienstencentrum', 'ontmoetingscentrum', 'wijkcentrum', 'casablanca', 'centre communautaire'],
+  second_hand: ['second hand', 'second-hand', 'secondhand', 'thrift shop', 'thrift store', 'charity shop', 'kringwinkel', 'de kringwinkel', 'tweedehands', 'vintage', 'repair cafe', 'repair café', 'herstel', 'herstelcafe'],
+  community_centre: ['community centre', 'community center', 'neighbourhood centre', 'neighborhood center', 'buurtcentrum', 'buurthuis', 'dienstencentrum', 'ontmoetingscentrum', 'wijkcentrum', 'centre communautaire'],
   pharmacy: ['pharmacy', 'chemist', 'drugstore', 'medicine', 'apotheek', 'apotheek van wacht', 'pharmacy on duty', 'pharmacie'],
   bench: ['bench', 'seat', 'sit down', 'place to sit', 'somewhere to sit', 'sitting', 'zitbank', 'bankje', 'zitbankje', 'banc'],
   picnic_table: ['picnic table', 'picnic', 'picnic spot', 'picknicktafel', 'picknick'],
@@ -48,7 +50,7 @@ const WORDS = {
   bicycle_repair: ['bike repair', 'bicycle repair', 'bike repair station', 'bike pump', 'bicycle pump', 'tyre pump', 'tire pump', 'pump', 'fietspomp', 'fietsherstelpunt', 'fietsrepair'],
   bicycle_parking: ['bike parking', 'bicycle parking', 'bike rack', 'bicycle rack', 'bike stand', 'park my bike', 'fietsenstalling', 'fietsparking', 'fietsrek', 'fietsenrek'],
   supermarket: ['supermarket', 'grocery', 'groceries', 'grocery store', 'food shop', 'supermarkt', 'colruyt', 'delhaize', 'aldi', 'lidl', 'carrefour', 'spar', 'okay'],
-  hospital: ['hospital', 'emergency', 'emergency room', 'a and e', 'ziekenhuis', 'spoed', 'spoedgevallen', 'gasthuisberg', 'uz leuven', 'hopital'],
+  hospital: ['hospital', 'emergency', 'emergency room', 'a and e', 'ziekenhuis', 'spoed', 'spoedgevallen', 'hopital'],
   school: ['school', 'primary school', 'secondary school', 'basisschool', 'middelbare school', 'ecole'],
   childcare: ['kindergarten', 'nursery', 'daycare', 'day care', 'childcare', 'creche', 'kinderopvang', 'kleuterschool', 'kribbe'],
   sports: ['sports centre', 'sports center', 'sport', 'sports', 'football pitch', 'soccer field', 'basketball court', 'tennis court', 'pitch', 'court', 'gym', 'fitness centre', 'sporthal', 'voetbalveld', 'sportcentrum'],
@@ -84,14 +86,14 @@ export const EXTRA = [
   { id: 'parking', name: 'Car parks', icon: '🚗', color: '#2563eb', osm: ['["amenity"="parking"]["access"!~"private|customers|no"]'], words: ['car park', 'parking', 'parking lot', 'park my car', 'parking garage', 'parkeergarage', 'parkeerplaats', 'parkeren'] },
   { id: 'fuel', name: 'Petrol stations', icon: '⛽', color: '#ca8a04', osm: ['["amenity"="fuel"]'], words: ['petrol', 'petrol station', 'gas station', 'fuel', 'tankstation', 'benzine', 'diesel'] },
   { id: 'taxi', name: 'Taxi ranks', icon: '🚕', color: '#eab308', osm: ['["amenity"="taxi"]'], words: ['taxi', 'cab', 'taxi rank', 'taxistandplaats'] },
-  { id: 'university', name: 'University buildings', icon: '🎓', color: '#1e3a8a', osm: ['["amenity"="university"]', '["amenity"="college"]'], words: ['university', 'campus', 'ku leuven', 'kuleuven', 'college', 'hogeschool', 'universiteit', 'faculty', 'ucll'] },
+  { id: 'university', name: 'University buildings', icon: '🎓', color: '#1e3a8a', osm: ['["amenity"="university"]', '["amenity"="college"]'], words: ['university', 'campus', 'college', 'hogeschool', 'universiteit', 'faculty'] },
   { id: 'church', name: 'Places of worship', icon: '⛪', color: '#78716c', osm: ['["amenity"="place_of_worship"]'], words: ['church', 'place of worship', 'mosque', 'synagogue', 'temple', 'chapel', 'kerk', 'kapel', 'moskee', 'eglise', 'pray'] },
-  { id: 'museum', name: 'Museums and galleries', icon: '🖼️', color: '#7c2d12', osm: ['["tourism"="museum"]', '["tourism"="gallery"]'], words: ['museum', 'gallery', 'art gallery', 'exhibition', 'm leuven', 'musee'] },
+  { id: 'museum', name: 'Museums and galleries', icon: '🖼️', color: '#7c2d12', osm: ['["tourism"="museum"]', '["tourism"="gallery"]'], words: ['museum', 'gallery', 'art gallery', 'exhibition', 'musee'] },
   { id: 'culture', name: 'Cinemas and theatres', icon: '🎭', color: '#6d28d9', osm: ['["amenity"="cinema"]', '["amenity"="theatre"]', '["amenity"="arts_centre"]'], words: ['cinema', 'movie', 'movies', 'film', 'theatre', 'theater', 'concert hall', 'arts centre', 'bioscoop', 'schouwburg', 'cultuurcentrum'] },
   { id: 'hotel', name: 'Hotels and hostels', icon: '🏨', color: '#0f766e', osm: ['["tourism"="hotel"]', '["tourism"="hostel"]', '["tourism"="guest_house"]'], words: ['hotel', 'hostel', 'guest house', 'bed and breakfast', 'b and b', 'bnb', 'place to stay', 'sleep', 'accommodation', 'jeugdherberg'] },
   { id: 'swimming', name: 'Swimming pools', icon: '🏊', color: '#0284c7', osm: ['["leisure"="sports_centre"]["sport"~"swimming"]', '["leisure"="swimming_pool"]["access"!~"private|no|customers"]'], words: ['swimming pool', 'swimming', 'swim', 'pool', 'zwembad', 'zwemmen', 'piscine'] },
   { id: 'shelter', name: 'Shelters', icon: '⛱️', color: '#64748b', osm: ['["amenity"="shelter"]'], words: ['shelter', 'cover from rain', 'rain shelter', 'schuilhut', 'afdak'] },
-  { id: 'tourist_info', name: 'Tourist information', icon: 'ℹ️', color: '#2563eb', osm: ['["tourism"="information"]["information"="office"]'], words: ['tourist information', 'tourist info', 'tourism office', 'visitor centre', 'information', 'info', 'toerisme', 'visit leuven'] },
+  { id: 'tourist_info', name: 'Tourist information', icon: 'ℹ️', color: '#2563eb', osm: ['["tourism"="information"]["information"="office"]'], words: ['tourist information', 'tourist info', 'tourism office', 'visitor centre', 'information', 'info', 'toerisme'] },
 ];
 
 // The map's own layers: asking for one turns it on.
@@ -105,7 +107,7 @@ const LAYER_WORDS = {
   gwlevel: ['groundwater', 'groundwater level', 'water table', 'grondwater', 'grondwaterstand'],
   gwvuln: ['groundwater vulnerability', 'pollution risk'],
   radar: ['rain', 'rain radar', 'radar', 'weather', 'is it raining', 'regen', 'buienradar'],
-  forests: ['forest', 'woods', 'wood', 'nature reserve', 'nature', 'bos', 'natuur', 'heverleebos', 'meerdaalwoud', 'foret'],
+  forests: ['forest', 'woods', 'wood', 'nature reserve', 'nature', 'bos', 'natuur', 'foret'],
   playzones: ['play zone', 'play in the woods', 'build a hut', 'free roam', 'speelzone', 'speelbos'],
   buildings: ['building footprint', 'buildings', 'gebouwen'],
   dtm: ['height', 'elevation', 'altitude', 'hill', 'hilly', 'terrain', 'hoogte'],
@@ -114,9 +116,8 @@ const LAYER_WORDS = {
 };
 
 // ---------- matching ----------
-const FILLER = new Set(('a an the some any my me i im we you to for of in at on is are there where wheres what whats which closest nearest ' +
-  'near nearby around close here find show get need want looking look search searching please can could would like go ' +
-  'leuven public one ones good best de het een een dichtstbijzijnde waar is le la les un une').split(' '));
+// Little words such as "the", "nearest" and the city's name, in the city's languages (js/stopwords.js).
+const FILLER = searchStopWords(CITY);
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
 const stem = (w) => (w.length > 4 ? w.replace(/(ch|sh|x)es$/, '$1').replace(/ies$/, 'y').replace(/([^su])s$/, '$1') : w.replace(/([^su])s$/, '$1'));
 const words = (s) => norm(s).split(' ').filter(Boolean).map(stem);
@@ -138,7 +139,7 @@ const KINDS = [
   ...ROUTES.map((r) => ({ kind: 'route', id: r.id, name: r.name, icon: r.icon, color: r.color, words: WORDS[r.id] || [] })),
   ...EXTRA.map((x) => ({ kind: 'extra', ...x })),
   ...OVERLAYS.filter((o) => LAYER_WORDS[o.id]).map((o) => ({ kind: 'layer', id: o.id, name: o.name, icon: '🗺️', words: LAYER_WORDS[o.id] })),
-].map((k) => ({ ...k, terms: [...new Set([k.name, one(k.name), ...k.words].map((w) => words(w).filter((x) => !FILLER.has(x)).join(' ')))].filter(Boolean) }));
+].map((k) => ({ ...k, words: [...k.words, ...(SEARCH_WORDS[k.id] || [])] })).map((k) => ({ ...k, terms: [...new Set([k.name, one(k.name), ...k.words].map((w) => words(w).filter((x) => !FILLER.has(x)).join(' ')))].filter(Boolean) }));
 
 // How well a query matches a kind: 0 (not at all) to about 100.
 function score(k, qw, q) {

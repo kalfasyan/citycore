@@ -188,6 +188,8 @@ Only with a source you can name. Each is described next to its export in `cities
 | `FEEDS` | the city publishes its own point map (KML); see docs/NEW-CITY.md "Local touches" |
 | `TRANSIT` | keep `['transitous']` if [transitous.org/sources](https://transitous.org/sources/) lists the city's operators; `[]` if nothing covers it. Never a keyed API |
 | `CITY.worldcover` | 10 m land cover: run the command `check-city` prints (needs Python + rasterio) |
+| `SEARCH_WORDS` | local names for places ("gasthuisberg" for the hospital), keyed by kind id |
+| overlay `legend` | a map key with the publisher's own classes: `{ lead, items: [{ c, label }], note }`, read from its legend |
 | `HOUSING` | leave `null`: the price code only understands Belgium (see "Out of scope") |
 
 ### Step 8. Finish
@@ -229,7 +231,8 @@ js/streets.js:           Street list from the OSM copy (data/osm/<id>/streets.js
 js/net.js:               politeFetch(): per-host pacing, retries, caching.
 js/i18n.js:              t(), tn() (city name translations), language pick, switcher. Texts in locales/<code>.json.
 js/home.js:              Home prices (Belgian Statbel shape). Used only when the city has HOUSING.
-js/legend.js:            Map key. Class tables per overlay id (currently Flemish layers).
+js/legend.js:            Map key. Global layers' keys; a city layer brings its own as `legend` in its overlay.
+js/stopwords.js:         Words search and name matching ignore, per language in CITY.languages, plus the city's name.
 lib/, cli/:              JSON library and CLI (node cli/citycore.js help).
 lib/validate-city.js:    Every rule a city file must follow, with its fix. Used by check-city and the tests.
 lib/new-city.js:         The lookups and file writing behind new-city.
@@ -291,8 +294,6 @@ Do not try these inside a city task; mention them to the human instead.
 
 - **Home prices outside Belgium.** `js/home.js` and `scripts/fetch-housing.mjs` read Statbel's tables
   only. Another country needs a new reader; until then `HOUSING = null`.
-- **Map key colours for new layers.** `js/legend.js` has class tables for Flemish layers only. New
-  layers still draw and answer clicks; they just show the service's own legend.
 - **Mistake reports.** `js/report.js` sends every city's reports to one Supabase project (with
   coordinates). A fork that wants its own inbox changes `REPORT` there (docs/REPORTS.md).
   Places added by visitors use the same project (docs/PLACES.md).

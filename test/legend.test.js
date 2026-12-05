@@ -19,3 +19,15 @@ test('a layer without its own legend still gets the shared one', () => {
 test('the library\'s browser cache keys start with the city id', () => {
   assert.equal(storageKey('geocode.x'), `${CITY.id}.lib.geocode.x`);
 });
+
+test('the shared map keys are only for global layers; city layers bring their own (cities/<id>/city.js)', async () => {
+  const { GLOBAL_OVERLAY_IDS } = await import('../js/config.js');
+  for (const id of Object.keys(LEGENDS)) assert.ok(GLOBAL_OVERLAY_IDS.includes(id), `LEGENDS.${id} is a city layer: move it to that overlay's legend in cities/<id>/city.js`);
+});
+
+test('every city layer\'s own legend has something to show', async () => {
+  const { OVERLAYS, GLOBAL_OVERLAY_IDS } = await import('../js/config.js');
+  for (const o of OVERLAYS.filter((x) => x.legend && !GLOBAL_OVERLAY_IDS.includes(x.id))) {
+    assert.match(legendBody(o.id, o), /lg-lead|lg-items|lg-ramp/, o.id);
+  }
+});
