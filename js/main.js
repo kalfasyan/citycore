@@ -28,6 +28,7 @@ import { initI18n, t, tn, lang } from './i18n.js';
 import { rate as rateAir, worst as worstAir } from './air.js';
 import { esc } from './dom.js';
 import { SITE } from './site.js';
+import { parseHash, formatHash, SAT_CLOUD } from './url-state.js';
 
 // Interface language first, so everything drawn below can use t() and tn().
 await initI18n(CITY.languages || ['en'], { city: CITY.name }, TRANSLATIONS);
@@ -37,40 +38,11 @@ const $ = (s, el = document) => el.querySelector(s);
 // 'Benches' -> 'Bench', 'Libraries' -> 'Library', 'Outdoor fitness' stays.
 const one = (s) => s.replace(/(ch|sh)es$/, '$1').replace(/ies$/, 'y').replace(/([^s])s$/, '$1');
 
-// ---------- state in the URL: #p=lat,lon&b=base&l=a,b&t=profile.value&sc=maxcloud ----------
-function readHash() {
-  const h = new URLSearchParams(location.hash.slice(1));
-  const p = h.get('p')?.split(',').map(Number);
-  return {
-    point: p && p.length === 2 && p.every(Number.isFinite) ? { lat: p[0], lon: p[1] } : null,
-    base: h.get('b') || 'light',
-    layers: new Set((h.get('l') || '').split(',').filter(Boolean)),
-    reach: readReach(h.get('t')),
-    satCloud: SAT_CLOUD.includes(Number(h.get('sc'))) ? Number(h.get('sc')) : null,
-    weights: h.get('w') || '',
-  };
-}
-// How far the visitor wants to look around a spot: a travel profile (config.js TRAVEL) and either
-// minutes of travel or, for 'dist', metres.
-function readReach(t) {
-  const [id, v] = (t || '').split('.');
-  const profile = TRAVEL.find((p) => p.id === id) || TRAVEL[0];
-  const steps = profile.id === 'dist' ? TRAVEL_METRES : TRAVEL_MINUTES;
-  return { profile, value: steps.includes(Number(v)) ? Number(v) : profile.id === 'dist' ? 1000 : 15 };
-}
-const SAT_CLOUD = [5, 10, 20, 30, 50]; // cloud limits (%) for the satellite image; none means any
-const state = readHash();
+// ---------- state in the URL (js/url-state.js) ----------
+const state = parseHash(location.hash);
 readPrefsHash(state.weights); // weights shared in a link (#w=...) count for this visit
 function writeHash() {
-  const h = new URLSearchParams();
-  if (state.point) h.set('p', `${state.point.lat.toFixed(5)},${state.point.lon.toFixed(5)}`);
-  if (state.base !== 'light') h.set('b', state.base);
-  if (state.layers.size) h.set('l', [...state.layers].join(','));
-  if (state.reach.profile.id !== 'walk' || state.reach.value !== 15) h.set('t', `${state.reach.profile.id}.${state.reach.value}`);
-  if (state.satCloud != null) h.set('sc', String(state.satCloud));
-  const w = prefsHash();
-  if (w) h.set('w', w);
-  history.replaceState(null, '', `#${String(h).replace(/%2C/g, ',')}`);
+  history.replaceState(null, '', formatHash(state, prefsHash()));
 }
 
 // ---------- map ----------
