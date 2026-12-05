@@ -58,3 +58,10 @@ test('any UTM zone or proj4 definition works; unknown codes say what is known', 
   assert.ok(Math.abs(q.x - 600000) < 0.1 && Math.abs(q.y - 5600000) < 0.1, JSON.stringify(q));
   assert.throws(() => crsCode(99999), /Unknown coordinate system "99999".*proj4 definition/);
 });
+
+test('toWgs84 can keep every digit, for callers that round once themselves', () => {
+  const r = toWgs84(673526.3, 674482.7, 3812);
+  const e = toWgs84(673526.3, 674482.7, 3812, { round: false });
+  assert.ok(Math.abs(r.lat - e.lat) <= 5e-7 && Math.abs(r.lon - e.lon) <= 5e-7);
+  assert.notEqual(String(e.lat).split('.')[1].length, 6);
+});
