@@ -1,5 +1,6 @@
 {
   "app.title": "{city}, de haut en bas",
+  "app.description": "Clique n'importe où à {city} et prélève un échantillon des données publiques : la météo au-dessus, ce qui couvre le sol, les règles et les risques qui s'y appliquent, et l'aire de jeux, les toilettes ou l'arrêt de bus les plus proches.",
   "map.aria": "Carte de {city}",
   "map.focus": "Masquer les panneaux et les boutons pour voir plus de carte",
   "map.unfocus": "Afficher à nouveau les panneaux et les boutons",

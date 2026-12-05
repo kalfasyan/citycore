@@ -1,5 +1,6 @@
 {
   "app.title": "{city}, top to bottom",
+  "app.description": "Click any spot in {city} and drill a core sample of public data: the weather above it, what covers the ground, the rules and risks that apply there, and the nearest playground, toilet or bus stop.",
   "map.aria": "Map of {city}",
   "map.focus": "Hide panels and buttons to see more of the map",
   "map.unfocus": "Show the panels and buttons again",

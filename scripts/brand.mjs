@@ -1,0 +1,66 @@
+#!/usr/bin/env node
+// Writes the default city into the static text of index.html: the <title>, the meta description
+// and every label whose English text names the city ({city} in locales/en.json).
+//
+// The page translates and fills in these texts itself when it loads (js/i18n.js), so a visitor
+// always sees the city in the URL (?city=<id>). The static copy is for what reads the page without
+// running it: search engines, link previews, browsers with JavaScript off. It names DEFAULT_CITY
+// (js/city.js), the city the published site shows.
+//
+//   node scripts/brand.mjs           rewrite index.html
+//   node scripts/brand.mjs --check   exit 1 if index.html does not match (test/brand.test.js runs this)
+//
+// Publishing another city: set DEFAULT_CITY in js/city.js, run `npm run brand`, then `npm run check`.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const FILE = join(ROOT, 'index.html');
+
+const escText = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escAttr = (s) => escText(s).replace(/"/g, '&quot;');
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** index.html with the static texts of `cityName` in English (the page's lang="en"). */
+export function brand(html, cityName, en) {
+  const fill = (key) => {
+    if (!(key in en)) throw new Error(`locales/en.json has no "${key}" (named in index.html)`);
+    return en[key].replaceAll('{city}', cityName);
+  };
+  const named = (key) => en[key]?.includes('{city}') || key === 'app.description';
+  let out = html.replace(/<title>[^<]*<\/title>/, `<title>${escText(fill('app.title'))}</title>`);
+  // Attributes: data-i18n-attr="aria-label:map.aria;title:x" on one tag.
+  out = out.replace(/<[a-z][^>]*\sdata-i18n-attr="([^"]*)"[^>]*>/g, (tag, spec) => {
+    for (const pair of spec.split(';')) {
+      const [attr, key] = pair.split(':').map((x) => x.trim());
+      if (!attr || !key || !named(key)) continue;
+      const re = new RegExp(`(\\s${escRe(attr)}=")[^"]*(")`);
+      if (!re.test(tag)) throw new Error(`index.html: a tag translates ${attr} (${key}) but has no static ${attr}="..."`);
+      tag = tag.replace(re, `$1${escAttr(fill(key))}$2`);
+    }
+    return tag;
+  });
+  // Text and HTML content: <h1 data-i18n-html="brand.title">...</h1>, <p data-i18n="x">...</p>.
+  out = out.replace(/<([a-z0-9]+)(\s(?:[^>]*?\s)?data-i18n(-html)?="([^"]+)"[^>]*)>([\s\S]*?)<\/\1>/g, (all, tagName, attrs, html2, key) => (
+    named(key) ? `<${tagName}${attrs}>${html2 ? fill(key) : escText(fill(key))}</${tagName}>` : all));
+  return out;
+}
+
+async function main() {
+  const { DEFAULT_CITY } = await import(pathToFileURL(join(ROOT, 'js', 'city.js')).href);
+  const { CITY } = await import(pathToFileURL(join(ROOT, 'cities', DEFAULT_CITY, 'city.js')).href);
+  const en = JSON.parse(readFileSync(join(ROOT, 'locales', 'en.json'), 'utf8'));
+  const html = readFileSync(FILE, 'utf8');
+  const next = brand(html, CITY.name, en);
+  if (process.argv.includes('--check')) {
+    if (next !== html) {
+      console.error(`index.html does not match DEFAULT_CITY (${DEFAULT_CITY}, "${CITY.name}") and locales/en.json.\nFix: npm run brand`);
+      process.exit(1);
+    }
+    console.log(`index.html names ${CITY.name} (DEFAULT_CITY ${DEFAULT_CITY}).`);
+  } else if (next === html) console.log(`index.html already names ${CITY.name}.`);
+  else { writeFileSync(FILE, next); console.log(`index.html now names ${CITY.name} (DEFAULT_CITY ${DEFAULT_CITY}).`); }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

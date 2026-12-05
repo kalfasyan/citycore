@@ -61,7 +61,13 @@ repository (docs links, the "report a mistake" fallback, the user agent sent to 
 the Supabase project that stores reports (see `docs/supabase.sql`, or set it to `null` to open
 GitHub issues instead), the satellite viewer link and the donation link (`null` hides it). Change
 those values and nothing else; `test/site.test.js` fails if one of them is copied elsewhere.
-Which city the site shows is separate: see `DEFAULT_CITY` in `js/city.js` and [docs/NEW-CITY.md](docs/NEW-CITY.md).
+Which city the site shows is separate. To publish another city as your site's default:
+
+1. Set `DEFAULT_CITY` in [`js/city.js`](js/city.js) to its id (the folder under `cities/`; see [docs/NEW-CITY.md](docs/NEW-CITY.md) to make one).
+2. Run `npm run brand`. It writes the city's name into the static `<title>`, meta description and labels of
+   `index.html`, which search engines and link previews read without running the page. The page itself
+   fills in the city on load, so `?city=<id>` previews any city without this step.
+3. Run `npm run check`; `test/brand.test.js` fails if `index.html` and `DEFAULT_CITY` disagree.
 
 ## Pull requests
 

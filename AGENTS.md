@@ -298,8 +298,9 @@ Do not try these inside a city task; mention them to the human instead.
 - **Mistake reports.** `js/report.js` sends every city's reports to one Supabase project (with
   coordinates). A fork that wants its own inbox changes `REPORT` there (docs/REPORTS.md).
   Places added by visitors use the same project (docs/PLACES.md).
-- **Publishing another city as the default site.** Change `DEFAULT_CITY` in `js/city.js` and the static
-  `<title>` and `<meta name="description">` in `index.html` (the page fixes the visible texts on load).
+- **Publishing another city as the default site.** Only when the human asks (rule 9): set `DEFAULT_CITY`
+  in `js/city.js`, then `npm run brand` rewrites the static texts of `index.html` (CONTRIBUTING.md,
+  "Running your own copy").
 
 ## 7. Commands
 
@@ -315,6 +316,7 @@ CITYCORE_CITY=<id> npm run fetch-osm [-- layer ...]
 CITYCORE_CITY=<id> npm run fetch-feeds
 npm run i18n                               # missing translations
 npm run cities                             # city ids
+npm run brand                              # write DEFAULT_CITY's name into index.html (only after changing it)
 npm run serve                              # then http://localhost:8765/?city=<id>
 node cli/citycore.js query --lat <lat> --lon <lon> --datasets all
 ```
