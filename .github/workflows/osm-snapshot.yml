@@ -68,8 +68,11 @@ jobs:
         run: |
           git add data/osm cities
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "Refresh OpenStreetMap copies ($(date -u +%Y-%m-%d))"
+          # The identity is set for the whole step, not just the commit: when main has moved during the run,
+          # "git pull --rebase" rewrites the commit and needs it too (else: "fatal: empty ident name").
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh OpenStreetMap copies ($(date -u +%Y-%m-%d))"
           # A run takes about an hour, so main has often moved on: put the copies on top, as the Overture refresh does.
           for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 10; done
           exit 1

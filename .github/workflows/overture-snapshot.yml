@@ -63,6 +63,9 @@ jobs:
         run: |
           git add data/overture
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "Refresh Overture places ($(date -u +%Y-%m-%d))"
+          # The identity is set for the whole step, not just the commit: when main has moved during the run,
+          # "git pull --rebase" rewrites the commit and needs it too (else: "fatal: empty ident name").
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh Overture places ($(date -u +%Y-%m-%d))"
           git pull --rebase && git push
