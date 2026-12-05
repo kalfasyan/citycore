@@ -2,7 +2,7 @@
 # map can show restaurants, cafés, everyday places and routes without waiting for Overpass.
 # See scripts/fetch-osm.mjs and "Saved copies of OpenStreetMap layers" in docs/HOW-IT-WORKS.md.
 # It also refreshes the city's own point maps (FEEDS in cities/<id>/city.js, scripts/fetch-feeds.mjs),
-# such as Leuven's map of EV charging points.
+# such as a city's own map of EV charging points.
 # Every city that has a data/osm/<id>/ folder is refreshed, one after the other (scripts/list-cities.mjs
 # --with-snapshots). A new city opts in by committing its first copy (CITYCORE_CITY=<id> node scripts/fetch-osm.mjs).
 name: Refresh OpenStreetMap copies

@@ -1,6 +1,6 @@
 // Shops, food and services on the map (BUSINESSES in config.js). Each group is fetched from
 // OpenStreetMap when switched on (data.js keeps it a day), so the list stays as current as the
-// volunteers who map Leuven keep it, with nothing to maintain here. Pins of places that are closed
+// volunteers who map the city keep it, with nothing to maintain here. Pins of places that are closed
 // right now, by their opening hours, are drawn faded; when the hours cannot be read they look normal.
 import { BUSINESSES, BUSINESS_SECTIONS } from './config.js';
 import { bizName, sectionName, searchText, fold, matches } from './biz-names.js';
