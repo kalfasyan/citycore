@@ -971,6 +971,13 @@ ul.nearby li.on button { outline: 2.5px solid var(--pc); outline-offset: 2px; }
 .my-btns { grid-area: btns; display: flex; gap: 2px; }
 .my-btns button { border: 0; background: none; cursor: pointer; font-size: 15px; padding: 4px; border-radius: 8px; }
 .my-btns button:hover { background: var(--panel); }
+.my-climb { margin: 8px 0 2px; min-width: 220px; }
+.my-climb .climb-head { margin: 0 0 4px; font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.climb-level { font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; color: #fff; }
+.climb-level.lv-flat { background: #15803d; } .climb-level.lv-gentle { background: #a16207; }
+.climb-level.lv-some { background: #c2410c; } .climb-level.lv-steep { background: #b91c1c; }
+.climb-svg { display: block; width: 100%; height: 64px; color: var(--ink, currentColor); }
+.climb-axis { display: flex; justify-content: space-between; margin: 0 0 4px; font-size: 11px; }
 .my-bar { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1200;
   width: min(640px, calc(100vw - 32px)); padding: 12px 14px; display: grid; gap: 8px; }
 .my-bar[hidden] { display: none; }

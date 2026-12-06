@@ -237,6 +237,7 @@ js/legend.js:            Map key. Global layers' keys; a city layer brings its o
 js/stopwords.js:         Words search and name matching ignore, per language in CITY.languages, plus the city's name.
 lib/, cli/:              JSON library and CLI (node cli/citycore.js help).
 lib/validate-city.js:    Every rule a city file must follow, with its fix. Used by check-city and the tests.
+lib/climb.js:            A route's climb from Valhalla /height answers: total up and down, steepest stretch, height chart.
 lib/new-city.js:         The lookups and file writing behind new-city.
 lib/countries.js:        Languages, emergency number and time zone per country. Add a line for a new country.
 locales/:                en.json is the reference. Every other file has the same keys.
