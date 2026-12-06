@@ -116,3 +116,18 @@ test('routeKey: changes when the line changes', () => {
   assert.notEqual(k, routeKey([[...LINE, [50.885, 4.70]]]));
   assert.equal(routeKey([]), '');
 });
+
+test('profileScale and heightAt: from metres to the chart and back, heights in between', async () => {
+  const { profileScale, heightAt } = await import('../lib/climb.js');
+  const prof = [[0, 20], [100, 30], [300, 30]];
+  const sc = profileScale(prof, { width: 302, height: 100, pad: 1 });
+  assert.equal(sc.x(0), 1);
+  assert.equal(sc.x(300), 301);
+  assert.equal(sc.metresAt(sc.x(150)), 150);
+  assert.equal(sc.metresAt(-50), 0);
+  assert.ok(sc.y(30) < sc.y(20), 'higher is up');
+  assert.deepEqual(heightAt(prof, 50), { h: 25, pct: 10 });
+  assert.deepEqual(heightAt(prof, 200), { h: 30, pct: 0 });
+  assert.equal(heightAt(prof, 999).h, 30);
+  assert.equal(heightAt([], 5), null);
+});

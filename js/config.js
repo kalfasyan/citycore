@@ -45,7 +45,12 @@ const GLOBAL_SOURCES = {
   valhalla: {
     title: 'Valhalla travel-time areas', publisher: 'FOSSGIS e.V. (Valhalla on OpenStreetMap data)', licence: 'OpenStreetMap data, ODbL 1.0',
     url: 'https://fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/', via: 'Isochrone API (live, max 1 request a second)',
-    note: 'The area you can reach in a few minutes on foot, by wheelchair, bike or car, following real streets and paths; also the heights along one of My routes when you ask for its climb. Run by volunteers; asked once per spot and profile, then remembered.',
+    note: 'The area you can reach in a few minutes on foot, by wheelchair, bike or car, following real streets and paths; also the paths of a route you plan in My routes where the site has no street network saved, and always for hikes and bike routes that avoid hills. Run by volunteers; asked once per spot and profile, then remembered.',
+  },
+  heights: {
+    title: 'Valhalla elevation service', publisher: 'FOSSGIS e.V. (Valhalla); heights from open terrain models', licence: 'Open terrain data, each model with its own attribution',
+    url: 'https://valhalla.github.io/valhalla/elevation/', via: 'Height API (live, only when you ask, max 1 request a second)',
+    note: 'The heights along one of My routes, for its climb, height chart and a better time estimate. Only asked when you press "Show the climb" or switch on "Heights" while planning, and then the route\'s line is sent. Valhalla\'s own elevation tools build their tiles from the Terrain Tiles on AWS Open Data (SRTM, EU-DEM, GMTED2010 and other public models, credited at github.com/tilezen/joerd/blob/master/docs/attribution.md); FOSSGIS does not say which set its server uses. Accurate to a few metres: small bumps can be missed.',
   },
   transitous: {
     title: 'Transitous public transport', publisher: 'Transitous (community-run, on public GTFS feeds)', licence: 'Each feed\'s own open licence; non-commercial use only',

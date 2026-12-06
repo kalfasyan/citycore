@@ -172,12 +172,44 @@ suggestions, not signposted routes, and say so; each can be downloaded as GPX or
 Nothing is sent anywhere. (The plan had them worked out weekly on the server; doing it on demand
 needs no extra files and works for any spot.)
 
-Each of My routes can show its climb: total metres up and down, the steepest 100 m both ways, a
-plain-words level for a cyclist (flat, gentle slopes, some steep bits, steep) and a small height
-chart coloured by gradient. The visitor presses "Show the climb"; only then is the route's line sent,
-as up to 200 evenly spaced points, to Valhalla's `/height` service (one request per line, paced
-like the rest of Valhalla), and [`lib/climb.js`](../lib/climb.js) works out the figures. Heights are
-smoothed over about 40 m and a rise counts only from 2 m, so whole-metre steps in the data do not
-add up to a climb. The answer is saved with the route and asked again only when its line changes.
-When drawing a bike route, "Avoid hills" asks Valhalla for flatter legs (`use_hills: 0`); the saved
-street graph has no heights, so those legs always go to Valhalla first.
+## 🧭 My routes: planning, the route panel, climb and time
+
+My routes ([`js/myroutes.js`](../js/myroutes.js)) keeps walks, hikes and bike rides in the visitor's
+own browser (IndexedDB, or `localStorage` as a fallback). Nothing about them is stored on a server.
+
+**Planning.** "Plan a route" opens a bar at the bottom of the map: tap to add points, drag a point to
+move it, tap it to remove it, tap a `+` to add one in between. The bar holds the activity (walk, hike,
+bike), "Along paths" or straight lines per leg, "Avoid hills" for bikes, "Heights", undo and redo
+(also Ctrl+Z, Ctrl+Shift+Z), and under "More": back to the start, out and back the same way, reverse
+and start over. Distance and time follow every change; with "Heights" on, so do the climb and a
+time that counts it. Cancelling with unsaved changes asks first; saving asks for a name, activity,
+colour and notes ([`js/route-dialogs.js`](../js/route-dialogs.js)).
+
+**Following paths.** A leg follows the street and path network saved with the site when there is
+one, otherwise Valhalla by FOSSGIS. A hike always asks Valhalla first (trails up to SAC T3,
+`max_hiking_difficulty: 3`, `use_tracks: 1`), and so does a bike leg that avoids hills
+(`use_hills: 0`), because the saved network has neither trail grades nor heights. Each route
+remembers how many legs came from which source, so its panel can say so.
+
+**The route panel** ([`js/route-sheet.js`](../js/route-sheet.js)) opens on a tap on the route or in
+the list: distance, time at the chosen pace, climb, descent, highest and lowest point, a height
+chart that follows the pointer (or the arrow keys) and moves a dot along the route on the map, the
+notes, start, finish, direction arrows and kilometre marks on the map, and the actions: edit route,
+name/colour/notes, reverse, duplicate, GPX, GeoJSON and delete (which asks first, then offers Undo).
+Its last part, "Where this comes from", names the source of the line, of the paths, of the heights
+and of the time.
+
+**Climb.** The heights come from Valhalla's `/height` service, only when the visitor presses "Show
+the climb" or switches on "Heights" while planning: then the route's line is sent as up to 200
+evenly spaced points (one request per line, paced like the rest of Valhalla). [`lib/climb.js`](../lib/climb.js)
+works out the figures. Heights are smoothed over about 40 m and a rise counts only from 2 m, so small
+steps in the data do not add up to a climb. The answer is saved with the route and asked again only
+when its line changes; reversing a route turns its climb round without asking again.
+
+**Time** ([`lib/route-time.js`](../lib/route-time.js)) is moving time without breaks, at a pace the
+visitor picks per activity (relaxed, normal, brisk). On foot it follows Tobler's hiking function,
+scaled so the flat speed is the pace (walk 4/5/6 km/h, hike 3.5/4.5/5.5 km/h): slower uphill and on
+steep descents. By bike it is a rider at a steady effort, the one that gives the pace on the flat
+(14/18/24 km/h), pushing 1.8 times harder on climbs, slowed by gravity, rolling resistance and air
+(90 kg, Crr 0.007, CdA 0.5 m²), walking the bike below 4.5 km/h and braking to stay under 1.7 times
+the pace on descents. Without heights both are the distance at the flat speed, and the panel says so.
