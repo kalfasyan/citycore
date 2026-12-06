@@ -34,7 +34,14 @@ you manage the reports in Supabase's table editor.
    - visitors can **add** reports;
    - visitors can **read** only the counts and the comments, never the table itself, so emails stay private;
    - nobody but you can edit or delete anything;
-   - one address can send at most 30 reports per 10 minutes.
+   - one address can send at most 30 reports per 10 minutes;
+   - every report carries the city it is about (`city`, the id under `cities/`), and each city's map
+     reads only its own counts and comments, so several cities can share one project.
+
+   **Made your project before reports had a `city` column?** Run
+   [`docs/supabase-reports-city.sql`](supabase-reports-city.sql) once, *before* deploying a version of
+   the site that sends `city`: otherwise new reports are refused. It labels the existing reports with
+   your first city and drops the old coordinate checks that only fitted Leuven.
 
    Then enable **pg_cron** (**Database > Extensions**) and run [`docs/supabase-privacy.sql`](supabase-privacy.sql)
    the same way: it deletes emails on reports after 6 months, as [`privacy.html`](../privacy.html) says.

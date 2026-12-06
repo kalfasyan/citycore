@@ -79,7 +79,7 @@ function remember(item) {
 export const countsReady = (async () => {
   if (SB) {
     try {
-      const r = await sb('report_counts?select=item,reports,comments');
+      const r = await sb(`report_counts?select=item,reports,comments&city=eq.${encodeURIComponent(CITY.id)}`);
       if (r.ok) for (const row of await r.json()) { counts.set(row.item, row.reports); nComments.set(row.item, row.comments); }
     } catch { /* counts are a nice-to-have */ }
     return counts;
@@ -110,7 +110,7 @@ export function votesHtml(item) {
 
 // What others wrote about an item (newest first). Only with Supabase.
 async function loadComments(item) {
-  const r = await sb(`report_comments?select=created_at,kind,details&item=eq.${encodeURIComponent(item)}&order=created_at.desc&limit=20`, { cache: 'no-store' });
+  const r = await sb(`report_comments?select=created_at,kind,details&city=eq.${encodeURIComponent(CITY.id)}&item=eq.${encodeURIComponent(item)}&order=created_at.desc&limit=20`, { cache: 'no-store' });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }
@@ -186,7 +186,7 @@ function payload(form) {
     shown: ctx.shown || '',
     details: form ? form.details.value.trim() : '',
     where: `${ctx.where ? `${ctx.where}, ` : ''}${ctx.lat.toFixed(5)}, ${ctx.lon.toFixed(5)}`,
-    link: `${location.origin}${location.pathname}#p=${ctx.lat.toFixed(5)},${ctx.lon.toFixed(5)}`,
+    link: `${location.origin}${location.pathname}?city=${encodeURIComponent(CITY.id)}#p=${ctx.lat.toFixed(5)},${ctx.lon.toFixed(5)}`,
     contact: form ? form.contact.value.trim() : '',
   };
 }
@@ -195,7 +195,7 @@ async function send(p) {
   if (SB) {
     const r = await sb('reports', {
       method: 'POST', cache: 'no-store', headers: { Prefer: 'return=minimal' },
-      body: JSON.stringify({ item: p.item, kind: p.kind, layer: p.layer, shown: p.shown || null, details: p.details || null, lat: ctx.lat, lon: ctx.lon, link: p.link, contact: p.contact || null }),
+      body: JSON.stringify({ city: CITY.id, item: p.item, kind: p.kind, layer: p.layer, shown: p.shown || null, details: p.details || null, lat: ctx.lat, lon: ctx.lon, link: p.link, contact: p.contact || null }),
     });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return 'sent';

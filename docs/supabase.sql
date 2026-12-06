@@ -1,4 +1,4 @@
--- Mistake reports, "Me too" votes and comments for the Leuven map.
+-- Mistake reports, "Me too" votes and comments, for every city on one site (each row carries the city id).
 -- Run this once in your Supabase project: Dashboard > SQL Editor > New query > paste > Run.
 -- Visitors (the public "anon" key) can only add reports and read counts and comments.
 -- They cannot read the table itself, so emails stay private, and they cannot edit or delete.
@@ -6,19 +6,20 @@
 create table if not exists public.reports (
   id         bigint generated always as identity primary key,
   created_at timestamptz not null default now(),
+  city       text not null check (city ~ '^[a-z0-9_-]{1,60}$'), -- the city id (cities/<id>/)
   item       text not null check (char_length(item) between 1 and 200),
   kind       text not null check (kind in ('Wrong or outdated', 'Something is missing', 'In the wrong place', 'Something else', 'Me too')),
   layer      text check (char_length(layer) <= 200),
   shown      text check (char_length(shown) <= 400),
   details    text check (char_length(details) <= 1000),
-  lat        double precision check (lat between 50.7 and 51.0),
-  lon        double precision check (lon between 4.5 and 4.9),
+  lat        double precision check (lat between -90 and 90),
+  lon        double precision check (lon between -180 and 180),
   link       text check (char_length(link) <= 300),
   contact    text check (char_length(contact) <= 200),
   ip_hash    text,                          -- for rate limiting only, wiped after a day; the address itself is not stored
   hidden     boolean not null default false -- tick this in the table editor to hide spam or abuse
 );
-create index if not exists reports_item on public.reports (item);
+create index if not exists reports_item on public.reports (city, item);
 create index if not exists reports_ip_time on public.reports (ip_hash, created_at);
 
 alter table public.reports enable row level security;
@@ -59,13 +60,13 @@ end $$;
 drop trigger if exists reports_guard on public.reports;
 create trigger reports_guard before insert on public.reports for each row execute function public.reports_guard();
 
--- What the map reads. These views run as their owner, so visitors see only these columns.
+-- What the map reads, per city. These views run as their owner, so visitors see only these columns.
 create or replace view public.report_counts as
-  select item, count(*)::int as reports, count(*) filter (where coalesce(details, '') <> '')::int as comments
-  from public.reports where not hidden group by item;
+  select city, item, count(*)::int as reports, count(*) filter (where coalesce(details, '') <> '')::int as comments
+  from public.reports where not hidden group by city, item;
 
 create or replace view public.report_comments as
-  select item, created_at, kind, details
+  select city, item, created_at, kind, details
   from public.reports where not hidden and coalesce(details, '') <> '';
 
 grant select on public.report_counts, public.report_comments to anon;
