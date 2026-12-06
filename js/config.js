@@ -45,7 +45,7 @@ const GLOBAL_SOURCES = {
   valhalla: {
     title: 'Valhalla travel-time areas', publisher: 'FOSSGIS e.V. (Valhalla on OpenStreetMap data)', licence: 'OpenStreetMap data, ODbL 1.0',
     url: 'https://fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/', via: 'Isochrone API (live, max 1 request a second)',
-    note: 'The area you can reach in a few minutes on foot, by wheelchair, bike or car, following real streets and paths. Run by volunteers; asked once per spot and profile, then remembered.',
+    note: 'The area you can reach in a few minutes on foot, by wheelchair, bike or car, following real streets and paths; also the heights along one of My routes when you ask for its climb. Run by volunteers; asked once per spot and profile, then remembered.',
   },
   transitous: {
     title: 'Transitous public transport', publisher: 'Transitous (community-run, on public GTFS feeds)', licence: 'Each feed\'s own open licence; non-commercial use only',

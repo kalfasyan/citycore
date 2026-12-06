@@ -8,15 +8,22 @@
 // have at most EDIT_MAX of them.
 //
 // Following paths: the street graph saved with the site (js/graph.js) when it is there, otherwise
-// Valhalla by FOSSGIS (one request per leg, at most one a second, remembered).
+// Valhalla by FOSSGIS (one request per leg, at most one a second, remembered). A bike route that
+// avoids hills (`hills: 'avoid'`) always asks Valhalla first, since the saved graph has no heights.
+//
+// Climb: the heights along a route come from the same Valhalla server (/height), and lib/climb.js
+// turns them into the total climb, the steepest stretch and a small chart. This sends the route's
+// line out, so it is only asked when the visitor presses "Show the climb"; the answer is kept with
+// the route (`climb`) for as long as its line stays the same.
 import { CITY, ROUTING } from './config.js';
 import { politeFetch } from './net.js';
 import { distance } from './data.js';
-import { t } from './i18n.js';
+import { t, lang } from './i18n.js';
 import { parseTracks, toGpx, toGeoJson, fileNameFor, TrackError, simplify } from '../lib/tracks.js';
 import { saveFile } from './files.js';
 import { esc } from './dom.js';
 import { r5 } from './geo.js';
+import { samplePoints, heightQuery, climbStats, gradeLevel, profileSvg, routeKey } from '../lib/climb.js';
 
 const L = window.L;
 export const MY_LAYER = 'my_routes';
@@ -94,19 +101,26 @@ function decode6(str) {
   }
   return out;
 }
-async function snapLeg(a, b, mode) {
-  const key = `${mode}:${a.join(',')}:${b.join(',')}`;
+// Valhalla's bicycle setting for hills, from 0 (keep to flatter streets) to 1; its default is 0.25.
+const FLAT = { bicycle: { use_hills: 0 } };
+async function valhallaLeg(a, b, mode, flat) {
+  const q = { locations: [{ lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] }], costing: mode === 'bike' ? 'bicycle' : 'pedestrian', ...(flat ? { costing_options: FLAT } : {}), directions_options: { units: 'kilometers' }, directions_type: 'none' };
+  const url = `${ROUTING.isochrone.replace(/isochrone$/, 'route')}?json=${encodeURIComponent(JSON.stringify(q))}`;
+  try {
+    const r = await politeFetch(url, {}, 15000);
+    if (r.ok) return (await r.json()).trip?.legs?.flatMap((l) => decode6(l.shape)) || null;
+  } catch { /* no answer */ }
+  return null;
+}
+async function snapLeg(a, b, mode, hills) {
+  const flat = mode === 'bike' && hills === 'avoid';
+  const key = `${mode}${flat ? '-flat' : ''}:${a.join(',')}:${b.join(',')}`;
   if (legCache.has(key)) return legCache.get(key);
-  let line = null;
-  try { line = (await graphSnap?.(a, b, mode)) || null; } catch { line = null; }
+  let line = flat ? await valhallaLeg(a, b, mode, true) : null;
   if (!line) {
-    const q = { locations: [{ lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] }], costing: mode === 'bike' ? 'bicycle' : 'pedestrian', directions_options: { units: 'kilometers' }, directions_type: 'none' };
-    const url = `${ROUTING.isochrone.replace(/isochrone$/, 'route')}?json=${encodeURIComponent(JSON.stringify(q))}`;
-    try {
-      const r = await politeFetch(url, {}, 15000);
-      if (r.ok) line = (await r.json()).trip?.legs?.flatMap((l) => decode6(l.shape)) || null;
-    } catch { line = null; }
+    try { line = (await graphSnap?.(a, b, mode)) || null; } catch { line = null; }
   }
+  if (!line && !flat) line = await valhallaLeg(a, b, mode, false);
   if (line && line.length > 1) {
     line = simplify(line, 2);
     line[0] = a; line[line.length - 1] = b;
@@ -116,17 +130,97 @@ async function snapLeg(a, b, mode) {
 }
 // The route's line from its control points; `missed` counts legs that should follow paths but
 // could not (no street graph and no answer from the routing service), drawn straight instead.
-async function buildLines(points, snap, mode) {
+async function buildLines(points, snap, mode, hills) {
   if (points.length < 2) return { lines: [], missed: 0 };
   const legs = [];
   let missed = 0;
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1]; const b = points[i];
-    const leg = snap[i - 1] ? await snapLeg(a, b, mode) : [a, b];
+    const leg = snap[i - 1] ? await snapLeg(a, b, mode, hills) : [a, b];
     if (!leg) missed++;
     legs.push(leg || [a, b]);
   }
   return { lines: [legs.flatMap((l, i) => (i ? l.slice(1) : l))], missed };
+}
+
+// ---------- climb ----------
+const HEIGHT_URL = ROUTING.isochrone.replace(/isochrone$/, 'height');
+let compactOk = true; // false once the server turns down the encoded form: then plain points only
+const climbing = new Map(); // route id -> the promise of its climb, while it is being asked
+const climbFailed = new Set(); // route ids whose last ask got no answer (the button says so)
+async function heightsFor(line, compact) {
+  const url = `${HEIGHT_URL}?json=${encodeURIComponent(JSON.stringify(heightQuery(line, { compact })))}`;
+  const r = await politeFetch(url, {}, 15000);
+  if (r.ok) {
+    const rh = (await r.json()).range_height;
+    if (Array.isArray(rh)) return rh;
+    throw new Error('no heights in the answer');
+  }
+  const e = new Error(`HTTP ${r.status}`);
+  e.status = r.status;
+  throw e;
+}
+async function askClimb(lines) {
+  const parts = [];
+  // Up to 200 points (about 4 kB as a polyline); the plain form is longer, so it gets 50.
+  const many = samplePoints(lines.slice(0, 10), 200);
+  for (let i = 0; i < many.length; i++) {
+    if (compactOk) {
+      try { parts.push(await heightsFor(many[i], true)); continue; } catch (e) {
+        if (!(e.status >= 400 && e.status < 500 && e.status !== 429)) throw e;
+        compactOk = false;
+      }
+    }
+    parts.push(await heightsFor(samplePoints([lines[i]], 50)[0], false));
+  }
+  return climbStats(parts);
+}
+/** The route's climb, asked once per shape of the route and saved with it. null: not available. */
+function ensureClimb(r) {
+  const key = routeKey(r.lines);
+  if (r.climb?.key === key) return Promise.resolve(r.climb);
+  if (climbing.has(r.id)) return climbing.get(r.id);
+  const p = askClimb(r.lines).then(async (c) => {
+    if (!c) return null;
+    const cur = state.routes.find((x) => x.id === r.id);
+    if (!cur || routeKey(cur.lines) !== key) return null; // edited or deleted meanwhile
+    cur.climb = { key, ...c };
+    await put(cur);
+    renderList({ keepLayer: true });
+    return cur.climb;
+  }).catch(() => null).finally(() => climbing.delete(r.id));
+  climbing.set(r.id, p);
+  return p;
+}
+const pct = (v) => new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: v < 10 ? 1 : 0 }).format(v / 100);
+function climbLine(c) {
+  return `↗ ${c.ascent} m · ↘ ${c.descent} m`;
+}
+function climbHtml(r) {
+  const c = r.climb?.key === routeKey(r.lines) ? r.climb : null;
+  if (!c) {
+    const busy = climbing.has(r.id);
+    return `<div class="my-climb" data-climb="${esc(r.id)}"><button type="button" class="chipbtn" data-my="climb" data-id="${esc(r.id)}"${busy ? ' disabled' : ''}>⛰️ ${esc(t(busy ? 'climb.loading' : 'climb.show'))}</button>
+      <small class="muted climb-note">${esc(t(!busy && climbFailed.has(r.id) ? 'climb.failed' : 'climb.privacy'))}</small></div>`;
+  }
+  const level = gradeLevel(c.up.pct);
+  const where = c.up.pct >= 3 ? t('climb.at', { km: km(c.up.at) }) : '';
+  return `<div class="my-climb" data-climb="${esc(r.id)}">
+    <p class="climb-head"><b>${climbLine(c)}</b> <span class="climb-level lv-${level}">${esc(t(`climb.level.${level}`))}</span></p>
+    ${profileSvg(c.profile)}
+    <p class="climb-axis muted"><span>0</span><span>${km(c.metres)}</span></p>
+    <small class="muted">${esc(t('climb.steepest', { up: pct(c.up.pct), down: pct(c.down.pct) }) + where)}. ${esc(t('climb.range', { min: c.min, max: c.max }))} ${esc(t('climb.source'))}</small></div>`;
+}
+function fillClimb(r) {
+  const boxes = () => document.querySelectorAll(`[data-climb="${CSS.escape(r.id)}"]`);
+  const done = ensureClimb(r);
+  boxes().forEach((el) => { el.outerHTML = climbHtml(r); }); // shows "Working out the climb…"
+  climbFailed.delete(r.id);
+  done.then((c) => {
+    if (c) r.climb = c; else climbFailed.add(r.id);
+    boxes().forEach((el) => { el.outerHTML = climbHtml(r); });
+    ctx.map.eachLayer((l) => l.getPopup?.()?.isOpen?.() && l.getPopup().update());
+  });
 }
 
 // ---------- the module ----------
@@ -179,7 +273,7 @@ export { bindDrawer as bindMyRoutes };
 document.addEventListener('click', (e) => {
   const b = e.target.closest('.leaflet-popup [data-my]');
   if (!b) return;
-  ctx.map.closePopup();
+  if (b.dataset.my !== 'climb') ctx.map.closePopup();
   act(b.dataset.my, b.dataset.id);
 });
 
@@ -193,6 +287,7 @@ function act(what, id) {
   if (what === 'geojson') return saveFile(fileNameFor(r.name, 'geojson'), JSON.stringify(toGeoJson({ name: r.name, lines: r.lines, mode: r.mode })), 'application/geo+json');
   if (what === 'delete') return del(r);
   if (what === 'mode') { r.mode = r.mode === 'bike' ? 'walk' : 'bike'; return save(r); }
+  if (what === 'climb') return fillClimb(r);
 }
 
 function fit(r) {
@@ -200,13 +295,13 @@ function fit(r) {
   if (b.isValid()) ctx.map.flyToBounds(b, { padding: [60, 60], maxZoom: 17, duration: 0.8 });
 }
 
-function renderList() {
+function renderList({ keepLayer = false } = {}) {
   const ul = document.getElementById('my-list');
   if (ul) {
     ul.innerHTML = state.routes.length ? state.routes.map((r) => `<li data-id="${esc(r.id)}" style="--c:${r.color}">
       <i class="my-sw" aria-hidden="true"></i>
       <input class="my-name" value="${esc(r.name)}" maxlength="120" aria-label="${esc(t('my.rename'))}">
-      <small class="muted">${r.mode === 'bike' ? '🚲' : '🚶'} ${km(routeMetres(r.lines))}</small>
+      <small class="muted">${r.mode === 'bike' ? '🚲' : '🚶'} ${km(routeMetres(r.lines))}${r.climb?.key === routeKey(r.lines) ? ` · ${climbLine(r.climb)}` : ''}</small>
       <span class="my-btns">
         <button type="button" data-my="zoom" title="${esc(t('my.zoom'))}" aria-label="${esc(t('my.zoom'))}">🔍</button>
         <button type="button" data-my="edit" title="${esc(t('my.edit'))}" aria-label="${esc(t('my.edit'))}">✏️</button>
@@ -216,7 +311,7 @@ function renderList() {
   }
   const chip = document.querySelector(`[data-layer="${MY_LAYER}"] .status`);
   if (chip) chip.textContent = state.routes.length ? String(state.routes.length) : '';
-  drawLayer();
+  if (!keepLayer) drawLayer();
 }
 
 function drawLayer() {
@@ -232,7 +327,9 @@ function drawLayer() {
 }
 function popup(r) {
   const tag = r.source === 'loop' ? t('my.from_loop') : r.source === 'drawn' ? t('my.drawn') : t('my.uploaded');
-  return `<b>${esc(r.name)}</b><br><small class="muted">🧭 ${esc(tag)} · ${r.mode === 'bike' ? '🚲' : '🚶'} ${km(routeMetres(r.lines))}</small>
+  const flat = r.mode === 'bike' && r.hills === 'avoid' ? ` · 🌾 ${esc(t('my.hills_avoid'))}` : '';
+  return `<b>${esc(r.name)}</b><br><small class="muted">🧭 ${esc(tag)} · ${r.mode === 'bike' ? '🚲' : '🚶'} ${km(routeMetres(r.lines))}${flat}</small>
+    ${climbHtml(r)}
     <p class="route-acts">
       <button type="button" class="chipbtn" data-my="edit" data-id="${esc(r.id)}">✏️ ${esc(t('my.edit'))}</button>
       <button type="button" class="chipbtn" data-my="gpx" data-id="${esc(r.id)}">⬇️ GPX</button>
@@ -336,6 +433,7 @@ function editorBar(title) {
       if (a === 'cancel') stopEdit(false);
       if (a === 'snap') { state.draw.snapNext = !state.draw.snapNext; paintBar(); }
       if (a === 'mode') { state.draw.mode = state.draw.mode === 'bike' ? 'walk' : 'bike'; legCache.clear(); rebuild(); paintBar(); }
+      if (a === 'hills') { state.draw.hills = state.draw.hills === 'avoid' ? null : 'avoid'; rebuild(); paintBar(); }
     });
   }
   bar.dataset.title = title;
@@ -352,6 +450,7 @@ function paintBar() {
     <div class="my-bar-b">
       <button type="button" class="pill" data-bar="snap" aria-pressed="${d.snapNext}" title="${esc(t('my.snap_hint'))}">${d.snapNext ? '🛣️' : '📏'} ${esc(d.snapNext ? t('my.snap_on') : t('my.snap_off'))}</button>
       <button type="button" class="pill" data-bar="mode" title="${esc(t('my.mode_hint'))}">${d.mode === 'bike' ? '🚲' : '🚶'} ${esc(d.mode === 'bike' ? t('my.bike') : t('my.walk'))}</button>
+      ${d.mode === 'bike' ? `<button type="button" class="pill" data-bar="hills" aria-pressed="${d.hills === 'avoid'}" title="${esc(t('my.hills_hint'))}">${d.hills === 'avoid' ? '🌾' : '⛰️'} ${esc(d.hills === 'avoid' ? t('my.hills_avoid') : t('my.hills_ok'))}</button>` : ''}
       <button type="button" class="pill" data-bar="undo" ${d.history.length ? '' : 'disabled'}>↶ ${esc(t('my.undo'))}</button>
       <button type="button" class="pill" data-bar="cancel">${esc(t('my.cancel'))}</button>
       <button type="button" class="pill pill-hot" data-bar="done" ${d.points.length < 2 ? 'disabled' : ''}>✓ ${esc(t('my.finish'))}</button>
@@ -362,7 +461,7 @@ function startDraw() {
   stopEdit(false);
   show(true);
   ctx.closeDrawer?.();
-  state.draw = { id: null, points: [], snap: [], lines: [], history: [], snapNext: true, mode: 'walk', layer: L.layerGroup().addTo(ctx.map), busy: false };
+  state.draw = { id: null, points: [], snap: [], lines: [], history: [], snapNext: true, mode: 'walk', hills: null, layer: L.layerGroup().addTo(ctx.map), busy: false };
   editorBar(t('my.drawing'));
   paintBar();
   paintEditor();
@@ -373,7 +472,7 @@ function startEdit(r) {
   ctx.closeDrawer?.();
   if (!r.points) { ctx.toast(t('my.too_big', { n: EDIT_MAX }), 6000); return fit(r); }
   state.edit = r;
-  state.draw = { id: r.id, points: r.points.map((p) => p.slice()), snap: (r.snap || r.points.slice(1).map(() => false)).slice(), lines: r.lines, history: [], snapNext: (r.snap || []).some(Boolean) || r.source === 'drawn', mode: r.mode || 'walk', layer: L.layerGroup().addTo(ctx.map), busy: false };
+  state.draw = { id: r.id, points: r.points.map((p) => p.slice()), snap: (r.snap || r.points.slice(1).map(() => false)).slice(), lines: r.lines, history: [], snapNext: (r.snap || []).some(Boolean) || r.source === 'drawn', mode: r.mode || 'walk', hills: r.hills || null, layer: L.layerGroup().addTo(ctx.map), busy: false };
   drawLayer();
   editorBar(t('my.editing', { name: r.name }));
   paintBar();
@@ -408,7 +507,7 @@ async function rebuild() {
   d.busy = d.snap.some(Boolean);
   paintEditor(); paintBar();
   if (!d.busy) return;
-  const { lines, missed } = await buildLines(d.points, d.snap, d.mode);
+  const { lines, missed } = await buildLines(d.points, d.snap, d.mode, d.hills);
   if (my !== buildSeq || state.draw !== d) return;
   d.lines = lines; d.busy = false;
   if (missed && !d.warned) { d.warned = true; ctx.toast(t('my.snap_failed'), 6000); }
@@ -465,7 +564,7 @@ async function finish() {
   if (d.busy) { const my = buildSeq; await new Promise((res) => { const w = () => (state.draw !== d || !d.busy || my !== buildSeq ? res() : setTimeout(w, 150)); w(); }); }
   const old = state.edit;
   const r = old ? { ...old } : { id: newId(), name: t('my.default_name', { n: state.routes.length + 1 }), color: nextColor(), source: 'drawn', created: Date.now() };
-  Object.assign(r, { points: d.points, snap: d.snap, lines: d.lines, mode: d.mode });
+  Object.assign(r, { points: d.points, snap: d.snap, lines: d.lines, mode: d.mode, hills: d.mode === 'bike' ? d.hills : null });
   stopEdit(true);
   await save(r);
   ctx.toast(t(old ? 'my.updated' : 'my.saved', { name: r.name }));
