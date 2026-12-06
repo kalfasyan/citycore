@@ -60,3 +60,6 @@ export function propsHtml(feats, cfg) {
 
 // Links that let anyone double-check a card against the publisher: the raw answer and a viewer.
 export const checkHtml = (links) => (links?.length ? `<p class="check">🔍 Check the source: ${links.map((l) => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.text)} ↗</a>`).join(' · ')}</p>` : '');
+
+/** A distance for people: '340 m', '1.2 km', '3 km'. */
+export const metres = (d) => (d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1).replace(/\.0$/, '')} km`);
