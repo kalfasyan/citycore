@@ -21,6 +21,9 @@ export const CITY = {
   // To cover neighbours as part of the city, add `also: [{ name, adminLevel, relation? }, ...]`.
   osmArea: { name: 'Utrecht', adminLevel: 8 },
   timezone: 'Europe/Amsterdam', // ✏️ IANA time zone
+  // Optional: map grids people give x/y in (lib/coords.js), the first being the default. A grid that is
+  // not built in needs its proj4 definition from epsg.io/<code>.proj4:
+  // crs: [{ id: 'rd', epsg: 28992, name: 'RD New', def: '+proj=sterea ...' }],
   geocoder: { countrycodes: 'nl', viewbox: [5.0, 52.14, 5.2, 52.03] }, // ✏️ west, north, east, south
   languages: ['en', 'nl'], // ✏️ interface languages; each needs locales/<code>.json
   tryHere: [ // ✏️ 3 to 5 well-known spots for the welcome card
@@ -41,6 +44,8 @@ export const SOURCES = {};
 // WMS layers from your region's open map services. `group` is a stratum of the core sample:
 // sky, surface, outdoors, rules, water, underground. Shape (see cities/leuven/city.js for 16 examples):
 // { id, group, name, kind: 'wms', source, url, layer, opacity, query: true, fields: [...], explain }
+// Optional `legend: { lead, items: [{ c: '#rrggbb', label }], note }` gives the layer a map key with
+// the publisher's own classes (read them from its legend); without it the key shows `explain`.
 export const BASEMAPS = [];
 // Request rules for these hosts, if the publisher states limits: { 'host': { concurrency, gap, ttl } }.
 // Hosts without a rule get the mild default (2 at a time, 0.15 s apart, cached 10 minutes).
@@ -72,7 +77,13 @@ export const FEEDS = [];
 export const TRANSIT = { providers: ['transitous'], radius: 400 };
 
 // ---------- 5. Home prices (optional) ----------
-// null hides the Home stratum. See cities/leuven/city.js and js/home.js for the Belgian version.
+// null hides the Home stratum. To show prices, the country needs a provider in js/housing.js
+// (today: statbel for BE). Then, as in cities/leuven/city.js:
+// { provider, prices: 'data/housing/<id>.json', areas: 'data/housing/<id>-areas.geojson',
+//   types: { <id>: { short, name, icon, url } }, colors: [cheap, dear], outside: 'text',
+//   compare: [{ label, area }], mergedAreas: { <area>: 'places that share its figure' },
+//   rent: { source, links, text: [paragraphs], explain } or null, safety: (same) or null,
+//   <provider>: { the provider's settings for this city, read by its script } }
 export const HOUSING = null;
 // When homes were built, per neighbourhood (Belgium only, from the land register): { file }, saved by
 // scripts/fetch-building-age.mjs. See cities/leuven/city.js. null for every other country.
@@ -94,3 +105,9 @@ export const LOOKUP = {};
 // name; anything left out falls back to English. check-city lists the names still missing.
 // See cities/leuven/city.js for a worked example.
 export const TRANSLATIONS = {}; // { nl: { 'Flood-prone areas': 'Overstromingsgevoelige gebieden' } }
+
+// ---------- 9. Local names in the search box (optional) ----------
+// Names people use for places that only make sense in this city, keyed by the kind they belong to
+// (a place kind such as hospital, a search-only kind such as university or museum, or a layer id).
+// Plain words for kinds of place ("toilet", "bin") are shared and need nothing here.
+export const SEARCH_WORDS = {}; // { hospital: ['wilhelmina'], university: ['uu'] }

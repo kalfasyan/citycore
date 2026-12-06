@@ -7,8 +7,10 @@ const REPO = 'kalfasyan/citycore';
 
 export const SITE = {
   repo: REPO,
-  /** Base of links into docs/ ("See docs/DATA.md"). */
+  /** Base of links into docs/ ("See docs/API.md"). */
   docs: `https://github.com/${REPO}/blob/main/docs/`,
+  /** Base of links into cities/ (each city's DATA.md: `${SITE.cities}<id>/DATA.md`). */
+  cities: `https://github.com/${REPO}/blob/main/cities/`,
   /** How the site names itself to the services it asks (js/net.js). Library users override it with setUserAgent(). */
   userAgent: `citycore/0.1 (+https://github.com/${REPO})`,
   /** Where "report a mistake" stores reports (js/report.js, docs/supabase.sql). null: reports open a GitHub issue instead.

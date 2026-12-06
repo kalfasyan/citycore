@@ -1,6 +1,7 @@
 import { CITY, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, BUSINESSES, STRATA, LINKS, LOOKUP, lookupLink, TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES, HOUSING, TRANSIT, TRANSLATIONS } from './config.js';
 import { nearbyDepartures, MODES, PROVIDERS } from './transit.js';
 import { loadHousing, priceLayer, homeCards } from './home.js';
+import { housingProvider } from './housing.js';
 import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
 import { openReport, initReport, votesHtml, meToo, countsReady, toggleComments } from './report.js';
 import { openSuggest, openEdit, initSuggest, suggestLayerHtml, toggleSuggestLayer, SUGGEST_LAYER, withEdit, editNoteHtml, placeTarget } from './suggest.js';
@@ -474,7 +475,7 @@ async function togglePrice(typeId, on) {
       priceLayers[typeId] = g;
       g.addTo(map);
       if (status) status.textContent = `latest quarter`;
-      legend.innerHTML = g._legend + '<small>Median sale price per municipality, most recent quarter Statbel published in the last year. Dashed grey: too few sales.</small>';
+      legend.innerHTML = g._legend + `<small>${esc(housingProvider(HOUSING).layerNote)}</small>`;
       // The price legend lives in the map key with the other legends (the drawer copy stays hidden).
       state.layers.add(id);
       showLegend('price');
@@ -631,8 +632,8 @@ function buildDrawer() {
       <label class="chip" data-layer="${r.id}" style="--c:${r.color}">
         <input type="checkbox" value="${r.id}"><span class="emo">${r.icon}</span><span>${esc(tn(r.name))}</span><em class="status"></em>
       </label>`).join('') + '</div>' : '';
-  const homeHtml = !HOUSING ? '' : `<h3 style="--c:var(--home)"><span class="dot">🏠</span>Home prices (Statbel)</h3>` + Object.entries(HOUSING.types).map(([id, t]) => `
-      <label class="row" data-layer="price_${id}" title="Median sale price per municipality, latest published quarter" style="--c:var(--home)">
+  const homeHtml = !HOUSING ? '' : `<h3 style="--c:var(--home)"><span class="dot">🏠</span>Home prices (${esc(housingProvider(HOUSING).short)})</h3>` + Object.entries(HOUSING.types).map(([id, t]) => `
+      <label class="row" data-layer="price_${id}" title="Median sale price per ${esc(housingProvider(HOUSING).area)}, latest published quarter" style="--c:var(--home)">
         <input type="checkbox" value="price_${id}"><span class="switch"></span><span class="label">${esc(t.short)}s</span><em class="status"></em>
       </label>`).join('') + '<p class="legend" id="price-legend" hidden></p>';
   el.innerHTML = `<h3><span class="dot">🖼️</span>Base map</h3><div class="bases">${baseHtml}</div>${groups}${homeHtml}${placeHtml}${suggestLayerHtml()}${businessHtml()}${routeHtml}${myRoutesHtml()}${scoreChipHtml()}`;
@@ -1507,7 +1508,7 @@ function buildAlmanac() {
       <p>${esc(s.note)}</p>
       <p class="muted">${esc(s.publisher)}</p>
       <span class="tag">${esc(s.licence)}</span> <span class="tag">${esc(s.via)}</span></article>`).join('') +
-    `<p class="muted foot">Everything is fetched live from the publishers when you open the page or click the map, ${HOUSING ? 'except the home prices, which are saved from Statbel into this site (data/housing.json) because Statbel has no live service for them' : 'except the files saved with the site, which the Sources list names'}. See <a href="${esc(SITE.docs)}DATA.md" target="_blank" rel="noopener">docs/DATA.md</a> for the full dataset plan.</p>` +
+    `<p class="muted foot">Everything is fetched live from the publishers when you open the page or click the map, ${HOUSING ? `except the home prices, which are saved from ${esc(housingProvider(HOUSING).short)} into this site (${esc(HOUSING.prices)}) because ${esc(housingProvider(HOUSING).short)} has no live service for them` : 'except the files saved with the site, which the Sources list names'}. See <a href="${esc(SITE.cities)}${esc(CITY.id)}/DATA.md" target="_blank" rel="noopener">the city's data notes (DATA.md)</a> for every source, its licence and when it was checked.</p>` +
     `<p class="muted foot">No tracking, no cookies, no ads. <a href="privacy.html" target="_blank" rel="noopener">How we handle your data</a>.</p>` +
     (SITE.donate ? `<p class="muted foot">Free and ad-free. If it helps you, you can <a href="${esc(SITE.donate)}" target="_blank" rel="noopener">buy me a coffee ☕</a>.</p>` : '');
 }

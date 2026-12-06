@@ -27,7 +27,8 @@ export const CITY = {
   // `also`: neighbours the map covers as part of Leuven. Herent is a municipality (admin_level 8);
   // Korbeek-Lo (Bierbeek) and Linden (Lubbeek) are sections of a municipality (deelgemeenten, admin_level 9).
   osmArea: {
-    name: 'Leuven', adminLevel: 8,
+    // relation 196311: admin_level 8, ref:INS 24062 (openstreetmap.org/relation/196311, checked 2026-12-05).
+    name: 'Leuven', adminLevel: 8, relation: 196311,
     also: [
       { name: 'Herent', adminLevel: 8 },
       { name: 'Korbeek-Lo', adminLevel: 9 },
@@ -35,6 +36,12 @@ export const CITY = {
     ],
   },
   timezone: 'Europe/Brussels',
+  // Map grids people give x/y in (lib/coords.js); the first is the default. Belgian Lambert 72
+  // (BD72, still used by most Flemish services) and Lambert 2008 (ETRS89), both built into lib/coords.js.
+  crs: [
+    { id: 'lambert72', epsg: 31370, aliases: ['l72'] },
+    { id: 'lambert2008', epsg: 3812, aliases: ['l08', 'l2008'] },
+  ],
   // Address search (Nominatim): limit to this country and prefer this box.
   geocoder: { countrycodes: 'be', viewbox: [4.59, 50.95, 4.81, 50.82] },
   // Interface languages offered in the switcher (locales/<code>.json); the first is the default.
@@ -100,7 +107,7 @@ export const SOURCES = {
   statbel: {
     title: 'Real estate sales per municipality (be.STAT)', publisher: 'Statbel (Statistics Belgium)',
     licence: 'Open data, credit Statbel', url: 'https://bestat.statbel.fgov.be/bestat/',
-    via: 'be.STAT tables, saved in data/housing.json',
+    via: 'be.STAT tables, saved in data/housing/leuven.json',
     note: 'Quarterly median sale prices of houses and apartments per municipality, from registered deeds of sale. Refreshed with scripts/fetch-housing.mjs.',
   },
   flanders: {
@@ -228,16 +235,173 @@ export const HOSTS = {};
 // scripts/fetch-building-age.mjs from the land register's open figures per statistical sector.
 export const BUILDING_AGE = { file: 'data/building-age/leuven.json' };
 
+// ---------- 3a. Map keys for the layers below (js/legend.js) ----------
+// The classes and colours were read from each publisher's own legend on 2026-11-28 (WMS
+// GetLegendGraphic, the ArcGIS legend of Waterinfo, and DOV/Mercator WFS for which classes actually
+// occur in Leuven). Dutch class names are translated; the Dutch original is kept in `nl` so people
+// can match what they see in the official viewers. See DATA.md next to this file.
+// kind: 'fill' (default), 'hatch' (diagonal lines over the fill), 'grid' (thin squares), 'dots', 'cross',
+// 'line', 'dash' (dotted line), 'up' / 'down' / 'diamond' / 'dot' (point symbols), 'outline'.
+const KEYS = {
+  bbk: {
+    lead: 'What covers the ground, square metre by square metre (2021).',
+    items: [
+      { c: '#af0000', label: 'Buildings', nl: 'Gebouwen' },
+      { c: '#646464', label: 'Roads', nl: 'Autowegen' },
+      { c: '#7d7d7d', label: 'Other paved surfaces (car parks, squares, yards)', nl: 'Overig afgedekt' },
+      { c: '#969696', label: 'Railways', nl: 'Spoorwegen' },
+      { c: '#00afff', label: 'Water', nl: 'Water' },
+      { c: '#af9664', label: 'Bare soil, gravel or sand', nl: 'Overig onafgedekt' },
+      { c: '#ffff7d', label: 'Farm fields', nl: 'Akker' },
+      { c: '#96ff00', c2: '#c8ff00', label: 'Grass and shrubs', nl: 'Gras, struiken' },
+      { c: '#00c800', c2: '#009600', label: 'Trees', nl: 'Bomen' },
+    ],
+    note: 'Lighter or darker shades of the same colour are the same kind of cover, mapped from a different register (for example farm parcels or road verges).',
+  },
+  dtm: {
+    lead: 'How high the bare ground is above sea level, measured from a plane with a laser (1 m detail). Buildings and trees are left out.',
+    // Colours sampled from the service's own rendering at known heights (GetMap + GetFeatureInfo).
+    ramp: { colors: ['#c4f976', '#e0fd6b', '#edf159', '#f2d93d', '#f3bc21', '#dea515'], ticks: ['15 m', '25 m', '40 m', '60 m', '80 m', '100 m'] },
+    note: 'Green: low ground, like the Dijle valley through the centre (about 20–30 m). Yellow and orange: the higher ground and hills around town (60–100 m). Click a spot for its exact height.',
+  },
+  buildings: {
+    lead: 'The outline of every building, from the official Flemish base map.',
+    items: [
+      { c: '#FA7D69', s: '#bd3232', label: 'Main building (a house, shop or office)', nl: 'Hoofdgebouw' },
+      { c: '#FA9B87', s: '#bd3232', label: 'Outbuilding (a shed, garage or annex)', nl: 'Bijgebouw' },
+      { c: '#FAB9A5', s: '#bd3232', label: 'Building whose walls were partly estimated', nl: 'Gebouw afgezoomd met virtuele gevels' },
+    ],
+  },
+  flood: {
+    lead: 'How likely the land is to flood when rivers and streams overflow.',
+    items: [
+      { c: '#00458a', label: 'Medium chance: a flood about once every 100 years', nl: 'Middelgrote kans' },
+      { c: '#2b76e3', label: 'Small chance: about once every 1,000 years', nl: 'Kleine kans' },
+      { c: '#8abcf9', label: 'Small chance, but only in the climate expected by 2100', nl: 'Kleine kans onder klimaatverandering' },
+    ],
+    note: 'No colour means no flooding was modelled here. This is the map used when you apply for a building permit (the "water test").',
+  },
+  floodrain: {
+    lead: 'How likely streets and fields are to flood from heavy rain itself, away from rivers.',
+    items: [
+      { c: '#00458a', label: 'Medium chance: a flood about once every 100 years', nl: 'Middelgrote kans' },
+      { c: '#2b76e3', label: 'Small chance: about once every 1,000 years', nl: 'Kleine kans' },
+      { c: '#8abcf9', label: 'Small chance, but only in the climate expected by 2100', nl: 'Kleine kans onder klimaatverandering' },
+    ],
+    note: 'No colour means no flooding was modelled here.',
+  },
+  gwlevel: {
+    lead: 'Groundwater wells. The colour says how high the water stands compared with the same time of year in the past.',
+    items: [
+      { c: '#1374FF', label: 'Very high (among the highest 10%)', nl: 'Zeer hoog' },
+      { c: '#CDD1FF', label: 'Higher than normal', nl: 'Hoger dan normaal' },
+      { c: '#F2F2F2', label: 'Normal for the season', nl: 'Normaal' },
+      { c: '#D09D6C', label: 'Lower than normal', nl: 'Lager dan normaal' },
+      { c: '#6C3500', label: 'Very low (among the lowest 10%)', nl: 'Zeer laag' },
+    ],
+    shapes: [
+      { kind: 'up', label: 'Rising since last month', nl: 'Gestegen' },
+      { kind: 'diamond', label: 'Steady', nl: 'Stabiel' },
+      { kind: 'down', label: 'Falling since last month', nl: 'Gedaald' },
+    ],
+    note: 'There are only a few wells, so zoom out to find the nearest one. Updated monthly.',
+  },
+  gwvuln: {
+    lead: 'How easily pollution spilled on the ground could reach the groundwater below.',
+    items: [
+      { c: '#D43114', label: 'Extremely vulnerable', nl: 'Uiterst kwetsbaar' },
+      { c: '#D46310', label: 'Very vulnerable', nl: 'Zeer kwetsbaar' },
+      { c: '#F7F031', label: 'Vulnerable', nl: 'Kwetsbaar' },
+      { c: '#789A4A', label: 'Moderately vulnerable', nl: 'Matig kwetsbaar' },
+      { c: '#3E6E5A', label: 'Slightly vulnerable', nl: 'Weinig kwetsbaar' },
+      { c: '#E1E1E1', label: 'No data', nl: 'Geen data' },
+    ],
+    note: 'Sandy soil and shallow groundwater make a place more vulnerable; a thick layer of clay or loam protects it.',
+  },
+  soil: {
+    lead: 'What the soil is made of and how wet it usually is. Leuven sits mostly on loam, a fine, fertile soil.',
+    items: [
+      { c: '#F47A45', c2: '#FDD46B', label: 'Loam, dry', nl: 'Droge leem' },
+      { c: '#E6733C', c2: '#E1B359', label: 'Loam, moist', nl: 'Vochtige leem' },
+      { c: '#D6B344', c2: '#8F935A', label: 'Loam, wet', nl: 'Natte leem' },
+      { c: '#F49044', c2: '#FBD99D', label: 'Sandy loam, dry', nl: 'Droge zandleem' },
+      { c: '#E4802D', c2: '#C2932D', label: 'Sandy loam, moist', nl: 'Vochtig zandleem' },
+      { c: '#AF852D', c2: '#DEA968', label: 'Sandy loam, wet', nl: 'Nat zandleem' },
+      { c: '#FAA87D', c2: '#F6CD6A', label: 'Sand, dry', nl: 'Droog zand' },
+      { c: '#7EAA40', c2: '#62A84F', label: 'Clay, in the river valleys (moist to wet)', nl: 'Vochtige / natte klei' },
+      { c: '#645D37', label: 'Peat', nl: 'Veen' },
+      { c: '#FFFFFF', c2: '#555555', kind: 'dots', label: 'Built-up area (the soil was not mapped)', nl: 'Bebouwde zone (OB)' },
+      { c: '#F6DEAE', c2: '#000000', kind: 'cross', label: 'Ground dug up, filled in or raised by people', nl: 'Vergraven of opgehoogde grond (OT, OE, ON)' },
+    ],
+    note: 'Roughly: orange and yellow soils drain well; olive and green ones stay wet. Each soil has its own shade, so click a spot for the exact type.',
+  },
+  forests: {
+    lead: 'Woods and nature areas run by the Flemish Agency for Nature and Forests (ANB). Most are open to walkers.',
+    items: [
+      { c: '#005500', label: 'Owned by the Flemish government', nl: 'Eigendom' },
+      { c: '#EFA903', label: 'Owned by someone else, managed by the agency', nl: 'Technisch beheer' },
+      { c: '#AAAA00', label: 'Army land, managed by the agency', nl: 'Protocol landsverdediging' },
+    ],
+  },
+  playzones: {
+    lead: 'Places in public woods where you may leave the paths.',
+    items: [
+      { c: '#FF0000', label: 'Play zone: children may play, climb and build huts, all year', nl: 'Permanente speelzone' },
+      { c: '#FFD37F', label: 'Summer play zone (1 July to 31 August only)', nl: 'Zomerspeelzone' },
+      { c: '#FFFF00', label: 'Free-roam zone: walk anywhere, off the paths', nl: 'Vrij toegankelijke zone' },
+    ],
+  },
+  zoning: {
+    lead: 'What the regional land-use plan from the 1970s allows here. It still applies wherever no newer local plan replaced it.',
+    items: [
+      { c: '#FF0000', label: 'Housing', nl: 'Woongebied' },
+      { c: '#FF0000', c2: '#000000', kind: 'hatch', label: 'Housing in an area of cultural, historic or visual value (like the old centre)', nl: 'Woongebied met culturele, historische en/of esthetische waarde' },
+      { c: '#FF0000', c2: '#D600FF', kind: 'hatch', label: 'Area for urban development', nl: 'Gebied voor stedelijke ontwikkeling' },
+      { c: '#FFFFFF', c2: '#FF0000', kind: 'hatch', label: 'Housing, village character', nl: 'Woongebied met landelijk karakter' },
+      { c: '#FFFFFF', c2: '#FF0000', kind: 'grid', label: 'Reserved for future housing', nl: 'Woonuitbreidingsgebied' },
+      { c: '#A8FFA8', c2: '#FF0000', kind: 'hatch', label: 'Housing in a green, park-like setting', nl: 'Woonpark' },
+      { c: '#A8EBFF', label: 'Public services and utilities (schools, hospitals, university)', nl: 'Gemeenschapsvoorzieningen' },
+      { c: '#D600FF', label: 'Industry', nl: 'Industriegebied' },
+      { c: '#EBA8FF', label: 'Small businesses and workshops', nl: "Ambachtelijke bedrijven en kmo's" },
+      { c: '#FFA8D6', label: 'Offices, shops and services', nl: 'Dienstverleningsgebied' },
+      { c: '#FAFAA8', label: 'Farmland', nl: 'Agrarisch gebied' },
+      { c: '#FAFAA8', c2: '#000000', kind: 'hatch', label: 'Farmland with valuable landscape', nl: 'Landschappelijk waardevol agrarisch gebied' },
+      { c: '#A8FFA8', label: 'Nature, parks and buffer zones', nl: 'Natuur-, park- en bufferzones' },
+      { c: '#00FFA8', label: 'Forest', nl: 'Bosgebied' },
+      { c: '#FFD600', label: 'Recreation (sports, leisure)', nl: 'Recreatiegebied' },
+      { c: '#0073FF', label: 'Waterways', nl: 'Waterwegen' },
+      { c: '#FFFFFF', label: 'Motorways and army land', nl: 'Autosnelwegen, militaire gebieden' },
+    ],
+    note: 'Nature, parks and buffer zones share one green on this plan. Click a spot to see which one applies.',
+  },
+  noise: {
+    lead: 'Average road traffic noise over a whole day, with evening and night noise counted extra (2021).',
+    items: [
+      { c: '#FFF173', label: '55–60 dB: noticeable' },
+      { c: '#FFBF00', label: '60–65 dB: loud' },
+      { c: '#FF7700', label: '65–70 dB: very loud' },
+      { c: '#E60000', label: '70–75 dB: next to a main road' },
+      { c: '#A80000', label: '75 dB or more: right beside heavy traffic' },
+    ],
+    note: 'No colour: under 55 dB, or a road too small to be mapped. The World Health Organization advises keeping road noise under 53 dB on this measure.',
+  },
+  heritage: {
+    lead: 'Buildings and sites protected by law because of their history or beauty.',
+    items: [{ c: '#A80000', label: 'Protected monument', nl: 'Beschermd monument' }],
+    note: 'Owners need permission before changing a protected monument.',
+  },
+};
+
 // ---------- 3. Map layers from regional map services (WMS) ----------
 // `group` is the stratum of the core sample (sky, surface, outdoors, rules, water, underground).
 export const OVERLAYS = [
-  { id: 'bbk', group: 'surface', name: 'Land cover 1 m (Flanders)', kind: 'wms', source: 'dv',
+  { id: 'bbk', group: 'surface', name: 'Land cover 1 m (Flanders)', kind: 'wms', source: 'dv', legend: KEYS.bbk,
     url: `${VL}/BodemgebruikBodembedekking/wms`, layer: 'BBK1_21', opacity: 0.6, query: true, infoFormat: ['text/plain', 'text/html'], fields: ['LBLBODBED'],
     explain: 'The Flemish 1 m land cover map (2021): buildings, roads, trees, low green, water, fields.' },
-  { id: 'dtm', group: 'surface', name: 'Terrain height (1 m LiDAR)', kind: 'wms', source: 'dv',
+  { id: 'dtm', group: 'surface', name: 'Terrain height (1 m LiDAR)', kind: 'wms', source: 'dv', legend: KEYS.dtm,
     url: `${VL}/DHMV/wms`, layer: 'DHMVII_DTM_1m', opacity: 0.55, query: true, infoFormat: ['text/plain', 'text/html'],
     explain: 'Height of the bare ground above sea level, measured with a laser from a plane (2013–2015).' },
-  { id: 'buildings', group: 'surface', name: 'Buildings', kind: 'wms', source: 'dv',
+  { id: 'buildings', group: 'surface', name: 'Buildings', kind: 'wms', source: 'dv', legend: KEYS.buildings,
     url: `${VL}/GRB/wms`, layer: 'GRB_GBG', opacity: 0.8, query: true, minZoom: 15, fields: ['LBLTYPE', 'OPPERVL', 'OPNDATUM'],
     explain: 'Building outlines from the official Flemish base map.' },
   { id: 'buildingage', group: 'surface', name: 'Building age (by neighbourhood)', kind: 'areas', source: 'fin_cadastre',
@@ -250,35 +414,35 @@ export const OVERLAYS = [
     },
     explain: 'From the land register (FPS Finance), per neighbourhood. The year of a single building is not public.' },
 
-  { id: 'flood', group: 'water', name: 'Flood-prone areas (rivers)', kind: 'wms', source: 'vmm',
+  { id: 'flood', group: 'water', name: 'Flood-prone areas (rivers)', kind: 'wms', source: 'vmm', legend: KEYS.flood,
     url: `${WATERINFO}/overstromingsgevoelige_gebieden_fluviaal/MapServer/WMSServer`, layer: '0', opacity: 0.6, query: true,
     minZoom: 15, infoFormat: 'text/html', classes: FLOOD_CLASSES,
     explain: 'Where the Dijle and other rivers can flood the land (the map used for the "water test" in building permits).' },
-  { id: 'floodrain', group: 'water', name: 'Flood-prone areas (heavy rain)', kind: 'wms', source: 'vmm',
+  { id: 'floodrain', group: 'water', name: 'Flood-prone areas (heavy rain)', kind: 'wms', source: 'vmm', legend: KEYS.floodrain,
     url: `${WATERINFO}/overstromingsgevoelige_gebieden_pluviaal/MapServer/WMSServer`, layer: '0', opacity: 0.6, query: true,
     minZoom: 15, infoFormat: 'text/html', classes: FLOOD_CLASSES,
     explain: 'Where heavy rain itself can flood streets and fields, away from rivers.' },
-  { id: 'gwlevel', group: 'water', name: 'Groundwater vs normal for the season', kind: 'wms', source: 'dov',
+  { id: 'gwlevel', group: 'water', name: 'Groundwater vs normal for the season', kind: 'wms', source: 'dov', legend: KEYS.gwlevel,
     url: DOV, layer: 'gw_varia:stand_freatisch', opacity: 0.9, query: true, radius: 400, fields: ['Relatief_percentiel', 'Trend', 'Datum'],
     explain: 'Shallow groundwater wells, coloured by how high the water stands compared with other years at this time of year.' },
-  { id: 'gwvuln', group: 'water', name: 'Groundwater vulnerability', kind: 'wms', source: 'dov',
+  { id: 'gwvuln', group: 'water', name: 'Groundwater vulnerability', kind: 'wms', source: 'dov', legend: KEYS.gwvuln,
     url: DOV, layer: 'gw_bescherming:gwkwb_kwbschaal', opacity: 0.55, query: true, fields: ['kwetsbaarheidsschaal', 'watervoerende_laag', 'deklaag', 'dikte_onverzadigde_zone'],
     explain: 'How easily pollution at the surface can reach the first aquifer.' },
-  { id: 'soil', group: 'underground', name: 'Soil map', kind: 'wms', source: 'dov',
+  { id: 'soil', group: 'underground', name: 'Soil map', kind: 'wms', source: 'dov', legend: KEYS.soil,
     url: DOV, layer: 'bodemkaart:bodemtypes', opacity: 0.55, query: true, fields: ['Gegeneraliseerde_legende', 'Textuurklasse', 'Drainageklasse', 'Bodemtype'],
     explain: 'The Belgian soil map: what the soil is made of (sand, loam, clay) and how wet it usually is.' },
 
-  { id: 'forests', group: 'outdoors', name: 'Public forests and nature reserves', kind: 'wms', source: 'anb',
+  { id: 'forests', group: 'outdoors', name: 'Public forests and nature reserves', kind: 'wms', source: 'anb', legend: KEYS.forests,
     url: MERCATOR, layer: 'am:am_patdat', opacity: 0.5, query: true, fields: ['domeinnaam', 'regio', 'rechtenanb'],
     explain: 'Woods and nature areas owned or run by the Flemish nature agency (ANB), such as the Heverleebos and Meerdaalwoud.' },
-  { id: 'playzones', group: 'outdoors', name: 'Free-roam and play zones in woods', kind: 'wms', source: 'anb',
+  { id: 'playzones', group: 'outdoors', name: 'Free-roam and play zones in woods', kind: 'wms', source: 'anb', legend: KEYS.playzones,
     url: MERCATOR, layer: 'lu:lu_natbos_toegang_anb', opacity: 0.6, query: true, fields: ['naam', 'gebied', 'typegebied', 'toegang'],
     explain: 'Parts of public woods where you may leave the paths, and play zones where children may build huts and play freely.' },
 
-  { id: 'zoning', group: 'rules', name: 'Zoning (regional land-use plan)', kind: 'wms', source: 'omgeving',
+  { id: 'zoning', group: 'rules', name: 'Zoning (regional land-use plan)', kind: 'wms', source: 'omgeving', legend: KEYS.zoning,
     url: MERCATOR, layer: 'lu:lu_gwp_gv', opacity: 0.55, query: true, fields: ['svnaam', 'fasedatum'],
     explain: 'The regional land-use plan from the 1970s (the "gewestplan"). It still applies wherever no newer local plan has replaced it.' },
-  { id: 'noise', group: 'rules', name: 'Road traffic noise', kind: 'wms', source: 'omgeving',
+  { id: 'noise', group: 'rules', name: 'Road traffic noise', kind: 'wms', source: 'omgeving', legend: KEYS.noise,
     url: MERCATOR, layer: 'hh:hh_weg_aan_lden_2021_c', opacity: 0.55, query: true, fields: ['categorie'],
     explain: 'Average road noise over day, evening and night, in decibels (2021 strategic noise map).' },
   // Traffic zones from the Flemish roads agency, derived from the traffic signs it registers for
@@ -292,7 +456,7 @@ export const OVERLAYS = [
   { id: 'bikestreet', group: 'rules', name: 'Bike streets (fietsstraat)', kind: 'wms', source: 'awv',
     url: AWV, layer: 'Afgeleide_zones_fietsstraten', opacity: 0.7,
     explain: 'Streets where bikes may use the full width and cars may not overtake them; 30 km/h at most.' },
-  { id: 'heritage', group: 'rules', name: 'Protected monuments', kind: 'wms', source: 'erfgoed',
+  { id: 'heritage', group: 'rules', name: 'Protected monuments', kind: 'wms', source: 'erfgoed', legend: KEYS.heritage,
     url: MERCATOR, layer: 'ps:ps_bes_monument', opacity: 0.8, query: true, radius: 25, fields: ['naam', 'type_naam', 'locatie', 'geld_start'],
     explain: 'Buildings and sites protected as heritage.' },
   // Parking zones from the city's own map (see PARKING_ZONES above), drawn by the app itself.
@@ -382,28 +546,83 @@ export const PLACE_EXTRAS = {
   },
 };
 
-// ---------- 4b. Public transport (see js/transit.js and docs/DATA.md) ----------
+// Search words for local places (js/find.js), by kind id: the names Leuveners use for them.
+export const SEARCH_WORDS = {
+  hospital: ['gasthuisberg', 'uz leuven'],
+  university: ['ku leuven', 'kuleuven', 'ucll'],
+  museum: ['m leuven'],
+  tourist_info: ['visit leuven'],
+  second_hand: ['leuven fixt'],
+  community_centre: ['casablanca'],
+  recycling_park: ['ecowerf'],
+  forests: ['heverleebos', 'meerdaalwoud'],
+};
+
+// ---------- 4b. Public transport (see js/transit.js and DATA.md) ----------
 // Transitous carries De Lijn's buses and trams and the NMBS/SNCB trains, with live data, keyless.
 // iRail (NMBS trains only) is the fallback. De Lijn's own API needs a subscription key, which a
 // static site cannot keep secret, so it is not used directly.
 export const TRANSIT = { providers: ['transitous', 'irail'], radius: 400 };
 
 // ---------- 5. Home prices (optional: leave HOUSING null and the Home stratum is hidden) ----------
-// Buying and renting (see js/home.js). Prices come from data/housing.json; the urls are the
-// be.STAT tables they were read from, so anyone can check them.
+// Buying, renting and safety (js/home.js), with Statbel as the price provider (js/housing.js).
+// Prices are saved in `prices` and the municipality outlines in `areas` by scripts/fetch-housing.mjs,
+// which reads `statbel` below; the type urls are the be.STAT tables, so anyone can check them.
 const BESTAT = 'https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=';
+const HOME_LINKS = {
+  huurschatter: 'https://www.huurschatter.be',
+  rentRules: 'https://www.vlaanderen.be/de-huurprijs',
+  police: 'https://www.politie.be/statistieken/nl/criminaliteit',
+  stadsmonitor: 'https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor',
+};
+const homeLink = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
 export const HOUSING = {
+  provider: 'statbel', // js/housing.js
+  prices: 'data/housing/leuven.json',
+  areas: 'data/housing/leuven-areas.geojson',
   types: {
-    houses: { short: 'Terraced or semi-detached house', icon: '🏘️', url: `${BESTAT}ebb1c75a-bad0-4794-b5da-698c5c950103` },
-    detached: { short: 'Detached house', icon: '🏡', url: `${BESTAT}fa9b51ee-1887-43a7-8954-96a5c73425b5` },
-    apartments: { short: 'Apartment', icon: '🏢', url: `${BESTAT}cdca21fd-2a16-44d8-ba60-7cd8f160defc` },
+    houses: { short: 'Terraced or semi-detached house', name: 'Houses with 2 or 3 façades (terraced and semi-detached)', icon: '🏘️', url: `${BESTAT}ebb1c75a-bad0-4794-b5da-698c5c950103` },
+    detached: { short: 'Detached house', name: 'Houses with 4 or more façades (detached)', icon: '🏡', url: `${BESTAT}fa9b51ee-1887-43a7-8954-96a5c73425b5` },
+    apartments: { short: 'Apartment', name: 'Apartments', icon: '🏢', url: `${BESTAT}cdca21fd-2a16-44d8-ba60-7cd8f160defc` },
   },
   colors: ['#fef3c7', '#be123c'],
-  links: {
-    huurschatter: 'https://www.huurschatter.be',
-    rentRules: 'https://www.vlaanderen.be/de-huurprijs',
-    police: 'https://www.politie.be/statistieken/nl/criminaliteit',
-    stadsmonitor: 'https://leuven.incijfers.be/mosaic/dashboard/stadsmonitor',
+  // A spot outside every area in `areas`.
+  outside: 'This spot is outside the Leuven arrondissement, which is all this map has prices for.',
+  // Wider areas shown next to each price, by their name in `prices`.
+  compare: [{ label: 'Arrondissement', area: 'Arrondissement Leuven' }, { label: 'Flanders', area: 'Vlaams Gewest' }],
+  // Places that share one published figure, by area name: Leuven's deelgemeenten (merged in 1977).
+  mergedAreas: { Leuven: 'Heverlee, Kessel-Lo, Wilsele, Wijgmaal and the centre' },
+  // The Renting and Safety cards: { source, links, text: [paragraphs, HTML], explain }; null hides one.
+  rent: {
+    source: 'flanders',
+    links: [{ text: 'Huurschatter', href: HOME_LINKS.huurschatter }, { text: 'Rent rules (vlaanderen.be)', href: HOME_LINKS.rentRules }],
+    text: [
+      'We found no official source that publishes typical rents for Leuven\'s neighbourhoods, or even for the city as a whole, so we show none rather than guess.',
+      `For a specific home, try the ${homeLink(HOME_LINKS.huurschatter, 'Huurschatter')} rent estimator, which the Flemish government's ${homeLink(HOME_LINKS.rentRules, 'page on rents')} links to.`,
+    ],
+    explain: 'Rent ads (Immoweb and others) show asking rents for new leases, which are often higher than what sitting tenants pay.',
+  },
+  safety: {
+    source: 'police',
+    links: [{ text: 'Police crime statistics', href: HOME_LINKS.police }, { text: 'Stadsmonitor Leuven', href: HOME_LINKS.stadsmonitor }],
+    text: [
+      'The Federal Police publish registered crime <b>per municipality</b>, not per street or neighbourhood, so this map cannot say whether one part of Leuven is safer than another.',
+      `For Leuven as a whole, see the ${homeLink(HOME_LINKS.police, 'police crime statistics')} (by type of offence and year), and the city's ${homeLink(HOME_LINKS.stadsmonitor, 'Stadsmonitor')} resident survey, with results for 8 city districts, including how safe people feel in their neighbourhood.`,
+    ],
+    explain: 'Registered crime counts reports, not risk: a city with a busy station, nightlife, many students and visitors records more offences than its residents alone would suggest.',
+  },
+  // How scripts/fetch-housing.mjs reads be.STAT for this city: the rows to open, in order, down to
+  // the city's arrondissement; the rows the opened table also shows that are not about it; and the
+  // municipality outlines, from the Flemish reference boundaries generalised to 1:10 000 (VRBG2025,
+  // Digitaal Vlaanderen), the Leuven arrondissement's municipalities (NIS codes 24xxx).
+  statbel: {
+    open: ['Vlaams Gewest', 'Provincie Vlaams-Brabant', 'Arrondissement Leuven'],
+    skip: /^(Provincie (?!Vlaams-Brabant)|Arrondissement (?!Leuven)|Brussels|Waals)/,
+    outlines: {
+      url: 'https://geo.api.vlaanderen.be/VRBG2025/wfs?service=WFS&version=2.0.0&request=GetFeature'
+        + '&typeNames=VRBG2025:RefgemG10&outputFormat=application/json&srsName=EPSG:4326&cql_filter=' + encodeURIComponent("NISCODE LIKE '24%'"),
+      nis: 'NISCODE', name: 'NAAM',
+    },
   },
 };
 

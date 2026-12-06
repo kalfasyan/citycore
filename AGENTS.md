@@ -188,7 +188,10 @@ Only with a source you can name. Each is described next to its export in `cities
 | `FEEDS` | the city publishes its own point map (KML); see docs/NEW-CITY.md "Local touches" |
 | `TRANSIT` | keep `['transitous']` if [transitous.org/sources](https://transitous.org/sources/) lists the city's operators; `[]` if nothing covers it. Never a keyed API |
 | `CITY.worldcover` | 10 m land cover: run the command `check-city` prints (needs Python + rasterio) |
-| `HOUSING` | leave `null`: the price code only understands Belgium (see "Out of scope") |
+| `SEARCH_WORDS` | local names for places ("gasthuisberg" for the hospital), keyed by kind id |
+| `CITY.crs` | the map grids people give x/y in (library and CLI): `[{ id, epsg, def }]`; `def` from epsg.io unless built in (UTM, Belgian Lambert) |
+| overlay `legend` | a map key with the publisher's own classes: `{ lead, items: [{ c, label }], note }`, read from its legend |
+| `HOUSING` | leave `null` unless `js/housing.js` has a provider for the country (today only Statbel, BE; see "Out of scope") |
 
 ### Step 8. Finish
 
@@ -228,8 +231,10 @@ js/find.js:              The search box: kinds of place, streets (suggested whil
 js/streets.js:           Street list from the OSM copy (data/osm/<id>/streets.json) and its matching.
 js/net.js:               politeFetch(): per-host pacing, retries, caching.
 js/i18n.js:              t(), tn() (city name translations), language pick, switcher. Texts in locales/<code>.json.
-js/home.js:              Home prices (Belgian Statbel shape). Used only when the city has HOUSING.
-js/legend.js:            Map key. Class tables per overlay id (currently Flemish layers).
+js/home.js:              The Home cards and price map. Used only when the city has HOUSING; names no place.
+js/housing.js:           Home price providers: countries covered, script, and the words the cards use for each.
+js/legend.js:            Map key. Global layers' keys; a city layer brings its own as `legend` in its overlay.
+js/stopwords.js:         Words search and name matching ignore, per language in CITY.languages, plus the city's name.
 lib/, cli/:              JSON library and CLI (node cli/citycore.js help).
 lib/validate-city.js:    Every rule a city file must follow, with its fix. Used by check-city and the tests.
 lib/new-city.js:         The lookups and file writing behind new-city.
@@ -239,13 +244,13 @@ data/osm/<id>/:          Saved OpenStreetMap layers per city, refreshed weekly b
 data/overture/<id>/:     Overture Maps places inside the city that OSM lacks: offered in the Add a missing place form, and the
                          surest drawn on the map as unverified pins (js/unverified.js); refreshed monthly.
 scripts/:                new-city, check-city, smoke, fetch-osm, fetch-feeds, list-cities, i18n-check,
-                         clip-worldcover.py (land cover copy), fetch-housing (Leuven only),
+                         clip-worldcover.py (land cover copy), fetch-housing (the Statbel provider, any city with HOUSING.statbel),
                          fetch-overture.py + overture-gaps (places OSM lacks, for the Add a missing place form).
 test/:                   npm test (node --test, no dependencies, no network).
 js/suggest.js:           "Add a missing place" form and the approved-places layer (docs/PLACES.md).
 js/unverified.js:        Unverified Overture places drawn next to OSM places of the same kind (docs/PLACES.md).
 review.html, js/review.js: The keeper's page for approving visitors' places.
-docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, DATA (Leuven's sources), API, REPORTS, PLACES.
+docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, API, REPORTS, PLACES. Each city's sources: cities/<id>/DATA.md.
 ```
 
 ## 4. Troubleshooting
@@ -287,17 +292,20 @@ docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, DATA (Leuven's so
 
 ## 6. Out of scope for a new city (needs shared code first)
 
-Do not try these inside a city task; mention them to the human instead.
+A city needs nothing outside `cities/<id>/` and its data files. These are the exceptions; do not try
+them inside a city task, mention them to the human instead.
 
-- **Home prices outside Belgium.** `js/home.js` and `scripts/fetch-housing.mjs` read Statbel's tables
-  only. Another country needs a new reader; until then `HOUSING = null`.
-- **Map key colours for new layers.** `js/legend.js` has class tables for Flemish layers only. New
-  layers still draw and answer clicks; they just show the service's own legend.
+- **Home prices outside Belgium.** The only provider in `js/housing.js` is Statbel (BE); `check-city`
+  says so for any other country. Another country needs a new provider (an entry in `js/housing.js` and a
+  script that writes the same two files); until then `HOUSING = null`. A Belgian city can use Statbel
+  with its own `HOUSING` (copy Leuven's: its rows to open, outlines URL, cards' text) and a run of
+  `CITYCORE_CITY=<id> node scripts/fetch-housing.mjs`.
 - **Mistake reports.** `js/report.js` sends every city's reports to one Supabase project (with
   coordinates). A fork that wants its own inbox changes `REPORT` there (docs/REPORTS.md).
   Places added by visitors use the same project (docs/PLACES.md).
-- **Publishing another city as the default site.** Change `DEFAULT_CITY` in `js/city.js` and the static
-  `<title>` and `<meta name="description">` in `index.html` (the page fixes the visible texts on load).
+- **Publishing another city as the default site.** Only when the human asks (rule 9): set `DEFAULT_CITY`
+  in `js/city.js`, then `npm run brand` rewrites the static texts of `index.html` (CONTRIBUTING.md,
+  "Running your own copy").
 
 ## 7. Commands
 
@@ -313,6 +321,7 @@ CITYCORE_CITY=<id> npm run fetch-osm [-- layer ...]
 CITYCORE_CITY=<id> npm run fetch-feeds
 npm run i18n                               # missing translations
 npm run cities                             # city ids
+npm run brand                              # write DEFAULT_CITY's name into index.html (only after changing it)
 npm run serve                              # then http://localhost:8765/?city=<id>
 node cli/citycore.js query --lat <lat> --lon <lon> --datasets all
 ```

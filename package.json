@@ -19,6 +19,7 @@
     "js/config.js",
     "js/data.js",
     "js/geo.js",
+    "js/housing.js",
     "js/net.js",
     "js/satellite.js",
     "js/site.js",
@@ -28,7 +29,8 @@
     "js/worldcover.js",
     "cities/",
     "data/",
-    "docs/API.md"
+    "docs/API.md",
+    "vendor/proj4/"
   ],
   "scripts": {
     "test": "node --test",
@@ -40,7 +42,8 @@
     "fetch-feeds": "node scripts/fetch-feeds.mjs",
     "i18n": "node scripts/i18n-check.mjs",
     "serve": "python3 -m http.server 8765",
-    "cities": "node scripts/list-cities.mjs"
+    "cities": "node scripts/list-cities.mjs",
+    "brand": "node scripts/brand.mjs"
   },
   "engines": {
     "node": ">=20"

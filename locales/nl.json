@@ -1,5 +1,6 @@
 {
   "app.title": "{city}, van boven tot onder",
+  "app.description": "Klik op een plek in {city} en boor een kernmonster van open data: het weer erboven, wat de grond bedekt, de regels en risico's die er gelden, en de dichtstbijzijnde speeltuin, wc of bushalte.",
   "map.aria": "Kaart van {city}",
   "map.focus": "Panelen en knoppen verbergen om meer van de kaart te zien",
   "map.unfocus": "Panelen en knoppen weer tonen",

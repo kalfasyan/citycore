@@ -55,7 +55,7 @@ const GLOBAL_SOURCES = {
   rainviewer: {
     title: 'RainViewer radar mosaic', publisher: 'RainViewer', licence: 'Free API, attribution required',
     url: 'https://www.rainviewer.com/api.html', via: 'Tiles (live)',
-    note: 'Rain radar of the last two hours. A stand-in until KMI/IRM radar is wired in (see docs/DATA.md).',
+    note: 'Rain radar of the last two hours. A stand-in until a national weather service radar is wired in.',
   },
 };
 export const SOURCES = { ...GLOBAL_SOURCES, ...(city.SOURCES || {}) };
@@ -154,6 +154,10 @@ export const FEEDS = city.FEEDS || [];
 // Translations of the names the city gives its layers, base maps and place kinds, keyed by the
 // English name (js/i18n.js tn()). A name without an entry falls back to English.
 export const TRANSLATIONS = city.TRANSLATIONS || {};
+
+// Extra search words for local places, keyed by kind id (a place, route, layer or search-only kind
+// in js/find.js): names people use that only make sense in this city, such as a hospital's nickname.
+export const SEARCH_WORDS = city.SEARCH_WORDS || {};
 
 // Shops, food and services from OpenStreetMap. Unlike the everyday places these are many, so each
 // kind is asked from Overpass only when someone switches it on, for the whole city, and kept

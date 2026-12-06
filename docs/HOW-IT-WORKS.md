@@ -113,7 +113,7 @@ because they are small and different for every visitor.
 | [Earth Search](https://element84.com/earth-search/) (Sentinel-2 catalogue) and [Sentinel-2 COGs on AWS Open Data](https://registry.opendata.aws/sentinel-2-l2a-cogs/) | No published limit; open data, no account; Copernicus data must be credited | Never called until a visitor asks for the satellite image. Then one search (1 at a time, ≥ 1 s apart), point rounded to ~1 km and kept 3 hours in `localStorage`; the image is read with HTTP range requests for the visible tiles only, never beyond zoom 15 (10 m pixels), and credited "Contains modified Copernicus Sentinel data" |
 | Flemish WMS (Digitaal Vlaanderen, Mercator, DOV, Waterinfo, Wegen en Verkeer), Terrascope | No published limits for GetFeatureInfo | Mild: ≤ 2 at a time per host, 0.15 s apart, cached 10 min; exact layer names so the big capabilities files are not downloaded |
 | [ESA WorldCover](https://esa-worldcover.org/) (10 m land cover) | CC BY 4.0, credit ESA | Not called by visitors at all: the map reads `data/worldcover-leuven.tif` (7.6 MB), the map's area cut once from ESA's files on AWS Open Data by `scripts/clip-worldcover.py`. ESA's bucket sends no CORS headers, so a page cannot read it directly, and the 2021 map never changes. It is a Cloud-Optimised GeoTIFF, so a visitor downloads only the parts on screen (about 0.3 MB for a view of town). The library still asks Terrascope's map service |
-| Statbel be.STAT (home prices) | No API for drilled-down tables; the site sits behind bot protection | Not called by visitors at all: the figures are saved in `data/housing.json` by `scripts/fetch-housing.mjs`, run by hand about once a quarter. It opens one table at a time, waits 4 s between clicks and does nothing in parallel |
+| Statbel be.STAT (home prices) | No API for drilled-down tables; the site sits behind bot protection | Not called by visitors at all: the figures are saved in the city's `HOUSING.prices` file (Leuven: `data/housing/leuven.json`) by `scripts/fetch-housing.mjs`, run by hand about once a quarter. It opens one table at a time, waits 4 s between clicks and does nothing in parallel |
 | Supabase (mistake reports, votes, comments) | Our own free-tier project | Counts read once per visit; comments only when someone opens them; the database caps each address at 30 reports per 10 minutes |
 | Google Forms / Sheets (mistake reports) | Normal form use | One post per report; the counts CSV is read once per visit |
 
@@ -135,11 +135,15 @@ all for Leuven (typical rents). The Home cards say so and link to the official p
 To refresh the prices (needs Node and Playwright):
 
 ```
-node scripts/fetch-housing.mjs
+CITYCORE_CITY=leuven node scripts/fetch-housing.mjs
 ```
 
-It rewrites `data/housing.json` (prices and the be.STAT table each came from) and `data/municipalities.geojson`
-(outlines of the 30 municipalities in the Leuven arrondissement, from the Flemish reference boundaries VRBG2025).
+It is the Statbel provider (`js/housing.js`) and reads everything about the city from its `HOUSING`: the
+tables, the rows to open (`statbel.open`) and the outlines (`statbel.outlines`). It rewrites the city's
+`HOUSING.prices` file (prices and the be.STAT table each came from; for Leuven `data/housing/leuven.json`)
+and `HOUSING.areas` (for Leuven the 30 municipalities of its arrondissement, from the Flemish reference
+boundaries VRBG2025). The cards' local text (areas to compare with, rent and safety) is in the city file
+too, so `js/home.js` names no place.
 
 ## 🛰️ Latest satellite image (via vresto)
 

@@ -12,6 +12,7 @@ import { unverifiedShown } from './unverified.js';
 import { MY_LAYER } from './myroutes.js';
 import { scoreLegendHtml, SCORE_LAYER } from './everyday.js';
 import { SUGGEST_LAYER } from './suggest.js';
+import { housingProvider } from './housing.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 
@@ -96,7 +97,7 @@ export function initLegendPanel({ map, state, satLegend, removeItem, focusPoint,
       }
       if (id === 'price') {
         const t = Object.keys(HOUSING.types).find((k) => state.layers.has(`price_${k}`));
-        if (t) sec('price', `Home prices: ${HOUSING.types[t].short.toLowerCase()}s`, `<p class="lg-lead">Median sale price per municipality. Darker red means more expensive.</p><div class="legend">${$('#price-legend').innerHTML}</div>`, 'Statbel (Statistics Belgium)');
+        if (t) sec('price', `Home prices: ${HOUSING.types[t].short.toLowerCase()}s`, `<p class="lg-lead">Median sale price per ${esc(housingProvider(HOUSING).area)}. Darker red means more expensive.</p><div class="legend">${$('#price-legend').innerHTML}</div>`, housingProvider(HOUSING).name);
         continue;
       }
       const cfg = OVERLAYS.find((o) => o.id === id);

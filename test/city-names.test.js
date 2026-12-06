@@ -18,18 +18,13 @@ const EXTS = new Set(['.js', '.mjs', '.html', '.css', '.py', '.yml']);
 
 const KNOWN = {
   'js/city.js': 1, // DEFAULT_CITY: the city the published site shows (AGENTS.md rule 9)
-  'js/find.js': 6,
-  'js/found-core.js': 1,
-  'js/home.js': 7,
-  'js/legend.js': 2,
   'js/streets.js': 1,
   'lib/building-age.js': 1,
   'lib/cache.js': 2, // the older LEUVEN_CACHE_DIR setting, still read
-  'lib/validate-city.js': 6,
+  'lib/validate-city.js': 3,
   'scripts/clip-worldcover.py': 2,
   'scripts/fetch-building-age.mjs': 1,
-  'scripts/fetch-housing.mjs': 6,
-  'index.html': 7,
+  'index.html': 7, // written from DEFAULT_CITY by scripts/brand.mjs (test/brand.test.js keeps them in step)
 };
 
 function files(p) {
