@@ -8,6 +8,7 @@
 //
 // js/myroutes.js owns the routes; this file only draws. It calls back with `act(what, id)`.
 import { SOURCES } from './config.js';
+import { SITE } from './site.js';
 import { t, lang } from './i18n.js';
 import { esc } from './dom.js';
 import { profileSvg, profileScale, heightAt, gradeLevel } from '../lib/climb.js';
@@ -103,7 +104,7 @@ function sourceRows(r) {
   if (via.straight) paths.push(esc(t('rt.src.straight', { n: via.straight })));
   if (paths.length) rows.push([t('rt.src.paths'), paths.join('; ')]);
   if (r.climb) rows.push([t('rt.src.heights'), `${link('heights', t('rt.src.heights_v'))}. ${esc(t('rt.src.heights_note'))}`]);
-  rows.push([t('rt.src.time'), esc(t(r.mode === 'bike' ? 'rt.src.time_bike' : 'rt.src.time_foot'))]);
+  rows.push([t('rt.src.time'), `${esc(t(r.mode === 'bike' ? 'rt.src.time_bike' : 'rt.src.time_foot'))} <a href="${esc(SITE.docs)}ROUTES.md#how-the-time-is-worked-out" target="_blank" rel="noopener">${esc(t('rt.src.time_how'))}</a>`]);
   return rows;
 }
 

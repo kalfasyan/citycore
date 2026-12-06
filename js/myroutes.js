@@ -265,7 +265,16 @@ export async function initMyRoutes(c) {
     importFiles(e.dataTransfer.files);
   });
   document.addEventListener('keydown', onKey);
+  // "Plan a route" buttons outside the drawer (the welcome card), and ?plan in a link opens the planner.
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-plan]')) startDraw(); });
+  const url = new URL(location.href);
+  if (url.searchParams.has('plan')) {
+    url.searchParams.delete('plan');
+    history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    startDraw();
+  }
 }
+export { startDraw as startPlanning };
 
 export function myRoutesHtml() {
   return `<h3 style="--c:#7c3aed"><span class="dot">🧭</span>${esc(t('my.title'))}</h3>

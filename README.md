@@ -34,6 +34,7 @@ Free, in English, Dutch and French, no account, no tracking. [Tell us what's mis
 |---|---|---|
 | 🚶 **Within reach** | Nearest of 28 kinds of everyday place, on foot, by wheelchair, bike or car, following real streets | OpenStreetMap, Valhalla |
 | 🎯 **cityScore** | A score from 0 to 100 for any spot: how close the everyday places you need are, weighted by what matters to you (schools only if you have kids, a dog park only if you have a dog). A map of every 50 m square, and a Share button. [How it's worked out](docs/SCORING.md) | OpenStreetMap |
+| 🧭 **My routes** | Plan walks, hikes and bike rides on real streets and trails: the time at your pace, the climb with a height chart, start, finish and kilometre marks, your own notes, GPX out. Kept in your browser only. [Guide](docs/ROUTES.md) · [Try it](https://kalfasyan.github.io/citycore/?plan) | OpenStreetMap, Valhalla |
 | 🔎 **Plain-words search** | "somewhere to pee", "dog park", "apotheek": the five nearest, numbered on the map. Street names are suggested as you type; an address with a house number goes straight there | OpenStreetMap |
 | ☁️ **Sky** | Weather now, rain hour by hour, air quality, rain radar | Open-Meteo, CAMS, RainViewer |
 | 🛰️ **Surface** | Height, land cover, buildings, the latest satellite picture | Copernicus, ESA WorldCover, Sentinel-2 |
@@ -51,6 +52,12 @@ build step, no tracking.
 <td><img src="docs/screenshots/cityscore-map.jpg" alt="The cityScore map over Leuven: darker squares have more everyday places close by; the card explains the score of one street" width="420"></td>
 <td><img src="docs/screenshots/phone-toilets.jpg" alt="On a phone: the five nearest public toilets, numbered on the map" width="190"></td>
 <td><img src="docs/screenshots/reach-bike.png" alt="The area you can reach in 15 minutes by bike" width="260"></td>
+</tr></table>
+
+<table><tr>
+<td valign="top"><img src="docs/screenshots/route-panel.jpg" alt="My routes: the panel of a 13.3 km bike loop with its distance, time, climb, notes, actions and where each part comes from" width="300"></td>
+<td valign="top"><img src="docs/screenshots/route-planner-bar.jpg" alt="Planning a route: walk, hike or bike, along paths, avoid hills, heights, undo and redo, with the distance and time so far" width="520"><br>
+<sub>🧭 <b>My routes:</b> tap the map to plan, pick your pace, see the climb, keep your notes. <a href="docs/ROUTES.md">How it works</a></sub></td>
 </tr></table>
 
 ## 🌍 Bring it to your city
@@ -99,6 +106,7 @@ See [docs/API.md](docs/API.md) and a toy [house rater](examples/rate-house.js).
 | [AGENTS.md](AGENTS.md) | The same recipe, written for AI coding agents |
 | [HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) | Architecture, polite API use, languages, satellite, home prices |
 | [SCORING.md](docs/SCORING.md) | How the cityScore is worked out, every number explained |
+| [ROUTES.md](docs/ROUTES.md) | My routes: planning walks, hikes and bike rides, how times and climbs are worked out, privacy |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Fix a place, report a mistake, translate, or send code |
 | [cities/leuven/DATA.md](cities/leuven/DATA.md) | Every Leuven dataset, its endpoint, licence and check date (each city keeps its own `cities/<id>/DATA.md`) |
 | [API.md](docs/API.md) | Library and command line |

@@ -174,6 +174,8 @@ needs no extra files and works for any spot.)
 
 ## 🧭 My routes: planning, the route panel, climb and time
 
+The visitor's guide, with screenshots, is [ROUTES.md](ROUTES.md). This part is how it is built.
+
 My routes ([`js/myroutes.js`](../js/myroutes.js)) keeps walks, hikes and bike rides in the visitor's
 own browser (IndexedDB, or `localStorage` as a fallback). Nothing about them is stored on a server.
 
