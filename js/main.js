@@ -1120,13 +1120,15 @@ async function drill(lat, lon, { pan = false } = {}) {
       <p class="explain">Copernicus DEM, 90 m resolution. For 1 m detail turn on the terrain height layer.</p>`);
   }).catch(() => alive() && el.fail('The elevation service did not answer.'));
 
-  // WMS strata
+  // WMS strata. `found` holds each layer's answer, so a card can say when a newer layer covers
+  // the spot too (a layer's `supersededBy`, like the 1970s zoning plan and the newer plans).
+  const found = {};
   for (const cfg of OVERLAYS.filter((o) => o.query)) {
     const lyr = cfg.layer || cfg.fallback;
     const c = card(cfg.group, cfg.id, tn(cfg.name), cfg.source, [
       ...(lyr && cfg.kind !== 'worldcover' ? [{ text: 'raw answer', href: featureInfoUrl(cfg.url, lyr, lat, lon, cfg.radius || 15) }] : []),
       viewerFor(cfg.source, lat, lon)]);
-    (async () => {
+    found[cfg.id] = (async () => {
       if (cfg.kind === 'areas') {
         try { await loadAreas(cfg); } catch { if (alive()) c.fail('This map is not saved yet.', lookupLink(cfg.source, lat, lon)); return; }
         if (!alive()) return;
@@ -1149,9 +1151,17 @@ async function drill(lat, lon, { pan = false } = {}) {
       const info = await featureInfo(cfg.url, res.name, lat, lon, cfg.radius || 15, cfg.infoFormat ? [].concat(cfg.infoFormat) : undefined);
       if (!alive()) return;
       if (info.error) return c.fail(`Live lookup ${info.error}.`, { ...lookupLink(cfg.source, lat, lon), text: 'Look it up by hand' });
-      if (!info.features.length) return c.set(`<p class="muted">${cfg.radius ? `Nothing within about ${cfg.radius} m.` : 'Nothing mapped at this spot.'}</p>`);
-      c.set(propsHtml(info.features, cfg) + (cfg.explain ? `<p class="explain">${esc(cfg.explain)}</p>` : ''));
-    })().catch(() => alive() && c.fail('Lookup failed.'));
+      if (!info.features.length) { c.set(`<p class="muted">${cfg.radius ? `Nothing within about ${cfg.radius} m.` : 'Nothing mapped at this spot.'}</p>`); return info; }
+      const body = propsHtml(info.features, cfg) + (cfg.explain ? `<p class="explain">${esc(cfg.explain)}</p>` : '');
+      c.set(body);
+      const newer = cfg.supersededBy && OVERLAYS.find((o) => o.id === cfg.supersededBy);
+      if (newer) {
+        found[newer.id]?.then((n) => {
+          if (alive() && n?.features?.length) c.set(`<p class="warn">⚠️ ${esc(t('zoning.superseded', { layer: tn(newer.name) }))}</p>${body}`);
+        });
+      }
+      return info;
+    })().catch(() => { if (alive()) c.fail('Lookup failed.'); return null; });
   }
 
   // Home: buying, renting, safety

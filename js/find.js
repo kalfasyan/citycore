@@ -102,6 +102,7 @@ const LAYER_WORDS = {
   floodrain: ['heavy rain flooding', 'rain flooding', 'pluvial flooding', 'water on the street', 'wateroverlast'],
   noise: ['noise', 'traffic noise', 'road noise', 'loud', 'quiet', 'quiet street', 'geluid', 'lawaai'],
   zoning: ['zoning', 'land use plan', 'gewestplan', 'bestemming', 'building rules'],
+  plans: ['rup', 'bpa', 'ruimtelijk uitvoeringsplan', 'bestemmingsplan', 'zoning plan', 'newer zoning', 'dsi'],
   heritage: ['monument', 'monuments', 'heritage', 'protected building', 'historic building', 'erfgoed', 'beschermd monument'],
   soil: ['soil', 'soil type', 'soil map', 'bodem', 'bodemkaart', 'clay', 'sand', 'loam'],
   gwlevel: ['groundwater', 'groundwater level', 'water table', 'grondwater', 'grondwaterstand'],
