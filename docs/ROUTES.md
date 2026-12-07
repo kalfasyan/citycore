@@ -4,7 +4,9 @@ Plan a route on the map, see how long it takes and how much it climbs, keep it w
 take it with you as GPX. Everything stays in your own browser: there is no account and no server
 copy.
 
-[**▶ Plan a route on the Leuven map**](https://kalfasyan.github.io/citycore/?plan)
+Or just pick A and B and compare the routes it suggests: fastest, flattest, quietest.
+
+[**▶ Plan a route on the Leuven map**](https://kalfasyan.github.io/citycore/?plan) · [**▶ From A to B**](https://kalfasyan.github.io/citycore/?ab)
 
 <table><tr>
 <td valign="top"><img src="screenshots/route-panel.jpg" alt="The route panel for a 13.3 km bike loop: distance, time, climb, pace, the Show the climb button, notes, actions, and where each part comes from" width="330"></td>
@@ -31,6 +33,27 @@ time that counts it (this sends the route's line out, see [Privacy](#privacy)).
 On a bike, **🌾 Avoid hills** keeps to flatter streets where there is a choice, even if that is a
 bit longer. A **hike** may take footpaths and mountain trails up to grade T3 ("demanding mountain
 hiking" on the SAC scale); a **walk** keeps to easy ways.
+
+## From A to B: let it suggest routes
+
+Not sure which way to go? Open **Layers → My routes → From A to B** (or a link ending in `?ab`):
+
+1. Set **A** and **B**: tap the map (the 🎯 button picks which one the next tap sets), type a place
+   and press Enter, or drag the A and B markers.
+2. Pick **walk, hike or bike**.
+3. You get a few routes to choose from, drawn on the map and listed with their distance, time,
+   climb, steepest stretch and a small height chart:
+   - **Fastest**: the shortest time at your pace, with the climbs counted;
+   - **Flattest**: the least climbing (only shown when it saves at least 5 m);
+   - **Quietest** (by bike): keeps off roads with traffic where it can, using cycleways, paths and
+     residential streets. This goes by how streets are mapped in OpenStreetMap, not by live traffic.
+4. **Save route** keeps one in My routes; **Change it first** opens it in the planner, where moving a
+   point re-plans only the legs next to it.
+
+Behind it: Valhalla on FOSSGIS servers is asked for its usual route with up to two alternatives, a
+flatter one and, by bike, a quieter one (one request a second), and near-identical routes are shown
+once. The climbs come from the same height sources as everywhere else (the Flemish LiDAR model in
+Leuven). There is no live traffic and no public transport here.
 
 ## The route panel
 
@@ -101,6 +124,9 @@ Your routes, their names and notes stay in this browser (IndexedDB). Nothing is 
 
 - **the points you tap**, to FOSSGIS's Valhalla, to find the paths when the site has no street network
   of its own for the area, and always for hikes and for bike routes that avoid hills;
+- **A and B** in "From A to B": to FOSSGIS's Valhalla to find the routes, to OpenStreetMap's Nominatim
+  for the name of a tapped spot (or the place you typed), and the routes to the height service for
+  their climbs;
 - **the route's line**, to look up its heights, only when you press **Show the climb** or switch on
   **Heights**: in Leuven to Digitaal Vlaanderen's terrain model service, elsewhere (or if that does
   not answer) to FOSSGIS's elevation service. The button says which before you press it.

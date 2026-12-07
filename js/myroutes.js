@@ -33,13 +33,15 @@ import { routeLength, reverseRoute, closeLoop, outAndBack } from '../lib/route-g
 import { PACE_IDS } from '../lib/route-time.js';
 import { confirmDialog, routeForm, MODES, modeIcon } from './route-dialogs.js';
 import { initRouteSheet, openRouteSheet, refreshRouteSheet, closeRouteSheet, sheetRouteId, km, duration, timeFor } from './route-sheet.js';
+import { initSuggest, openSuggest, closeSuggest, suggestTap } from './route-suggest.js';
 
 const L = window.L;
 export const MY_LAYER = 'my_routes';
 const EDIT_MAX = 400;
 const COLORS = ['#7c3aed', '#db2777', '#0891b2', '#ca8a04', '#4f46e5', '#059669', '#ea580c', '#475569'];
 export const routeMetres = routeLength;
-export { closeRouteSheet };
+/** Close the route panel and the "From A to B" panel (main.js, when the core sample opens). */
+export function closeRoutePanels() { closeRouteSheet(); closeSuggest(); }
 
 // ---------- storage: IndexedDB, with localStorage as a fallback ----------
 const DB = 'citycore';
@@ -133,9 +135,36 @@ async function valhallaLeg(a, b, mode, flat) {
   return null;
 }
 /** One leg along paths: { line, via: 'graph'|'valhalla' }, or null (then it is drawn straight). */
+const legKey = (a, b, mode, hills) => `${mode}${hills === 'avoid' ? '-flat' : ''}:${a.join(',')}:${b.join(',')}`;
+/**
+ * Before editing: the route's own line, cut at its control points, is the path of each leg that
+ * follows paths, so only the legs next to a moved point are planned again. Does nothing when the
+ * points are not on the line in order (an older route, or one drawn straight). Each leg is kept both
+ * ways round.
+ */
+function seedLegs(points, snap, lines, mode, hills, via = 'graph') {
+  const line = lines.length === 1 ? lines[0] : null;
+  if (!line || points.length < 2) return;
+  const idx = [];
+  let from = 0;
+  for (const p of points) {
+    let i = from;
+    while (i < line.length && (line[i][0] !== p[0] || line[i][1] !== p[1])) i++;
+    if (i >= line.length) return;
+    idx.push(i); from = i;
+  }
+  for (let k = 1; k < points.length; k++) {
+    if (!snap[k - 1] || idx[k] - idx[k - 1] < 1) continue;
+    const seg = line.slice(idx[k - 1], idx[k] + 1);
+    const fwd = legKey(points[k - 1], points[k], mode, hills);
+    const back = legKey(points[k], points[k - 1], mode, hills); // so reversing, or out and back, asks nothing
+    if (!legCache.has(fwd)) legCache.set(fwd, { line: seg, via });
+    if (!legCache.has(back)) legCache.set(back, { line: seg.slice().reverse(), via });
+  }
+}
 async function snapLeg(a, b, mode, hills) {
   const valhallaFirst = mode === 'hike' || (mode === 'bike' && hills === 'avoid');
-  const key = `${mode}${hills === 'avoid' ? '-flat' : ''}:${a.join(',')}:${b.join(',')}`;
+  const key = legKey(a, b, mode, hills);
   if (legCache.has(key)) return legCache.get(key);
   let line = null; let via = null;
   if (valhallaFirst) { line = await valhallaLeg(a, b, mode, hills === 'avoid'); via = 'valhalla'; }
@@ -224,6 +253,14 @@ export async function initMyRoutes(c) {
     closeCore: () => ctx.closeCore?.(),
     onClose: () => drawLayer(),
   });
+  initSuggest({
+    map: ctx.map,
+    pace: paceFor,
+    save: saveSuggested,
+    plan: planFrom,
+    toast: ctx.toast,
+    closeOthers: () => { stopEdit(false); closeRouteSheet(); ctx.closeCore?.(); ctx.closeDrawer?.(); show(true); },
+  });
   state.routes = (await listAll()).sort((a, b) => (a.created || 0) - (b.created || 0));
   renderList();
   // Files dropped on the map are read as routes.
@@ -240,10 +277,12 @@ export async function initMyRoutes(c) {
   // "Plan a route" buttons outside the drawer (the welcome card), and ?plan in a link opens the planner.
   document.addEventListener('click', (e) => { if (e.target.closest('[data-plan]')) startDraw(); });
   const url = new URL(location.href);
-  if (url.searchParams.has('plan')) {
-    url.searchParams.delete('plan');
+  for (const k of ['plan', 'ab']) {
+    if (!url.searchParams.has(k)) continue;
+    url.searchParams.delete(k);
     history.replaceState(history.state, '', url.pathname + url.search + url.hash);
-    startDraw();
+    if (k === 'plan') startDraw(); else openSuggest({ mode: lastMode() });
+    break;
   }
 }
 export { startDraw as startPlanning };
@@ -252,7 +291,8 @@ export function myRoutesHtml() {
   return `<h3 style="--c:#7c3aed"><span class="dot">🧭</span>${esc(t('my.title'))}</h3>
     <div class="chips"><label class="chip" data-layer="${MY_LAYER}" style="--c:#7c3aed"><input type="checkbox" value="${MY_LAYER}"><span class="emo">🧭</span><span>${esc(t('my.show'))}</span><em class="status"></em></label></div>
     <div class="my-acts">
-      <button type="button" class="pill pill-hot" data-my="draw"><span aria-hidden="true">✏️</span> ${esc(t('my.draw'))}</button>
+      <button type="button" class="pill pill-hot" data-my="ab"><span aria-hidden="true">🔀</span> ${esc(t('ab.title'))}</button>
+      <button type="button" class="pill" data-my="draw"><span aria-hidden="true">✏️</span> ${esc(t('my.draw'))}</button>
       <label class="pill my-up"><input type="file" id="my-file" accept=".gpx,.kml,.geojson,.json,application/gpx+xml,application/vnd.google-earth.kml+xml,application/geo+json" multiple hidden><span aria-hidden="true">⬆️</span> ${esc(t('my.upload'))}</label>
     </div>
     <p class="drawer-hint">${esc(t('my.hint'))}</p>
@@ -292,8 +332,9 @@ export { bindDrawer as bindMyRoutes };
 async function act(what, id) {
   const r = state.routes.find((x) => x.id === id);
   if (what === 'draw') return startDraw();
+  if (what === 'ab') return openSuggest({ mode: lastMode() });
   if (!r) return;
-  if (what === 'open') { show(true); ctx.closeDrawer?.(); openRouteSheet(r); drawLayer(); renderList({ keepLayer: true }); return fit(r); }
+  if (what === 'open') { closeSuggest(); show(true); ctx.closeDrawer?.(); openRouteSheet(r); drawLayer(); renderList({ keepLayer: true }); return fit(r); }
   if (what === 'zoom') { show(true); return fit(r); }
   if (what === 'edit') return startEdit(r);
   if (what === 'details') return editDetails(r);
@@ -555,9 +596,11 @@ function paintBar() {
 function newDraft(over = {}) {
   return { id: null, points: [], snap: [], lines: [], history: [], future: [], snapNext: true, mode: 'walk', hills: null, via: null, layer: L.layerGroup().addTo(ctx.map), busy: false, dirty: false, ...over };
 }
+const lastMode = () => state.routes[state.routes.length - 1]?.mode || 'walk';
 function startDraw() {
   stopEdit(false);
   closeRouteSheet();
+  closeSuggest();
   show(true);
   ctx.closeDrawer?.();
   ctx.closeCore?.();
@@ -576,6 +619,7 @@ function startEdit(r) {
   state.edit = r;
   state.draw = newDraft({ id: r.id, points: r.points.map((p) => p.slice()), snap: (r.snap || r.points.slice(1).map(() => false)).slice(), lines: r.lines, snapNext: (r.snap || []).some(Boolean) || r.source === 'drawn', mode: r.mode || 'walk', hills: r.hills || null, via: r.via || null });
   if (hasClimb(r)) draftClimbs.set(r.climb.key, r.climb);
+  seedLegs(state.draw.points, state.draw.snap, r.lines, state.draw.mode, state.draw.hills, r.via?.valhalla && !r.via?.graph ? 'valhalla' : 'graph');
   drawLayer();
   editorBar();
   paintBar();
@@ -663,6 +707,7 @@ function askDraftClimb(d) {
 
 /** main.js asks this first on every map tap: true means the tap was a planning tap. */
 export function onMapTap(latlng) {
+  if (suggestTap(latlng)) return true;
   const d = state.draw;
   if (!d) return false;
   remember();
@@ -745,4 +790,30 @@ async function finish() {
   drawLayer();
   fit(r);
   ctx.toast(t(old ? 'my.updated' : 'my.saved', { name: r.name }));
+}
+
+// ---------- from "From A to B" (js/route-suggest.js) ----------
+/** Save a suggested route after the name / activity / colour / notes form; null if cancelled. */
+async function saveSuggested(sug) {
+  const v = await routeForm({ title: t('rt.save_title'), route: { ...sug, color: nextColor(), notes: '' }, colors: COLORS });
+  if (!v) return null;
+  const r = { id: newId(), created: Date.now(), ...sug, ...v };
+  if (r.mode !== sug.mode) r.hills = null;
+  await save(r);
+  openRouteSheet(r);
+  drawLayer();
+  fit(r);
+  ctx.toast(t('my.saved', { name: r.name }));
+  return r;
+}
+/** Open a suggested route in the planner, its corners as points, to change before saving. */
+function planFrom(sug) {
+  startDraw();
+  const d = state.draw;
+  Object.assign(d, { points: sug.points.map((p) => p.slice()), snap: sug.snap.slice(), lines: sug.lines, via: sug.via, mode: sug.mode, hills: sug.hills, snapNext: true, dirty: true, fromSuggest: true });
+  if (sug.climb) draftClimbs.set(sug.climb.key, sug.climb);
+  seedLegs(d.points, d.snap, sug.lines, d.mode, d.hills, 'valhalla');
+  paintBar();
+  paintEditor();
+  fit({ lines: sug.lines });
 }

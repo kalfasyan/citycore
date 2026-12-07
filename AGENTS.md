@@ -241,6 +241,8 @@ lib/validate-city.js:    Every rule a city file must follow, with its fix. Used 
 js/myroutes.js:          My routes: storage in the browser, list, planning bar, following paths, climb requests.
 js/route-sheet.js:       The route panel: figures, height chart, actions, "Where this comes from"; start/finish/km marks on the map.
 js/route-dialogs.js:     Confirm dialog and the route form (name, activity, colour, notes).
+js/route-suggest.js:     From A to B: two places, Valhalla's routes compared by time and climb, save or change one.
+lib/route-suggest.js:    Which routes to ask, reading Valhalla's answers, merging look-alikes, fastest/flattest/quietest.
 js/heights.js:           The heights along a route: the city's terrain model (ROUTE_HEIGHTS) first, else FOSSGIS Valhalla.
 lib/route-heights.js:    GetFeatureInfo requests and answers for a city's terrain model, one point at a time.
 lib/climb.js:            A route's climb from heights: total up and down, steepest stretch, height chart; fine or coarse data.

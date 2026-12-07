@@ -95,7 +95,7 @@ function sourceRows(r) {
   const rows = [];
   const src = (id) => SOURCES[id] || {};
   const link = (id, text) => (src(id).url ? `<a href="${esc(src(id).url)}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(text));
-  const line = r.source === 'upload' ? t('rt.src.line_file', { file: r.file || t('rt.src.your_file') }) : r.source === 'loop' ? t('rt.src.line_loop') : t('rt.src.line_drawn');
+  const line = r.source === 'upload' ? t('rt.src.line_file', { file: r.file || t('rt.src.your_file') }) : r.source === 'loop' ? t('rt.src.line_loop') : r.source === 'suggested' ? t('rt.src.line_suggested') : t('rt.src.line_drawn');
   rows.push([t('rt.src.line'), esc(line)]);
   const via = r.via || {};
   const paths = [];
@@ -110,7 +110,7 @@ function sourceRows(r) {
 }
 
 /** Where the heights came from and how far to trust them, with a link to the source. */
-function heightsLine(c) {
+export function heightsLine(c) {
   const id = c.source || 'heights';
   const s = SOURCES[id] || {};
   const name = id === 'heights' ? t('rt.src.heights_v') : s.title || id;
