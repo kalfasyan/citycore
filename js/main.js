@@ -18,7 +18,7 @@ import { initLocate } from './locate.js';
 import { toGpx, fileNameFor } from '../lib/tracks.js';
 import { inPolygon } from '../lib/kml.js';
 import { saveFile } from './files.js';
-import { initMyRoutes, myRoutesHtml, bindMyRoutes, show as showMyRoutes, MY_LAYER, onMapTap, closeRouteSheet } from './myroutes.js';
+import { initMyRoutes, myRoutesHtml, bindMyRoutes, show as showMyRoutes, MY_LAYER, onMapTap, closeRoutePanels } from './myroutes.js';
 import { initEveryday, everydayCard, refreshEveryday, forgetCard, travelChanged, toggleScoreMap, scoreChipHtml, prefsHash, readPrefsHash, SCORE_LAYER } from './everyday.js';
 import { initLoops, loopsCard, forgetLoops, loopsTravelChanged } from './loops.js';
 import { initSheet } from './sheet.js';
@@ -1043,7 +1043,7 @@ async function drill(lat, lon, { pan = false } = {}) {
   }).addTo(map);
 
   const panel = $('#core');
-  closeRouteSheet(); // the route panel and the core sample share the same place
+  closeRoutePanels(); // the route panels and the core sample share the same place
   panel.hidden = false;
   document.body.classList.add('has-core');
   document.body.classList.remove('core-min', 'core-full');

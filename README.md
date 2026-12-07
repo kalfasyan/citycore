@@ -34,7 +34,7 @@ Free, in English, Dutch and French, no account, no tracking. [Tell us what's mis
 |---|---|---|
 | 🚶 **Within reach** | Nearest of 28 kinds of everyday place, on foot, by wheelchair, bike or car, following real streets | OpenStreetMap, Valhalla |
 | 🎯 **cityScore** | A score from 0 to 100 for any spot: how close the everyday places you need are, weighted by what matters to you (schools only if you have kids, a dog park only if you have a dog). A map of every 50 m square, and a Share button. [How it's worked out](docs/SCORING.md) | OpenStreetMap |
-| 🧭 **My routes** | Plan walks, hikes and bike rides on real streets and trails: the time at your pace, the climb with a height chart, start, finish and kilometre marks, your own notes, GPX out. Kept in your browser only. [Guide](docs/ROUTES.md) · [Try it](https://kalfasyan.github.io/citycore/?plan) | OpenStreetMap, Valhalla |
+| 🧭 **My routes** | Pick A and B and compare suggested routes (fastest, flattest, quietest), or plan walks, hikes and bike rides yourself on real streets and trails: the time at your pace, the climb with a height chart, start, finish and kilometre marks, your own notes, GPX out. Kept in your browser only. [Guide](docs/ROUTES.md) · [Try it](https://kalfasyan.github.io/citycore/?plan) | OpenStreetMap, Valhalla |
 | 🔎 **Plain-words search** | "somewhere to pee", "dog park", "apotheek": the five nearest, numbered on the map. Street names are suggested as you type; an address with a house number goes straight there | OpenStreetMap |
 | ☁️ **Sky** | Weather now, rain hour by hour, air quality, rain radar | Open-Meteo, CAMS, RainViewer |
 | 🛰️ **Surface** | Height, land cover, buildings, the latest satellite picture | Copernicus, ESA WorldCover, Sentinel-2 |

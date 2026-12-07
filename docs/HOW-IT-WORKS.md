@@ -228,6 +228,18 @@ worked out an older way are asked again) and asked again only when the line chan
 turns its climb round without asking again. A new city with a national LiDAR model can name it the
 same way (see AGENTS.md, step 7).
 
+**From A to B** ([`js/route-suggest.js`](../js/route-suggest.js), [`lib/route-suggest.js`](../lib/route-suggest.js)):
+for the chosen activity, Valhalla is asked for its usual route with `alternates: 2` (Valhalla gives
+alternates only between two points, and may give fewer), a flatter one (`use_hills: 0`) and, by bike,
+a quieter one (`use_roads: 0`), one request a second. Routes that lie within 30 m of each other along
+90 % of their length both ways are merged; Valhalla's alternates are tagged apart from its usual
+route. Each option gets its time from our model and its climb from js/heights.js (60 points each, one
+option after the other). Labels: fastest (shortest time), flattest (least climb, once every climb is
+in, and only if it saves 5 m), quietest (the quiet request's route, unless it is the usual one).
+Saving keeps the route's corners as control points with every leg following paths; editing then
+seeds each leg with the route's own line, both ways round, so only the legs next to a moved point are
+planned again (this applies to every saved route).
+
 **Time** ([`lib/route-time.js`](../lib/route-time.js)) is moving time without breaks, at a pace the
 visitor picks per activity (relaxed, normal, brisk). On foot it follows Tobler's hiking function,
 scaled so the flat speed is the pace (walk 4/5/6 km/h, hike 3.5/4.5/5.5 km/h): slower uphill and on
