@@ -27,7 +27,8 @@ import { parseTracks, toGpx, toGeoJson, fileNameFor, TrackError, simplify } from
 import { saveFile } from './files.js';
 import { esc } from './dom.js';
 import { r5 } from './geo.js';
-import { samplePoints, heightQuery, climbStats, routeKey } from '../lib/climb.js';
+import { routeKey, CLIMB_VERSION } from '../lib/climb.js';
+import { climbFor, heightServiceFor } from './heights.js';
 import { routeLength, reverseRoute, closeLoop, outAndBack } from '../lib/route-geo.js';
 import { PACE_IDS } from '../lib/route-time.js';
 import { confirmDialog, routeForm, MODES, modeIcon } from './route-dialogs.js';
@@ -168,41 +169,12 @@ async function buildLines(points, snap, mode, hills) {
   return { lines: [legs.flatMap((l, i) => (i ? l.slice(1) : l))], missed, via };
 }
 
-// ---------- climb ----------
-const HEIGHT_URL = ROUTING.isochrone.replace(/isochrone$/, 'height');
-let compactOk = true; // false once the server turns down the encoded form: then plain points only
+// ---------- climb (the heights come from js/heights.js) ----------
 const climbing = new Map(); // route id -> the promise of its climb, while it is being asked
 const climbFailed = new Set(); // route ids whose last ask got no answer (the button says so)
 const draftClimbs = new Map(); // routeKey -> climb, for routes being planned
-async function heightsFor(line, compact) {
-  const url = `${HEIGHT_URL}?json=${encodeURIComponent(JSON.stringify(heightQuery(line, { compact })))}`;
-  const r = await politeFetch(url, {}, 15000);
-  if (r.ok) {
-    const rh = (await r.json()).range_height;
-    if (Array.isArray(rh)) return rh;
-    throw new Error('no heights in the answer');
-  }
-  const e = new Error(`HTTP ${r.status}`);
-  e.status = r.status;
-  throw e;
-}
-async function askClimb(lines) {
-  const parts = [];
-  // Up to 200 points (about 4 kB as a polyline); the plain form is longer, so it gets 50.
-  const many = samplePoints(lines.slice(0, 10), 200);
-  for (let i = 0; i < many.length; i++) {
-    if (compactOk) {
-      try { parts.push(await heightsFor(many[i], true)); continue; } catch (e) {
-        if (!(e.status >= 400 && e.status < 500 && e.status !== 429)) throw e;
-        compactOk = false;
-      }
-    }
-    parts.push(await heightsFor(samplePoints([lines[i]], 50)[0], false));
-  }
-  const c = climbStats(parts);
-  return c ? { key: routeKey(lines), ...c } : null;
-}
-const hasClimb = (r) => !!r.climb && r.climb.key === routeKey(r.lines);
+const askClimb = (lines, opts) => climbFor(lines, opts);
+const hasClimb = (r) => !!r.climb && r.climb.v === CLIMB_VERSION && r.climb.key === routeKey(r.lines);
 function climbState(r) {
   if (hasClimb(r)) return 'have';
   if (climbing.has(r.id)) return 'busy';
@@ -561,7 +533,7 @@ function paintBar() {
       <div class="seg" role="group" aria-label="${esc(t('rt.activity'))}">${MODES.map((m) => `<button type="button" data-bar="mode" data-v="${m.id}" ${pressed(d.mode === m.id)} title="${esc(t(`rt.mode.${m.id}`))}">${m.icon}<span> ${esc(t(`rt.mode.${m.id}`))}</span></button>`).join('')}</div>
       <button type="button" class="pill" data-bar="snap" ${pressed(d.snapNext)} title="${esc(t('my.snap_hint'))}">${d.snapNext ? '🛣️' : '📏'} ${esc(d.snapNext ? t('my.snap_on') : t('my.snap_off'))}</button>
       ${d.mode === 'bike' ? `<button type="button" class="pill" data-bar="hills" ${pressed(d.hills === 'avoid')} title="${esc(t('my.hills_hint'))}">🌾 ${esc(t('my.hills_avoid'))}</button>` : ''}
-      <button type="button" class="pill" data-bar="heights" ${pressed(prefs.heights)} title="${esc(t('rt.heights_hint'))}">⛰️ ${esc(t('rt.heights'))}</button>
+      <button type="button" class="pill" data-bar="heights" ${pressed(prefs.heights)} title="${esc(t('rt.heights_hint', { who: heightServiceFor(d.lines) }))}">⛰️ ${esc(t('rt.heights'))}</button>
     </div>
     <div class="my-bar-b my-bar-acts">
       <button type="button" class="pill" data-bar="undo" ${d.history.length ? '' : 'disabled'} title="${esc(t('rt.undo_hint'))}" aria-label="${esc(t('my.undo'))}">↶<span> ${esc(t('my.undo'))}</span></button>
@@ -577,7 +549,7 @@ function paintBar() {
       <button type="button" class="pill" data-bar="cancel">${esc(t('my.cancel'))}</button>
       <button type="button" class="pill pill-hot" data-bar="done" ${d.points.length < 2 || d.busy ? 'disabled' : ''}>✓ ${esc(state.edit ? t('rt.save_changes') : t('my.finish'))}</button>
     </div>
-    ${prefs.heights ? `<p class="my-note muted">${esc(t('rt.heights_on'))}</p>` : ''}`;
+    ${prefs.heights ? `<p class="my-note muted">${esc(t('rt.heights_on', { who: heightServiceFor(d.lines) }))}</p>` : ''}`;
 }
 
 function newDraft(over = {}) {
@@ -681,7 +653,7 @@ function askDraftClimb(d) {
     if (state.draw !== d || routeKey(d.lines) !== key) return;
     d.climbBusy = true; d.climbFailed = false; paintBar();
     let c = null;
-    try { c = await askClimb(d.lines); } catch { c = null; }
+    try { c = await askClimb(d.lines, { draft: true }); } catch { c = null; }
     if (c) draftClimbs.set(key, c);
     if (draftClimbs.size > 40) draftClimbs.delete(draftClimbs.keys().next().value);
     d.climbBusy = false; d.climbFailed = !c;

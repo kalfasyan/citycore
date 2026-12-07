@@ -88,6 +88,13 @@ export const HOUSING = null;
 // When homes were built, per neighbourhood (Belgium only, from the land register): { file }, saved by
 // scripts/fetch-building-age.mjs. See cities/leuven/city.js. null for every other country.
 export const BUILDING_AGE = null;
+// ✏️ optional: the country's own LiDAR terrain model (bare ground, a DTM) for the climb of My routes,
+// when it answers WMS GetFeatureInfo with one value per point:
+//   { kind: 'wms-point', url, layer, source: '<id in SOURCES>', service: 'who gets the points', bounds: [[s, w], [n, e]] }
+// Check one point live and add its answer to test/route-heights.test.js. See cities/leuven/city.js.
+// null: the climb uses FOSSGIS Valhalla's worldwide model (cells of about 30 m, reads high near
+// buildings and trees).
+export const ROUTE_HEIGHTS = null;
 
 // ---------- 6. Glossary (optional) ----------
 // Translates words that your region's map services answer in the local language:

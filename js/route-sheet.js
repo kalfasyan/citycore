@@ -15,6 +15,7 @@ import { profileSvg, profileScale, heightAt, gradeLevel } from '../lib/climb.js'
 import { estimate, splitDuration, PACE_IDS } from '../lib/route-time.js';
 import { routeLength, pointAlong, marksAlong, markStep } from '../lib/route-geo.js';
 import { modeIcon } from './route-dialogs.js';
+import { heightServiceFor } from './heights.js';
 
 const L = window.L;
 const CHART_W = 600; const CHART_H = 150; const CHART_PAD = 4;
@@ -103,9 +104,18 @@ function sourceRows(r) {
   if (r.source === 'loop' && !via.graph) paths.push(`${esc(t('rt.src.graph'))} (${link('osm', '© OpenStreetMap')})`);
   if (via.straight) paths.push(esc(t('rt.src.straight', { n: via.straight })));
   if (paths.length) rows.push([t('rt.src.paths'), paths.join('; ')]);
-  if (r.climb) rows.push([t('rt.src.heights'), `${link('heights', t('rt.src.heights_v'))}. ${esc(t('rt.src.heights_note'))}`]);
+  if (r.climb) rows.push([t('rt.src.heights'), heightsLine(r.climb)]);
   rows.push([t('rt.src.time'), `${esc(t(r.mode === 'bike' ? 'rt.src.time_bike' : 'rt.src.time_foot'))} <a href="${esc(SITE.docs)}ROUTES.md#how-the-time-is-worked-out" target="_blank" rel="noopener">${esc(t('rt.src.time_how'))}</a>`]);
   return rows;
+}
+
+/** Where the heights came from and how far to trust them, with a link to the source. */
+function heightsLine(c) {
+  const id = c.source || 'heights';
+  const s = SOURCES[id] || {};
+  const name = id === 'heights' ? t('rt.src.heights_v') : s.title || id;
+  const a = s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(name)}</a>` : esc(name);
+  return `${esc(t('rt.src.heights_from'))} ${a}. ${esc(t(c.quality === 'fine' ? 'rt.src.heights_fine' : 'rt.src.heights_coarse'))}`;
 }
 
 function climbBlock(r) {
@@ -113,7 +123,7 @@ function climbBlock(r) {
   if (st !== 'have') {
     return `<div class="rs-ask">
       <button type="button" class="pill" data-rs="climb"${st === 'busy' ? ' disabled' : ''}>⛰️ ${esc(t(st === 'busy' ? 'climb.loading' : 'climb.show'))}</button>
-      <p class="muted">${esc(t(st === 'failed' ? 'climb.failed' : 'climb.privacy'))}</p></div>`;
+      <p class="muted">${esc(st === 'failed' ? t('climb.failed') : t('climb.privacy', { who: heightServiceFor(r.lines) }))}</p></div>`;
   }
   const c = r.climb;
   const level = gradeLevel(c.up.pct);
@@ -121,13 +131,14 @@ function climbBlock(r) {
   const sc = profileScale(c.profile, { width: CHART_W, height: CHART_H, pad: CHART_PAD });
   const ticks = [0, 0.5, 1].map((f) => `<span style="left:${f * 100}%">${f ? km(sc.d0 + f * (sc.d1 - sc.d0)) : '0'}</span>`).join('');
   return `<div class="rs-level"><span class="climb-level lv-${level}">${esc(t(`climb.level.${level}`))}</span>
-      <span class="muted">${esc(t('climb.steepest', { up: pct(c.up.pct), down: pct(c.down.pct) }) + where)}</span></div>
+      <span class="muted">${esc(t('climb.steepest', { over: c.over || 100, up: pct(c.up.pct), down: pct(c.down.pct) }) + where)}</span></div>
     <div class="rs-chart" tabindex="0" role="img" aria-label="${esc(t('rt.chart_label', { min: c.min, max: c.max, km: km(c.metres) }))}">
       ${profileSvg(c.profile, { width: CHART_W, height: CHART_H, pad: CHART_PAD })}
       <span class="rs-y rs-y-hi">${Math.round(sc.hi)} m</span><span class="rs-y rs-y-lo">${Math.round(sc.lo)} m</span>
       <i class="rs-cursor" hidden></i><b class="rs-tip" hidden></b>
     </div>
-    <div class="rs-x">${ticks}</div>`;
+    <div class="rs-x">${ticks}</div>
+    <p class="rs-hsrc muted">${heightsLine(c)}</p>`;
 }
 
 function paint() {

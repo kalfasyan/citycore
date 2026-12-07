@@ -201,12 +201,32 @@ name/colour/notes, reverse, duplicate, GPX, GeoJSON and delete (which asks first
 Its last part, "Where this comes from", names the source of the line, of the paths, of the heights
 and of the time.
 
-**Climb.** The heights come from Valhalla's `/height` service, only when the visitor presses "Show
-the climb" or switches on "Heights" while planning: then the route's line is sent as up to 200
-evenly spaced points (one request per line, paced like the rest of Valhalla). [`lib/climb.js`](../lib/climb.js)
-works out the figures. Heights are smoothed over about 40 m and a rise counts only from 2 m, so small
-steps in the data do not add up to a climb. The answer is saved with the route and asked again only
-when its line changes; reversing a route turns its climb round without asking again.
+**Climb.** Heights are asked only when the visitor presses "Show the climb" or switches on "Heights"
+while planning, from the best source there is for the route ([`js/heights.js`](../js/heights.js)):
+
+1. **The city's own terrain model**, when the city names one (`ROUTE_HEIGHTS` in its `city.js`) and
+   the whole route is inside it. Leuven uses the Flemish LiDAR model of the bare ground (DHMV II DTM,
+   1 m), one WMS GetFeatureInfo per point ([`lib/route-heights.js`](../lib/route-heights.js)): up to
+   120 points for a saved route, 60 while planning, kept per 5 m cell. If more than a fifth of the
+   points, or more than half of those asked so far, get no height, it gives up and uses the next.
+2. **FOSSGIS Valhalla's `/height`**, a worldwide model with cells of about 30 m: up to 200 evenly
+   spaced points per line, one request per line, paced like the rest of Valhalla.
+
+The two are not equally good. On 2026-12-07 the FOSSGIS model read 1 to 8 m higher than the LiDAR
+ground model at four points in Leuven (35.2 m on the Grote Markt, where the ground is at 27.3 m):
+its cells mix in roofs and treetops, and along a street that error rises and falls, which a plain sum
+turns into hills that are not there. So [`lib/climb.js`](../lib/climb.js) reads the city's model as
+`fine` heights (light smoothing, a rise counts from 1 m, steepness over 100 m) and FOSSGIS's as
+`coarse` ones (smoothing over about 150 m, a rise counts from 5 m, steepness over 200 m). That takes out
+much of the false climb, but not all of it, which is why a city's own model comes first, and why the
+panel names the source and says how far to trust it, under the chart and in "Where this comes from".
+The chart never stretches a small difference to its full height: the range drawn is at least 15 m and
+at least 0.6 % of the distance.
+
+The answer is saved with the route (`climb`, with its `source`, `quality` and a version, so climbs
+worked out an older way are asked again) and asked again only when the line changes; reversing a route
+turns its climb round without asking again. A new city with a national LiDAR model can name it the
+same way (see AGENTS.md, step 7).
 
 **Time** ([`lib/route-time.js`](../lib/route-time.js)) is moving time without breaks, at a pace the
 visitor picks per activity (relaxed, normal, brisk). On foot it follows Tobler's hiking function,

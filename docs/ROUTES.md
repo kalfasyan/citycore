@@ -80,11 +80,20 @@ Every number is in [`lib/route-time.js`](../lib/route-time.js), with tests in
 | Part | Source | Licence |
 |---|---|---|
 | Streets and paths | [OpenStreetMap](https://www.openstreetmap.org/copyright), from the network saved with the site, or routed by [Valhalla on FOSSGIS servers](https://fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) | ODbL 1.0 |
-| Heights | [Valhalla's elevation service](https://valhalla.github.io/valhalla/elevation/) on FOSSGIS servers, from open terrain models (Valhalla's usual set mixes SRTM, EU-DEM and others; [credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)) | Each model's own open licence |
+| Heights, in Leuven (all of Flanders and Brussels) | The [Flemish terrain model DHMV II](https://www.vlaanderen.be/datavindplaats/catalogus/digitaal-hoogtemodel-vlaanderen-ii-dtm-raster-1-m), Digitaal Vlaanderen: the bare ground at 1 m from airborne LiDAR (2013-2015), buildings and trees taken out | Free reuse with attribution |
+| Heights, elsewhere (or if that model does not answer) | [Valhalla's elevation service](https://valhalla.github.io/valhalla/elevation/) on FOSSGIS servers, a worldwide model with cells of about 30 m (Valhalla's usual set mixes SRTM, EU-DEM and others; [credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)) | Each model's own open licence |
 | Time | CityCore's own estimate, above | MIT, like the code |
 
-Heights are accurate to a few metres, so small bumps can be missed. The climb is smoothed over about
-40 m and only counts a rise from 2 m, so that noise in the data does not add up to a hill.
+The route panel always says which one it used, right under the height chart.
+
+**How far to trust them.** The LiDAR model is right to a few centimetres. The worldwide model is
+not: its 30 m cells mix in roofs and treetops, so in towns and woods it reads high, and by a
+different amount from one block to the next. Checked against the LiDAR model at four points in
+Leuven, it was 1 to 8 m too high (35.2 m on the Grote Markt, where the ground is at 27.3 m). Added up
+along a route, those errors look like hills. So with the worldwide model the climb is smoothed over
+about 150 m and a rise only counts from 5 m. That removes much of the false climb, but not all of it:
+treat its totals as an upper bound. The chart is never stretched to make a small difference look
+steep: it always shows at least 15 m, and more on long routes.
 
 ## Privacy
 
@@ -92,8 +101,9 @@ Your routes, their names and notes stay in this browser (IndexedDB). Nothing is 
 
 - **the points you tap**, to FOSSGIS's Valhalla, to find the paths when the site has no street network
   of its own for the area, and always for hikes and for bike routes that avoid hills;
-- **the route's line**, to FOSSGIS's elevation service, only when you press **Show the climb** or
-  switch on **Heights**.
+- **the route's line**, to look up its heights, only when you press **Show the climb** or switch on
+  **Heights**: in Leuven to Digitaal Vlaanderen's terrain model service, elsewhere (or if that does
+  not answer) to FOSSGIS's elevation service. The button says which before you press it.
 
 Names and notes are never sent. Clearing your browser's site data deletes your routes, so download
 the ones you want to keep. More in the [privacy page](https://kalfasyan.github.io/citycore/privacy.html).

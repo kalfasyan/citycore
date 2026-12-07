@@ -10,7 +10,7 @@
 export const DEFAULT_CITY = 'leuven';
 
 // Every part a city file may export. js/config.js merges them with the global core.
-export const CITY_PARTS = ['CITY', 'SOURCES', 'BASEMAPS', 'HOSTS', 'OVERLAYS', 'PLACE_EXTRAS', 'RECYCLING_PARKS', 'FEEDS', 'TRANSIT', 'HOUSING', 'BUILDING_AGE', 'GLOSSARY', 'LOOKUP', 'TRANSLATIONS', 'SEARCH_WORDS'];
+export const CITY_PARTS = ['CITY', 'SOURCES', 'BASEMAPS', 'HOSTS', 'OVERLAYS', 'PLACE_EXTRAS', 'RECYCLING_PARKS', 'FEEDS', 'TRANSIT', 'HOUSING', 'BUILDING_AGE', 'ROUTE_HEIGHTS', 'GLOSSARY', 'LOOKUP', 'TRANSLATIONS', 'SEARCH_WORDS'];
 
 const VALID_ID = /^(_template|[a-z0-9][a-z0-9-]*)$/;
 
@@ -46,6 +46,7 @@ export const FEEDS = mod.FEEDS;
 export const TRANSIT = mod.TRANSIT;
 export const HOUSING = mod.HOUSING;
 export const BUILDING_AGE = mod.BUILDING_AGE;
+export const ROUTE_HEIGHTS = mod.ROUTE_HEIGHTS;
 export const GLOSSARY = mod.GLOSSARY;
 export const LOOKUP = mod.LOOKUP;
 export const TRANSLATIONS = mod.TRANSLATIONS;

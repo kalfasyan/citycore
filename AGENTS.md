@@ -192,6 +192,7 @@ Only with a source you can name. Each is described next to its export in `cities
 | `CITY.crs` | the map grids people give x/y in (library and CLI): `[{ id, epsg, def }]`; `def` from epsg.io unless built in (UTM, Belgian Lambert) |
 | overlay `legend` | a map key with the publisher's own classes: `{ lead, items: [{ c, label }], note }`, read from its legend |
 | `HOUSING` | leave `null` unless `js/housing.js` has a provider for the country (today only Statbel, BE; see "Out of scope") |
+| `ROUTE_HEIGHTS` | the country's own LiDAR terrain model (bare ground, a DTM, not a surface model) for the climb of My routes, when it answers WMS GetFeatureInfo with one value per point: `{ kind: 'wms-point', url, layer, source, service, bounds }`. Check one point live and put the answer in a test (see Leuven's and `test/route-heights.test.js`); `lib/route-heights.js` must parse it. Without it the climb uses FOSSGIS Valhalla's coarser worldwide model |
 
 ### Step 8. Finish
 
@@ -240,7 +241,9 @@ lib/validate-city.js:    Every rule a city file must follow, with its fix. Used 
 js/myroutes.js:          My routes: storage in the browser, list, planning bar, following paths, climb requests.
 js/route-sheet.js:       The route panel: figures, height chart, actions, "Where this comes from"; start/finish/km marks on the map.
 js/route-dialogs.js:     Confirm dialog and the route form (name, activity, colour, notes).
-lib/climb.js:            A route's climb from Valhalla /height answers: total up and down, steepest stretch, height chart.
+js/heights.js:           The heights along a route: the city's terrain model (ROUTE_HEIGHTS) first, else FOSSGIS Valhalla.
+lib/route-heights.js:    GetFeatureInfo requests and answers for a city's terrain model, one point at a time.
+lib/climb.js:            A route's climb from heights: total up and down, steepest stretch, height chart; fine or coarse data.
 lib/route-time.js:       How long a route takes on foot (Tobler) or by bike (steady effort), at a chosen pace.
 lib/route-geo.js:        Points along a route, kilometre marks, reverse, back to start, out and back.
 lib/new-city.js:         The lookups and file writing behind new-city.

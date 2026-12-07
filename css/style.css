@@ -1048,6 +1048,7 @@ body.my-drawing .leaflet-container { cursor: crosshair; }
 .rs-x { position: relative; height: 16px; margin-top: 2px; font-size: 10.5px; color: var(--muted); }
 .rs-x span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .rs-x span:first-child { transform: none; } .rs-x span:last-child { transform: translateX(-100%); }
+.rs-hsrc { margin: 2px 0 0; font-size: 11.5px; line-height: 1.4; }
 .rs-ask { padding: 10px 12px; border-radius: 12px; background: var(--panel-2); }
 .rs-ask .pill { font-size: 13px; padding: 8px 12px; }
 .rs-ask .pill[disabled] { opacity: .6; cursor: progress; }
