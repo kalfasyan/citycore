@@ -76,7 +76,7 @@ test('climbStats: total climb, range and the steepest stretch', () => {
 
 test('climbStats: whole-metre noise on flat ground is not counted as climbing', () => {
   const noisy = Array.from({ length: 50 }, (_, i) => [i * 20, 20 + (i % 2)]);
-  const c = climbStats(noisy);
+  const c = climbStats(noisy, 'coarse');
   assert.equal(c.ascent, 0);
   assert.equal(c.descent, 0);
   assert.equal(gradeLevel(c.up.pct), 'flat');
@@ -115,4 +115,51 @@ test('routeKey: changes when the line changes', () => {
   assert.equal(k, routeKey([LINE.map((p) => p.slice())]));
   assert.notEqual(k, routeKey([[...LINE, [50.885, 4.70]]]));
   assert.equal(routeKey([]), '');
+});
+
+test('profileScale and heightAt: from metres to the chart and back, heights in between', async () => {
+  const { profileScale, heightAt } = await import('../lib/climb.js');
+  const prof = [[0, 20], [100, 30], [300, 30]];
+  const sc = profileScale(prof, { width: 302, height: 100, pad: 1 });
+  assert.equal(sc.x(0), 1);
+  assert.equal(sc.x(300), 301);
+  assert.equal(sc.metresAt(sc.x(150)), 150);
+  assert.equal(sc.metresAt(-50), 0);
+  assert.ok(sc.y(30) < sc.y(20), 'higher is up');
+  assert.deepEqual(heightAt(prof, 50), { h: 25, pct: 10 });
+  assert.deepEqual(heightAt(prof, 200), { h: 30, pct: 0 });
+  assert.equal(heightAt(prof, 999).h, 30);
+  assert.equal(heightAt([], 5), null);
+});
+
+test('coarse heights: roofs and treetops mixed into the cells do not add up to hills', () => {
+  // Flat ground at 25 m, read 4 to 8 m high over blocks of buildings about 150 m long: the error
+  // FOSSGIS showed against the LiDAR model in Leuven's centre (2026-12-07).
+  const city = Array.from({ length: 151 }, (_, i) => { const d = i * 20; const blk = Math.floor(d / 150) % 3; return [d, 25 + (blk === 0 ? 0 : blk === 1 ? 4 : 8)]; });
+  const naive = climbStats(city, 'fine');
+  const fair = climbStats(city, 'coarse');
+  assert.ok(naive.ascent >= 40, `read as fine data, the blocks add up to ${naive.ascent} m`);
+  // Coarse settings take out a good part of it, but a regular 8 m swing looks like real terrain, so
+  // some stays: the real fix is a better model (a city's LiDAR terrain model, js/heights.js).
+  assert.ok(fair.ascent < naive.ascent * 0.75, `read as coarse data: ${fair.ascent} m`);
+  assert.equal(fair.over, 200);
+  assert.equal(fair.quality, 'coarse');
+  assert.equal(fair.v, 2);
+});
+
+test('fine heights: a real 1.5 m rise counts, and steepness is over 100 m', () => {
+  const rise = Array.from({ length: 31 }, (_, i) => [i * 20, i < 15 ? 20 : 21.5]);
+  const c = climbStats(rise, 'fine');
+  assert.ok(c.ascent >= 1 && c.ascent <= 2, `ascent ${c.ascent}`);
+  assert.equal(c.over, 100);
+});
+
+test('the chart never stretches a small difference to its full height', async () => {
+  const { profileScale } = await import('../lib/climb.js');
+  const flat10k = [[0, 20], [5000, 26], [10000, 21]];
+  const sc = profileScale(flat10k, { width: 600, height: 150, pad: 4 });
+  assert.ok(sc.hi - sc.lo >= 60, `range ${sc.hi - sc.lo} m for a 10 km route`);
+  const hilly = [[0, 20], [2000, 120]];
+  const sh = profileScale(hilly);
+  assert.equal(sh.hi - sh.lo, 100, 'a real hill keeps its own range');
 });

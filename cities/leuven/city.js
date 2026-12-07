@@ -72,6 +72,13 @@ export const SOURCES = {
     via: 'WMS / WMTS (live)',
     note: 'The official large-scale base map and its buildings (GRB), aerial photos, the 1 m terrain height model, land cover.',
   },
+  dhmv: {
+    title: 'Digital Elevation Model Flanders II, terrain model 1 m (DHMV II DTM)', publisher: 'Digital Flanders agency (Flemish government)',
+    licence: 'Free reuse with attribution (Modellicentie Gratis Hergebruik)',
+    url: 'https://www.vlaanderen.be/datavindplaats/catalogus/digitaal-hoogtemodel-vlaanderen-ii-dtm-raster-1-m',
+    via: 'WMS GetFeatureInfo (live, only when you ask for the climb of one of My routes)',
+    note: 'The height of the bare ground, with buildings and trees taken out, from airborne LiDAR flown in 2013-2015 (on average 16 points per m², heights to a few centimetres). Used for the climb of My routes in Flanders and Brussels.',
+  },
   vmm: {
     title: 'Waterinfo.be flood maps', publisher: 'Flanders Environment Agency (VMM)',
     licence: 'Free reuse with attribution', url: 'https://www.waterinfo.be/',
@@ -229,7 +236,23 @@ const FLOOD_CLASSES = {
 // Request rules for regional hosts, merged into js/net.js. The Flemish services publish no limits
 // for GetFeatureInfo, so they get the mild default (2 at a time, 0.15 s apart); add a host here
 // when its publisher states a limit: 'host.example': { concurrency, gap (ms), ttl (ms) }.
-export const HOSTS = {};
+export const HOSTS = {
+  // The heights along one of My routes are up to 120 tiny GetFeatureInfo answers from the terrain
+  // model, asked only when the visitor presses "Show the climb". 4 at a time keeps a route to a few
+  // seconds, still far less than the map tiles one screen of a WMS layer loads at once. Heights do
+  // not change, so answers are kept a day.
+  'geo.api.vlaanderen.be': { concurrency: 4, gap: 40, ttl: 24 * 3600e3 },
+};
+
+// Heights along My routes (lib/route-heights.js, js/heights.js): the Flemish LiDAR terrain model,
+// bare ground at 1 m, one GetFeatureInfo per point. Checked 2026-12-07: Grote Markt answers
+// "@DHMVII_DTM_1m Stretched value;Pixel Value; 27.309999;27.309999;" where FOSSGIS Valhalla's
+// coarser model says 35.2 m. Covers Flanders and Brussels; outside it, or if it does not answer,
+// the climb falls back to FOSSGIS Valhalla. Bounds from the DHMV WCS capabilities.
+export const ROUTE_HEIGHTS = {
+  kind: 'wms-point', url: `${VL}/DHMV/wms`, layer: 'DHMVII_DTM_1m', source: 'dhmv', service: 'Digitaal Vlaanderen',
+  bounds: [[50.64, 2.52], [51.51, 5.94]],
+};
 
 // When the homes in each neighbourhood were built (lib/building-age.js), saved once a year by
 // scripts/fetch-building-age.mjs from the land register's open figures per statistical sector.

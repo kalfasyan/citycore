@@ -45,7 +45,12 @@ const GLOBAL_SOURCES = {
   valhalla: {
     title: 'Valhalla travel-time areas', publisher: 'FOSSGIS e.V. (Valhalla on OpenStreetMap data)', licence: 'OpenStreetMap data, ODbL 1.0',
     url: 'https://fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/', via: 'Isochrone API (live, max 1 request a second)',
-    note: 'The area you can reach in a few minutes on foot, by wheelchair, bike or car, following real streets and paths; also the heights along one of My routes when you ask for its climb. Run by volunteers; asked once per spot and profile, then remembered.',
+    note: 'The area you can reach in a few minutes on foot, by wheelchair, bike or car, following real streets and paths; also the paths of a route you plan in My routes where the site has no street network saved, and always for hikes and bike routes that avoid hills. Run by volunteers; asked once per spot and profile, then remembered.',
+  },
+  heights: {
+    title: 'Valhalla elevation service (worldwide, about 30 m)', publisher: 'FOSSGIS e.V. (Valhalla); heights from open terrain models', licence: 'Open terrain data, each model with its own attribution',
+    url: 'https://valhalla.github.io/valhalla/elevation/', via: 'Height API (live, only when you ask, max 1 request a second)',
+    note: 'The heights along one of My routes, for its climb, height chart and a better time estimate. Only asked when you press "Show the climb" or switch on "Heights" while planning, and then the route\'s line is sent. Valhalla\'s own elevation tools build their tiles from the Terrain Tiles on AWS Open Data (SRTM, EU-DEM, GMTED2010 and other public models, credited at github.com/tilezen/joerd/blob/master/docs/attribution.md); FOSSGIS does not say which set its server uses. Cells are about 30 m and can mix in roofs and treetops: checked against the Flemish 1 m LiDAR terrain model on 2026-12-07, it read 1 to 8 m high at four points in a Flemish city centre (35.2 m on a square where the ground is at 27.3 m). So the climb is smoothed for it, and a city can name a better model of its own (ROUTE_HEIGHTS in its city.js), which is then used first.',
   },
   transitous: {
     title: 'Transitous public transport', publisher: 'Transitous (community-run, on public GTFS feeds)', licence: 'Each feed\'s own open licence; non-commercial use only',
@@ -150,6 +155,8 @@ export const RECYCLING_PARKS = city.RECYCLING_PARKS || [];
 // scripts/fetch-feeds.mjs: { id, kind: 'kml', url, file }. The city file imports the saved file
 // and turns it into `points` for a kind above.
 export const FEEDS = city.FEEDS || [];
+// The city's own terrain model for the heights along My routes (js/heights.js), or null: FOSSGIS Valhalla.
+export const ROUTE_HEIGHTS = city.ROUTE_HEIGHTS || null;
 
 // Translations of the names the city gives its layers, base maps and place kinds, keyed by the
 // English name (js/i18n.js tn()). A name without an entry falls back to English.

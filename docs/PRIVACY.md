@@ -13,7 +13,7 @@ have to do. It is a practical checklist, not legal advice.
 | Rate-limit key: salted SHA-256 of the IP address | `ip_hash` in both tables | Same as above | 1 day |
 | Report text, approved place details | Supabase | Everyone (public views) | As long as useful |
 | Language, cached data, "already reported" | The visitor's own `localStorage` | Nobody but the visitor | Until they clear it |
-| My routes (uploaded or drawn), personal score priorities | The visitor's own IndexedDB / `localStorage` | Nobody but the visitor. Points of a drawn leg that follows paths go to FOSSGIS Valhalla only when the site has no street graph for the area, or for a bike leg that avoids hills; a route's line goes to FOSSGIS Valhalla's height service only when the visitor presses "Show the climb" | Until they delete them or clear storage |
+| My routes (planned or uploaded, with names and notes), route planner preferences (pace, heights on/off, sort), personal score priorities | The visitor's own IndexedDB / `localStorage` | Nobody but the visitor. Points of a planned leg that follows paths go to FOSSGIS Valhalla only when the site has no street graph for the area, for hikes, or for a bike leg that avoids hills; a route's line goes out for its heights only when the visitor presses "Show the climb" or switches on "Heights" while planning: to the city's own terrain model when it names one (Leuven: Digitaal Vlaanderen's DHMV service), otherwise or as a fallback to FOSSGIS Valhalla's height service. Names and notes are never sent | Until they delete them or clear storage |
 
 No cookies, no analytics, no third-party scripts or fonts: the display font is served from
 `vendor/fonts/`, so no visitor address goes to a font host. Third-party data services (tiles,
