@@ -87,7 +87,7 @@ export const SOURCES = {
   omgeving: {
     title: 'Mercator public map services', publisher: 'Flemish Department of Environment and Spatial Development',
     licence: 'Free reuse with attribution', url: 'https://www.mercator.vlaanderen.be/',
-    via: 'WMS (live)', note: 'Zoning (the regional land-use plan), noise maps, protected monuments and other spatial planning layers.',
+    via: 'WMS (live)', note: 'Zoning: the 1970s regional plan (gewestplan) and the newer plans that replace it in many places, from the DSI platform (special plans, BPA, and regional, provincial and municipal spatial implementation plans, RUP); noise maps, protected monuments and other spatial planning layers.',
   },
   anb: {
     title: 'Public forests and play zones', publisher: 'Agency for Nature and Forests (ANB)',
@@ -374,8 +374,12 @@ const KEYS = {
       { c: '#FFFF00', label: 'Free-roam zone: walk anywhere, off the paths', nl: 'Vrij toegankelijke zone' },
     ],
   },
+  plans: {
+    lead: 'Newer zoning plans that replace the 1970s gewestplan where they lie. Colours follow the DSI legend of each plan. Tap a spot for the plan, its phase and the rule there.',
+    items: [],
+  },
   zoning: {
-    lead: 'What the regional land-use plan from the 1970s allows here. It still applies wherever no newer local plan replaced it.',
+    lead: 'What the regional land-use plan from the 1970s (the "gewestplan") says here. In many places a newer plan (a BPA or a RUP) has replaced it: turn on "Newer zoning plans" to see where.',
     items: [
       { c: '#FF0000', label: 'Housing', nl: 'Woongebied' },
       { c: '#FF0000', c2: '#000000', kind: 'hatch', label: 'Housing in an area of cultural, historic or visual value (like the old centre)', nl: 'Woongebied met culturele, historische en/of esthetische waarde' },
@@ -462,9 +466,19 @@ export const OVERLAYS = [
     url: MERCATOR, layer: 'lu:lu_natbos_toegang_anb', opacity: 0.6, query: true, fields: ['naam', 'gebied', 'typegebied', 'toegang'],
     explain: 'Parts of public woods where you may leave the paths, and play zones where children may build huts and play freely.' },
 
-  { id: 'zoning', group: 'rules', name: 'Zoning (regional land-use plan)', kind: 'wms', source: 'omgeving', legend: KEYS.zoning,
-    url: MERCATOR, layer: 'lu:lu_gwp_gv', opacity: 0.55, query: true, fields: ['svnaam', 'fasedatum'],
-    explain: 'The regional land-use plan from the 1970s (the "gewestplan"). It still applies wherever no newer local plan has replaced it.' },
+  { id: 'zoning', group: 'rules', name: 'Zoning: 1970s regional plan (gewestplan)', kind: 'wms', source: 'omgeving', legend: KEYS.zoning,
+    url: MERCATOR, layer: 'lu:lu_gwp_gv', opacity: 0.55, query: true, fields: ['svnaam', 'fasedatum'], supersededBy: 'plans',
+    explain: 'The regional land-use plan from the 1970s (the "gewestplan"). Since 1999 it is replaced, area by area, by spatial implementation plans (RUPs), and before that by special plans (BPAs); it only still applies where no newer plan covers the spot. Not legally binding: for certainty, ask the city\'s planning department.' },
+  // Newer zoning plans from DSI (Digitale Stedenbouwkundige Informatie, Departement Omgeving): the
+  // ground plans (grondvlakken) of special plans (BPA, before 2000) and of regional, provincial and
+  // municipal spatial implementation plans (RUP), drawn in that order so a newer kind lies on top.
+  // Layer names checked in the DSI catalogue on 2026-12-07. The RUP layers also hold plans still
+  // being drafted ("zowel de definitief goedgekeurde als diegene in opmaak"), and municipal RUPs
+  // only once the municipality has uploaded them: the card shows each plan's own fields, phase
+  // included, and says so. No fields listed: the publisher's attribute names are shown as they come.
+  { id: 'plans', group: 'rules', name: 'Newer zoning plans (BPA and RUP)', kind: 'wms', source: 'omgeving', legend: KEYS.plans,
+    url: MERCATOR, layer: 'lu:lu_bpa_gv,lu:lu_gewrup_gv,lu:lu_prorup_gv,lu:lu_gemrup_gv', opacity: 0.55, query: true,
+    explain: 'Where a newer plan replaces the 1970s gewestplan: special plans (BPA) and regional, provincial and municipal spatial implementation plans (RUP), from the DSI platform. These layers also hold plans still being drafted, so check the phase of the plan shown here; municipal plans appear once the municipality has uploaded them. Several plans can apply on top of each other. Not legally binding: for certainty, ask the city\'s planning department or look the plan up on the DSI platform.' },
   { id: 'noise', group: 'rules', name: 'Road traffic noise', kind: 'wms', source: 'omgeving', legend: KEYS.noise,
     url: MERCATOR, layer: 'hh:hh_weg_aan_lden_2021_c', opacity: 0.55, query: true, fields: ['categorie'],
     explain: 'Average road noise over day, evening and night, in decibels (2021 strategic noise map).' },
@@ -743,7 +757,8 @@ export const TRANSLATIONS = {
     'Soil map': 'Bodemkaart',
     'Public forests and nature reserves': 'Publieke bossen en natuurgebieden',
     'Free-roam and play zones in woods': 'Vrij toegankelijke zones en speelzones in het bos',
-    'Zoning (regional land-use plan)': 'Ruimtelijke bestemming (gewestplan)',
+    'Zoning: 1970s regional plan (gewestplan)': 'Bestemming: gewestplan uit de jaren 1970',
+    'Newer zoning plans (BPA and RUP)': 'Recentere bestemmingsplannen (BPA en RUP)',
     'Road traffic noise': 'Geluid van het wegverkeer',
     'Zone 30 (speed limit 30 km/h)': 'Zone 30 (maximaal 30 km/u)',
     'Home zones (woonerf, walking pace)': 'Woonerven (op staptempo)',
@@ -814,7 +829,8 @@ export const TRANSLATIONS = {
     'Soil map': 'Carte des sols',
     'Public forests and nature reserves': 'Forêts publiques et réserves naturelles',
     'Free-roam and play zones in woods': 'Zones de libre parcours et aires de jeu en forêt',
-    'Zoning (regional land-use plan)': 'Affectation du sol (plan de secteur)',
+    'Zoning: 1970s regional plan (gewestplan)': 'Affectation : plan de secteur des années 1970',
+    'Newer zoning plans (BPA and RUP)': 'Plans d’affectation plus récents (BPA et RUP)',
     'Road traffic noise': 'Bruit du trafic routier',
     'Zone 30 (speed limit 30 km/h)': 'Zone 30 (limitée à 30 km/h)',
     'Home zones (woonerf, walking pace)': 'Zones résidentielles (woonerf, au pas)',

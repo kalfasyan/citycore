@@ -608,5 +608,6 @@
   "cat.food_shops": "Bakeries, butchers and other food shops",
   "cat.services": "Library, post, bank and public services",
   "cat.vet": "Vets",
-  "cat.dog_park": "Dog parks"
+  "cat.dog_park": "Dog parks",
+  "zoning.superseded": "A newer plan also covers this spot ({layer}, further down). Where it is in force (not a draft), its rules replace this 1970s zone."
 }

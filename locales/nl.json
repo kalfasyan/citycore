@@ -608,5 +608,6 @@
   "cat.food_shops": "Bakkers, slagers en andere voedingswinkels",
   "cat.services": "Bib, post, bank en openbare diensten",
   "cat.vet": "Dierenartsen",
-  "cat.dog_park": "Hondenweides"
+  "cat.dog_park": "Hondenweides",
+  "zoning.superseded": "Een recenter plan dekt deze plek ook ({layer}, verderop). Waar dat van kracht is (geen ontwerp), vervangen de voorschriften ervan deze zone uit de jaren 1970."
 }

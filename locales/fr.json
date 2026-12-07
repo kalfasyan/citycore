@@ -608,5 +608,6 @@
   "cat.food_shops": "Boulangeries, boucheries et autres commerces alimentaires",
   "cat.services": "Bibliothèque, poste, banque et services publics",
   "cat.vet": "Vétérinaires",
-  "cat.dog_park": "Parcs à chiens"
+  "cat.dog_park": "Parcs à chiens",
+  "zoning.superseded": "Un plan plus récent couvre aussi cet endroit ({layer}, plus bas). Là où il est en vigueur (pas un projet), ses prescriptions remplacent cette zone des années 1970."
 }

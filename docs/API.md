@@ -125,7 +125,8 @@ Options for `query(where, options)`:
 | `soil` | underground | Soil map (texture, drainage) | DOV | yes |
 | `forests` | outdoors | Public forests and nature reserves | ANB | yes |
 | `playzones` | outdoors | Free-roam and play zones in woods | ANB | yes |
-| `zoning` | rules | Zoning (Gewestplan) | Departement Omgeving | yes |
+| `zoning` | rules | Zoning: the 1970s regional plan (Gewestplan). Replaced in many places by newer plans: check `plans` too | Departement Omgeving | yes |
+| `plans` | rules | Newer zoning plans (BPA and RUP) from DSI, drafts included: read each feature's phase | Departement Omgeving (DSI) | yes |
 | `noise` | rules | Road traffic noise (Lden, 2021) | Departement Omgeving | yes |
 | `heritage` | rules | Protected monuments within 25 m | Onroerend Erfgoed | yes |
 | `housing` | home | Median sale prices in the municipality (only for a city with `HOUSING`) | the city's provider, e.g. Statbel (open data) | yes |
