@@ -630,5 +630,9 @@
   "s3d.loading": "laden…",
   "s3d.failed": "kon hier niet getekend worden",
   "s3d.nowebgl": "Deze browser kan geen 3D tekenen (WebGL staat uit of ontbreekt).",
-  "s3d.credit": "Kaartgegevens:"
+  "s3d.credit": "Kaartgegevens:",
+  "s3d.buildings": "3D-gebouwen",
+  "s3d.heights": "gebouwhoogtes ×{n}",
+  "s3d.buildings_note": "{n} gebouwen uit OpenStreetMap; {p}% heeft een ingetekende hoogte of aantal verdiepingen, de rest krijgt een gebruikelijke hoogte voor zijn soort.",
+  "s3d.buildings_failed": "De gebouwen konden nu niet uit OpenStreetMap geladen worden."
 }

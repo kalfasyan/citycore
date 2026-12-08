@@ -1426,6 +1426,7 @@ function strata3dSpot() {
   const base = BASEMAPS.find((b) => b.id === state.base) || BASEMAPS[0];
   const credit = (cfg) => SOURCES[cfg.source]?.publisher || cfg.name;
   credit.base = SOURCES[base.source]?.publisher || '';
+  credit.osm = SOURCES.osm?.publisher || 'OpenStreetMap';
   let reachShown = { metres: reachMetres() };
   if (state.reach.profile.id !== 'dist' && usingShed()) {
     const { groups, n } = shedLayers();

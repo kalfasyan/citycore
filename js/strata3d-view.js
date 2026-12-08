@@ -9,10 +9,11 @@
 // sites (no CORS header) cannot become a texture; its sheet says so and the rest still draws.
 
 import { resolveLayer } from './wms.js';
-import { radarFrames } from './data.js';
+import { radarFrames, overpass } from './data.js';
 import { t } from './i18n.js';
 import { esc } from './dom.js';
-import { SHEET_METRES, sheetBox, toPixel, wmsMapUrl, tileZoom, tilesFor, tileUrl, chooseSheets, perspective, lookAt, multiply, orbitEye, project } from '../lib/strata3d.js';
+import { SHEET_METRES, sheetBox, toPixel, wmsMapUrl, fitTiles, tileUrl, chooseSheets, perspective, lookAt, multiply, orbitEye, project,
+  buildingsQuery, boxLatLon, parseBuildings, extrudeBuildings, BUILDING_EXAGGERATION } from '../lib/strata3d.js';
 
 const SIZE = 1024; // texture pixels per sheet side (a power of two, so WebGL can make mipmaps)
 const GAP = 0.5; // default distance between sheets, in sheet half-widths
@@ -44,8 +45,7 @@ function image(url) {
 const canvas2d = () => { const c = document.createElement('canvas'); c.width = c.height = SIZE; return c; };
 
 async function drawTiles(ctx, tpl, box, maxZoom, filter = '') {
-  const z = tileZoom(box, SIZE, maxZoom ?? 19);
-  const tiles = tilesFor(box, SIZE, z).slice(0, MAX_TILES);
+  const tiles = fitTiles(box, SIZE, maxZoom ?? 19, MAX_TILES);
   let ok = 0;
   await Promise.all(tiles.map(async (tl) => {
     try {
@@ -93,6 +93,15 @@ async function drawLayer(cfg, box, env) {
 function polygonsOf(p) {
   if (!Array.isArray(p) || !p.length) return [];
   return typeof p[0][0] === 'number' ? [p] : p.flatMap(polygonsOf);
+}
+
+// ---------- buildings ----------
+// One Overpass question per square of ground, kept for the visit (the shapes rarely change).
+const buildingSets = new Map();
+function loadBuildings(box) {
+  const q = buildingsQuery(boxLatLon(box));
+  if (!buildingSets.has(q)) buildingSets.set(q, overpass(q, 45000).then(parseBuildings).catch((e) => { buildingSets.delete(q); throw e; }));
+  return buildingSets.get(q);
 }
 
 // ---------- one sheet's picture ----------
@@ -173,25 +182,40 @@ void main() { v = uv; gl_Position = m * vec4(p, 1.0); }`;
 const FS = `precision mediump float; varying vec2 v; uniform sampler2D tex; uniform float a; uniform vec4 col; uniform float solid;
 void main() { vec4 c = solid > 0.5 ? col : texture2D(tex, v); gl_FragColor = c * a; }`;
 
+// Buildings: solid blocks, lit from the south-west, tinted from sand (low) to terracotta (tall).
+const BVS = `attribute vec3 p; attribute vec3 nrm; attribute float tone; uniform mat4 m; uniform float lift; uniform float grow;
+varying vec3 n; varying float t; void main() { n = nrm; t = tone; gl_Position = m * vec4(p.x, p.y * grow + lift, p.z, 1.0); }`;
+const BFS = `precision mediump float; varying vec3 n; varying float t; uniform vec3 low; uniform vec3 high;
+void main() { float l = 0.62 + 0.38 * max(dot(normalize(n), normalize(vec3(-0.45, 0.8, 0.4))), 0.0);
+  gl_FragColor = vec4(mix(low, high, t) * l, 1.0); }`;
+
+function program(gl, vs, fs, attribs) {
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+  attribs.forEach((a, i) => gl.bindAttribLocation(prog, i, a)); // fixed slots, so the two programs never mix theirs up
+  gl.linkProgram(prog);
+  return gl.getProgramParameter(prog, gl.LINK_STATUS) ? prog : null;
+}
+
 function glSetup(canvas) {
   const gl = canvas.getContext('webgl', { antialias: true, premultipliedAlpha: true, alpha: true });
   if (!gl) return null;
-  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  const prog = program(gl, VS, FS, ['p', 'uv']);
+  const bprog = program(gl, BVS, BFS, ['p', 'nrm', 'tone']);
+  if (!prog) return null;
   gl.useProgram(prog);
   const buf = (data) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW); return b; };
   // A flat square, -1..1 on x and z: north (top of the canvas, v = 0) at z = -1.
   const quad = { p: buf([-1, 0, -1, 1, 0, -1, -1, 0, 1, 1, 0, 1]), uv: buf([0, 0, 1, 0, 0, 1, 1, 1]) };
-  const loc = { p: gl.getAttribLocation(prog, 'p'), uv: gl.getAttribLocation(prog, 'uv'), m: gl.getUniformLocation(prog, 'm'), a: gl.getUniformLocation(prog, 'a'), col: gl.getUniformLocation(prog, 'col'), solid: gl.getUniformLocation(prog, 'solid') };
+  const loc = { p: 0, uv: 1, m: gl.getUniformLocation(prog, 'm'), a: gl.getUniformLocation(prog, 'a'), col: gl.getUniformLocation(prog, 'col'), solid: gl.getUniformLocation(prog, 'solid') };
+  const bloc = bprog && Object.fromEntries(['m', 'lift', 'grow', 'low', 'high'].map((u) => [u, gl.getUniformLocation(bprog, u)]));
   gl.enableVertexAttribArray(loc.p); gl.enableVertexAttribArray(loc.uv);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.enable(gl.DEPTH_TEST);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
-  return { gl, quad, loc, aniso, dyn: buf(new Array(12).fill(0)) };
+  return { gl, prog, quad, loc, aniso, dyn: buf(new Array(12).fill(0)), bprog, bloc };
 }
 function upload(g, tex, source) {
   const { gl } = g;
@@ -231,7 +255,7 @@ export function openStrata3d(env) {
   root.setAttribute('aria-label', t('s3d.title'));
   root.innerHTML = `<canvas aria-hidden="true"></canvas>
     <header class="s3d-head"><div><p class="kicker">${esc(t('s3d.title'))}</p><h2>${esc(env.place || '')}</h2>
-      <p class="s3d-size">${esc(t('s3d.size', { m: metres >= 1000 ? `${(metres / 1000).toLocaleString()} km` : `${metres} m` }))}</p></div>
+      <p class="s3d-size">${esc(t('s3d.size', { m: metres >= 1000 ? `${(metres / 1000).toLocaleString()} km` : `${metres} m` }))}<span class="s3d-bh" hidden> · ${esc(t('s3d.heights', { n: BUILDING_EXAGGERATION }))}</span></p></div>
       <button type="button" class="x" data-close aria-label="${esc(t('s3d.close'))}">×</button></header>
     <div class="s3d-labels"></div>
     <footer class="s3d-foot">
@@ -267,7 +291,7 @@ export function openStrata3d(env) {
   const labels = root.querySelector('.s3d-labels');
   labels.insertAdjacentHTML('beforeend', sheets.map((s, i) => {
     const name = env.layerName || ((o) => o.name);
-    const what = s.id === 'surface' ? [t('s3d.base'), ...s.layers.map(name), ...(env.reach ? [t('s3d.reach')] : [])] : s.layers.map(name);
+    const what = s.id === 'surface' ? [t('s3d.base'), t('s3d.buildings'), ...s.layers.map(name), ...(env.reach ? [t('s3d.reach')] : [])] : s.layers.map(name);
     return `<button type="button" class="s3d-label" data-i="${i}" style="--c:${hex(s.id)}" aria-pressed="false">
       <b><span aria-hidden="true">${names[s.id]?.emoji || ''}</span> ${esc(names[s.id]?.name || s.id)}</b><small>${what.map(esc).join(' · ')}</small><em></em></button>`;
   }).join(''));
@@ -290,6 +314,24 @@ export function openStrata3d(env) {
     },
   };
   sheets.forEach((s, i) => { labelEls[i].querySelector('em').textContent = t('s3d.loading'); fill(s, shEnv); });
+
+  // 3D buildings on the surface sheet: OpenStreetMap footprints, asked once per opening.
+  const surface = sheets.findIndex((s) => s.id === 'surface');
+  const blocks = { buf: null, count: 0, grow: 0, t0: 0 };
+  if (g?.bprog && surface >= 0) {
+    loadBuildings(box).then((list) => {
+      if (!open || open.root !== root) return;
+      const geo = extrudeBuildings(list, box);
+      const { gl } = g;
+      const put = (arr) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); return b; };
+      blocks.buf = { p: put(geo.pos), nrm: put(geo.nrm), tone: put(geo.tone) };
+      blocks.count = geo.count; blocks.t0 = performance.now();
+      const mapped = list.filter((b) => b.from !== 'typical').length;
+      labelEls[surface].title = t('s3d.buildings_note', { n: list.length.toLocaleString(), p: list.length ? Math.round((100 * mapped) / list.length) : 0 });
+      root.querySelector('.s3d-bh').hidden = false;
+      if (env.credit.osm) { credits.add(env.credit.osm); refreshCredit(); }
+    }).catch(() => { labelEls[surface].title = t('s3d.buildings_failed'); });
+  }
 
   // ---------- drawing ----------
   let shadowTex = null;
@@ -334,6 +376,24 @@ export function openStrata3d(env) {
       gl.uniform1f(loc.solid, 1); gl.uniform4f(loc.col, 0.92, 0.35, 0.05, 1); gl.uniform1f(loc.a, 1);
       gl.depthMask(true);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      // The buildings: solid, so drawn before the glass, growing out of the surface sheet when they arrive.
+      const sf = sheets[surface];
+      if (blocks.count && g.bprog && (state.focus < 0 || state.focus === surface)) {
+        blocks.grow = calm.matches ? 1 : Math.min(1, (performance.now() - blocks.t0) / 1100);
+        gl.useProgram(g.bprog);
+        gl.uniformMatrix4fv(g.bloc.m, false, vp);
+        gl.uniform1f(g.bloc.lift, sf.y + 0.002); gl.uniform1f(g.bloc.grow, ease(blocks.grow));
+        const [lo, hi] = dark.matches ? [[0.42, 0.37, 0.33], [0.88, 0.55, 0.38]] : [[0.97, 0.94, 0.89], [0.86, 0.56, 0.42]];
+        gl.uniform3fv(g.bloc.low, lo); gl.uniform3fv(g.bloc.high, hi);
+        gl.enableVertexAttribArray(2);
+        gl.bindBuffer(gl.ARRAY_BUFFER, blocks.buf.p); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, blocks.buf.nrm); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, blocks.buf.tone); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, blocks.count);
+        gl.disableVertexAttribArray(2);
+        gl.useProgram(g.prog);
+        gl.bindBuffer(gl.ARRAY_BUFFER, quad.uv); gl.vertexAttribPointer(loc.uv, 2, gl.FLOAT, false, 0, 0);
+      }
       // The sheets, farthest first, each with its shadow just below it.
       gl.depthMask(false);
       gl.uniform1f(loc.solid, 0);
@@ -415,12 +475,12 @@ export function openStrata3d(env) {
   function close() {
     cancelAnimationFrame(raf);
     document.removeEventListener('keydown', onKey);
-    if (g) { sheets.forEach((s) => g.gl.deleteTexture(s.tex)); g.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+    if (g) { sheets.forEach((s) => g.gl.deleteTexture(s.tex)); if (blocks.buf) Object.values(blocks.buf).forEach((b) => g.gl.deleteBuffer(b)); g.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
     root.remove();
     open = null;
     before?.focus?.();
   }
-  open = { close };
+  open = { close, root };
   raf = requestAnimationFrame(frame);
   root.querySelector('[data-close]').focus({ preventScroll: true });
   return open;
