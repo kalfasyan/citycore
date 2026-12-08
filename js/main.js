@@ -19,7 +19,8 @@ import { toGpx, fileNameFor } from '../lib/tracks.js';
 import { inPolygon } from '../lib/kml.js';
 import { saveFile } from './files.js';
 import { initMyRoutes, myRoutesHtml, bindMyRoutes, show as showMyRoutes, MY_LAYER, onMapTap, closeRoutePanels } from './myroutes.js';
-import { initEveryday, everydayCard, refreshEveryday, forgetCard, travelChanged, toggleScoreMap, scoreChipHtml, prefsHash, readPrefsHash, SCORE_LAYER } from './everyday.js';
+import { initEveryday, everydayCard, refreshEveryday, forgetCard, travelChanged, toggleScoreMap, scoreChipHtml, prefsHash, readPrefsHash, SCORE_LAYER, getGraph } from './everyday.js';
+import { walkshed, bands, layerStep, strataColor } from '../lib/walkshed.js';
 import { initLoops, loopsCard, forgetLoops, loopsTravelChanged } from './loops.js';
 import { initSheet } from './sheet.js';
 import { initQuickZoom, singleTap } from './gestures.js';
@@ -451,7 +452,7 @@ let find = null; // the search box (js/find.js), set once it is ready
 const { showLegend, renderLegends, updateZoomNotes, setLegendsMin } = initLegendPanel({
   map, state, satLegend, removeItem, focusPoint, setFocus, activeItems, onMapHtml, reachTitle,
   // Defined further down: read them when the key is drawn, not now.
-  isBooting: () => booting, isPhone: () => isPhone(), hasReachArea: () => !!reach.area,
+  isBooting: () => booting, isPhone: () => isPhone(), hasReachArea: () => (usingShed() ? 'streets' : !!reach.area),
 });
 
 // ---------- home prices by municipality (choropleth) ----------
@@ -774,23 +775,102 @@ function travelLabel(d) {
   return `${metres(d)} · ${mins} min ${profile.id === 'walk' ? 'walk' : profile.label}`;
 }
 
-// What the map knows about the reach of the current spot. `area` is the street-following shape
-// from the routing service once it has answered; until then (or if it can't) the circle stands in.
-const reach = { area: null, status: 'circle', key: '' };
+// What the map knows about the reach of the current spot. Walking and cycling use the street graph
+// saved with the site (lib/walkshed.js): one search per spot and mode, every street coloured by the
+// minute you reach it, and the time slider only regroups what is already worked out (status
+// 'graph'). Wheelchair and car, or a city with no saved graph, ask the routing service for a
+// street-following `area`; until it answers (or if it can't) the circle stands in.
+const reach = { area: null, status: 'circle', key: '', shed: null, shedKey: '', graph: null, snaps: new Map() };
 let reachArea = null;
+let shedLayer = null;
 let reachTimer = 0;
 const reachKey = () => `${state.point?.lat},${state.point?.lon},${state.reach.profile.id},${state.reach.value}`;
-const inReach = (pt, d) => (reach.area ? insideArea(pt, reach.area) : d <= reachMetres());
+// Profiles drawn from the saved graph, and which of its two networks each uses. Wheelchairs need to
+// know about steps, which the saved graph does not keep, so they stay with the routing service.
+const LOCAL_MODE = { walk: 'walk', slow: 'walk', bike: 'bike' };
+const shedKeyNow = () => {
+  const mode = LOCAL_MODE[state.reach.profile.id];
+  return state.point && mode ? `${state.point.lat},${state.point.lon},${mode},${state.reach.profile.kmh}` : '';
+};
+const usingShed = () => reach.status === 'graph' && reach.shed && reach.shedKey === shedKeyNow();
+// Metres along the streets from the spot to a point, when the graph has the answer (null when the
+// point is too far from any street to tell).
+function streetMetres(pt) {
+  const k = `${pt.lat},${pt.lon}`;
+  let s = reach.snaps.get(k);
+  if (s === undefined) { s = reach.graph.snap(pt.lat, pt.lon, reach.shed.mode, 150); reach.snaps.set(k, s); }
+  return s ? reach.graph.reach(reach.shed.tree, s) : null;
+}
+// Along the streets when the graph has the answer; otherwise inside the area, or the circle.
+function inReach(pt, d) {
+  if (usingShed()) {
+    const m = streetMetres(pt);
+    return m != null ? m <= reachMetres() : d <= reachMetres();
+  }
+  return reach.area ? insideArea(pt, reach.area) : d <= reachMetres();
+}
+
+// The reach as a core sample: the time split into a few even layers, each one shade of violet,
+// deepest where you stand. A thin halo under every layer leaves a pale seam where one layer meets
+// the next. A new spot is "drilled" layer by layer, outward; moving the slider redraws at once.
+const shedRenderer = L.canvas({ padding: 0.3 });
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let drillTimers = [];
+function shedLayers() {
+  const { profile, value } = state.reach;
+  const step = layerStep(value);
+  const groups = bands(reach.shed, (profile.kmh * 1000) / 60, value, step);
+  return { step, groups, n: groups.length };
+}
+function drawShed() {
+  drillTimers.forEach(clearTimeout); drillTimers = [];
+  if (shedLayer) { map.removeLayer(shedLayer); shedLayer = null; }
+  if (!usingShed()) return;
+  const { groups, n } = shedLayers();
+  const halo = getComputedStyle(document.documentElement).getPropertyValue('--panel').trim() || '#fffdf9';
+  shedLayer = L.layerGroup().addTo(map);
+  const group = shedLayer;
+  groups.forEach((b, i) => {
+    if (!b.lines.length) return;
+    const add = () => {
+      if (shedLayer !== group) return;
+      L.polyline(b.lines, { renderer: shedRenderer, color: halo, weight: 7, opacity: 0.85, lineCap: 'butt', interactive: false }).addTo(group);
+      L.polyline(b.lines, { renderer: shedRenderer, color: strataColor(i, n), weight: 4, opacity: 1, lineCap: 'round', interactive: false }).addTo(group);
+    };
+    if (reach.fresh && !calm.matches) drillTimers.push(setTimeout(add, 140 * i)); else add();
+  });
+  reach.fresh = false;
+}
+// The layers as a column in the panel: per layer, its minutes, how many kinds of everyday place
+// you first reach in it, and how much street it adds.
+function coreColumnHtml() {
+  const { profile } = state.reach;
+  const perMin = (profile.kmh * 1000) / 60;
+  const { step, groups, n } = shedLayers();
+  const first = new Array(n).fill(0);
+  const rows = nearestRows();
+  for (const { best } of rows) {
+    const m = streetMetres(best);
+    if (m == null || m > reachMetres()) continue;
+    first[Math.min(n - 1, Math.floor(m / perMin / step))]++;
+  }
+  const drill = reach.drilled !== reach.shedKey && !calm.matches;
+  reach.drilled = reach.shedKey;
+  return `<ol class="reach-core${drill ? ' drill' : ''}">${groups.map((b, i) => `<li style="--c:${strataColor(i, n)};--n:${i}"><i aria-hidden="true"></i>
+    <span><b>${b.minute}–${b.minute + step} min</b>${rows.length ? ` · ${esc(t('reach.layer_places', { n: first[i] }))}` : ''}</span>
+    <span class="km">${esc(t('reach.layer_street', { km: (b.metres / 1000).toFixed(1) }))}</span></li>`).join('')}</ol>`;
+}
 
 const RING = { color: '#8b5cf6', weight: 2, dashArray: '2 8', lineCap: 'round', fillColor: '#8b5cf6', fillOpacity: 0.05, interactive: false };
 function drawReach() {
   const p = state.point;
   if (!p) return;
   if (reachArea) { map.removeLayer(reachArea); reachArea = null; }
+  drawShed();
   if (reach.area) {
     reachArea = L.polygon(reach.area, { color: '#8b5cf6', weight: 2, lineJoin: 'round', fillColor: '#8b5cf6', fillOpacity: 0.1, interactive: false }).addTo(map);
   }
-  const ringStyle = reach.area ? { ...RING, opacity: 0.35, fillOpacity: 0 } : RING;
+  const ringStyle = reach.area || usingShed() ? { ...RING, opacity: 0.35, fillOpacity: 0 } : RING;
   if (walkRing) walkRing.setLatLng([p.lat, p.lon]).setRadius(reachMetres()).setStyle(ringStyle);
   else walkRing = L.circle([p.lat, p.lon], { ...ringStyle, radius: reachMetres() }).addTo(map);
   renderLegends();
@@ -804,10 +884,42 @@ function updateReach() {
   reach.area = null;
   reach.key = reachKey();
   const { profile, value } = state.reach;
+  const mode = LOCAL_MODE[profile.id];
+  if (p && mode && reach.shed && reach.shedKey === shedKeyNow()) {
+    // Same spot and mode: only the minutes changed, so regroup what is already worked out.
+    reach.status = 'graph';
+    drawReach();
+    refreshNearby();
+    return;
+  }
   reach.status = profile.costing ? 'loading' : 'circle';
   drawReach();
   refreshNearby();
   if (!p || !profile.costing) return;
+  if (mode) { localReach(p, profile, mode); return; }
+  askRoutingService(p, profile, value);
+}
+// One search of the saved graph from the spot, out to the longest time the slider offers. With no
+// graph, or a spot too far from any street, the routing service answers instead.
+function localReach(p, profile, mode) {
+  const sk = shedKeyNow();
+  getGraph().then((g) => {
+    if (sk !== shedKeyNow()) return;
+    const s = g && g.snap(p.lat, p.lon, mode, 300);
+    if (!s) { askRoutingService(p, profile, state.reach.value); return; }
+    const perMin = (profile.kmh * 1000) / 60;
+    // Pieces of about 15 seconds of travel: fine enough for smooth colours, few enough to draw fast.
+    reach.fresh = true;
+    reach.shed = walkshed(g, s, mode, Math.max(...TRAVEL_MINUTES) * perMin, Math.max(15, perMin / 4));
+    reach.graph = g;
+    reach.shedKey = sk;
+    reach.snaps = new Map();
+    reach.status = 'graph';
+    drawReach();
+    refreshNearby();
+  }).catch(() => { if (sk === shedKeyNow()) askRoutingService(p, profile, state.reach.value); });
+}
+function askRoutingService(p, profile, value) {
   const key = reach.key;
   reachTimer = setTimeout(() => {
     isochrone(p.lat, p.lon, profile, value).then((area) => {
@@ -845,6 +957,12 @@ function reachNoteHtml() {
   const r = `about ${metres(reachMetres())}`;
   if (profile.id === 'dist') return `📏 A plain circle of ${metres(reachMetres())} around the spot.`;
   const p = state.point;
+  if (usingShed()) {
+    const osm = `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (<a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">fix the map</a>)`;
+    return `⛏️ ${esc(t('reach.streets_note', { how: profile.label, kmh: profile.kmh, step: layerStep(state.reach.value) }))}
+      ${coreColumnHtml()}
+      <small>${esc(t('reach.streets_source'))} ${osm}</small>`;
+  }
   const src = `<a href="${esc(SOURCES.valhalla.url)}" target="_blank" rel="noopener">Valhalla by FOSSGIS</a> on <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> data (<a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">fix the map</a>) · <a href="${esc(isochroneUrl(p.lat, p.lon, profile, state.reach.value))}" target="_blank" rel="noopener">raw answer ↗</a>`;
   if (reach.status === 'streets') return `🛣️ The shaded area follows real streets and paths ${esc(profile.label)} (${profile.kmh} km/h). The faint circle is the straight-line ${r}.<br><small>${src}</small>`;
   if (reach.status === 'loading') return `⏳ Working out which streets you can reach… Meanwhile the dotted circle shows a straight-line estimate (${r} at ${profile.kmh} km/h).`;
@@ -882,6 +1000,16 @@ function nearRow(key, icon, name, best, color, i, aria) {
         <span><span class="what"><b>${esc(name)}</b>${best.name ? ` · ${esc(best.name)}` : ''}</span>
         <span class="walk"><span class="meter"><i style="width:${Math.min(100, (best.d / R) * 100)}%"></i></span>${travelLabel(best.d)}</span></span></li>`;
 }
+// The nearest place of every kind to the spot, as the crow flies, nearest first.
+function nearestRows() {
+  if (!places || !nearbyCards.nb) return [];
+  const here = { lat: nearbyCards.lat, lon: nearbyCards.lon };
+  return PLACES.map((pl) => {
+    let best = null;
+    for (const pt of places[pl.id] || []) { const d = distance(here, pt); if (!best || d < best.d) best = { ...pt, d }; }
+    return { pl, best };
+  }).filter((r) => r.best).sort((a, b) => a.best.d - b.best.d);
+}
 function refreshNearby() {
   const head = $('#st-nearby header');
   if (head) {
@@ -897,11 +1025,7 @@ function refreshNearby() {
   const { lat, lon } = nearbyCards;
   const here = { lat, lon };
   if (nearbyCards.nb && places) {
-    const rows = PLACES.map((pl) => {
-      let best = null;
-      for (const pt of places[pl.id] || []) { const d = distance(here, pt); if (!best || d < best.d) best = { ...pt, d }; }
-      return { pl, best };
-    }).filter((r) => r.best).sort((a, b) => a.best.d - b.best.d);
+    const rows = nearestRows();
     const close = rows.filter((r) => inReach(r.best, r.best.d)).length;
     for (const { pl, best } of rows) nearbyCards.targets.set(`p:${pl.id}`, { icon: pl.icon, color: pl.color, kind: one(tn(pl.name)), best, osm: best.osm });
     // The closest few first; the rest fold out, so a phone shows what is near without scrolling past 28 rows.
@@ -1255,6 +1379,7 @@ function closeCore() {
   if (marker) { map.removeLayer(marker); marker = null; }
   if (walkRing) { map.removeLayer(walkRing); walkRing = null; }
   if (reachArea) { map.removeLayer(reachArea); reachArea = null; }
+  if (shedLayer) { map.removeLayer(shedLayer); shedLayer = null; }
   forgetCard();
   forgetLoops();
   clearTimeout(reachTimer);

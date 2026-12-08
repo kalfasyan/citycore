@@ -1,0 +1,91 @@
+// How far you get in N minutes along the streets (lib/walkshed.js): one search, many time budgets.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildGraph, Graph } from '../lib/graph.js';
+import { walkshed, bands, layerStep, strataColor, STRATA } from '../lib/walkshed.js';
+
+// A 4 x 4 grid of streets about 111 m apart north-south and 105 m east-west (as in graph.test.js).
+const LAT0 = 50.87; const LON0 = 4.70; const DLON = 0.0015;
+const nid = (i, j) => 1000 + i * 10 + j;
+function grid() {
+  const els = [];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) els.push({ type: 'node', id: nid(i, j), lat: LAT0 + i * 0.001, lon: LON0 + j * DLON });
+  let w = 1;
+  for (let i = 0; i < 4; i++) els.push({ type: 'way', id: w++, nodes: [0, 1, 2, 3].map((j) => nid(i, j)), tags: { highway: 'residential' } });
+  for (let j = 0; j < 4; j++) els.push({ type: 'way', id: w++, nodes: [0, 1, 2, 3].map((i) => nid(i, j)), tags: { highway: 'residential' } });
+  return els;
+}
+const g = new Graph(buildGraph(grid(), { minEdges: 1 }));
+const start = g.snap(LAT0, LON0, 'walk'); // the south-west corner
+const linesOf = (bs) => bs.flatMap((b) => b.lines);
+const length = (line) => {
+  const [[a, b], [c, d]] = line;
+  return Math.hypot((d - b) * 111320 * Math.cos(a * Math.PI / 180), (c - a) * 110540);
+};
+
+test('every piece knows how far it is from the start, and none is beyond the limit', () => {
+  const shed = walkshed(g, start, 'walk', 250, 20);
+  assert.ok(shed.n > 0);
+  for (let i = 0; i < shed.n; i++) {
+    const near = Math.min(shed.m[2 * i], shed.m[2 * i + 1]);
+    assert.ok(near <= 250, `piece ${i} starts ${near} m away`);
+    assert.ok(Math.abs(shed.m[2 * i] - shed.m[2 * i + 1]) <= 21, 'pieces are about 20 m long');
+  }
+});
+
+test('more minutes reach more street, without searching again', () => {
+  const shed = walkshed(g, start, 'walk', 800, 20);
+  const perMin = 80; // 4.8 km/h
+  const total = (min) => linesOf(bands(shed, perMin, min)).reduce((s, l) => s + length(l), 0);
+  const two = total(2); const five = total(5);
+  assert.ok(two > 0 && five > two, `${two} m in 2 min, ${five} m in 5 min`);
+  // From a corner, 2 minutes is 160 m. East: 105 m to the first crossing, then 55 m on and 55 m
+  // north (215 m). North: 111 m, then 49 m on and 49 m east (209 m). About 424 m of street in all.
+  assert.ok(Math.abs(two - 424) < 15, `about 424 m of street in 2 minutes, got ${two}`);
+});
+
+test('pieces are grouped by the minute they are reached, cut where the time runs out', () => {
+  const shed = walkshed(g, start, 'walk', 800, 20);
+  const bs = bands(shed, 80, 3);
+  assert.deepEqual(bs.map((b) => b.minute), [0, 1, 2]);
+  assert.ok(bs.every((b) => b.lines.length > 0));
+  // Nothing drawn is further from the corner than 240 m in a straight line (3 min at 80 m/min).
+  for (const [, [lat, lon]] of linesOf(bs)) {
+    const d = Math.hypot((lon - LON0) * 111320 * Math.cos(LAT0 * Math.PI / 180), (lat - LAT0) * 110540);
+    assert.ok(d <= 241, `${d} m from the start`);
+  }
+});
+
+test('the time budget never reaches past what was searched', () => {
+  const shed = walkshed(g, start, 'walk', 100, 20);
+  const far = linesOf(bands(shed, 80, 30)).reduce((s, l) => s + length(l), 0);
+  assert.ok(far < 210, `limited to 100 m out along two streets, got ${far}`);
+});
+
+test('the time splits into a few even layers on whole minutes', () => {
+  assert.equal(layerStep(5), 1);
+  assert.equal(layerStep(10), 2);
+  assert.equal(layerStep(15), 3);
+  assert.equal(layerStep(20), 5);
+  assert.equal(layerStep(30), 10);
+  for (const m of [5, 10, 15, 20, 30]) assert.ok(m / layerStep(m) <= 5 && m % layerStep(m) === 0);
+});
+
+test('layers group the pieces and add up the street in each', () => {
+  const shed = walkshed(g, start, 'walk', 800, 20);
+  const perMin = 80;
+  const layers = bands(shed, perMin, 6, 2);
+  assert.deepEqual(layers.map((b) => b.minute), [0, 2, 4]);
+  // The street in the layers together is the street of the per-minute grouping.
+  const sum = (bs) => bs.reduce((s, b) => s + b.metres, 0);
+  assert.ok(Math.abs(sum(layers) - sum(bands(shed, perMin, 6, 1))) < 1);
+  // The first layer (2 min, 160 m out) holds the 424 m of street worked out above.
+  assert.ok(Math.abs(layers[0].metres - 424) < 15, `${layers[0].metres}`);
+});
+
+test('layer colours run from deep at the spot to pale at the edge', () => {
+  assert.equal(strataColor(0, 4), STRATA[1]);
+  assert.equal(strataColor(3, 4), STRATA[STRATA.length - 1]);
+  const n = 5; const cs = Array.from({ length: n }, (_, i) => strataColor(i, n));
+  assert.equal(new Set(cs).size, n, 'every layer has its own shade');
+});

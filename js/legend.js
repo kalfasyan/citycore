@@ -8,6 +8,7 @@
 
 import { CITY } from './config.js';
 import { esc } from './dom.js';
+import { strataColor } from '../lib/walkshed.js';
 
 // kind: 'fill' (default), 'hatch' (diagonal lines over the fill), 'grid' (thin squares), 'dots', 'cross',
 // 'line', 'dash' (dotted line), 'up' / 'down' / 'diamond' / 'dot' (point symbols), 'outline'.
@@ -34,12 +35,14 @@ export const LEGENDS = {
 
 // Things the app itself draws on the map.
 // `reach` describes the reach drawn around a picked spot: its title (such as "Within a 15-minute
-// walk") and whether the street-following area has arrived.
+// walk") and whether the street-following area has arrived (true), or the streets are coloured
+// in layers of time from the saved graph ('streets').
 export function mapSymbols(reach) {
   return [
     ...(reach ? [
       { kind: 'pin', label: 'The spot you picked' },
-      ...(reach.area ? [{ kind: 'fill', c: '#8b5cf6', o: 0.25, s: '#8b5cf6', label: `${reach.title}, following the streets` }] : []),
+      ...(reach.area === 'streets' ? [{ kind: 'line', c: `linear-gradient(90deg,${[0, 1, 2, 3].map((i) => `${strataColor(i, 4)} ${i * 25}% ${(i + 1) * 25}%`).join(',')})`, label: `${reach.title}: streets in layers of time, deepest nearest` }] : []),
+      ...(reach.area && reach.area !== 'streets' ? [{ kind: 'fill', c: '#8b5cf6', o: 0.25, s: '#8b5cf6', label: `${reach.title}, following the streets` }] : []),
       { kind: 'ring', c: '#8b5cf6', label: `${reach.title}, as the crow flies` },
     ] : []),
     { kind: 'dash', c: '#ea580c', label: `${CITY.name} city limits` },
