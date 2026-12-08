@@ -815,6 +815,9 @@ function inReach(pt, d) {
 // the next. A new spot is "drilled" layer by layer, outward; moving the slider redraws at once.
 const shedRenderer = L.canvas({ padding: 0.3 });
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+// The layer colours follow the light or dark look (lib/walkshed.js LAYER_COLORS).
+const darkLook = matchMedia('(prefers-color-scheme: dark)');
+darkLook.addEventListener('change', () => { if (usingShed()) { drawReach(); refreshNearby(); } });
 let drillTimers = [];
 function shedLayers() {
   const { profile, value } = state.reach;
@@ -835,7 +838,7 @@ function drawShed() {
     const add = () => {
       if (shedLayer !== group) return;
       L.polyline(b.lines, { renderer: shedRenderer, color: halo, weight: 7, opacity: 0.85, lineCap: 'butt', interactive: false }).addTo(group);
-      L.polyline(b.lines, { renderer: shedRenderer, color: strataColor(i, n), weight: 4, opacity: 1, lineCap: 'round', interactive: false }).addTo(group);
+      L.polyline(b.lines, { renderer: shedRenderer, color: strataColor(i, n, darkLook.matches), weight: 4, opacity: 1, lineCap: 'round', interactive: false }).addTo(group);
     };
     if (reach.fresh && !calm.matches) drillTimers.push(setTimeout(add, 140 * i)); else add();
   });
@@ -856,7 +859,7 @@ function coreColumnHtml() {
   }
   const drill = reach.drilled !== reach.shedKey && !calm.matches;
   reach.drilled = reach.shedKey;
-  return `<ol class="reach-core${drill ? ' drill' : ''}">${groups.map((b, i) => `<li style="--c:${strataColor(i, n)};--n:${i}"><i aria-hidden="true"></i>
+  return `<ol class="reach-core${drill ? ' drill' : ''}">${groups.map((b, i) => `<li style="--c:${strataColor(i, n, darkLook.matches)};--n:${i}"><i aria-hidden="true"></i>
     <span><b>${b.minute}–${b.minute + step} min</b>${rows.length ? ` · ${esc(t('reach.layer_places', { n: first[i] }))}` : ''}</span>
     <span class="km">${esc(t('reach.layer_street', { km: (b.metres / 1000).toFixed(1) }))}</span></li>`).join('')}</ol>`;
 }

@@ -565,7 +565,7 @@
   "near.no_routes": "Aucune route balisée cartographiée près d’ici.",
   "reach.change": "Changer",
   "reach.aria": "Jusqu’où chercher",
-  "reach.streets_note": "Chaque rue que vous atteignez {how} ({kmh} km/h), forée en couches de {step} min : la plus foncée là où vous êtes, la plus pâle au bord. Le cercle pâle est la distance à vol d’oiseau.",
+  "reach.streets_note": "Chaque rue que vous atteignez {how} ({kmh} km/h), forée en couches de {step} min : plus marquée là où vous êtes, s’estompant vers le bord. Le cercle pâle est la distance à vol d’oiseau.",
   "reach.layer_places": "+{n} types de lieu",
   "reach.layer_street": "{km} km de rues",
   "reach.streets_source": "Calculé dans votre navigateur à partir du plan des rues enregistré avec ce site :",

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildGraph, Graph } from '../lib/graph.js';
-import { walkshed, bands, layerStep, strataColor, STRATA } from '../lib/walkshed.js';
+import { walkshed, bands, layerStep, strataColor, LAYER_COLORS, LAYER_PICK } from '../lib/walkshed.js';
 
 // A 4 x 4 grid of streets about 111 m apart north-south and 105 m east-west (as in graph.test.js).
 const LAT0 = 50.87; const LON0 = 4.70; const DLON = 0.0015;
@@ -83,9 +83,60 @@ test('layers group the pieces and add up the street in each', () => {
   assert.ok(Math.abs(layers[0].metres - 424) < 15, `${layers[0].metres}`);
 });
 
-test('layer colours run from deep at the spot to pale at the edge', () => {
-  assert.equal(strataColor(0, 4), STRATA[1]);
-  assert.equal(strataColor(3, 4), STRATA[STRATA.length - 1]);
-  const n = 5; const cs = Array.from({ length: n }, (_, i) => strataColor(i, n));
-  assert.equal(new Set(cs).size, n, 'every layer has its own shade');
+test('layer colours run from the spot to the edge, in both looks', () => {
+  for (const look of ['light', 'dark']) {
+    const dark = look === 'dark';
+    assert.equal(strataColor(0, 4, dark), LAYER_COLORS[look][0]);
+    assert.equal(strataColor(3, 4, dark), LAYER_COLORS[look].at(-1));
+    for (const n of [3, 4, 5]) assert.equal(new Set(Array.from({ length: n }, (_, i) => strataColor(i, n, dark))).size, n);
+  }
+});
+
+// ---------- colour-blind check (the same maths as the palette was chosen with) ----------
+const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+const unlin = (v) => { v = Math.max(0, Math.min(1, v)); return Math.round((v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055) * 255); };
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+// Machado, Oliveira & Fernandes (2009), linear RGB, severity 1.0 (full) and 0.6 (mild).
+const MACHADO = {
+  'protanopia': [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+  'mild protanopia': [[0.385450, 0.769005, -0.154455], [0.100526, 0.829802, 0.069673], [-0.007442, -0.022190, 1.029632]],
+  'deuteranopia': [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]],
+  'mild deuteranopia': [[0.498864, 0.674741, -0.173605], [0.205199, 0.754872, 0.039929], [-0.011131, 0.030969, 0.980162]],
+  'tritanopia': [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]],
+  'mild tritanopia': [[1.104996, -0.046633, -0.058363], [-0.032137, 0.971635, 0.060503], [0.001336, 0.317922, 0.680742]],
+};
+const seen = (h, m) => { const c = rgb(h).map(lin); return m ? m.map((row) => unlin(row[0] * c[0] + row[1] * c[1] + row[2] * c[2])) : rgb(h); };
+function oklab([r, g, b]) {
+  [r, g, b] = [r, g, b].map(lin);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+const lum = (h) => { const [r, g, b] = rgb(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+// The halo each look draws under the streets: --panel in css/style.css.
+const HALO = { light: '#fffdf9', dark: '#211a13' };
+
+test('neighbouring layers stay apart for colour-blind people too', () => {
+  for (const look of ['light', 'dark']) {
+    for (const [who, m] of [['normal vision', null], ...Object.entries(MACHADO)]) {
+      const pal = LAYER_COLORS[look].map((h) => oklab(seen(h, m)));
+      for (const pick of Object.values(LAYER_PICK)) {
+        for (let i = 1; i < pick.length; i++) {
+          const d = Math.hypot(...pal[pick[i]].map((v, k) => v - pal[pick[i - 1]][k]));
+          assert.ok(d >= 0.07, `${look} look, ${who}: layers ${pick[i - 1]} and ${pick[i]} are only ${d.toFixed(3)} apart`);
+        }
+      }
+      // Lightness alone keeps the order, whatever colours someone sees.
+      const L = pal.map((p) => p[0]);
+      assert.ok(L.every((v, i) => !i || (look === 'light' ? v > L[i - 1] : v < L[i - 1])), `${look} look, ${who}: lightness out of order`);
+    }
+  }
+});
+
+test('every layer stands out from the halo under it (3:1, as for graphics)', () => {
+  for (const look of ['light', 'dark']) {
+    for (const h of LAYER_COLORS[look]) assert.ok(contrast(h, HALO[look]) >= 3, `${look} look: ${h} is only ${contrast(h, HALO[look]).toFixed(2)}:1`);
+  }
 });
