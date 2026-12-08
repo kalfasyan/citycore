@@ -1,7 +1,22 @@
 /* The core sample in 3D (js/strata3d.js, js/strata3d-view.js): floating sheets over a warm, softly lit
    backdrop. Loaded by js/strata3d.js only when the feature is on (SITE.features.strata3d). */
-#core-3d { margin: 4px 0 0 auto; padding: 7px 12px; font-size: 13px; box-shadow: none; flex-shrink: 0; cursor: pointer; color: var(--ink); }
-#core-score:not([hidden]) + #core-3d { margin-left: 0; }
+/* The button: its own row in the core sample, between the progress bar and the strata chips. */
+#core-3d {
+  display: flex; align-items: center; gap: 10px; width: calc(100% - 40px); margin: 2px 20px 10px; padding: 7px 14px 7px 10px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--panel-2); color: var(--ink);
+  font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer;
+  transition: transform .2s var(--ease-bounce), box-shadow .2s, border-color .2s;
+}
+#core-3d svg { flex: none; }
+#core-3d span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#core-3d i { font-style: normal; color: var(--accent); transition: transform .2s; }
+#core-3d:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); box-shadow: var(--shadow); }
+#core-3d:hover i { transform: translateX(3px); }
+#core-3d:active { transform: scale(.99); }
+#core-3d:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#core-3d:disabled { opacity: .6; cursor: progress; }
+body.core-min #core-3d { display: none; }
+@media (max-width: 640px) { #core-3d { margin-bottom: 8px; padding: 6px 12px 6px 8px; font-size: 13.5px; } }
 #s3d {
   position: fixed; inset: 0; z-index: 2000; overflow: hidden; color: var(--ink);
   background: radial-gradient(120% 90% at 50% 38%, #fffaf2 0%, #f6ead9 55%, #ead8c1 100%);

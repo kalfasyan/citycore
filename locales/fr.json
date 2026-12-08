@@ -617,7 +617,7 @@
   "cat.vet": "Vétérinaires",
   "cat.dog_park": "Parcs à chiens",
   "zoning.superseded": "Un plan plus récent couvre aussi cet endroit ({layer}, plus bas). Là où il est en vigueur (pas un projet), ses prescriptions remplacent cette zone des années 1970.",
-  "s3d.open": "3D",
+  "s3d.open": "Voir les couches empilées en 3D",
   "s3d.open_title": "Voir les couches de cet endroit empilées en 3D",
   "s3d.title": "Échantillon en 3D",
   "s3d.size": "{m} × {m} autour de l’endroit",

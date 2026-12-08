@@ -35,19 +35,23 @@ function loadView() {
   return view;
 }
 
+// A small stack of tilted sheets in the strata's colours: the button's picture of what it opens.
+const ICON = `<svg viewBox="0 0 28 24" width="28" height="24" aria-hidden="true">${['sky', 'surface', 'water', 'underground'].map((id, i) =>
+  `<path d="M14 ${2 + i * 5} L26 ${6 + i * 5} L14 ${10 + i * 5} L2 ${6 + i * 5} Z" fill="var(--${id})" fill-opacity="${i ? 0.85 : 0.6}" stroke="var(--panel)" stroke-width="1"/>`).join('')}</svg>`;
+
 /**
- * Adds the 3D button to `head` (the core sample's header). `spot()` returns what the view needs for
- * the spot on screen (see openStrata3d in js/strata3d-view.js), or null when there is none.
+ * Adds the 3D button to the core sample `panel`, on its own row between the progress bar and the
+ * strata chips. `spot()` returns what the view needs for the spot on screen (see openStrata3d in
+ * js/strata3d-view.js), or null when there is none.
  */
-export function initStrata3d({ head, spot }) {
-  if (!head || head.querySelector('#core-3d')) return;
+export function initStrata3d({ panel, spot }) {
+  if (!panel || panel.querySelector('#core-3d')) return;
   const btn = document.createElement('button');
-  btn.id = 'core-3d'; btn.type = 'button'; btn.className = 'pill';
+  btn.id = 'core-3d'; btn.type = 'button';
   btn.title = t('s3d.open_title');
-  btn.innerHTML = `<span aria-hidden="true">🧊</span> <b></b>`;
-  btn.querySelector('b').textContent = t('s3d.open');
-  // Next to the score, before the close button.
-  head.insertBefore(btn, head.querySelector('#core-close'));
+  btn.innerHTML = `${ICON}<span></span><i aria-hidden="true">→</i>`;
+  btn.querySelector('span').textContent = t('s3d.open');
+  panel.insertBefore(btn, panel.querySelector('#core-nav'));
   addStyles(); // early (they are small), so the button looks right before the first press
   btn.addEventListener('click', async () => {
     const env = spot();

@@ -617,7 +617,7 @@
   "cat.vet": "Dierenartsen",
   "cat.dog_park": "Hondenweides",
   "zoning.superseded": "Een recenter plan dekt deze plek ook ({layer}, verderop). Waar dat van kracht is (geen ontwerp), vervangen de voorschriften ervan deze zone uit de jaren 1970.",
-  "s3d.open": "3D",
+  "s3d.open": "Bekijk de lagen gestapeld in 3D",
   "s3d.open_title": "Bekijk de lagen van deze plek gestapeld in 3D",
   "s3d.title": "Kernmonster in 3D",
   "s3d.size": "{m} × {m} rond de plek",

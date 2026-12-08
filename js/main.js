@@ -1419,7 +1419,7 @@ $('#core-close').addEventListener('click', closeCore);
 // >>> strata3d: the core sample in 3D, an optional feature (js/strata3d.js says how to remove it).
 // It only needs to know what the map shows at the spot; everything else lives in its own files.
 if (SITE.features?.strata3d) {
-  import('./strata3d.js').then(({ initStrata3d }) => initStrata3d({ head: $('.core-head'), spot: strata3dSpot })).catch(() => { /* the map works without it */ });
+  import('./strata3d.js').then(({ initStrata3d }) => initStrata3d({ panel: $('#core'), spot: strata3dSpot })).catch(() => { /* the map works without it */ });
 }
 function strata3dSpot() {
   if (!state.point) return null;

@@ -617,7 +617,7 @@
   "cat.vet": "Vets",
   "cat.dog_park": "Dog parks",
   "zoning.superseded": "A newer plan also covers this spot ({layer}, further down). Where it is in force (not a draft), its rules replace this 1970s zone.",
-  "s3d.open": "3D",
+  "s3d.open": "See the layers stacked in 3D",
   "s3d.open_title": "See this spot's layers stacked in 3D",
   "s3d.title": "Core sample in 3D",
   "s3d.size": "{m} × {m} around the spot",
