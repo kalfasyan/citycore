@@ -633,6 +633,7 @@
   "s3d.credit": "Kaartgegevens:",
   "s3d.buildings": "3D-gebouwen",
   "s3d.heights": "gebouwhoogtes ×{n}",
-  "s3d.buildings_note": "{n} gebouwen uit OpenStreetMap; {p}% heeft een ingetekende hoogte of aantal verdiepingen, de rest krijgt een gebruikelijke hoogte voor zijn soort.",
-  "s3d.buildings_failed": "De gebouwen konden nu niet uit OpenStreetMap geladen worden."
+  "s3d.buildings_note": "{n} gebouwen; {p}% heeft een gemeten hoogte of aantal verdiepingen (Overture Maps en OpenStreetMap), de rest krijgt een gebruikelijke hoogte voor zijn soort.",
+  "s3d.buildings_failed": "De gebouwen konden nu niet geladen worden: de servers van OpenStreetMap zijn bezet. Probeer later opnieuw.",
+  "s3d.buildings_none": "nu geen gebouwen"
 }
