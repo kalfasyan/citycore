@@ -476,9 +476,23 @@ export const OVERLAYS = [
   // being drafted ("zowel de definitief goedgekeurde als diegene in opmaak"), and municipal RUPs
   // only once the municipality has uploaded them: the card shows each plan's own fields, phase
   // included, and says so. No fields listed: the publisher's attribute names are shown as they come.
+  // Fields as DSI answers them (seen live in a core sample at Mollekensstraat, Herent, 2026-12-08):
+  // dossiertype (gewRUP, gemRUP…), algplanid (the plan's id in the plan register), naam, fase, svid
+  // (the rule's id), svnr (the article). Phase codes from the Flemish government's code list for plan
+  // status, in the order of the RUP procedure: start, plenary meeting, scoping, provisional adoption,
+  // definitive adoption, decision to approve, after-track (publication and appeals).
   { id: 'plans', group: 'rules', name: 'Newer zoning plans (BPA and RUP)', kind: 'wms', source: 'omgeving', legend: KEYS.plans,
     url: MERCATOR, layer: 'lu:lu_bpa_gv,lu:lu_gewrup_gv,lu:lu_prorup_gv,lu:lu_gemrup_gv', opacity: 0.55, query: true,
-    explain: 'Where a newer plan replaces the 1970s gewestplan: special plans (BPA) and regional, provincial and municipal spatial implementation plans (RUP), from the DSI platform. These layers also hold plans still being drafted, so check the phase of the plan shown here; municipal plans appear once the municipality has uploaded them. Several plans can apply on top of each other. Not legally binding: for certainty, ask the city\'s planning department or look the plan up on the DSI platform.' },
+    plan: {
+      name: 'naam', kind: 'dossiertype', phase: 'fase', article: 'svnr', id: 'algplanid', rule: 'svid',
+      kinds: { gewrup: 'regional RUP (Flemish government)', prorup: 'provincial RUP', provrup: 'provincial RUP', gemrup: 'municipal RUP', bpa: 'special plan (BPA)', apa: 'general plan (APA)' },
+      phases: {
+        ST: ['being drafted: started, not in force', 'draft'], PV: ['being drafted: plenary meeting, not in force', 'draft'],
+        SP: ['being drafted: scoping, not in force', 'draft'], VV: ['draft: provisionally adopted, not in force yet', 'draft'],
+        DV: ['definitively adopted', 'adopted'], BG: ['approved', 'approved'], NA: ['approved (after-track: publication and appeals)', 'approved'],
+      },
+    },
+    explain: 'Where a newer plan replaces the 1970s gewestplan: special plans (BPA) and regional, provincial and municipal spatial implementation plans (RUP), from the DSI platform. These layers also hold plans still being drafted: drafts are listed last and marked ✏️, and are not in force; municipal plans appear once the municipality has uploaded them. Several plans can apply on top of each other. Not legally binding: for certainty, ask the city\'s planning department or look the plan up on the DSI platform.' },
   { id: 'noise', group: 'rules', name: 'Road traffic noise', kind: 'wms', source: 'omgeving', legend: KEYS.noise,
     url: MERCATOR, layer: 'hh:hh_weg_aan_lden_2021_c', opacity: 0.55, query: true, fields: ['categorie'],
     explain: 'Average road noise over day, evening and night, in decibels (2021 strategic noise map).' },

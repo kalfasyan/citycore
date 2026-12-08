@@ -30,7 +30,7 @@ import { SITE } from './site.js';
 import { parseHash, formatHash } from './url-state.js';
 import { initSatellitePanel } from './satellite-panel.js';
 import { initLegendPanel } from './legend-panel.js';
-import { WMO, wmoEmoji, AQI, propsHtml, niceDate, checkHtml, metres } from './card-format.js';
+import { WMO, wmoEmoji, AQI, propsHtml, niceDate, checkHtml, metres, plansBeyondDraft } from './card-format.js';
 
 // Interface language first, so everything drawn below can use t() and tn().
 await initI18n(CITY.languages || ['en'], { city: CITY.name }, TRANSLATIONS);
@@ -1157,7 +1157,9 @@ async function drill(lat, lon, { pan = false } = {}) {
       const newer = cfg.supersededBy && OVERLAYS.find((o) => o.id === cfg.supersededBy);
       if (newer) {
         found[newer.id]?.then((n) => {
-          if (alive() && n?.features?.length) c.set(`<p class="warn">⚠️ ${esc(t('zoning.superseded', { layer: tn(newer.name) }))}</p>${body}`);
+          // Drafts do not replace anything yet: only plans past drafting count, when the layer knows phases.
+          const count = newer.plan ? plansBeyondDraft(n?.features || [], newer.plan).length : n?.features?.length;
+          if (alive() && count) c.set(`<p class="warn">⚠️ ${esc(t('zoning.superseded', { layer: tn(newer.name) }))}</p>${body}`);
         });
       }
       return info;

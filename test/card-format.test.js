@@ -53,3 +53,31 @@ test('small formatters', () => {
   assert.equal(checkHtml([]), '');
   assert.match(checkHtml([{ text: 'a"b', href: 'https://x/?a=1&b=2' }]), /href="https:\/\/x\/\?a=1&amp;b=2"/);
 });
+
+test('zoning plans: the DSI answer from a real core sample reads as plans, drafts last', async () => {
+  const { planList, plansBeyondDraft, propsHtml } = await import('../js/card-format.js');
+  const { OVERLAYS } = await import('../cities/leuven/city.js');
+  const cfg = OVERLAYS.find((o) => o.id === 'plans');
+  // As DSI answered at Mollekensstraat, Herent (2026-12-08), plus one made-up draft.
+  const feats = [
+    { dossiertype: 'gewRUP', algplanid: 'RUP_02000_212_00192_00001', naam: 'Afbakening regionaalstedelijk gebied Leuven', fase: 'NA', dgnr: '07', svid: 'RUP_02000_212_00192_00001_Art. 7.3_BG' },
+    { dossiertype: 'gemRUP', algplanid: 'RUP_24038_214_00007_00001', naam: 'Zonevreemde woningen', fase: 'BG', svid: 'RUP_24038_214_00007_00001_004', svnr: 'art 2' },
+    { dossiertype: 'gemRUP', algplanid: 'RUP_X', naam: 'A plan in the making', fase: 'VV' },
+    { dossiertype: 'gemRUP', algplanid: 'RUP_24038_214_00007_00001', naam: 'Zonevreemde woningen', fase: 'BG', svid: 'RUP_24038_214_00007_00001_004', svnr: 'art 2' },
+  ];
+  const plans = planList(feats, cfg.plan);
+  assert.equal(plans.length, 3, 'the same plan and rule twice is shown once');
+  assert.deepEqual(plans.map((p) => p.state), ['approved', 'approved', 'draft']);
+  assert.equal(plans[0].kind, 'regional RUP (Flemish government)');
+  assert.match(plans[0].phase, /after-track/);
+  assert.equal(plans[0].article, 'Art. 7.3', 'no svnr: the article comes from the rule id');
+  assert.equal(plans[1].kind, 'municipal RUP');
+  assert.equal(plans[1].article, 'art 2');
+  assert.equal(plansBeyondDraft(feats, cfg.plan).length, 2);
+  assert.equal(plansBeyondDraft([feats[2]], cfg.plan).length, 0, 'a draft alone does not replace the gewestplan');
+  const html = propsHtml(feats, cfg);
+  assert.match(html, /Afbakening regionaalstedelijk gebied Leuven/);
+  assert.match(html, /✏️ draft: provisionally adopted/);
+  assert.doesNotMatch(html, /RUP_02000|svid|dgnr/, 'no register ids in the card');
+  assert.equal(planList([{ naam: 'X', fase: 'ZZ' }], cfg.plan)[0].phase, 'phase ZZ', 'an unknown code is shown as it is');
+});
