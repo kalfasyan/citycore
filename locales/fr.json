@@ -566,6 +566,7 @@
   "reach.change": "Changer",
   "reach.aria": "Jusqu’où chercher",
   "reach.streets_note": "Chaque rue que vous atteignez {how} ({kmh} km/h), forée en couches de {step} min : plus marquée là où vous êtes, s’estompant vers le bord. Le cercle pâle est la distance à vol d’oiseau.",
+  "reach.wheel_note": "Les escaliers sont évités là où OpenStreetMap les indique. Les bordures, les pentes et les revêtements irréguliers ne sont pas pris en compte.",
   "reach.layer_places": "+{n} types de lieu",
   "reach.layer_street": "{km} km de rues",
   "reach.colours": "Couleurs",

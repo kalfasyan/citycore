@@ -1,7 +1,8 @@
 // The street graph (lib/graph.js): building it from OpenStreetMap ways, snapping, distances, paths.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildGraph, Graph, wayFlags, bikeOneway, FOOT, BIKE, QUIET, BUSY } from '../lib/graph.js';
+import { buildGraph, Graph, wayFlags, bikeOneway, allows, FOOT, BIKE, QUIET, BUSY, NO_WHEEL } from '../lib/graph.js';
+import { walkshed } from '../lib/walkshed.js';
 
 // A 4 x 4 grid of streets about 111 m apart (0.001 degrees of latitude), plus a few special ways.
 const LAT0 = 50.87; const LON0 = 4.70; const DLON = 0.0015; // 0.0015 deg of longitude here is about 105 m
@@ -86,6 +87,35 @@ test('bike one-ways count for cyclists, not for walkers', () => {
   const bike = g.reach(g.fromPoint(east, 'bike'), west);
   near(walk, 315, 4);
   near(bike, 315 + 2 * 111, 6); // round the block: up, along the next street, down
+});
+
+test('steps stop wheelchairs, not walkers', () => {
+  assert.equal(wayFlags({ highway: 'steps' }), FOOT | QUIET | NO_WHEEL);
+  assert.equal(wayFlags({ highway: 'steps', wheelchair: 'yes' }), FOOT | QUIET, 'steps with a ramp');
+  assert.equal(wayFlags({ highway: 'footway', wheelchair: 'no' }), FOOT | QUIET | NO_WHEEL);
+  assert.ok(allows(FOOT | QUIET | NO_WHEEL, 'walk'));
+  assert.ok(!allows(FOOT | QUIET | NO_WHEEL, 'wheel'));
+  assert.ok(!allows(BIKE, 'wheel'));
+
+  // The bottom street becomes steps between columns 0 and 3: a wheelchair goes round the block.
+  const els = grid();
+  els.find((e) => e.type === 'way' && e.id === 1).tags = { highway: 'steps' };
+  const json = buildGraph(els, { minEdges: 1 });
+  const g = new Graph(json);
+  assert.ok(g.knowsSteps);
+  assert.ok(!new Graph({ ...json, v: 1 }).knowsSteps, 'an older saved graph does not mark steps');
+  const walk = g.reach(g.fromPoint(g.snap(LAT0, LON0 + 3 * DLON, 'walk'), 'walk'), g.snap(LAT0, LON0, 'walk'));
+  const start = g.snap(LAT0 + 0.0001, LON0 + 3 * DLON, 'wheel');
+  assert.ok(Math.abs(start.lat - LAT0) > 0.00005, 'a wheelchair start never snaps onto the steps');
+  const wheel = g.reach(g.fromPoint(g.snap(LAT0, LON0 + 3 * DLON, 'wheel'), 'wheel'), g.snap(LAT0, LON0, 'wheel'));
+  near(walk, 315, 4);
+  near(wheel, 315 + 2 * 111, 6);
+  // The drawn reach leaves the steps out.
+  const shed = walkshed(g, g.snap(LAT0 + 0.001, LON0, 'wheel'), 'wheel', 2000, 20);
+  const onSteps = [];
+  // A piece lies on the steps when both of its ends are on the bottom row.
+  for (let k = 0; k < shed.a.length; k += 4) if (Math.abs(shed.a[k] - LAT0) < 1e-7 && Math.abs(shed.a[k + 2] - LAT0) < 1e-7) onSteps.push(k);
+  assert.equal(onSteps.length, 0);
 });
 
 test('kNearest from all sources at once matches one search per cell', () => {
