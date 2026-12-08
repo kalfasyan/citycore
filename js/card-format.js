@@ -35,7 +35,45 @@ export const FIELD_FMT = {
 export const isDate = (v) => /^\d{4}-\d{2}-\d{2}/.test(String(v));
 export const niceDate = (v) => new Date(String(v).slice(0, 10)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
+/**
+ * Zoning plans, when a layer describes its fields as `plan`: { name, kind, phase, article, id, rule,
+ * kinds: { code: label }, phases: { code: [label, state] } } with state 'draft', 'adopted' or 'approved'.
+ * One line per plan and rule, approved and adopted plans first, drafts last and marked as such.
+ */
+export function planList(feats, p) {
+  const seen = new Set();
+  const out = [];
+  for (const f of feats) {
+    const key = `${f[p.id] ?? f[p.name]}|${f[p.article] ?? ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const code = String(f[p.phase] ?? '').trim();
+    const [phase, state] = p.phases?.[code.toUpperCase()] || [code ? `phase ${code}` : 'phase not given', 'unknown'];
+    const kindCode = String(f[p.kind] ?? '').trim();
+    // No article field: the rule's id may hold it after the plan's id ("<plan id>_Art. 7.3_BG").
+    let article = f[p.article] || '';
+    if (!article && p.rule && f[p.rule] && f[p.id]) {
+      const rest = String(f[p.rule]).replace(`${f[p.id]}_`, '').replace(/_[A-Z]{2,3}$/, '');
+      if (rest !== String(f[p.rule]) && /[a-z]/i.test(rest)) article = rest;
+    }
+    out.push({ name: f[p.name] || f[p.id] || 'Unnamed plan', kind: p.kinds?.[kindCode.toLowerCase()] || kindCode, code, phase, state, article });
+  }
+  const order = { approved: 0, adopted: 1, unknown: 2, draft: 3 };
+  return out.sort((a, b) => order[a.state] - order[b.state]);
+}
+/** Plans at a spot that are past the drafting stage (approved or adopted), for a superseded layer's warning. */
+export const plansBeyondDraft = (feats, p) => planList(feats, p).filter((x) => x.state === 'approved' || x.state === 'adopted');
+
 export function propsHtml(feats, cfg) {
+  if (cfg.plan) {
+    const plans = planList(feats, cfg.plan);
+    if (plans.length) {
+      return plans.slice(0, 6).map((x) => `<div class="plan plan-${x.state}">
+        <p class="plan-name"><b>${esc(x.name)}</b>${x.kind ? ` <span class="plan-kind">${esc(x.kind)}</span>` : ''}</p>
+        <p class="plan-phase">${x.state === 'draft' ? '✏️' : x.state === 'unknown' ? '❔' : '✅'} ${esc(x.phase)}${x.code ? ` <span class="nl">(${esc(x.code)})</span>` : ''}</p>
+        ${x.article ? `<p class="plan-art muted">Rule at this spot: ${esc(x.article)}</p>` : ''}</div>`).join('');
+    }
+  }
   if (cfg.id === 'dtm') {
     const h = Number(feats[0]?.['Pixel Value'] ?? feats[0]?.['Stretched value']);
     if (Number.isFinite(h)) return `<p class="big">⛰️ ${h.toFixed(1)} m <small>above sea level</small></p>`;
