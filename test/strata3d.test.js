@@ -68,3 +68,45 @@ test('the camera puts the target in the middle of the screen', () => {
   const [, yUp] = project(m, [0, 1, 0], 300, 200);
   assert.ok(yUp < 100, 'up is up on screen');
 });
+
+// The feature must stay easy to switch off or remove (js/strata3d.js): outside its own files, it may
+// only be named in js/site.js (the switch), between the markers in js/main.js, and in the repo map.
+test('the 3D view stays removable: no mention outside its own files and two hooks', async () => {
+  const { readdir, readFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const root = new URL('..', import.meta.url).pathname;
+  const own = new Set(['js/strata3d.js', 'js/strata3d-view.js', 'lib/strata3d.js', 'css/strata3d.css', 'test/strata3d.test.js']);
+  const files = [];
+  for (const dir of ['js', 'lib', 'css', 'cli', 'scripts', 'cities', 'test']) {
+    const walk = async (d) => {
+      for (const e of await readdir(join(root, d), { withFileTypes: true })) {
+        const rel = `${d}/${e.name}`;
+        if (e.isDirectory()) await walk(rel);
+        else if (/\.(js|mjs|css|html)$/.test(e.name)) files.push(rel);
+      }
+    };
+    await walk(dir);
+  }
+  files.push('index.html');
+  const stray = [];
+  for (const f of files) {
+    if (own.has(f)) continue;
+    let text = await readFile(join(root, f), 'utf8');
+    if (f === 'js/main.js') {
+      const a = text.indexOf('// >>> strata3d'); const b = text.indexOf('// <<< strata3d');
+      assert.ok(a >= 0 && b > a, 'js/main.js keeps the feature between its markers');
+      text = text.slice(0, a) + text.slice(b + '// <<< strata3d'.length);
+    }
+    if (f === 'js/site.js') text = text.replace(/^.*strata3d.*$/gm, '');
+    if (/strata3d|['"`]s3d\./.test(text)) stray.push(f);
+  }
+  assert.deepEqual(stray, [], 'mention the 3D view only in its own files, the js/site.js switch and the js/main.js block');
+  // Its texts are all "s3d." keys, so removing them is one search.
+  const en = JSON.parse(await readFile(join(root, 'locales/en.json'), 'utf8'));
+  const view = await readFile(join(root, 'js/strata3d-view.js'), 'utf8') + await readFile(join(root, 'js/strata3d.js'), 'utf8');
+  for (const k of view.match(/\bt\('([\w.]+)'/g).map((m) => m.slice(3, -1))) {
+    if (k.startsWith('stratum.')) continue;
+    assert.ok(k.startsWith('s3d.'), `${k}: the feature's own texts start with "s3d."`);
+    assert.ok(en[k], `${k} is in locales/en.json`);
+  }
+});
