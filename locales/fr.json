@@ -633,6 +633,7 @@
   "s3d.credit": "Données cartographiques :",
   "s3d.buildings": "Bâtiments 3D",
   "s3d.heights": "hauteurs des bâtiments ×{n}",
-  "s3d.buildings_note": "{n} bâtiments d’OpenStreetMap ; {p} % ont une hauteur ou un nombre d’étages cartographié, les autres reçoivent une hauteur typique pour leur type.",
-  "s3d.buildings_failed": "Les bâtiments n’ont pas pu être chargés depuis OpenStreetMap pour l’instant."
+  "s3d.buildings_note": "{n} bâtiments ; {p} % ont une hauteur mesurée ou un nombre d’étages (Overture Maps et OpenStreetMap), les autres reçoivent une hauteur typique pour leur type.",
+  "s3d.buildings_failed": "Les bâtiments n’ont pas pu être chargés : les serveurs d’OpenStreetMap sont occupés. Réessayez plus tard.",
+  "s3d.buildings_none": "pas de bâtiments pour l’instant"
 }

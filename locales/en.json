@@ -633,6 +633,7 @@
   "s3d.credit": "Map data:",
   "s3d.buildings": "3D buildings",
   "s3d.heights": "building heights ×{n}",
-  "s3d.buildings_note": "{n} buildings from OpenStreetMap; {p}% have a mapped height or number of storeys, the rest get a typical height for their kind.",
-  "s3d.buildings_failed": "The buildings could not be loaded from OpenStreetMap right now."
+  "s3d.buildings_note": "{n} buildings; {p}% have a measured height or number of storeys (Overture Maps and OpenStreetMap), the rest get a typical height for their kind.",
+  "s3d.buildings_failed": "The buildings could not be loaded right now: OpenStreetMap's servers are busy. Try again later.",
+  "s3d.buildings_none": "no buildings right now"
 }

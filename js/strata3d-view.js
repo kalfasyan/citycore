@@ -10,10 +10,11 @@
 
 import { resolveLayer } from './wms.js';
 import { radarFrames, overpass } from './data.js';
+import { CITY } from './config.js';
 import { t } from './i18n.js';
 import { esc } from './dom.js';
 import { SHEET_METRES, sheetBox, toPixel, wmsMapUrl, fitTiles, tileUrl, chooseSheets, perspective, lookAt, multiply, orbitEye, project,
-  buildingsQuery, boxLatLon, parseBuildings, extrudeBuildings, BUILDING_EXAGGERATION } from '../lib/strata3d.js';
+  buildingsQuery, boxLatLon, parseBuildings, extrudeBuildings, cellsFor, decodeCell, BUILDING_EXAGGERATION } from '../lib/strata3d.js';
 
 const SIZE = 1024; // texture pixels per sheet side (a power of two, so WebGL can make mipmaps)
 const GAP = 0.5; // default distance between sheets, in sheet half-widths
@@ -96,12 +97,28 @@ function polygonsOf(p) {
 }
 
 // ---------- buildings ----------
-// One Overpass question per square of ground, kept for the visit (the shapes rarely change).
+// The city's footprints saved with the site (scripts/fetch-buildings.py, refreshed monthly), in cells of
+// about 1 km: only the cells the square needs are loaded. A city without a saved copy asks
+// OpenStreetMap's Overpass live, which can be slow or busy; then the label says so.
+const SAVED = new URL(`../data/buildings/${CITY.id}/`, import.meta.url).href;
+let savedIndex = null; // Promise of index.json, or of null when the city has none
+const jsonOrNull = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 const buildingSets = new Map();
 function loadBuildings(box) {
-  const q = buildingsQuery(boxLatLon(box));
-  if (!buildingSets.has(q)) buildingSets.set(q, overpass(q, 45000).then(parseBuildings).catch((e) => { buildingSets.delete(q); throw e; }));
-  return buildingSets.get(q);
+  const bb = boxLatLon(box);
+  const key = [bb.s, bb.w, bb.n, bb.e].map((v) => v.toFixed(5)).join();
+  if (!buildingSets.has(key)) {
+    buildingSets.set(key, (async () => {
+      savedIndex ||= jsonOrNull(`${SAVED}index.json`);
+      const index = await savedIndex;
+      if (index?.cells) {
+        const cells = await Promise.all(cellsFor(bb, index).map((c) => jsonOrNull(`${SAVED}${c}.json`)));
+        return { list: cells.flatMap((c) => (c ? decodeCell(c, index) : [])), from: 'saved', index };
+      }
+      return { list: parseBuildings(await overpass(buildingsQuery(bb), 25000)), from: 'live' };
+    })().catch((e) => { buildingSets.delete(key); throw e; }));
+  }
+  return buildingSets.get(key);
 }
 
 // ---------- one sheet's picture ----------
@@ -319,7 +336,8 @@ export function openStrata3d(env) {
   const surface = sheets.findIndex((s) => s.id === 'surface');
   const blocks = { buf: null, count: 0, grow: 0, t0: 0 };
   if (g?.bprog && surface >= 0) {
-    loadBuildings(box).then((list) => {
+    const em = labelEls[surface].querySelector('em');
+    loadBuildings(box).then(({ list, from }) => {
       if (!open || open.root !== root) return;
       const geo = extrudeBuildings(list, box);
       const { gl } = g;
@@ -329,8 +347,13 @@ export function openStrata3d(env) {
       const mapped = list.filter((b) => b.from !== 'typical').length;
       labelEls[surface].title = t('s3d.buildings_note', { n: list.length.toLocaleString(), p: list.length ? Math.round((100 * mapped) / list.length) : 0 });
       root.querySelector('.s3d-bh').hidden = false;
-      if (env.credit.osm) { credits.add(env.credit.osm); refreshCredit(); }
-    }).catch(() => { labelEls[surface].title = t('s3d.buildings_failed'); });
+      credits.add(from === 'saved' ? 'Overture Maps Foundation' : env.credit.osm || 'OpenStreetMap contributors');
+      refreshCredit();
+    }).catch(() => {
+      // Said on the label itself, where it is seen; the sheet below still draws.
+      labelEls[surface].title = t('s3d.buildings_failed');
+      if (!em.textContent) em.textContent = t('s3d.buildings_none');
+    });
   }
 
   // ---------- drawing ----------
