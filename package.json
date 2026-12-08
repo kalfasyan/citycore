@@ -24,6 +24,7 @@
     "js/satellite.js",
     "js/site.js",
     "js/streets.js",
+    "js/text.js",
     "js/transit.js",
     "js/wms.js",
     "js/worldcover.js",

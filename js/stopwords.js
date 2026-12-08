@@ -9,6 +9,7 @@
 //   names mix languages.
 // A language missing here simply adds nothing; English always applies.
 import { CITY } from './config.js';
+import { foldWords } from './text.js';
 
 const SEARCH = {
   en: 'a an the some any my me i im we you to for of in at on is are there where wheres what whats which closest nearest ' +
@@ -25,8 +26,8 @@ const NAME = {
   fr: 'la le les l et du des srl sa',
 };
 
-// The words of a name, lowercased and without accents: "Den Haag" -> ['den', 'haag'].
-export const plainWords = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+// The words of a name, lowercased and without accents, in any script: "Den Haag" -> ['den', 'haag'].
+export const plainWords = foldWords;
 
 function build(lists, city, extra = []) {
   const langs = new Set(['en', ...(city?.languages || [])]);

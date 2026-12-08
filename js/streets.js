@@ -6,10 +6,11 @@
 // No browser globals here, so the tests and the refresh script can use it in Node.
 
 import { r5, distanceLatLon } from './geo.js';
+import { foldText } from './text.js';
 
-// Lowercase ASCII words: accents off, anything else a space. "Rue de l'Église" -> "rue de l eglise".
-export const normStreet = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-  .replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
+// Lowercase words, accents off, anything else a space, in any script (js/text.js).
+// "Rue de l'Église" -> "rue de l eglise", "Οδός Τσιμισκή" -> "οδοσ τσιμισκη".
+export const normStreet = foldText;
 
 // A house number in the text ("Naamsestraat 96", "12 rue X", "Bus 2b"): then it is an address.
 export const hasNumber = (s) => /(^|[\s,])\d+[a-z]?(\b|$)/i.test(String(s ?? ''));
