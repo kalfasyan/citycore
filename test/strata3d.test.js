@@ -2,7 +2,7 @@
 // go on which sheet, and the camera maths.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sheetBox, toPixel, wmsMapUrl, tileZoom, tilesFor, tileUrl, chooseSheets, perspective, lookAt, multiply, orbitEye, project, SHEET_ORDER } from '../lib/strata3d.js';
+import { sheetBox, toPixel, wmsMapUrl, tileZoom, tilesFor, fitTiles, tileUrl, chooseSheets, perspective, lookAt, multiply, orbitEye, project, SHEET_ORDER } from '../lib/strata3d.js';
 
 const LAT = 50.8790; const LON = 4.7010;
 
@@ -39,6 +39,20 @@ test('tiles cover the square without gaps', () => {
   assert.equal(tileZoom(box, 1024, 7), 7, 'never past the layer\'s own zoom (rain radar)');
   assert.equal(tilesFor(box, 1024, 7).length, 1);
   assert.equal(tileUrl('https://t/{z}/{x}/{y}.png', { z: 3, x: 4, y: 5 }), 'https://t/3/4/5.png');
+});
+
+test('every square size gets a full cover of tiles, never a cut one', () => {
+  // A cover cut short left the bottom of the base map blank (seen at Leuven, 2026-12-08).
+  for (let m = 1000; m <= 3000; m += 100) {
+    for (const lat of [LAT, 40.4, 59.3]) {
+      const box = sheetBox(lat, LON, m);
+      const tiles = fitTiles(box, 1024, 19, 25);
+      assert.ok(tiles.length <= 25, `${m} m: ${tiles.length} tiles`);
+      const right = Math.max(...tiles.map((t) => t.dx + t.dw)); const bottom = Math.max(...tiles.map((t) => t.dy + t.dw));
+      const left = Math.min(...tiles.map((t) => t.dx)); const top = Math.min(...tiles.map((t) => t.dy));
+      assert.ok(left <= 0 && top <= 0 && right >= 1024 && bottom >= 1024, `${m} m at ${lat}: the whole sheet is covered`);
+    }
+  }
 });
 
 test('which layers go on which sheet', () => {
@@ -109,4 +123,67 @@ test('the 3D view stays removable: no mention outside its own files and two hook
     assert.ok(k.startsWith('s3d.'), `${k}: the feature's own texts start with "s3d."`);
     assert.ok(en[k], `${k} is in locales/en.json`);
   }
+});
+
+test('a height for every building', async () => {
+  const { buildingHeight, parseMetres } = await import('../lib/strata3d.js');
+  assert.equal(parseMetres('12 m'), 12);
+  assert.equal(parseMetres('12,5'), 12.5);
+  assert.ok(Math.abs(parseMetres('10 ft') - 3.048) < 1e-9);
+  assert.equal(parseMetres('tall'), null);
+  assert.deepEqual(buildingHeight({ building: 'yes', height: '21' }), { h: 21, from: 'height' });
+  assert.deepEqual(buildingHeight({ building: 'apartments', 'building:levels': '4' }), { h: 13, from: 'levels' });
+  assert.equal(buildingHeight({ building: 'church' }).from, 'typical');
+  assert.ok(buildingHeight({}).h > 0, 'an untagged building still stands up');
+});
+
+test('the buildings query asks only for shapes and the height tags', async () => {
+  const { buildingsQuery, boxLatLon, parseBuildings } = await import('../lib/strata3d.js');
+  const bb = boxLatLon(sheetBox(LAT, LON, 1000));
+  assert.ok(bb.s < LAT && bb.n > LAT && bb.w < LON && bb.e > LON);
+  const q = buildingsQuery(bb);
+  assert.match(q, /out ids geom/);
+  assert.match(q, /convert t .*building:levels/);
+  const answer = { elements: [
+    { type: 'way', id: 7, geometry: [{ lat: 0, lon: 0 }, { lat: 0, lon: 1e-4 }, { lat: 1e-4, lon: 1e-4 }, { lat: 0, lon: 0 }] },
+    { type: 't', id: 7, tags: { building: 'house', levels: '2' } },
+    { type: 'way', id: 8, geometry: [{ lat: 0, lon: 0 }, { lat: 0, lon: 1e-4 }] },
+  ] };
+  const b = parseBuildings(answer);
+  assert.equal(b.length, 1, 'a way too short to enclose anything is skipped');
+  assert.equal(b[0].from, 'levels');
+});
+
+test('footprints become closed blocks with walls facing out', async () => {
+  const { triangulate, extrudeBuildings } = await import('../lib/strata3d.js');
+  // An L-shape: 6 corners, 4 triangles, every one inside the shape.
+  const L = [[0, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2]];
+  const tris = triangulate(L);
+  assert.equal(tris.length / 3, 4);
+  let area = 0;
+  for (let i = 0; i < tris.length; i += 3) {
+    const [a, b, c] = [L[tris[i]], L[tris[i + 1]], L[tris[i + 2]]];
+    area += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2;
+  }
+  assert.equal(area, 3, 'the triangles cover the L exactly');
+  assert.equal(triangulate([...L].reverse()).length, tris.length, 'either winding');
+
+  const box = sheetBox(LAT, LON, 1000);
+  const d = 0.0002;
+  const square = [[LAT - d, LON - d], [LAT - d, LON + d], [LAT + d, LON + d], [LAT + d, LON - d], [LAT - d, LON - d]];
+  const far = square.map(([la, lo]) => [la + 0.02, lo]);
+  const g = extrudeBuildings([{ ring: square, h: 10 }, { ring: far, h: 10 }], box);
+  assert.equal(g.count, 6 + 4 * 6, 'one block (roof of 2 triangles, 4 walls); the one off the sheet is left out');
+  // Every wall normal points away from the block's centre.
+  for (let v = 6; v < g.count; v += 6) {
+    const [x, , z] = [g.pos[3 * v], 0, g.pos[3 * v + 2]];
+    const [x2, z2] = [g.pos[3 * (v + 1)], g.pos[3 * (v + 1) + 2]];
+    const mx = (x + x2) / 2; const mz = (z + z2) / 2;
+    assert.ok(mx * g.nrm[3 * v] + mz * g.nrm[3 * v + 2] > 0, 'wall faces out');
+  }
+  const e = 0.00001; // about a metre
+  const shed = [[LAT, LON], [LAT, LON + e], [LAT + e, LON + e], [LAT + e, LON], [LAT, LON]];
+  assert.equal(extrudeBuildings([{ ring: shed, h: 3 }], box).count, 0, 'a 1 m shed is left out');
+  const top = Math.max(...g.pos.filter((_, i) => i % 3 === 1));
+  assert.ok(top > 0.02 && top < 0.1, `10 m, exaggerated, on a 1 km sheet: ${top}`);
 });

@@ -630,5 +630,9 @@
   "s3d.loading": "chargement…",
   "s3d.failed": "n’a pas pu être dessinée ici",
   "s3d.nowebgl": "Ce navigateur ne peut pas afficher la 3D (WebGL est désactivé ou absent).",
-  "s3d.credit": "Données cartographiques :"
+  "s3d.credit": "Données cartographiques :",
+  "s3d.buildings": "Bâtiments 3D",
+  "s3d.heights": "hauteurs des bâtiments ×{n}",
+  "s3d.buildings_note": "{n} bâtiments d’OpenStreetMap ; {p} % ont une hauteur ou un nombre d’étages cartographié, les autres reçoivent une hauteur typique pour leur type.",
+  "s3d.buildings_failed": "Les bâtiments n’ont pas pu être chargés depuis OpenStreetMap pour l’instant."
 }

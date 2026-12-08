@@ -630,5 +630,9 @@
   "s3d.loading": "loading…",
   "s3d.failed": "could not be drawn here",
   "s3d.nowebgl": "This browser cannot draw 3D (WebGL is off or missing).",
-  "s3d.credit": "Map data:"
+  "s3d.credit": "Map data:",
+  "s3d.buildings": "3D buildings",
+  "s3d.heights": "building heights ×{n}",
+  "s3d.buildings_note": "{n} buildings from OpenStreetMap; {p}% have a mapped height or number of storeys, the rest get a typical height for their kind.",
+  "s3d.buildings_failed": "The buildings could not be loaded from OpenStreetMap right now."
 }
