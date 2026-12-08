@@ -1,6 +1,6 @@
 // Saved by scripts/fetch-feeds.mjs (feed "charging" in ../city.js). Do not edit by hand: the next
 // run replaces this file. Each placemark is {folder, name, description, lat, lon}, as published.
-export default {"fetched":"2026-12-07T22:14:31.903Z","url":"https://www.google.com/maps/d/kml?mid=1fhKUnBuydbwIPL3sMEiwBbRvzHQpXJ0&forcekml=1","placemarks":[
+export default {"fetched":"2026-12-08T10:45:57.872Z","url":"https://www.google.com/maps/d/kml?mid=1fhKUnBuydbwIPL3sMEiwBbRvzHQpXJ0&forcekml=1","placemarks":[
 {"folder":"Publieke laadpunten","name":"Aarschotsesteenweg 159 - bibliotheek Wilsele","description":"2 publieke laadpunten","lat":50.91108,"lon":4.713425},
 {"folder":"Publieke laadpunten","name":"Aarschotsesteenweg 339, Wilsele","description":"2 laadpunten","lat":50.920132,"lon":4.718368},
 {"folder":"Publieke laadpunten","name":"Aarschotsesteenweg 708, Wilsele","description":"2 publieke laadpunten","lat":50.926707,"lon":4.722703},
@@ -103,7 +103,7 @@ export default {"fetched":"2026-12-07T22:14:31.903Z","url":"https://www.google.c
 {"folder":"Publieke laadpunten","name":"Naamsestraat 121, Leuven","description":"2 laadpunten","lat":50.871611,"lon":4.699676},
 {"folder":"Publieke laadpunten","name":"Onze-Lieve-Vrouwstraat 5, Leuven","description":"2 publieke laadpunten","lat":50.879024,"lon":4.697571},
 {"folder":"Publieke laadpunten","name":"Oudebaan 394, Heverlee","description":"2 publieke laadpunten","lat":50.86863,"lon":4.727097},
-{"folder":"Publieke laadpunten","name":"Oudebaan 400, Heverlee","description":"2 publieke laadpunten","lat":50.868653,"lon":4.726893},
+{"folder":"Publieke laadpunten","name":"Oudebaan 397, Heverlee","description":"2 publieke laadpunten","lat":50.868653,"lon":4.726893},
 {"folder":"Publieke laadpunten","name":"Overwinningstraat 76, Kessel-Lo","description":"2 publieke laadpunten","lat":50.872711,"lon":4.728287},
 {"folder":"Publieke laadpunten","name":"Parkstraat 201, Leuven","description":"2 publieke laadpunten","lat":50.870386,"lon":4.706342},
 {"folder":"Publieke laadpunten","name":"Pastoor Bellonstraat 25, Wijgmaal","description":"2 publieke laadpunten","lat":50.926029,"lon":4.705829},
