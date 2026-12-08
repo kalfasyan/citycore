@@ -1415,6 +1415,33 @@ function closeCore() {
   renderLegends();
 }
 $('#core-close').addEventListener('click', closeCore);
+
+// The core sample in 3D (js/strata3d.js, loaded on first use): the spot's strata as floating sheets,
+// with the base map and what you can reach on the surface sheet.
+function reachFor3d() {
+  if (state.reach.profile.id !== 'dist' && usingShed()) {
+    const { groups, n } = shedLayers();
+    return { layers: groups.map((b, i) => ({ lines: b.lines, color: layerColor(i, n) })).filter((l) => l.lines.length) };
+  }
+  if (reach.area) return { area: reach.area };
+  return { metres: reachMetres() };
+}
+$('#core-3d').addEventListener('click', async () => {
+  if (!state.point) return;
+  let mod;
+  try { mod = await import('./strata3d.js'); } catch { toast(`😕 ${t('s3d.nowebgl')}`, 5000); return; }
+  const base = BASEMAPS.find((b) => b.id === state.base) || BASEMAPS[0];
+  const credit = (cfg) => SOURCES[cfg.source]?.publisher || cfg.name;
+  credit.base = SOURCES[base.source]?.publisher || '';
+  mod.openStrata3d({
+    lat: state.point.lat, lon: state.point.lon, place: $('#core-place').textContent,
+    // Wide enough for the reach, in whole 100 m: at least 1 km, at most 3 km (beyond that a street is a hair).
+    metres: Math.max(1000, Math.min(3000, Math.ceil((reachMetres() * 2.2) / 100) * 100)),
+    strata: STRATA.map((s) => ({ id: s.id, name: t(`stratum.${s.id}`), emoji: ui(s.id).emoji })),
+    overlays: OVERLAYS, on: state.layers, base: { url: base.url, maxNativeZoom: base.maxNativeZoom, light: base.id === 'light' },
+    reach: reachFor3d(), loadAreas, layerName: (o) => tn(o.name), credit,
+  });
+});
 const sheet = initSheet({ panel: $('#core'), handles: [$('#core-grip'), $('.core-head')], isPhone, onDismiss: closeCore });
 
 // ---------- phones: keep the map free ----------

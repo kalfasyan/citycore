@@ -1311,3 +1311,57 @@ ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
 .reach-pal button i { width: 30px; height: 10px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
 .reach-pal button[aria-pressed="true"] { border-color: var(--nearby); box-shadow: 0 0 0 2px color-mix(in srgb, var(--nearby) 30%, transparent); font-weight: 600; }
 .reach-pal button:focus-visible { outline: 2px solid var(--nearby); outline-offset: 2px; }
+
+/* The core sample in 3D (js/strata3d.js): floating sheets over a warm, softly lit backdrop. */
+#core-3d { margin: 4px 0 0 auto; padding: 7px 12px; font-size: 13px; box-shadow: none; flex-shrink: 0; cursor: pointer; color: var(--ink); }
+#core-score:not([hidden]) + #core-3d { margin-left: 0; }
+#s3d {
+  position: fixed; inset: 0; z-index: 2000; overflow: hidden; color: var(--ink);
+  background: radial-gradient(120% 90% at 50% 38%, #fffaf2 0%, #f6ead9 55%, #ead8c1 100%);
+  animation: s3d-in .35s ease-out;
+}
+@media (prefers-color-scheme: dark) {
+  #s3d { background: radial-gradient(120% 90% at 50% 38%, #2c241d 0%, #1a1511 60%, #0f0c09 100%); }
+}
+@keyframes s3d-in { from { opacity: 0; } to { opacity: 1; } }
+#s3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#s3d canvas:active { cursor: grabbing; }
+.s3d-head { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 22px; pointer-events: none; }
+.s3d-head > * { pointer-events: auto; }
+.s3d-head h2 { margin: 2px 0 0; font: 800 26px/1.1 var(--display); letter-spacing: -.02em; }
+.s3d-size { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.s3d-head .x { background: var(--panel); box-shadow: var(--shadow); }
+.s3d-labels { position: absolute; inset: 0; pointer-events: none; }
+.s3d-label {
+  position: absolute; top: 0; left: 0; display: grid; gap: 1px; max-width: 230px; padding: 7px 12px 7px 10px; text-align: left;
+  border: 1px solid color-mix(in srgb, var(--c) 35%, var(--line)); border-left: 4px solid var(--c); border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: var(--shadow); color: var(--ink); font: inherit; cursor: pointer; pointer-events: auto; will-change: transform;
+  transition: opacity .25s, box-shadow .2s;
+}
+.s3d-label b { font: 700 14px/1.2 var(--display); white-space: nowrap; }
+.s3d-label small { font-size: 11.5px; line-height: 1.3; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.s3d-label em { font-size: 11px; font-style: normal; color: var(--accent); }
+.s3d-label em:empty { display: none; }
+.s3d-label[aria-pressed="true"] { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 45%, transparent), var(--shadow); }
+.s3d-label.dim { opacity: .45; }
+.s3d-label:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.s3d-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 22px 16px; pointer-events: none; }
+.s3d-foot > * { pointer-events: auto; }
+.s3d-spread { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--panel); box-shadow: var(--shadow); font-size: 13px; font-weight: 600; }
+.s3d-spread input { width: 120px; accent-color: var(--accent); }
+.s3d-foot .pill { padding: 8px 14px; font-size: 13px; cursor: pointer; color: var(--ink); }
+.s3d-hint { margin: 0; font-size: 12.5px; color: var(--muted); }
+.s3d-credit { flex-basis: 100%; margin: 0; font-size: 11px; color: var(--muted); }
+.s3d-credit:empty { display: none; }
+.s3d-none { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%); max-width: 320px; padding: 16px 20px; border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow); text-align: center; }
+@media (max-width: 640px) {
+  .s3d-head { padding: 12px 14px; }
+  .s3d-head h2 { font-size: 20px; }
+  .s3d-label { max-width: 170px; padding: 5px 9px 5px 8px; }
+  .s3d-label b { font-size: 12.5px; }
+  .s3d-label small { display: none; }
+  .s3d-foot { padding: 10px 14px 12px; }
+  .s3d-hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { #s3d { animation: none; } }
