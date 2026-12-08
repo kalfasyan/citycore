@@ -14,6 +14,7 @@
 import { metres } from './suggest-core.js';
 import { BUSINESSES } from './businesses.js';
 import { nameStopWords } from './stopwords.js';
+import { foldWords } from './text.js';
 
 /**
  * Overture category -> our kind of place (an id from PLACES in js/config.js or BUSINESSES in
@@ -55,8 +56,7 @@ const GENERIC = nameStopWords();
 
 /** The words of a name, without accents, punctuation or words like "café" and "the". */
 export function nameWords(name) {
-  const words = String(name ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/&/g, ' and ').split(/[^a-z0-9]+/).filter(Boolean);
+  const words = foldWords(String(name ?? '').replace(/&/g, ' and '));
   const kept = words.filter((w) => !GENERIC.has(w));
   return kept.length ? kept : words;
 }

@@ -11,6 +11,7 @@
 // (Nominatim forbids autocomplete), so the address search still runs only on Enter.
 import { PLACES, ROUTES, OVERLAYS, CITY, SEARCH_WORDS } from './config.js';
 import { searchStopWords } from './stopwords.js';
+import { foldText } from './text.js';
 import { loadNear, placeSelectors, bundledPoints, distance, loadStreets } from './data.js';
 import { streetIndex, matchStreets, hasNumber, shortPlace } from './streets.js';
 import { politeFetch } from './net.js';
@@ -121,7 +122,7 @@ const LAYER_WORDS = {
 // ---------- matching ----------
 // Little words such as "the", "nearest" and the city's name, in the city's languages (js/stopwords.js).
 const FILLER = searchStopWords(CITY);
-const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+const norm = (s) => foldText(String(s).replace(/&/g, ' and '));
 const stem = (w) => (w.length > 4 ? w.replace(/(ch|sh|x)es$/, '$1').replace(/ies$/, 'y').replace(/([^su])s$/, '$1') : w.replace(/([^su])s$/, '$1'));
 const words = (s) => norm(s).split(' ').filter(Boolean).map(stem);
 
