@@ -41,7 +41,7 @@ export function mapSymbols(reach) {
   return [
     ...(reach ? [
       { kind: 'pin', label: 'The spot you picked' },
-      ...(reach.area === 'streets' ? [{ kind: 'line', c: `linear-gradient(90deg,${[0, 1, 2, 3].map((i) => `${strataColor(i, 4, !!globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches)} ${i * 25}% ${(i + 1) * 25}%`).join(',')})`, label: `${reach.title}: streets in layers of time, strongest nearest` }] : []),
+      ...(reach.area === 'streets' ? [{ kind: 'line', c: `linear-gradient(90deg,${[0, 1, 2, 3].map((i) => `${strataColor(i, 4, !!globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches, reach.palette)} ${i * 25}% ${(i + 1) * 25}%`).join(',')})`, label: `${reach.title}: streets in layers of time, strongest nearest` }] : []),
       ...(reach.area && reach.area !== 'streets' ? [{ kind: 'fill', c: '#8b5cf6', o: 0.25, s: '#8b5cf6', label: `${reach.title}, following the streets` }] : []),
       { kind: 'ring', c: '#8b5cf6', label: `${reach.title}, as the crow flies` },
     ] : []),

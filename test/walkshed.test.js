@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildGraph, Graph } from '../lib/graph.js';
-import { walkshed, bands, layerStep, strataColor, LAYER_COLORS, LAYER_PICK } from '../lib/walkshed.js';
+import { walkshed, bands, layerStep, strataColor, PALETTES, DEFAULT_PALETTE, LAYER_PICK } from '../lib/walkshed.js';
 
 // A 4 x 4 grid of streets about 111 m apart north-south and 105 m east-west (as in graph.test.js).
 const LAT0 = 50.87; const LON0 = 4.70; const DLON = 0.0015;
@@ -83,13 +83,18 @@ test('layers group the pieces and add up the street in each', () => {
   assert.ok(Math.abs(layers[0].metres - 424) < 15, `${layers[0].metres}`);
 });
 
-test('layer colours run from the spot to the edge, in both looks', () => {
-  for (const look of ['light', 'dark']) {
-    const dark = look === 'dark';
-    assert.equal(strataColor(0, 4, dark), LAYER_COLORS[look][0]);
-    assert.equal(strataColor(3, 4, dark), LAYER_COLORS[look].at(-1));
-    for (const n of [3, 4, 5]) assert.equal(new Set(Array.from({ length: n }, (_, i) => strataColor(i, n, dark))).size, n);
+test('layer colours run from the spot to the edge, in every palette and both looks', () => {
+  assert.ok(PALETTES[DEFAULT_PALETTE]);
+  for (const [id, p] of Object.entries(PALETTES)) {
+    for (const look of ['light', 'dark']) {
+      const dark = look === 'dark';
+      assert.equal(p[look].length, 5, `${id} ${look}: five colours`);
+      assert.equal(strataColor(0, 4, dark, id), p[look][0]);
+      assert.equal(strataColor(3, 4, dark, id), p[look].at(-1));
+      for (const n of [3, 4, 5]) assert.equal(new Set(Array.from({ length: n }, (_, i) => strataColor(i, n, dark, id))).size, n);
+    }
   }
+  assert.equal(strataColor(0, 3, false, 'no-such-palette'), PALETTES[DEFAULT_PALETTE].light[0], 'unknown palette: the default');
 });
 
 // ---------- colour-blind check (the same maths as the palette was chosen with) ----------
@@ -119,24 +124,24 @@ const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - 
 const HALO = { light: '#fffdf9', dark: '#211a13' };
 
 test('neighbouring layers stay apart for colour-blind people too', () => {
-  for (const look of ['light', 'dark']) {
+  for (const [id, p] of Object.entries(PALETTES)) for (const look of ['light', 'dark']) {
     for (const [who, m] of [['normal vision', null], ...Object.entries(MACHADO)]) {
-      const pal = LAYER_COLORS[look].map((h) => oklab(seen(h, m)));
+      const pal = p[look].map((h) => oklab(seen(h, m)));
       for (const pick of Object.values(LAYER_PICK)) {
         for (let i = 1; i < pick.length; i++) {
           const d = Math.hypot(...pal[pick[i]].map((v, k) => v - pal[pick[i - 1]][k]));
-          assert.ok(d >= 0.07, `${look} look, ${who}: layers ${pick[i - 1]} and ${pick[i]} are only ${d.toFixed(3)} apart`);
+          assert.ok(d >= 0.07, `${id}, ${look} look, ${who}: layers ${pick[i - 1]} and ${pick[i]} are only ${d.toFixed(3)} apart`);
         }
       }
       // Lightness alone keeps the order, whatever colours someone sees.
       const L = pal.map((p) => p[0]);
-      assert.ok(L.every((v, i) => !i || (look === 'light' ? v > L[i - 1] : v < L[i - 1])), `${look} look, ${who}: lightness out of order`);
+      assert.ok(L.every((v, i) => !i || (look === 'light' ? v > L[i - 1] : v < L[i - 1])), `${id}, ${look} look, ${who}: lightness out of order`);
     }
   }
 });
 
 test('every layer stands out from the halo under it (3:1, as for graphics)', () => {
-  for (const look of ['light', 'dark']) {
-    for (const h of LAYER_COLORS[look]) assert.ok(contrast(h, HALO[look]) >= 3, `${look} look: ${h} is only ${contrast(h, HALO[look]).toFixed(2)}:1`);
+  for (const [id, p] of Object.entries(PALETTES)) for (const look of ['light', 'dark']) {
+    for (const h of p[look]) assert.ok(contrast(h, HALO[look]) >= 3, `${id}, ${look} look: ${h} is only ${contrast(h, HALO[look]).toFixed(2)}:1`);
   }
 });

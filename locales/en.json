@@ -568,6 +568,8 @@
   "reach.streets_note": "Every street you can reach {how} ({kmh} km/h), drilled in {step}-minute layers: strongest where you stand, fading towards the edge. The faint circle is the straight-line distance.",
   "reach.layer_places": "+{n} kinds of place",
   "reach.layer_street": "{km} km of street",
+  "reach.colours": "Colours",
+  "reach.colours_aria": "Colours for the layers of time",
   "reach.streets_source": "Worked out in your browser from the street map saved with this site:",
   "clear.closest": "Closest {name}",
   "find.customers_only": "customers only",

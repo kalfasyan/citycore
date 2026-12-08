@@ -20,7 +20,7 @@ import { inPolygon } from '../lib/kml.js';
 import { saveFile } from './files.js';
 import { initMyRoutes, myRoutesHtml, bindMyRoutes, show as showMyRoutes, MY_LAYER, onMapTap, closeRoutePanels } from './myroutes.js';
 import { initEveryday, everydayCard, refreshEveryday, forgetCard, travelChanged, toggleScoreMap, scoreChipHtml, prefsHash, readPrefsHash, SCORE_LAYER, getGraph } from './everyday.js';
-import { walkshed, bands, layerStep, strataColor } from '../lib/walkshed.js';
+import { walkshed, bands, layerStep, strataColor, PALETTES, DEFAULT_PALETTE } from '../lib/walkshed.js';
 import { initLoops, loopsCard, forgetLoops, loopsTravelChanged } from './loops.js';
 import { initSheet } from './sheet.js';
 import { initQuickZoom, singleTap } from './gestures.js';
@@ -452,7 +452,7 @@ let find = null; // the search box (js/find.js), set once it is ready
 const { showLegend, renderLegends, updateZoomNotes, setLegendsMin } = initLegendPanel({
   map, state, satLegend, removeItem, focusPoint, setFocus, activeItems, onMapHtml, reachTitle,
   // Defined further down: read them when the key is drawn, not now.
-  isBooting: () => booting, isPhone: () => isPhone(), hasReachArea: () => (usingShed() ? 'streets' : !!reach.area),
+  isBooting: () => booting, isPhone: () => isPhone(), hasReachArea: () => (usingShed() ? 'streets' : !!reach.area), reachPalette: () => reachPalette,
 });
 
 // ---------- home prices by municipality (choropleth) ----------
@@ -817,7 +817,27 @@ const shedRenderer = L.canvas({ padding: 0.3 });
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 // The layer colours follow the light or dark look (lib/walkshed.js LAYER_COLORS).
 const darkLook = matchMedia('(prefers-color-scheme: dark)');
-darkLook.addEventListener('change', () => { if (usingShed()) { drawReach(); refreshNearby(); } });
+// The colour map for the layers, as the visitor picked it (kept in this browser only).
+const PALETTE_KEY = 'citycore.reachPalette';
+let reachPalette = DEFAULT_PALETTE;
+try { const v = localStorage.getItem(PALETTE_KEY); if (PALETTES[v]) reachPalette = v; } catch { /* storage blocked */ }
+const layerColor = (i, n) => strataColor(i, n, darkLook.matches, reachPalette);
+function setPalette(id) {
+  if (!PALETTES[id] || id === reachPalette) return;
+  reachPalette = id;
+  try { localStorage.setItem(PALETTE_KEY, id); } catch { /* storage blocked */ }
+  syncReachControls();
+  drawReach();
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('.reach-pal button[data-pal]'); if (b) setPalette(b.dataset.pal); });
+// The palette picker: one stepped swatch per colour map, shown while the streets are drawn in layers.
+function paletteHtml() {
+  if (!LOCAL_MODE[state.reach.profile.id]) return '';
+  const look = darkLook.matches ? 'dark' : 'light';
+  return `<div class="reach-pal" role="group" aria-label="${esc(t('reach.colours_aria'))}"><span class="reach-what">${esc(t('reach.colours'))}</span>
+    ${Object.entries(PALETTES).map(([id, p]) => `<button type="button" data-pal="${id}" aria-pressed="${id === reachPalette}" title="${esc(p.name)}"><i aria-hidden="true" style="background:linear-gradient(90deg,${p[look].map((c, k) => `${c} ${k * 20}% ${(k + 1) * 20}%`).join(',')})"></i>${esc(p.name)}</button>`).join('')}</div>`;
+}
+darkLook.addEventListener('change', () => { syncReachControls(); if (usingShed()) { drawReach(); refreshNearby(); } });
 let drillTimers = [];
 function shedLayers() {
   const { profile, value } = state.reach;
@@ -838,7 +858,7 @@ function drawShed() {
     const add = () => {
       if (shedLayer !== group) return;
       L.polyline(b.lines, { renderer: shedRenderer, color: halo, weight: 7, opacity: 0.85, lineCap: 'butt', interactive: false }).addTo(group);
-      L.polyline(b.lines, { renderer: shedRenderer, color: strataColor(i, n, darkLook.matches), weight: 4, opacity: 1, lineCap: 'round', interactive: false }).addTo(group);
+      L.polyline(b.lines, { renderer: shedRenderer, color: layerColor(i, n), weight: 4, opacity: 1, lineCap: 'round', interactive: false }).addTo(group);
     };
     if (reach.fresh && !calm.matches) drillTimers.push(setTimeout(add, 140 * i)); else add();
   });
@@ -859,7 +879,7 @@ function coreColumnHtml() {
   }
   const drill = reach.drilled !== reach.shedKey && !calm.matches;
   reach.drilled = reach.shedKey;
-  return `<ol class="reach-core${drill ? ' drill' : ''}">${groups.map((b, i) => `<li style="--c:${strataColor(i, n, darkLook.matches)};--n:${i}"><i aria-hidden="true"></i>
+  return `<ol class="reach-core${drill ? ' drill' : ''}">${groups.map((b, i) => `<li style="--c:${layerColor(i, n)};--n:${i}"><i aria-hidden="true"></i>
     <span><b>${b.minute}–${b.minute + step} min</b>${rows.length ? ` · ${esc(t('reach.layer_places', { n: first[i] }))}` : ''}</span>
     <span class="km">${esc(t('reach.layer_street', { km: (b.metres / 1000).toFixed(1) }))}</span></li>`).join('')}</ol>`;
 }
@@ -950,6 +970,7 @@ function reachControlsHtml() {
     <label class="reach-range"><span class="reach-what">${profile.id === 'dist' ? 'Radius' : 'Time'}</span>
       <input type="range" min="0" max="${steps.length - 1}" step="1" value="${idx}" aria-valuetext="${esc(reachTitle())}">
       <output>${profile.id === 'dist' ? metres(value) : `${value} min`}</output></label>
+    ${paletteHtml()}
     <p class="reach-note" aria-live="polite"></p>
   </div></details>`;
 }

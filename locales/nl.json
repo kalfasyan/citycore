@@ -568,6 +568,8 @@
   "reach.streets_note": "Elke straat die je {how} bereikt ({kmh} km/u), geboord in lagen van {step} min: het sterkst waar je staat, vervagend naar de rand. De vage cirkel is de afstand in vogelvlucht.",
   "reach.layer_places": "+{n} soorten plekken",
   "reach.layer_street": "{km} km straat",
+  "reach.colours": "Kleuren",
+  "reach.colours_aria": "Kleuren voor de lagen van tijd",
   "reach.streets_source": "Berekend in je browser met het stratenplan dat bij deze site is opgeslagen:",
   "clear.closest": "Dichtste: {name}",
   "find.customers_only": "alleen voor klanten",
