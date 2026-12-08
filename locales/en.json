@@ -566,6 +566,7 @@
   "reach.change": "Change",
   "reach.aria": "How far to look",
   "reach.streets_note": "Every street you can reach {how} ({kmh} km/h), drilled in {step}-minute layers: strongest where you stand, fading towards the edge. The faint circle is the straight-line distance.",
+  "reach.wheel_note": "Steps are left out where OpenStreetMap marks them. Kerbs, slopes and rough surfaces are not taken into account.",
   "reach.layer_places": "+{n} kinds of place",
   "reach.layer_street": "{km} km of street",
   "reach.colours": "Colours",

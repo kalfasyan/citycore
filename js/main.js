@@ -778,16 +778,17 @@ function travelLabel(d) {
 // What the map knows about the reach of the current spot. Walking and cycling use the street graph
 // saved with the site (lib/walkshed.js): one search per spot and mode, every street coloured by the
 // minute you reach it, and the time slider only regroups what is already worked out (status
-// 'graph'). Wheelchair and car, or a city with no saved graph, ask the routing service for a
-// street-following `area`; until it answers (or if it can't) the circle stands in.
+// 'graph'). Car, or a city with no saved graph, asks the routing service for a street-following
+// `area`; until it answers (or if it can't) the circle stands in.
 const reach = { area: null, status: 'circle', key: '', shed: null, shedKey: '', graph: null, snaps: new Map() };
 let reachArea = null;
 let shedLayer = null;
 let reachTimer = 0;
 const reachKey = () => `${state.point?.lat},${state.point?.lon},${state.reach.profile.id},${state.reach.value}`;
-// Profiles drawn from the saved graph, and which of its two networks each uses. Wheelchairs need to
-// know about steps, which the saved graph does not keep, so they stay with the routing service.
-const LOCAL_MODE = { walk: 'walk', slow: 'walk', bike: 'bike' };
+// Profiles drawn from the saved graph, and the mode each uses. Wheelchairs use the walking ways
+// without steps; a graph saved before steps were marked (Graph.knowsSteps false) cannot tell them
+// apart, so wheelchairs then still ask the routing service.
+const LOCAL_MODE = { walk: 'walk', slow: 'walk', wheel: 'wheel', bike: 'bike' };
 const shedKeyNow = () => {
   const mode = LOCAL_MODE[state.reach.profile.id];
   return state.point && mode ? `${state.point.lat},${state.point.lon},${mode},${state.reach.profile.kmh}` : '';
@@ -928,7 +929,7 @@ function localReach(p, profile, mode) {
   const sk = shedKeyNow();
   getGraph().then((g) => {
     if (sk !== shedKeyNow()) return;
-    const s = g && g.snap(p.lat, p.lon, mode, 300);
+    const s = g && (mode !== 'wheel' || g.knowsSteps) && g.snap(p.lat, p.lon, mode, 300);
     if (!s) { askRoutingService(p, profile, state.reach.value); return; }
     const perMin = (profile.kmh * 1000) / 60;
     // Pieces of about 15 seconds of travel: fine enough for smooth colours, few enough to draw fast.
@@ -983,7 +984,7 @@ function reachNoteHtml() {
   const p = state.point;
   if (usingShed()) {
     const osm = `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (<a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">fix the map</a>)`;
-    return `⛏️ ${esc(t('reach.streets_note', { how: profile.label, kmh: profile.kmh, step: layerStep(state.reach.value) }))}
+    return `⛏️ ${esc(t('reach.streets_note', { how: profile.label, kmh: profile.kmh, step: layerStep(state.reach.value) }))}${profile.id === 'wheel' ? ` ${esc(t('reach.wheel_note'))}` : ''}
       ${coreColumnHtml()}
       <small>${esc(t('reach.streets_source'))} ${osm}</small>`;
   }

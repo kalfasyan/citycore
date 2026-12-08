@@ -111,6 +111,8 @@ const LAYER_WORDS = {
   forests: ['forest', 'woods', 'wood', 'nature reserve', 'nature', 'bos', 'natuur', 'foret'],
   playzones: ['play zone', 'play in the woods', 'build a hut', 'free roam', 'speelzone', 'speelbos'],
   buildings: ['building footprint', 'buildings', 'gebouwen'],
+  buildingage: ['building age', 'age of buildings', 'house age', 'how old are the houses', 'old houses', 'old buildings', 'construction year', 'year built', 'when was it built', 'built when',
+    'bouwjaar', 'ouderdom', 'oude huizen', 'leeftijd gebouwen', 'annee de construction', 'age des batiments'],
   dtm: ['height', 'elevation', 'altitude', 'hill', 'hilly', 'terrain', 'hoogte'],
   worldcover: ['land cover', 'trees', 'tree cover'],
   satellite: ['satellite', 'satellite image', 'satellite photo', 'satellite picture', 'latest satellite image', 'sentinel', 'sentinel 2', 'from space', 'satellietbeeld', 'satellietfoto', 'image satellite'],

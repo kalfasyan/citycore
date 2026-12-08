@@ -566,6 +566,7 @@
   "reach.change": "Wijzig",
   "reach.aria": "Hoe ver kijken",
   "reach.streets_note": "Elke straat die je {how} bereikt ({kmh} km/u), geboord in lagen van {step} min: het sterkst waar je staat, vervagend naar de rand. De vage cirkel is de afstand in vogelvlucht.",
+  "reach.wheel_note": "Trappen worden overgeslagen waar OpenStreetMap ze aanduidt. Stoepranden, hellingen en ruwe ondergrond worden niet meegerekend.",
   "reach.layer_places": "+{n} soorten plekken",
   "reach.layer_street": "{km} km straat",
   "reach.colours": "Kleuren",
