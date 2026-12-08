@@ -16,7 +16,7 @@ import { housingProvider } from './housing.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 
-export function initLegendPanel({ map, state, satLegend, removeItem, focusPoint, setFocus, activeItems, onMapHtml, reachTitle, isBooting, isPhone, hasReachArea }) {
+export function initLegendPanel({ map, state, satLegend, removeItem, focusPoint, setFocus, activeItems, onMapHtml, reachTitle, isBooting, isPhone, hasReachArea, reachPalette }) {
   // Sections never overlap: they stack in one scrolling panel, newest on top. On a phone only the
   // newest section starts open, so the key stays small; tap a title to open another.
   const legendOrder = [];
@@ -105,7 +105,7 @@ export function initLegendPanel({ map, state, satLegend, removeItem, focusPoint,
       sec(id, tn(cfg.name), zoomNote(cfg) + legendBody(id, cfg) + (cfg.kind === 'sentinel' ? satLegend() : '') + (cfg.query ? '<p class="lg-tip">Click any spot on the map for the exact value there.</p>' : ''), SOURCES[cfg.source]?.publisher || '');
     }
     const layerCount = sections.length;
-    if (layerCount || state.point) sec('symbols', 'Other marks on the map', keyList(mapSymbols(state.point && { title: reachTitle(), area: hasReachArea() })));
+    if (layerCount || state.point) sec('symbols', 'Other marks on the map', keyList(mapSymbols(state.point && { title: reachTitle(), area: hasReachArea(), palette: reachPalette?.() })));
     const items = activeItems();
     $('#legends-body').innerHTML = onMapHtml(items) + sections.join('');
     $('#legends-count').textContent = items.length ? String(items.length) : '';

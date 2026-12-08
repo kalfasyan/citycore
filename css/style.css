@@ -1289,3 +1289,25 @@ ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
 .card .plan-kind { font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--panel-2); white-space: nowrap; }
 .card .plan-draft { opacity: .7; }
 .card .plan-art { font-size: 12.5px; }
+
+/* The reach as a core sample (js/main.js coreColumnHtml): one row per layer of time, the coloured
+   column on the left stacked like the layers of a drilled core, deepest at the top. */
+.reach-core { list-style: none; margin: 10px 0 8px; padding: 0; }
+.reach-core li { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 10px; min-height: 30px; font-size: 12px; color: var(--muted); }
+.reach-core li > i { align-self: stretch; background: var(--c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
+.reach-core li:first-child > i { border-radius: 11px 11px 0 0; box-shadow: none; }
+.reach-core li:last-child > i { border-radius: 0 0 11px 11px; }
+.reach-core li:only-child > i { border-radius: 11px; }
+.reach-core b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.reach-core .km { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.reach-core.drill li { animation: core-drill .35s ease-out both; animation-delay: calc(var(--n) * 140ms); }
+@keyframes core-drill { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .reach-core.drill li { animation: none; } }
+
+/* The colour map picker for the layers of the reach (js/main.js paletteHtml). */
+.reach-pal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+.reach-pal .reach-what { flex-basis: 100%; font-size: 12px; color: var(--muted); }
+.reach-pal button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 10px 4px 6px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
+.reach-pal button i { width: 30px; height: 10px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+.reach-pal button[aria-pressed="true"] { border-color: var(--nearby); box-shadow: 0 0 0 2px color-mix(in srgb, var(--nearby) 30%, transparent); font-weight: 600; }
+.reach-pal button:focus-visible { outline: 2px solid var(--nearby); outline-offset: 2px; }
