@@ -1415,6 +1415,32 @@ function closeCore() {
   renderLegends();
 }
 $('#core-close').addEventListener('click', closeCore);
+
+// >>> strata3d: the core sample in 3D, an optional feature (js/strata3d.js says how to remove it).
+// It only needs to know what the map shows at the spot; everything else lives in its own files.
+if (SITE.features?.strata3d) {
+  import('./strata3d.js').then(({ initStrata3d }) => initStrata3d({ head: $('.core-head'), spot: strata3dSpot })).catch(() => { /* the map works without it */ });
+}
+function strata3dSpot() {
+  if (!state.point) return null;
+  const base = BASEMAPS.find((b) => b.id === state.base) || BASEMAPS[0];
+  const credit = (cfg) => SOURCES[cfg.source]?.publisher || cfg.name;
+  credit.base = SOURCES[base.source]?.publisher || '';
+  let reachShown = { metres: reachMetres() };
+  if (state.reach.profile.id !== 'dist' && usingShed()) {
+    const { groups, n } = shedLayers();
+    reachShown = { layers: groups.map((g, i) => ({ lines: g.lines, color: layerColor(i, n) })).filter((l) => l.lines.length) };
+  } else if (reach.area) reachShown = { area: reach.area };
+  return {
+    lat: state.point.lat, lon: state.point.lon, place: $('#core-place').textContent,
+    // Wide enough for the reach, in whole 100 m: at least 1 km, at most 3 km (beyond that a street is a hair).
+    metres: Math.max(1000, Math.min(3000, Math.ceil((reachMetres() * 2.2) / 100) * 100)),
+    strata: STRATA.map((s) => ({ id: s.id, name: t(`stratum.${s.id}`), emoji: ui(s.id).emoji })),
+    overlays: OVERLAYS, on: state.layers, base: { url: base.url, maxNativeZoom: base.maxNativeZoom, light: base.id === 'light' },
+    reach: reachShown, loadAreas, layerName: (o) => tn(o.name), credit,
+  };
+}
+// <<< strata3d
 const sheet = initSheet({ panel: $('#core'), handles: [$('#core-grip'), $('.core-head')], isPhone, onDismiss: closeCore });
 
 // ---------- phones: keep the map free ----------

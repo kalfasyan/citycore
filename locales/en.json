@@ -616,5 +616,19 @@
   "cat.services": "Library, post, bank and public services",
   "cat.vet": "Vets",
   "cat.dog_park": "Dog parks",
-  "zoning.superseded": "A newer plan also covers this spot ({layer}, further down). Where it is in force (not a draft), its rules replace this 1970s zone."
+  "zoning.superseded": "A newer plan also covers this spot ({layer}, further down). Where it is in force (not a draft), its rules replace this 1970s zone.",
+  "s3d.open": "3D",
+  "s3d.open_title": "See this spot's layers stacked in 3D",
+  "s3d.title": "Core sample in 3D",
+  "s3d.size": "{m} × {m} around the spot",
+  "s3d.close": "Close the 3D view",
+  "s3d.spread": "Spread",
+  "s3d.reset": "Reset view",
+  "s3d.hint": "Drag to turn · scroll or pinch to zoom · tap a layer to see it alone",
+  "s3d.base": "Base map",
+  "s3d.reach": "Within reach",
+  "s3d.loading": "loading…",
+  "s3d.failed": "could not be drawn here",
+  "s3d.nowebgl": "This browser cannot draw 3D (WebGL is off or missing).",
+  "s3d.credit": "Map data:"
 }

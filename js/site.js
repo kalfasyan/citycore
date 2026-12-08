@@ -18,6 +18,9 @@ export const SITE = {
   supabase: { url: 'https://zppnrelgdkgloyugsici.supabase.co', anonKey: 'sb_publishable_ugwd6al6ARYq-sXw-bmPPA_0uD5GKzE' },
   /** The satellite picture browser the "Look from space" button opens (js/satellite.js). */
   vresto: 'https://vresto-yannis20.vercel.app/',
+  /** Optional features, each kept in its own files so it can be switched off here or removed (see each file's header).
+   *  strata3d: the 3D button on the core sample (js/strata3d.js). */
+  features: { strata3d: true },
   /** A donation link in the About dialog. null hides the line. */
   donate: 'https://buymeacoffee.com/kalfasyan',
 };

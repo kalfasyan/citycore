@@ -616,5 +616,19 @@
   "cat.services": "Bib, post, bank en openbare diensten",
   "cat.vet": "Dierenartsen",
   "cat.dog_park": "Hondenweides",
-  "zoning.superseded": "Een recenter plan dekt deze plek ook ({layer}, verderop). Waar dat van kracht is (geen ontwerp), vervangen de voorschriften ervan deze zone uit de jaren 1970."
+  "zoning.superseded": "Een recenter plan dekt deze plek ook ({layer}, verderop). Waar dat van kracht is (geen ontwerp), vervangen de voorschriften ervan deze zone uit de jaren 1970.",
+  "s3d.open": "3D",
+  "s3d.open_title": "Bekijk de lagen van deze plek gestapeld in 3D",
+  "s3d.title": "Kernmonster in 3D",
+  "s3d.size": "{m} × {m} rond de plek",
+  "s3d.close": "3D-weergave sluiten",
+  "s3d.spread": "Uit elkaar",
+  "s3d.reset": "Beeld herstellen",
+  "s3d.hint": "Sleep om te draaien · scroll of knijp om te zoomen · tik op een laag om die alleen te zien",
+  "s3d.base": "Achtergrondkaart",
+  "s3d.reach": "Binnen bereik",
+  "s3d.loading": "laden…",
+  "s3d.failed": "kon hier niet getekend worden",
+  "s3d.nowebgl": "Deze browser kan geen 3D tekenen (WebGL staat uit of ontbreekt).",
+  "s3d.credit": "Kaartgegevens:"
 }

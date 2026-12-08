@@ -234,6 +234,9 @@ js/net.js:               politeFetch(): per-host pacing, retries, caching.
 js/i18n.js:              t(), tn() (city name translations), language pick, switcher. Texts in locales/<code>.json.
 js/home.js:              The Home cards and price map. Used only when the city has HOUSING; names no place.
 js/housing.js:           Home price providers: countries covered, script, and the words the cards use for each.
+js/strata3d.js:          Optional: the 3D button on the core sample (off with SITE.features.strata3d); its header says how to remove it.
+                         The view is js/strata3d-view.js (plain WebGL, loaded on first press), styles css/strata3d.css,
+                         pure parts lib/strata3d.js.
 js/legend.js:            Map key. Global layers' keys; a city layer brings its own as `legend` in its overlay.
 js/stopwords.js:         Words search and name matching ignore, per language in CITY.languages, plus the city's name.
 lib/, cli/:              JSON library and CLI (node cli/citycore.js help).
