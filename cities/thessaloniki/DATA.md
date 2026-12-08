@@ -63,5 +63,7 @@ Transit providers, place extras, feeds, lookup links, and where each came from.
 - Transit: Transitous returns OSETH bus departures (checked live 2026-12-08: timetable only, no live delays). Whether it carries Hellenic Train was not checked.
 - Place extras: the defibrillator note points to 112.
 - Lookup: the municipal map portal, https://maps.thessaloniki.gr (no link to a given spot: it takes no coordinates in the address).
-- OpenStreetMap snapshots: not yet saved. The container that set this city up could not reach Overpass; run
-  `CITYCORE_CITY=thessaloniki node scripts/fetch-osm.mjs` or let the weekly Action do it.
+- OpenStreetMap snapshots: first saved 2026-12-08 by the "Refresh OpenStreetMap copies" workflow; the weekly run keeps them fresh.
+  Sparse in OpenStreetMap for this city on that day: public toilets (11), defibrillators (4), picnic tables (6),
+  bike parking (58), town hall (1); none at all for bike repair stations, shared cars and free book boxes.
+- Land cover: data/worldcover-thessaloniki.tif, cut with scripts/clip-worldcover.py --bounds 40.48 22.79 40.76 23.1.
