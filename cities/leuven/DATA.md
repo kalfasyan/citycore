@@ -40,6 +40,10 @@ Checked against the live servers on 2026-11-28: GetMap over Leuven, GetFeatureIn
 | Groundwater level indicator | DOV | `dov.vlaanderen.be/geoserver/wms`, `gw_varia:stand_freatisch` | MLGH | yes |
 | Groundwater vulnerability | DOV | same, `gw_bescherming:gwkwb_kwbschaal` | MLGH | yes |
 | Soil map | DOV | same, `bodemkaart:bodemtypes` | MLGH | yes |
+| Sewer pipes | VMM (Rioolinventaris Vlaanderen, edition 03/07/2025) | `geo.api.vlaanderen.be/VMM/wms`, `Rioolstrng`. Drawn only at 1:18 899 or closer, so from zoom 15. Click: `text/html` works (the exact request `js/wms.js` builds, checked 2026-12-09 on a pipe in the centre); the card shows `LBLWATER`, `LBLSTATUS`, `NAAMBEHEER`, `NAAMZVG`, `STRAATNM`. No legend colours (see Map key) | MLGH | EPSG:3857: listed on the service's parent layer, so inherited. CORS: not checked (response headers cannot be read from the test environment) |
+| Sewer key points | VMM | same, `Rioolpunt`. Drawn at 1:47 247 or closer (zoom 13). Click: `text/html` works (checked 2026-12-09 on an inspection chamber); fields `LBLTYPE`, `LBLSTATUS`, `NAAMBEHEER`, `NAAMZVG` | MLGH | CORS: not checked |
+| Sewage plants | VMM | same, `Rioolinsta`. No scale limit. Click: `text/html` works (checked 2026-12-09 at the edge of a treatment plant polygon); fields `NAAMINSTAL`, `LBLTYPE`, `NAAMBEHEER`, `NAAMZVG` | MLGH | CORS: not checked |
+| Sewage treatment areas | VMM | same, `Zuivergeb`. No scale limit. Click: `text/html` and `application/geo+json` work (2026-12-09, central Leuven); `text/plain` answers only the header line there, so the layer asks for `text/html`. The card shows `NAAMZVG` | MLGH | CORS: not checked |
 | Zoning: 1970s regional plan (Gewestplan) | Departement Omgeving (Mercator) | `mercator.vlaanderen.be/raadpleegdienstenmercatorpubliek/wms`, `lu:lu_gwp_gv`. Replaced in many places by BPAs and RUPs (next row): the card warns when one covers the spot | MLGH | yes |
 | Newer zoning plans (BPA and RUP) | Departement Omgeving, DSI platform (municipal RUPs uploaded by each municipality) | same, `lu:lu_bpa_gv,lu:lu_gewrup_gv,lu:lu_prorup_gv,lu:lu_gemrup_gv` (ground plans; names from the DSI catalogue records, 2026-12-07). The RUP layers also hold plans still being drafted. Fields as DSI answered in a core sample on 2026-12-08: `dossiertype`, `algplanid`, `naam`, `fase`, `svid`, `svnr`; the card shows each plan's name, kind, phase in words (codes from the Flemish code list for plan status: ST, PV, SP, VV are drafts; DV definitively adopted; BG approved; NA after-track) and article, drafts last. The gewestplan card's warning counts only plans past drafting | MLGH | yes |
 | Road noise Lden 2021 | Departement Omgeving (Mercator) | same, `hh:hh_weg_aan_lden_2021_c` | MLGH | yes |
@@ -62,6 +66,32 @@ Checked against the live servers on 2026-11-28: GetMap over Leuven, GetFeatureIn
 | Home prices per municipality (saved, not live) | Statbel | be.STAT tables `ebb1c75a-…` (houses with 2 or 3 façades), `fa9b51ee-…` (4 or more façades), `cdca21fd-…` (apartments): quarterly median prices from registered sales, drilled down to the municipalities of the Leuven arrondissement and saved in `data/housing/leuven.json` by `scripts/fetch-housing.mjs`. Quarters with too few sales are blank in the source and stay blank | Statbel open data, with credit | yes (read 2026-11-28, Q2 2023 to Q2 2026) |
 | Municipality outlines (saved) | Digitaal Vlaanderen | `geo.api.vlaanderen.be/VRBG2025/wfs`, `VRBG2025:RefgemG10`, NIS codes 24xxx, saved in `data/housing/leuven-areas.geojson` | MLGH | yes |
 | Building age by neighbourhood (saved yearly) | FPS Finance (land register, AAPD/GAPD) and Statbel | FPS Finance "Characteristics of the cadastral parcels - Condition of the building" ([record](https://publish.geo.be/geonetwork/srv/api/records/857b351e-51ca-11eb-a86d-3448ed25ad7c)), file `StatisticalUnitWideBuildingState_<year>0101.csv` in `opendata.fin.belgium.be/download/datasets/857b351e-…_<year>0101_csv_NA_01000.zip`: per statistical sector and kind of parcel, the number of parcels built before 1850, 1850-1874, … 2021-2030 and of unknown date (column meanings from the technical specification `BuildingState_20260101_TechSpec_NL.pdf`). Homes = `TYPE_HOUSE` (parcel kinds 200, 223) + `TYPE_APART` (one parcel per apartment). Sector outlines: Statbel `sh_statbel_statistical_sectors_3812_<year>0101.geojson.zip` (Lambert 2008), simplified to 6 m. About 190 sectors lie in the area covered (Leuven, Herent, Korbeek-Lo, Linden: 188 by sub-municipality code); the script keeps those mostly inside the saved outline. `scripts/fetch-building-age.mjs` saves `data/building-age/leuven.json`; `.github/workflows/building-age.yml` runs it every September (FPS Finance updates the figures once a year, around July) | CC BY 4.0 (FPS Finance); Statbel open data licence | Read in a browser on 2026-12-01: both files download, the 2026 table has 224 sectors for the four municipalities, as many as the 2026 outlines. Neither host is reachable from the test environment: the saved file is made by the GitHub Action |
+
+### Sewer inventory (VMM), checked 2026-12-09
+
+Rioolinventaris Vlaanderen, edition 3 July 2025, an extract of VMM's wastewater information system
+(AWIS), scale 1:10 000, whole Flemish Region. Metadata and catalogue:
+[Datavindplaats record](https://www.vlaanderen.be/datavindplaats/catalogus/rioolinventaris-vlaanderen-03-07-2025).
+Licence in the metadata: Modellicentie Gratis Hergebruik; credit line "Bron: VMM" (the layers' attribution
+names the publisher, and the source note repeats the credit line). Suggested by a city GIS officer.
+
+- Checked live on 2026-12-09 through WebFetch (the shell cannot reach the host): GetCapabilities (layer names,
+  `queryable`, scale limits `MaxScaleDenominator` 47 247 for `Rioolpunt` and 18 899 for `Rioolstrng`, none for the
+  other two; EPSG:3857 on the parent layer; GetFeatureInfo formats), and GetFeatureInfo in the request
+  format `js/wms.js` builds (WMS 1.3.0, EPSG:3857, 101x101 pixels, centre pixel, 30 m box), with shorter
+  parameters because long URLs are refused: one answer per layer, as above. Pipes: Vuil water, Functioneel;
+  points: Inspectieput, Functioneel; plants: Zuiveringsinstallatie; area: Leuven.
+- The `text/plain` answer was only a header line for `Zuivergeb` at a spot where `text/html` in the identical request
+  returned a feature, so it is the format, not the projection or axis order (the request is EPSG:3857); for pipes
+  `text/plain` was not tried on a pipe. Do not use it: `parseInfo` pairs header words with values
+  and could show header names as values.
+- The glossary terms `niet vervuild water`, `gepland`, `uitlaat`, `connectiepunt` and `bekken` were seen in a
+  sample of the dataset's own OGC API (`geo.api.vlaanderen.be/Rioolinventaris/ogc/features/v1`), not in a
+  WMS click answer.
+- Scale to zoom, at Leuven's latitude: zoom 15 is about 1:10 800 and zoom 14 about 1:21 600, so pipes start at 15;
+  zoom 13 is about 1:43 100 and zoom 12 about 1:86 200, so key points start at 13.
+- Not checked live: CORS (no response headers could be read), and the service's legend.
+- One WMS layer is queried at a time; the layer list is not combined (`Rioolpunt` and `Rioolinsta` are separate overlays).
 
 ### Public transport: what exists and why the app uses what it uses (2026-11-29)
 
@@ -143,6 +173,10 @@ while the layer is on. The classes and colours come from each publisher, checked
 - Terrain height (DHMV): the server stretches its colour ramp, so the key's colours were sampled
   from its own rendering at points whose height was read with `GetFeatureInfo`.
 - Land cover 1 m (BBK) and buildings (GRB): `GetLegendGraphic` (PNG and JSON).
+- VMM sewer inventory: no key. `GetLegendGraphic` refuses `FORMAT=application/json` (`InvalidFormat`), the capabilities'
+  PNG legend and the ArcGIS legend could not be read from the test environment (2026-12-09), and `GetStyles`
+  has no colours. The map key therefore shows only the layer's explanation, as `js/legend.js` does for a layer
+  without a key. Add the real swatches once the PNG legends can be read.
 - ESA WorldCover: the official class colours from the product documentation.
 - RainViewer radar: an approximation of RainViewer's "Universal Blue" scheme (scheme 2), since
   their colour table could not be fetched from the build environment.

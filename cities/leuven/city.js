@@ -99,6 +99,13 @@ export const SOURCES = {
     licence: 'Free reuse with attribution', url: 'https://www.dov.vlaanderen.be/',
     via: 'WMS (live)', note: 'Soil map, groundwater level indicator, groundwater vulnerability.',
   },
+  vmm_sewer: {
+    title: 'Sewer inventory Flanders (Rioolinventaris Vlaanderen)', publisher: 'Flanders Environment Agency (VMM)',
+    licence: 'Free reuse with attribution (Modellicentie Gratis Hergebruik)',
+    url: 'https://www.vlaanderen.be/datavindplaats/catalogus/rioolinventaris-vlaanderen-03-07-2025',
+    via: 'WMS (live)',
+    note: 'The sewer network of Flanders as VMM holds it (edition 3 July 2025, scale 1:10 000): pipes, key points, installations and the area each treatment plant serves. VMM asks for the credit "Bron: VMM".',
+  },
   erfgoed: {
     title: 'Flemish heritage map services', publisher: 'Flemish Heritage Agency (Onroerend Erfgoed)',
     licence: 'Free reuse with attribution', url: 'https://www.onroerenderfgoed.be/',
@@ -458,6 +465,26 @@ export const OVERLAYS = [
   { id: 'soil', group: 'underground', name: 'Soil map', kind: 'wms', source: 'dov', legend: KEYS.soil,
     url: DOV, layer: 'bodemkaart:bodemtypes', opacity: 0.55, query: true, fields: ['Gegeneraliseerde_legende', 'Textuurklasse', 'Drainageklasse', 'Bodemtype'],
     explain: 'The Belgian soil map: what the soil is made of (sand, loam, clay) and how wet it usually is.' },
+  // Sewer inventory (VMM, edition 3 July 2025). Layer names and fields from GetCapabilities and
+  // GetFeatureInfo, checked 2026-12-09 (see DATA.md). The service's own legend images could not be read
+  // from the test environment, so these layers have no hand-made key: the map key shows the explanation.
+  // minZoom: the service draws pipes only at 1:18 899 or closer (zoom 15 at this latitude), points at 1:47 247 (zoom 13).
+  { id: 'sewer', group: 'underground', name: 'Sewer pipes', kind: 'wms', source: 'vmm_sewer',
+    url: `${VL}/VMM/wms`, layer: 'Rioolstrng', opacity: 0.9, query: true, radius: 15, minZoom: 15, infoFormat: 'text/html',
+    fields: ['LBLWATER', 'LBLSTATUS', 'NAAMBEHEER', 'NAAMZVG', 'STRAATNM'],
+    explain: 'The public sewer pipes under the street, and which water they carry: sewage (or sewage mixed with rain), or clean water such as rain.' },
+  { id: 'sewerpoints', group: 'underground', name: 'Sewer key points', kind: 'wms', source: 'vmm_sewer',
+    url: `${VL}/VMM/wms`, layer: 'Rioolpunt', opacity: 0.9, query: true, radius: 15, minZoom: 13, infoFormat: 'text/html',
+    fields: ['LBLTYPE', 'LBLSTATUS', 'NAAMBEHEER', 'NAAMZVG'],
+    explain: 'Points on the sewer network, such as inspection chambers where the pipes can be reached, and places where water leaves the network.' },
+  { id: 'sewerplants', group: 'underground', name: 'Sewage plants', kind: 'wms', source: 'vmm_sewer',
+    url: `${VL}/VMM/wms`, layer: 'Rioolinsta', opacity: 0.9, query: true, radius: 15, infoFormat: 'text/html',
+    fields: ['NAAMINSTAL', 'LBLTYPE', 'NAAMBEHEER', 'NAAMZVG'],
+    explain: 'Installations on the sewer network, such as the plants that clean sewage before it goes back to a stream.' },
+  { id: 'sewerareas', group: 'underground', name: 'Sewage treatment areas', kind: 'wms', source: 'vmm_sewer',
+    url: `${VL}/VMM/wms`, layer: 'Zuivergeb', opacity: 0.35, query: true, infoFormat: 'text/html',
+    fields: ['NAAMZVG'],
+    explain: 'The area whose sewage goes to the same treatment plant: click to see which one cleans the water from this spot.' },
 
   { id: 'forests', group: 'outdoors', name: 'Public forests and nature reserves', kind: 'wms', source: 'anb', legend: KEYS.forests,
     url: MERCATOR, layer: 'am:am_patdat', opacity: 0.5, query: true, fields: ['domeinnaam', 'regio', 'rechtenanb'],
@@ -740,6 +767,10 @@ export const GLOSSARY = {
   lbltype: 'kind', oppervl: 'ground area', opndatum: 'surveyed on', 'gebouw afgezoomd met virtuele gevels': 'building with partly estimated walls',
   type_naam: 'protection', 'type naam': 'protection', locatie: 'address', 'geld start': 'protected since', 'beschermd monument': 'protected monument',
   categorie: 'noise level',
+  // Sewer inventory (VMM): field names and the values seen in answers (2026-12-09)
+  lblwater: 'carries', lblstatus: 'status', naambeheer: 'run by', naamzvg: 'treatment area', straatnm: 'street', naaminstal: 'name',
+  'vuil water': 'sewage (or sewage mixed with rain)', 'niet vervuild water': 'clean water (rain)', functioneel: 'in use', gepland: 'planned',
+  inspectieput: 'inspection chamber', zuiveringsinstallatie: 'sewage treatment plant', uitlaat: 'outlet', connectiepunt: 'connection point', bekken: 'basin',
 };
 
 // ---------- 7. Where to look things up by hand ----------
@@ -769,6 +800,10 @@ export const TRANSLATIONS = {
     'Groundwater vs normal for the season': 'Grondwater vergeleken met normaal voor het seizoen',
     'Groundwater vulnerability': 'Kwetsbaarheid van het grondwater',
     'Soil map': 'Bodemkaart',
+    'Sewer pipes': 'Rioolleidingen',
+    'Sewer key points': 'Rioolpunten',
+    'Sewage plants': 'Zuiveringsinstallaties',
+    'Sewage treatment areas': 'Zuiveringsgebieden',
     'Public forests and nature reserves': 'Publieke bossen en natuurgebieden',
     'Free-roam and play zones in woods': 'Vrij toegankelijke zones en speelzones in het bos',
     'Zoning: 1970s regional plan (gewestplan)': 'Bestemming: gewestplan uit de jaren 1970',
@@ -841,6 +876,10 @@ export const TRANSLATIONS = {
     'Groundwater vs normal for the season': 'Eaux souterraines comparées à la normale de la saison',
     'Groundwater vulnerability': 'Vulnérabilité des eaux souterraines',
     'Soil map': 'Carte des sols',
+    'Sewer pipes': 'Conduites d\'égout',
+    'Sewer key points': 'Points clés des égouts',
+    'Sewage plants': 'Installations d\'épuration',
+    'Sewage treatment areas': 'Zones d\'épuration',
     'Public forests and nature reserves': 'Forêts publiques et réserves naturelles',
     'Free-roam and play zones in woods': 'Zones de libre parcours et aires de jeu en forêt',
     'Zoning: 1970s regional plan (gewestplan)': 'Affectation : plan de secteur des années 1970',
