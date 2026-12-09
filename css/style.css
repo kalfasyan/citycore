@@ -56,12 +56,15 @@ button { font: inherit; cursor: pointer; color: inherit; }
 h1, h2, h3, h4, .big, .kicker { font-family: var(--display); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+/* Glass: every floating surface. A near-solid fallback where blur is missing or the person asked for less transparency. */
+.panel, .glass { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-edge); border-radius: var(--radius-panel); box-shadow: var(--shadow-lg); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --glass: var(--glass-solid); } }
+@media (prefers-reduced-transparency: reduce) { :root { --glass: var(--glass-solid); } .panel, .glass { -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .x {
-  flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%;
-  background: var(--panel-2); color: var(--muted); font-size: 22px; line-height: 1; transition: transform .2s var(--ease-bounce), background .2s;
+  flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%;
+  background: var(--quiet); color: var(--ink); font-size: 22px; line-height: 1; transition: background .2s, color .2s;
 }
-.x:hover { transform: rotate(90deg) scale(1.08); background: var(--accent-soft); color: var(--accent); }
+.x:hover { background: var(--accent-soft); color: var(--accent-strong); }
 .kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
 
 /* ---------- map ---------- */
@@ -71,16 +74,16 @@ h1, h2, h3, h4, .big, .kicker { font-family: var(--display); }
 .base-light { filter: saturate(.55) brightness(1.04) contrast(.95); }
 @media (prefers-color-scheme: dark) { .base-light { filter: grayscale(.85) invert(.9) hue-rotate(180deg) sepia(.25) brightness(.92) contrast(.9); } }
 
-.leaflet-control-zoom { border: 0 !important; box-shadow: var(--shadow) !important; border-radius: 14px !important; overflow: hidden; }
-.leaflet-control-zoom a { width: 38px !important; height: 38px !important; line-height: 38px !important; background: var(--panel) !important; color: var(--ink) !important; border-color: var(--line) !important; font-size: 20px !important; }
-.leaflet-control-zoom a:hover { background: var(--accent-soft) !important; color: var(--accent) !important; }
-.leaflet-control-scale-line { background: color-mix(in srgb, var(--panel) 85%, transparent); border-color: var(--muted); color: var(--ink); border-radius: 0 0 4px 4px; }
-.leaflet-control-attribution { font-size: 11px; line-height: 1.4; max-width: 60vw; background: color-mix(in srgb, var(--panel) 85%, transparent) !important; color: var(--muted); border-radius: 10px 0 0 0; }
+.leaflet-control-zoom { border: 1px solid var(--glass-edge) !important; box-shadow: var(--shadow) !important; border-radius: 24px !important; overflow: hidden; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; background: transparent !important; color: var(--ink) !important; border-color: var(--line) !important; font-size: 20px !important; }
+.leaflet-control-zoom a:hover { background: var(--accent-soft) !important; color: var(--accent-strong) !important; }
+.leaflet-control-scale-line { background: var(--glass-solid); border-color: var(--muted); color: var(--ink); border-radius: 0 0 6px 6px; }
+.leaflet-control-attribution { font-size: 11px; line-height: 1.4; max-width: 60vw; background: var(--glass-solid) !important; color: var(--muted); border-radius: 10px 0 0 0; }
 .leaflet-control-attribution a { color: var(--muted); }
 body.drawer-open .leaflet-bottom.leaflet-left { left: calc(var(--drawer) + var(--gap)); }
 .leaflet-bottom.leaflet-left { transition: left .3s ease; }
-.leaflet-popup-content-wrapper { border-radius: 14px; box-shadow: var(--shadow); background: var(--panel); color: var(--ink); }
-.leaflet-popup-tip { background: var(--panel); }
+.leaflet-popup-content-wrapper { border-radius: 20px; box-shadow: var(--shadow); background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-edge); color: var(--ink); }
+.leaflet-popup-tip { background: var(--glass-solid); }
 .leaflet-popup-content { margin: 12px 16px; font-size: 13px; }
 .leaflet-popup-content b { font-family: var(--display); font-size: 15px; }
 
@@ -91,46 +94,48 @@ body.drawer-open .leaflet-bottom.leaflet-left { left: calc(var(--drawer) + var(-
 }
 #top > * { pointer-events: auto; }
 .brand {
-  display: flex; align-items: center; gap: 12px; padding: 8px 18px 8px 10px; border-radius: 999px;
-  background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); color: inherit; text-decoration: none;
+  display: flex; align-items: center; gap: 10px; padding: 8px 20px 8px 8px; border-radius: 999px;
+  background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-edge); box-shadow: var(--shadow); color: inherit; text-decoration: none;
 }
-.brand h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; white-space: nowrap; }
-.brand h1 em { font-style: normal; color: var(--accent); }
+.brand h1 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.01em; line-height: 1.1; white-space: nowrap; }
+.brand h1 em { font-style: normal; color: var(--accent-strong); }
 .brand p { margin: 0; font-size: 12px; color: var(--muted); white-space: nowrap; }
 
-/* The logo is a little core sample, and it wiggles when you hover. */
-.logo { display: flex; flex-direction: column; width: 22px; height: 40px; border-radius: 11px; overflow: hidden; flex: none; box-shadow: inset 0 0 0 2px rgba(0,0,0,.08); }
-.logo i { flex: 1; }
-.logo i:nth-child(1) { background: var(--sky); } .logo i:nth-child(2) { background: var(--surface); }
-.logo i:nth-child(3) { background: var(--rules); } .logo i:nth-child(4) { background: var(--water); }
-.logo i:nth-child(5) { background: var(--underground); flex: 1.4; }
-.brand:hover .logo { animation: wiggle .5s ease; }
-@keyframes wiggle { 25% { transform: rotate(-10deg); } 75% { transform: rotate(8deg); } }
+/* The logo: a dark disc with a ring and a dot, drawn here so the markup stays as it was. */
+.logo { position: relative; width: 40px; height: 40px; border-radius: 50%; background: var(--hero); flex: none; }
+.logo i { display: none; }
+.logo::before { content: ""; position: absolute; left: 11px; top: 11px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; }
+.logo::after { content: ""; position: absolute; left: 16px; top: 16px; width: 8px; height: 8px; border-radius: 50%; background: #A996FF; }
 
 #search {
   position: relative; display: flex; align-items: center; flex: 1; max-width: 420px; margin-left: auto;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); transition: box-shadow .2s, border-color .2s;
+  background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-edge); border-radius: 999px; box-shadow: var(--shadow); transition: box-shadow .2s, border-color .2s;
 }
 #search:focus-within { border-color: var(--accent); box-shadow: var(--shadow), 0 0 0 4px var(--accent-soft); }
 .ico { width: 18px; height: 18px; margin-left: 16px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2.4; stroke-linecap: round; }
-#q { flex: 1; min-width: 0; padding: 13px 14px 13px 10px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; outline: none; }
+#q { flex: 1; min-width: 0; padding: 16px 14px 16px 10px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; outline: none; }
 #q::placeholder { color: var(--muted); }
-#search-msg { position: absolute; top: calc(100% + 6px); left: 16px; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--panel); padding: 2px 10px; border-radius: 999px; box-shadow: var(--shadow); }
+#search-msg { position: absolute; top: calc(100% + 6px); left: 16px; font-size: 12px; font-weight: 600; color: var(--accent-strong); background: var(--glass-solid); padding: 2px 10px; border-radius: 999px; box-shadow: var(--shadow); }
 #search-msg:empty { display: none; }
 
 nav { display: flex; gap: 8px; }
+/* Buttons. A pill is quiet (a faint fill, no border); .pill-hot is the one main action; .pill-danger deletes.
+   On the map itself (#top nav) pills are frosted glass. */
 .pill {
-  display: inline-flex; align-items: center; gap: 7px; padding: 11px 16px; border-radius: 999px; border: 1px solid var(--line);
-  background: var(--panel); box-shadow: var(--shadow); font-size: 14px; white-space: nowrap; transition: transform .2s var(--ease-bounce), background .2s;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 11px 18px; border-radius: 999px; border: 0;
+  background: var(--quiet); color: var(--ink); font-size: 14px; font-weight: 500; white-space: nowrap; transition: background .2s, color .2s, box-shadow .2s;
 }
 .pill b { font-weight: 600; }
+#top > nav .pill { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-edge); box-shadow: var(--shadow); min-height: 48px; }
 /* Language switcher (js/i18n.js): a pill-shaped select, shown only when the city has 2+ languages. */
 select.pill.lang { appearance: none; padding: 11px 14px; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
-.pill:hover { transform: translateY(-2px); }
-.pill:active { transform: translateY(1px) scale(.97); }
-.pill[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
-.pill-hot { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
-.pill-hot:hover span { display: inline-block; animation: roll .6s ease; }
+.pill:hover { background: var(--quiet-hover); }
+#top > nav .pill:hover { background: var(--glass-solid); }
+.pill:active { transform: scale(.97); }
+.pill[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.pill-hot { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.pill-hot:hover, #top > nav .pill-hot:hover { background: var(--accent-strong); color: var(--accent-ink); }
+#top > nav .pill-hot { background: var(--accent); border-color: transparent; }
 @keyframes roll { to { transform: rotate(360deg); } }
 
 /* ---------- layers drawer ---------- */
