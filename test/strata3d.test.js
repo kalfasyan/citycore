@@ -187,3 +187,16 @@ test('footprints become closed blocks with walls facing out', async () => {
   const top = Math.max(...g.pos.filter((_, i) => i % 3 === 1));
   assert.ok(top > 0.02 && top < 0.1, `10 m, exaggerated, on a 1 km sheet: ${top}`);
 });
+
+test('saved building cells: which ones a square needs, and reading them back', async () => {
+  const { cellsFor, decodeCell } = await import('../lib/strata3d.js');
+  const index = { origin: [50.8, 4.6], cell: [0.01, 0.015], q: 1e5, classes: ['yes', 'house'], cells: ['7_6', '7_7', '8_6', '9_9'] };
+  // A square around 50.879, 4.701 spans rows 7-8 and columns 6-7; only the cells that exist are asked for.
+  assert.deepEqual(cellsFor({ s: 50.875, w: 4.695, n: 50.884, e: 4.708 }, index).sort(), ['7_6', '7_7', '8_6']);
+  const cell = { b: [[105, 0, 1, 5087900, 470100, 10, 0, 0, 15, -10, 0], [0, 3, 1, 5088000, 470200, 5, 0, 0, 5, -5, 0], [0, 0, 0, 5088100, 470300, 5, 0, 0, 5, -5, 0]] };
+  const [a, b, c] = decodeCell(cell, index);
+  assert.deepEqual(a.ring, [[50.879, 4.701], [50.8791, 4.701], [50.8791, 4.70115], [50.879, 4.70115]]);
+  assert.deepEqual([a.h, a.from], [10.5, 'height']);
+  assert.deepEqual([b.h, b.from], [10, 'levels']);
+  assert.equal(c.from, 'typical');
+});

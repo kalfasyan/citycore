@@ -1,0 +1,66 @@
+# Saves each city's building footprints and heights (data/buildings/<city id>/) for the 3D view's
+# buildings (js/strata3d.js), from Overture Maps' public files: see scripts/fetch-buildings.py.
+# Overture publishes a new release about once a month, so this runs once a month, for every city
+# that has data/osm/<id>/. Part of the optional 3D view: remove this file with it.
+name: Refresh buildings for the 3D view
+
+on:
+  schedule:
+    - cron: '17 6 26 * *' # the 26th of each month, 06:17 UTC (the day after the Overture places refresh)
+  push:
+    branches: [main]
+    paths: [scripts/fetch-buildings.py, .github/workflows/buildings-snapshot.yml]
+  workflow_dispatch:
+    inputs:
+      cities:
+        description: 'City ids, space-separated (empty = every city with data/osm/<id>/)'
+        required: false
+        default: ''
+      release:
+        description: 'Overture release, e.g. 2026-11-18.0 (empty = the newest)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: buildings-snapshot
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pyarrow (reads Overture's files)
+        run: pip install pyarrow
+      - name: Read Overture's buildings, one city at a time
+        env:
+          CITIES: ${{ github.event.inputs.cities }}
+          RELEASE: ${{ github.event.inputs.release }}
+        run: |
+          status=0
+          for id in ${CITIES:-$(node scripts/list-cities.mjs --with-snapshots)}; do
+            echo "::group::$id"
+            python scripts/fetch-buildings.py --bounds $(CITYCORE_CITY=$id node scripts/overture-gaps.mjs --bounds) --out "data/buildings/$id" ${RELEASE:+--release "$RELEASE"} || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+      - name: Commit the new copies
+        if: ${{ !cancelled() }}
+        run: |
+          git add -A data/buildings
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh buildings for the 3D view ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 10; done
+          exit 1

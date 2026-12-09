@@ -9,12 +9,14 @@
 //   css/strata3d.css        its styles
 //   test/strata3d.test.js   its tests (and the check that it stays removable)
 //   locales/*.json          its texts, every key starting with "s3d."
+//   scripts/fetch-buildings.py, .github/workflows/buildings-snapshot.yml, data/buildings/
+//                           the city's saved buildings for the surface sheet (monthly, from Overture Maps)
 // and touches the rest of the site in two places only: `features.strata3d` in js/site.js, and the
 // block between `// >>> strata3d` and `// <<< strata3d` in js/main.js, which tells it what the map
 // shows at the spot (strata3dSpot).
 //
 // To switch it off: set `features: { strata3d: false }` in js/site.js.
-// To remove it: delete the five files above, the block in js/main.js, the `strata3d` line in
+// To remove it: delete the files and folders above, the block in js/main.js, the `strata3d` line in
 // js/site.js, the "s3d." keys from every locale, and its two lines in the AGENTS.md repo map.
 // test/strata3d.test.js lists every other mention, so nothing is left behind.
 
