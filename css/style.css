@@ -18,8 +18,8 @@
 /* Colours are tokens: change the look here, not in the rules. --glass is the frosted surface (see .panel). */
 :root {
   --bg: #E8EEF6; --panel: #ffffff; --panel-2: rgba(21, 20, 43, .05); --ink: #15142B; --muted: #5E5C7A; --line: rgba(21, 20, 43, .08);
-  --accent: #6D4AFF; --accent-ink: #ffffff; --accent-soft: #EEE9FF; --accent-strong: #4B2FD6;
-  --hero: #15142B; --hero-ink: #ffffff; --hero-muted: #B9B6D6;
+  --accent: #6D4AFF; --accent-ink: #ffffff; --accent-soft: #EEE9FF; --accent-strong: #4B2FD6; --accent-text: var(--accent); --accent-hover: #4B2FD6; --accent-ring: #6D4AFF;
+  --hero: #15142B; --hero-ink: #ffffff; --hero-muted: #B9B6D6; --hero-edge: transparent;
   --quiet: rgba(21, 20, 43, .06); --quiet-hover: rgba(21, 20, 43, .1); --row: rgba(255, 255, 255, .8);
   --danger-soft: #FDECEC; --danger-ink: #B42318;
   --glass: rgba(255, 255, 255, .72); --glass-solid: rgba(255, 255, 255, .95); --glass-edge: rgba(255, 255, 255, .9);
@@ -36,22 +36,26 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #12111f; --panel: #22203a; --panel-2: rgba(255, 255, 255, .07); --ink: #f3f2ff; --muted: #b4b1d2; --line: rgba(255, 255, 255, .12);
-    --accent: #9a82ff; --accent-ink: #130c33; --accent-soft: #2d2556; --accent-strong: #c2b4ff;
-    --hero: #0d0c1c; --hero-ink: #ffffff; --hero-muted: #b9b6d6;
-    --quiet: rgba(255, 255, 255, .09); --quiet-hover: rgba(255, 255, 255, .15); --row: rgba(255, 255, 255, .07);
-    --danger-soft: #3d1a1d; --danger-ink: #ff9b92;
-    --glass: rgba(30, 28, 50, .74); --glass-solid: rgba(30, 28, 50, .96); --glass-edge: rgba(255, 255, 255, .12);
-    --map-ground: #1b1930; --backdrop: rgba(0, 0, 0, .55);
+    /* Dark Glass: deep ink with a violet cast. --accent is the fill (white text on it, 4.66:1); --accent-text is the
+       same violet made light enough to read as text on the dark glass; --accent-hover is the fill pressed in. */
+    --bg: #0E0D1A; --panel: #18162A; --panel-2: rgba(255, 255, 255, .05); --ink: #ECEAF7; --muted: #A3A0BF; --line: rgba(255, 255, 255, .08);
+    --accent: #7356FF; --accent-ink: #ffffff; --accent-soft: rgba(150, 125, 255, .16); --accent-strong: #A996FF; --accent-text: #A996FF; --accent-hover: #6A4DF0; --accent-ring: #8F78FF;
+    --hero: #25213F; --hero-ink: #ffffff; --hero-muted: #B9B6D6; --hero-edge: rgba(169, 150, 255, .25);
+    --quiet: rgba(255, 255, 255, .07); --quiet-hover: rgba(255, 255, 255, .12); --row: rgba(255, 255, 255, .05);
+    --danger-soft: rgba(240, 68, 56, .14); --danger-ink: #FF8A80;
+    --glass: rgba(24, 22, 42, .66); --glass-solid: rgba(24, 22, 42, .96); --glass-edge: rgba(255, 255, 255, .10);
+    --map-ground: #0E0D1A; --backdrop: rgba(4, 3, 12, .6);
+    --sky: #4cc3fa; --surface: #34d36d; --rules: #f6ad2b; --water: #5b97f7; --underground: #d19a2e; --nearby: #a78bfa; --outdoors: #2fc4b2; --home: #fb5a82;
+    --good: #4ade80; --warn: #fbbf24; --bad: #f87171;
     --shadow: 0 10px 30px rgba(0, 0, 0, .45);
-    --shadow-lg: 0 24px 60px rgba(0, 0, 0, .6);
+    --shadow-lg: 0 24px 60px rgba(0, 0, 0, .55);
     color-scheme: dark;
   }
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }
-a { color: var(--accent); text-underline-offset: 2px; }
+a { color: var(--accent-text); text-underline-offset: 2px; }
 button { font: inherit; cursor: pointer; color: inherit; }
 h1, h2, h3, h4, .big, .kicker { font-family: var(--display); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -65,14 +69,13 @@ h1, h2, h3, h4, .big, .kicker { font-family: var(--display); }
   background: var(--quiet); color: var(--ink); font-size: 22px; line-height: 1; transition: background .2s, color .2s;
 }
 .x:hover { background: var(--accent-soft); color: var(--accent-strong); }
-.kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
 
 /* ---------- map ---------- */
 #map { position: fixed; inset: 0; background: var(--map-ground); }
 .leaflet-container { font: inherit; background: var(--map-ground); }
-@media (prefers-color-scheme: dark) { #map, .leaflet-container { background: var(--map-ground); } }
 .base-light { filter: saturate(.55) brightness(1.04) contrast(.95); }
-@media (prefers-color-scheme: dark) { .base-light { filter: grayscale(.85) invert(.9) hue-rotate(180deg) sepia(.25) brightness(.92) contrast(.9); } }
+@media (prefers-color-scheme: dark) { .base-light { filter: grayscale(.8) invert(.92) hue-rotate(200deg) brightness(.85) contrast(.9); } }
 
 .leaflet-control-zoom { border: 1px solid var(--glass-edge) !important; box-shadow: var(--shadow) !important; border-radius: 24px !important; overflow: hidden; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
 .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; background: transparent !important; color: var(--ink) !important; border-color: var(--line) !important; font-size: 20px !important; }
@@ -134,7 +137,7 @@ select.pill.lang { appearance: none; padding: 11px 14px; font: inherit; font-siz
 .pill:active { transform: scale(.97); }
 .pill[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 .pill-hot { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.pill-hot:hover, #top > nav .pill-hot:hover { background: var(--accent-strong); color: var(--accent-ink); }
+.pill-hot:hover, #top > nav .pill-hot:hover { background: var(--accent-hover); color: var(--accent-ink); }
 #top > nav .pill-hot { background: var(--accent); border-color: transparent; }
 @keyframes roll { to { transform: rotate(360deg); } }
 
@@ -393,7 +396,7 @@ ul.nearby .meter i { display: block; height: 100%; border-radius: inherit; backg
   transform: translate(-50%, -12px); opacity: 0; transition: transform .35s var(--ease-bounce), opacity .25s;
 }
 #map-busy.show { transform: translate(-50%, 0); opacity: 1; }
-#map-busy .spinner { flex: none; width: 12px; height: 12px; color: var(--accent); }
+#map-busy .spinner { flex: none; width: 12px; height: 12px; color: var(--accent-text); }
 @media (max-width: 760px) { #map-busy { top: calc(var(--top) + 100px); } } /* the toast wraps to two lines on a phone */
 @media (prefers-reduced-motion: reduce) { .row .status.busy::before, #map-busy .spinner { animation-duration: 2.4s; } }
 
@@ -485,7 +488,7 @@ dialog#report[open], dialog#suggest[open], dialog#prefs[open] { animation: popin
 .report-done p { font-size: 15px; line-height: 1.5; margin: 6px 0 16px; }
 .check { margin: 6px 0 0 !important; font-size: 11.5px; color: var(--muted); }
 .check a { color: var(--muted); font-weight: 600; }
-.check a:hover { color: var(--accent); }
+.check a:hover { color: var(--accent-text); }
 .foot-r { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .votes { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 .votes b { color: var(--bad); }
@@ -676,8 +679,8 @@ body.find-open #search-msg { display: none; }
 .lc-btn:active { transform: scale(.92); }
 .lc-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .lc-btn .lc-core { fill: none; stroke: none; }
-.lc-btn[data-state="shown"] { color: var(--accent); }
-.lc-btn[data-state="follow"] { color: var(--accent); }
+.lc-btn[data-state="shown"] { color: var(--accent-text); }
+.lc-btn[data-state="follow"] { color: var(--accent-text); }
 .lc-btn[data-state="follow"] .lc-core { fill: currentColor; }
 .lc-btn[data-state="locating"] svg { animation: lc-spin 1.4s linear infinite; }
 .lc-btn[data-state="locating"] .lc-ring { stroke-dasharray: 12 5; }
@@ -953,7 +956,7 @@ ul.nearby li.on button { outline: 2.5px solid var(--pc); outline-offset: 2px; }
 .hours-ed .h-del { border: 0; background: none; font-size: 16px; line-height: 1; padding: 2px 4px; color: var(--muted); }
 .hours-ed .h-del:hover { color: var(--bad); }
 .hours-ed .h-add { border: 1px dashed var(--line); background: none; border-radius: 999px; padding: 3px 9px; font-size: 12.5px; color: var(--muted); }
-.hours-ed .h-add:hover { border-color: var(--accent); color: var(--accent); }
+.hours-ed .h-add:hover { border-color: var(--accent); color: var(--accent-text); }
 .hours-ed .h-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
 .hours-ed .chipbtn { border: 0; background: var(--quiet); border-radius: 999px; padding: 7px 12px; font-size: 12.5px; }
 .hours-ed .chipbtn:hover, .hours-ed .chipbtn:focus-visible { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -970,7 +973,7 @@ ul.nearby li.on button { outline: 2.5px solid var(--pc); outline-offset: 2px; }
 .field-check[hidden] { display: none; }
 .field-check input { width: auto; accent-color: var(--accent); margin: 0; }
 .pop-acts { display: flex; flex-wrap: wrap; gap: 6px; }
-.flag-edit:hover { color: var(--accent); border-color: var(--accent); }
+.flag-edit:hover { color: var(--accent-text); border-color: var(--accent); }
 
 /* ---------- routes: junction numbers, popup buttons ---------- */
 .junction span { display: grid; place-items: center; min-width: 22px; height: 18px; padding: 0 4px; border-radius: 9px;
@@ -1021,7 +1024,7 @@ ul.nearby li.on button { outline: 2.5px solid var(--pc); outline-offset: 2px; }
 .my-bar-b .pill:hover { background: var(--quiet); }
 .my-bar-b .pill[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); }
 .my-bar-b .pill-hot { background: var(--accent); color: var(--accent-ink); }
-.my-bar-b .pill-hot:hover { background: var(--accent-strong); color: var(--accent-ink); }
+.my-bar-b .pill-hot:hover { background: var(--accent-hover); color: var(--accent-ink); }
 .my-bar-b .pill[data-bar="cancel"] { background: var(--quiet); }
 .my-bar-b .pill[disabled] { opacity: .45; cursor: default; }
 .my-grow { flex: 1; }
@@ -1042,7 +1045,7 @@ body.my-drawing .leaflet-container { cursor: crosshair; }
 .my-h { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 1px 4px rgb(0 0 0 / .35); cursor: grab; }
 .my-h.my-start { border-color: #16a34a; }
 .my-h.my-end { border-color: #dc2626; }
-.my-h.my-mid { width: 16px; height: 16px; border-width: 2px; opacity: .8; font: 700 12px/1 system-ui, sans-serif; color: var(--accent); cursor: copy; }
+.my-h.my-mid { width: 16px; height: 16px; border-width: 2px; opacity: .8; font: 700 12px/1 system-ui, sans-serif; color: var(--accent-text); cursor: copy; }
 .leaflet-container.drop-on { outline: 4px dashed var(--accent); outline-offset: -10px; }
 
 /* The route panel: beside the map on a computer, a sheet from the bottom on a phone. */
@@ -1082,7 +1085,7 @@ body.my-drawing .leaflet-container { cursor: crosshair; }
 .rs-hsrc { margin: 2px 0 0; font-size: 11.5px; line-height: 1.4; }
 .rs-ask { padding: 14px; border-radius: 20px; background: var(--row); }
 .rs-ask .pill { font-size: 13px; padding: 10px 16px; background: var(--hero); color: var(--hero-ink); font-weight: 600; }
-.rs-ask .pill:hover { background: var(--accent-strong); color: var(--accent-ink); }
+.rs-ask .pill:hover { background: var(--accent-hover); color: var(--accent-ink); }
 .rs-ask .pill[disabled] { opacity: .6; cursor: progress; }
 .rs-ask p { margin: 6px 0 0; font-size: 12px; }
 .rs-notes p { margin: 0; white-space: pre-wrap; font-size: 14px; line-height: 1.45; }
@@ -1193,7 +1196,7 @@ dialog.rt-dlg[open] { animation: popin .35s var(--ease-bounce); }
 /* The hero: the score in an accent ring on a dark card, the grade in white, the reason in the muted hero colour. */
 .every-score { margin: 0 0 8px; padding: 16px; border-radius: 24px; background: var(--hero); color: var(--hero-ink); }
 .every-score .big { display: flex; align-items: center; gap: 16px; margin: 0 !important; }
-.every-num { flex: none; display: inline-grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; border: 6px solid var(--accent); background: transparent; color: var(--hero-ink); font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
+.every-num { flex: none; display: inline-grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; border: 6px solid var(--accent-ring); background: transparent; color: var(--hero-ink); font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
 .every-score .every-cov { color: var(--hero-muted); }
 .every-cov { margin: 6px 0 0; font-size: 12px; }
 .every-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: 12px; }
@@ -1240,7 +1243,7 @@ ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
 /* the cityScore: badge by the spot's name, grade, strong and weak points, welcome line */
 #core-score { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 0 auto; padding: 4px 14px 4px 4px; border: 0; border-radius: 999px; background: var(--hero); color: var(--hero-ink); cursor: pointer; text-align: left; flex-shrink: 0; animation: popin .4s var(--ease-bounce); }
 #core-score[hidden] { display: none; }
-#core-score .n { display: grid; place-items: center; min-width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--accent); color: var(--hero-ink); font: 700 16px/1 var(--display); }
+#core-score .n { display: grid; place-items: center; min-width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--accent-ring); color: var(--hero-ink); font: 700 16px/1 var(--display); }
 #core-score .w { display: grid; line-height: 1.15; font-size: 13px; }
 #core-score small { font-size: 10.5px; color: var(--hero-muted); }
 .every-grade { display: grid; line-height: 1.15; }
@@ -1347,3 +1350,11 @@ ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
 .reach-pal button i { width: 30px; height: 10px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
 .reach-pal button[aria-pressed="true"] { border-color: var(--nearby); box-shadow: 0 0 0 2px color-mix(in srgb, var(--nearby) 30%, transparent); font-weight: 600; }
 .reach-pal button:focus-visible { outline: 2px solid var(--nearby); outline-offset: 2px; }
+
+/* Dark Glass: rules that need more than a token (after the light rules so they win). */
+@media (prefers-color-scheme: dark) {
+  /* The dark hero cards sit close to the glass in lightness, so they get a hairline in the accent. */
+  .rs-stats div:nth-child(1), .every-score, #core-score, .rs-ask .pill, .logo { box-shadow: inset 0 0 0 1px var(--hero-edge); }
+  .pill-danger:hover, .rt-acts .pill-danger:hover { color: #2a0a08; }
+  .ab-fastest { background: rgba(96, 165, 250, .16); color: #9cc4fb; } .ab-flattest { background: rgba(74, 222, 128, .15); color: #86efac; } .ab-quietest { background: rgba(167, 139, 250, .16); color: #c4b5fd; }
+}
