@@ -18,8 +18,8 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #12111f; --panel: #22203a; --panel-2: rgba(255, 255, 255, .08); --ink: #f3f2ff; --muted: #b4b1d2; --line: rgba(255, 255, 255, .14);
-    --accent: #9a82ff; --accent-ink: #130c33; --accent-strong: #c2b4ff; --accent-soft: #2d2556; --good: #4ade80; --good-soft: #14321f; --bad: #ff9b92; --bad-soft: #3d1a1d; --warn: #fbbf24;
+    --bg: #0E0D1A; --panel: #18162A; --panel-2: rgba(255, 255, 255, .07); --ink: #ECEAF7; --muted: #A3A0BF; --line: rgba(255, 255, 255, .08);
+    --accent: #7356FF; --accent-ink: #fff; --accent-strong: #A996FF; --accent-soft: rgba(150, 125, 255, .16); --good: #4ade80; --good-soft: rgba(74, 222, 128, .14); --bad: #FF8A80; --bad-soft: rgba(240, 68, 56, .14); --warn: #fbbf24;
     color-scheme: dark;
   }
 }
