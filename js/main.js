@@ -535,15 +535,25 @@ function hideToast() {
 }
 
 const isPhone = () => matchMedia('(max-width: 760px)').matches;
-// "Something wrong here?", "Add a missing place" and the check-by-hand links: pinned under the
-// readings on a wide screen, but at the end of the scroll on a phone, where height is scarce.
+// "Something wrong here?", "Add a missing place" and the check-by-hand links end the scroll of the
+// readings on every screen: pinned under them, they took a band of height the readings need.
 function placeCoreLinks() {
   const links = $('#core-links');
   const strata = $('#strata');
-  if (!links || !strata) return;
-  if (isPhone()) { if (links.parentElement !== strata) strata.appendChild(links); } else if (links.previousElementSibling !== strata) strata.after(links);
+  if (links && strata && links.parentElement !== strata) strata.appendChild(links);
 }
-matchMedia('(max-width: 760px)').addEventListener('change', placeCoreLinks);
+
+// On a wide screen the head of the core sample folds to one line once you scroll into the readings,
+// so they get the room; back at the top it unfolds. It folds only when there is plenty to scroll,
+// so that the taller readings box cannot bounce it open and shut.
+function foldCoreHead() {
+  const box = $('#strata');
+  const core = $('#core');
+  if (isPhone()) { core.classList.remove('folded'); return; }
+  if (box.scrollTop > 48 && box.scrollHeight - box.clientHeight > 260) core.classList.add('folded');
+  else if (box.scrollTop < 4) core.classList.remove('folded');
+}
+matchMedia('(max-width: 760px)').addEventListener('change', foldCoreHead);
 
 // Centre a point in the part of the map that no panel covers.
 function focusPoint(lat, lon, zoom = map.getZoom(), { fly = true, onlyIfHidden = false } = {}) {
@@ -1212,6 +1222,7 @@ async function drill(lat, lon, { pan = false } = {}) {
   $('#strata').after($('#core-links')); // out of the way before the readings are replaced
   $('#strata').innerHTML = STRATA.map(section).join('');
   placeCoreLinks();
+  $('#core').classList.remove('folded');
   $('#st-sky .cards')?.insertAdjacentHTML('afterend', VRESTO_BTN);
   $('#st-surface .cards')?.insertAdjacentHTML('afterend', '<p class="sat-ask"><button type="button" class="pill" data-sat>🛰️ Show the latest satellite image here</button></p>');
   $('#strata').scrollTop = 0;
@@ -1354,9 +1365,23 @@ function markNav() {
   let cur = STRATA[0]?.id;
   for (const s of box.querySelectorAll('.stratum')) if (s.offsetTop - box.offsetTop <= box.scrollTop + 40) cur = s.id.slice(3);
   if (box.scrollTop + box.clientHeight >= box.scrollHeight - 4) cur = box.querySelector('.stratum:last-of-type')?.id.slice(3) || cur;
-  document.querySelectorAll('#core-nav button').forEach((b) => b.classList.toggle('on', b.dataset.go === cur));
+  const nav = $('#core-nav');
+  const was = nav.querySelector('button.on')?.dataset.go;
+  nav.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.go === cur));
+  // When the chips sit on one row that scrolls sideways, keep the open one in sight.
+  const on = nav.querySelector('button.on');
+  if (on && cur !== was && nav.scrollWidth > nav.clientWidth) {
+    nav.scrollTo({ left: on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
+  }
 }
-$('#strata').addEventListener('scroll', markNav, { passive: true });
+$('#strata').addEventListener('scroll', () => { markNav(); foldCoreHead(); }, { passive: true });
+// A mouse wheel over the one-row chips scrolls them sideways.
+$('#core-nav').addEventListener('wheel', (e) => {
+  const nav = e.currentTarget;
+  if (nav.scrollWidth <= nav.clientWidth || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+  nav.scrollLeft += e.deltaY;
+  e.preventDefault();
+}, { passive: false });
 $('#core-nav').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-go]');
   if (!b) return;
