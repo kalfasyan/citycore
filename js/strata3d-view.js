@@ -134,7 +134,7 @@ function compose(sheet, env) {
   roundRect(ctx, 46);
   ctx.clip();
   // Glass tinted with the stratum's colour, with a faint 100 m grid, so an empty sheet still reads as a layer.
-  ctx.fillStyle = sheet.id === 'surface' ? (dark.matches ? '#2a231d' : '#f4ede3') : env.colour(sheet.id, sheet.id === 'sky' ? 0.16 : 0.2);
+  ctx.fillStyle = sheet.id === 'surface' ? (dark.matches ? '#1B1930' : '#f4ede3') : env.colour(sheet.id, sheet.id === 'sky' ? 0.16 : 0.2);
   ctx.fillRect(0, 0, SIZE, SIZE);
   const step = SIZE / (env.metres / 100);
   ctx.strokeStyle = env.colour(sheet.id, 0.18); ctx.lineWidth = 1;
@@ -153,7 +153,7 @@ function drawReach(ctx, env) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (reach.layers?.length) {
     for (const { lines, color } of reach.layers) {
-      ctx.strokeStyle = dark.matches ? 'rgba(20,16,12,.8)' : 'rgba(255,253,249,.85)'; ctx.lineWidth = 9;
+      ctx.strokeStyle = dark.matches ? 'rgba(11,10,20,.8)' : 'rgba(255,253,249,.85)'; ctx.lineWidth = 9;
       strokeLines(ctx, lines, box); ctx.stroke();
       ctx.strokeStyle = color; ctx.lineWidth = 5;
       strokeLines(ctx, lines, box); ctx.stroke();
@@ -297,7 +297,7 @@ export function openStrata3d(env) {
   };
   const box = sheetBox(env.lat, env.lon, metres);
   const baseFilter = env.base?.light ? (dark.matches
-    ? 'grayscale(.85) invert(.9) hue-rotate(180deg) sepia(.25) brightness(.92) contrast(.9)'
+    ? 'grayscale(.8) invert(.92) hue-rotate(200deg) brightness(.85) contrast(.9)'
     : 'saturate(.5) sepia(.18) brightness(1.04) contrast(.94)') : '';
   const names = Object.fromEntries(env.strata.map((s) => [s.id, s]));
   const sheets = chooseSheets(env.strata.map((s) => s.id), env.overlays, env.on, drawable)
@@ -406,7 +406,7 @@ export function openStrata3d(env) {
         gl.useProgram(g.bprog);
         gl.uniformMatrix4fv(g.bloc.m, false, vp);
         gl.uniform1f(g.bloc.lift, sf.y + 0.002); gl.uniform1f(g.bloc.grow, ease(blocks.grow));
-        const [lo, hi] = dark.matches ? [[0.42, 0.37, 0.33], [0.88, 0.55, 0.38]] : [[0.97, 0.94, 0.89], [0.86, 0.56, 0.42]];
+        const [lo, hi] = dark.matches ? [[0.33, 0.32, 0.45], [0.66, 0.56, 1.0]] : [[0.97, 0.94, 0.89], [0.86, 0.56, 0.42]];
         gl.uniform3fv(g.bloc.low, lo); gl.uniform3fv(g.bloc.high, hi);
         gl.enableVertexAttribArray(2);
         gl.bindBuffer(gl.ARRAY_BUFFER, blocks.buf.p); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
