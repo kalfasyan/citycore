@@ -19,7 +19,7 @@ body.core-min #core-3d { display: none; }
 @media (max-width: 640px) { #core-3d { margin-bottom: 8px; padding: 6px 12px 6px 8px; font-size: 13.5px; } }
 #s3d {
   position: fixed; inset: 0; z-index: 2000; overflow: hidden; color: var(--ink);
-  background: radial-gradient(120% 90% at 50% 38%, #fffaf2 0%, #f6ead9 55%, #ead8c1 100%);
+  background: radial-gradient(120% 90% at 50% 38%, #F3F6FB 0%, #E8EEF6 55%, #DDE5F0 100%);
   animation: s3d-in .35s ease-out;
 }
 @media (prefers-color-scheme: dark) {
