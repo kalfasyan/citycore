@@ -1701,7 +1701,7 @@ new FocusControl().addTo(map); // after my-location, so it sits just above it
 setBase(state.base);
 setDrawer(state.layers.size > 0 && !isPhone());
 loadBoundary().then((lines) => {
-  L.polyline(lines, { color: '#6D4AFF', weight: 3, opacity: 0.55, dashArray: '1 7', lineCap: 'round', interactive: false }).addTo(map);
+  L.polyline(lines, { color: darkLook.matches ? '#A996FF' : '#6D4AFF', weight: 3, opacity: darkLook.matches ? 0.7 : 0.55, dashArray: '1 7', lineCap: 'round', interactive: false }).addTo(map);
 }).catch(() => {});
 for (const id of state.layers) {
   const input = document.querySelector(`input[value="${id}"]`);
