@@ -229,8 +229,13 @@ body.has-core #welcome, body.welcome-hidden #welcome, body.has-ab #welcome, body
 #core[hidden] { display: none; }
 @keyframes slidein { from { transform: translateX(calc(100% + 24px)); } }
 .grip { display: none; }
-.core-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 22px 20px 8px 24px; }
-.core-head h2 { margin: 2px 0 0; font-size: 28px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; }
+.core-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 18px 16px 6px 24px; }
+.core-title { min-width: 0; }
+/* A long street name takes two lines at most; the full name is in the place card and the 3D view. */
+.core-head h2 {
+  margin: 2px 0 0; font-size: 24px; font-weight: 600; letter-spacing: -.02em; line-height: 1.12; overflow-wrap: break-word;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
 #core-where { margin: 3px 0 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .progress { display: flex; align-items: center; gap: 10px; padding: 4px 20px 8px; font-size: 12px; color: var(--muted); }
@@ -252,8 +257,28 @@ body.has-core #welcome, body.welcome-hidden #welcome, body.has-ab #welcome, body
 #core-nav button:hover { background: var(--quiet-hover); }
 #core-nav button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 
-#strata { flex: 1; overflow-y: auto; scroll-behavior: smooth; padding-bottom: 12px; }
-#core-links { margin: 0; padding: 10px 24px 14px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); background: var(--panel-2); }
+#strata { flex: 1; min-height: 0; overflow-y: auto; scroll-behavior: smooth; }
+/* The report / add / check-by-hand links end the scroll instead of taking a band of the panel. */
+#core-links { margin: 18px 0 0; padding: 14px 24px 16px; font-size: 12px; line-height: 2; color: var(--muted); border-top: 1px solid var(--line); background: var(--panel-2); }
+
+/* Chips on one row that scrolls sideways, fading out at the edge: used when the head is folded, on
+   short screens, and on phones (further down). */
+#core.folded #core-nav { flex-wrap: nowrap; padding-bottom: 10px; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+
+/* Folded head: once you scroll into the readings on a wide screen (js/main.js foldCoreHead), only the
+   name of the spot, its score and the chips stay, so the readings get the height. */
+#core.folded .core-head { padding-top: 12px; align-items: center; }
+#core.folded .core-head .kicker, #core.folded #core-where, #core.folded .progress, #core.folded #core-score small { display: none; }
+#core.folded .core-head h2 { font-size: 18px; -webkit-line-clamp: 1; line-clamp: 1; }
+#core.folded #core-score .n { min-width: 34px; height: 34px; font-size: 14px; }
+
+/* Wide but short screens (a tablet held sideways, a small laptop): a tighter head from the start. */
+@media (min-width: 761px) and (max-height: 900px) {
+  .core-head { padding-top: 14px; }
+  .core-head h2 { font-size: 21px; }
+  .progress { padding-bottom: 6px; }
+  #core-nav { flex-wrap: nowrap; padding-bottom: 10px; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+}
 
 /* The column. Each stratum is a band with a slim rail in its colour on the left edge. */
 .stratum { position: relative; padding: 16px 20px 6px 62px; animation: drillin .5s ease both; animation-delay: calc(var(--i, 0) * 90ms); }
