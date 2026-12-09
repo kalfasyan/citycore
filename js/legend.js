@@ -45,7 +45,7 @@ export function mapSymbols(reach) {
       ...(reach.area && reach.area !== 'streets' ? [{ kind: 'fill', c: '#8b5cf6', o: 0.25, s: '#8b5cf6', label: `${reach.title}, following the streets` }] : []),
       { kind: 'ring', c: '#8b5cf6', label: `${reach.title}, as the crow flies` },
     ] : []),
-    { kind: 'dash', c: '#ea580c', label: `${CITY.name} city limits` },
+    { kind: 'dash', c: '#6D4AFF', label: `${CITY.name} city limits` },
   ];
 }
 
