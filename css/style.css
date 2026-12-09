@@ -753,7 +753,7 @@ body.find-open #search-msg { display: none; }
   .logo { width: 36px; height: 36px; }
   .logo::before { left: 9px; top: 9px; }
   .logo::after { left: 14px; top: 14px; }
-  #search { order: 2; flex: 1 1 calc(100% - 54px); min-width: 0; max-width: none; margin: 0; height: 48px; }
+  #search { order: 2; flex: 1 1 calc(100% - 56px - 1px); /* the logo (48px) and the gap (8px), and 1px for rounding */ min-width: 0; max-width: none; margin: 0; height: 48px; }
   .ico { margin-left: 14px; }
   #q { padding: 11px 12px 11px 8px; font-size: 16px; } /* 16px stops iOS from zooming in on focus */
   #top > nav, #quick { order: 3; }
