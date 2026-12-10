@@ -14,10 +14,9 @@ import { SB } from './report.js';
 import { CATEGORIES } from './suggest.js';
 import { categoryLook, nearbySuggestions, osmLinks, editChanges, targetLinks, EDIT_FIELDS } from './suggest-core.js';
 import { CITY, BASEMAPS } from './config.js';
-import { esc } from './dom.js';
+import { $, esc } from './dom.js';
 
 const L = window.L;
-const $ = (s, el = document) => el.querySelector(s);
 const STORE = 'citycore.review.session';
 
 // ---------- signing in (Supabase Auth, email and password) ----------

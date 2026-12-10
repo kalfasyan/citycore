@@ -8,9 +8,8 @@
 import { formatHours, weekFromHours, spansFromTimes } from './hours.js';
 import { t, lang } from './i18n.js';
 import { LIMITS } from './suggest-core.js';
-import { esc } from './dom.js';
+import { $, esc } from './dom.js';
 
-const $ = (s, el = document) => el.querySelector(s);
 const hm = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 const toMin = (s) => { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : NaN; };
 
