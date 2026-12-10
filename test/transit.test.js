@@ -1,7 +1,8 @@
 // Transit providers turn each publisher's answer into the same shape. Saved answers, no network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseTransitous, parseIrailLiveboard, parseIrailStations, groupByStop, nearbyDepartures, PROVIDERS, MODES } from '../js/transit.js';
+import { readFileSync } from 'node:fs';
+import { parseTransitous, parseTrip, tripRoute, stopIndex, parseIrailLiveboard, parseIrailStations, groupByStop, nearbyDepartures, PROVIDERS, MODES } from '../js/transit.js';
 import { TRANSIT } from '../js/config.js';
 import * as template from '../cities/_template/city.js';
 
@@ -10,7 +11,7 @@ const MOTIS = {
   place: { name: 'Leuven Station', lat: 50.8812, lon: 4.7157 },
   stopTimes: [
     { place: { name: 'Leuven Station', stopId: 'de-lijn_1', parentId: 'de-lijn_P1', lat: 50.8814, lon: 4.7154, departure: '2026-11-29T09:06:00Z', scheduledDeparture: '2026-11-29T09:04:00Z', track: 'B' },
-      mode: 'BUS', realTime: true, headsign: 'Kessel-Lo', routeShortName: '2', routeColor: 'E30613', routeTextColor: 'FFFFFF', agencyName: 'De Lijn', tripId: 't1' },
+      mode: 'BUS', realTime: true, headsign: 'Kessel-Lo', routeShortName: '2', routeColor: 'E30613', routeTextColor: 'FFFFFF', agencyName: 'De Lijn', tripId: 't1', tripTo: { name: 'Gasthuisberg', lat: 50.89, lon: 4.74 }, routeLongName: 'Leuven - Gasthuisberg' },
     { place: { name: 'Leuven', stopId: 'nmbs_8833001', lat: 50.8812, lon: 4.7158, departure: '2026-11-29T09:10:00Z', scheduledDeparture: '2026-11-29T09:10:00Z', track: '4' },
       mode: 'REGIONAL_RAIL', realTime: false, headsign: 'Landen', routeShortName: 'S19', agencyName: 'NMBS/SNCB', tripId: 't2' },
     { place: { name: 'Leuven Station', stopId: 'de-lijn_2', lat: 50.8816, lon: 4.7152, departure: '2026-11-29T09:02:00Z', scheduledDeparture: '2026-11-29T09:02:00Z' },
@@ -24,7 +25,7 @@ test('Transitous stop times become departures', () => {
   assert.equal(rows.length, 3);
   const [a, b, c] = rows.map((r) => r.dep);
   assert.deepEqual(a, { line: '2', headsign: 'Kessel-Lo', mode: 'bus', color: '#E30613', textColor: '#FFFFFF', agency: 'De Lijn',
-    scheduled: '2026-11-29T09:04:00.000Z', expected: '2026-11-29T09:06:00.000Z', delay_min: 2, realtime: true, cancelled: false, track: 'B' });
+    scheduled: '2026-11-29T09:04:00.000Z', expected: '2026-11-29T09:06:00.000Z', delay_min: 2, realtime: true, cancelled: false, track: 'B', tripId: 't1', to: 'Gasthuisberg', longName: 'Leuven - Gasthuisberg' });
   assert.equal(rows[0].stop.id, 'de-lijn_P1', 'the parent station groups the bays');
   assert.equal(b.mode, 'rail');
   assert.equal(b.expected, null, 'no live data, no expected time');
@@ -90,4 +91,75 @@ test('the city and the template name known providers with a source', async () =>
     assert.ok(SOURCES[PROVIDERS[id].source] || id === 'irail', `source for ${id}`);
   }
   for (const id of TRANSIT.providers) assert.ok(SOURCES[PROVIDERS[id].source], `the selected city lists the source of ${id}`);
+});
+
+test('a departure without a trip id (or a final stop) keeps those fields empty', () => {
+  const [, b] = parseTransitous(MOTIS).map((r) => r.dep);
+  assert.equal(b.tripId, 't2');
+  assert.equal(b.to, '');
+  assert.equal(b.longName, '');
+  const rows = parseIrailLiveboard({ departures: { departure: [{ time: '1795940044', station: 'Landen', vehicle: 'BE.NMBS.S19' }] } }, { id: 'x', name: 'Leuven', lat: 1, lon: 1 });
+  assert.equal(rows[0].dep.tripId, undefined, 'iRail rows have no trip to follow');
+});
+
+// Shape of MOTIS 2 /api/v6/trip (Itinerary, Leg, Place, EncodedPolyline in its OpenAPI spec, master, checked
+// 2026-12-10). Two legs, as for a stay-seated transfer; the geometry is Google polyline at precision 6.
+const TRIP = JSON.parse(readFileSync(new URL('./fixtures/transitous-trip.json', import.meta.url), 'utf8'));
+
+test('a trip becomes one route: colours, a joined path and every stop once, in order', () => {
+  const r = parseTrip(TRIP);
+  assert.equal(r.line, '40');
+  assert.equal(r.color, '#E30613');
+  assert.equal(r.textColor, '#FFFFFF');
+  assert.equal(r.headsign, 'Gasthuisberg');
+  assert.equal(r.longName, 'Leuven - Gasthuisberg');
+  assert.equal(r.realtime, true);
+  assert.deepEqual(r.path, [[50.8812, 4.7157], [50.883, 4.72], [50.885, 4.725], [50.89, 4.73], [50.895, 4.74]], 'the shared point is not doubled');
+  assert.deepEqual(r.stops.map((s) => s.name), ['Leuven Station', 'Vismarkt', 'Tiensepoort', 'Naamsepoort', 'Gasthuisberg']);
+  assert.deepEqual(r.stops[0], { id: 'de-lijn_1', parentId: 'de-lijn_P1', name: 'Leuven Station', lat: 50.8812, lon: 4.7157,
+    time: '2026-12-10T09:06:00.000Z', scheduled: '2026-12-10T09:04:00.000Z', cancelled: false });
+  assert.equal(r.stops[3].cancelled, true);
+  assert.equal(r.stops[4].time, '2026-12-10T09:18:00.000Z', 'the last stop has an arrival time only');
+});
+
+test('a trip uses the precision the answer states', () => {
+  const one = { legs: [{ mode: 'TRAM', routeShortName: '1', from: { name: 'A', lat: 50.8812, lon: 4.7157, departure: '2026-12-10T09:00:00Z' },
+    to: { name: 'B', lat: 50.883, lon: 4.72, arrival: '2026-12-10T09:05:00Z' }, legGeometry: { points: '_mlni]oof}xA_db@o~rA', precision: 7, length: 3 } }] };
+  assert.deepEqual(parseTrip(one).path, [[50.8812, 4.7157], [50.883, 4.72]]);
+  assert.equal(parseTrip(one).color, null, 'no colour given, none made up');
+});
+
+test('walking legs and empty answers give no route', () => {
+  assert.equal(parseTrip({ legs: [{ mode: 'WALK', from: { name: 'A', lat: 1, lon: 1 }, to: { name: 'B', lat: 1, lon: 1 } }] }), null);
+  assert.equal(parseTrip({}), null);
+  assert.equal(parseTrip(null), null);
+});
+
+test('the stops after the tapped one are found by id, name or place', () => {
+  const r = parseTrip(TRIP);
+  assert.equal(stopIndex(r, { id: 'de-lijn_P1', name: 'x', lat: 0, lon: 0 }), 0, 'by the parent station');
+  assert.equal(stopIndex(r, { id: 'zzz', name: 'VISMARKT', lat: 0, lon: 0 }), 1, 'by name');
+  assert.equal(stopIndex(r, { id: 'zzz', name: 'zzz', lat: 50.88301, lon: 4.72001 }), 1, 'by place');
+  assert.equal(stopIndex(r, { id: 'zzz', name: 'zzz', lat: 10, lon: 10 }), -1);
+  // A loop line passes the same stop twice: the departure time says which.
+  const loop = { stops: [{ id: 'a', name: 'A', scheduled: '2026-12-10T09:00:00.000Z' }, { id: 'b', name: 'B', scheduled: '2026-12-10T09:05:00.000Z' }, { id: 'a', name: 'A', scheduled: '2026-12-10T09:30:00.000Z' }] };
+  assert.equal(stopIndex(loop, { id: 'a', name: 'A' }, '2026-12-10T09:31:00Z'), 2);
+  assert.equal(stopIndex(loop, { id: 'a', name: 'A' }, '2026-12-10T09:01:00Z'), 0);
+});
+
+test('tripRoute asks for one trip, once, and remembers it', async () => {
+  const urls = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = async (u) => { urls.push(String(u)); return new Response(JSON.stringify(TRIP), { status: 200, headers: { 'content-type': 'application/json' } }); };
+  try {
+    const a = await tripRoute('de-lijn:trip/1');
+    const b = await tripRoute('de-lijn:trip/1');
+    assert.equal(a, b);
+    assert.equal(urls.length, 1);
+    assert.equal(urls[0], 'https://api.transitous.org/api/v6/trip?tripId=de-lijn%3Atrip%2F1');
+    globalThis.fetch = async () => new Response('{}', { status: 404 });
+    await assert.rejects(tripRoute('other'), /HTTP 404/);
+    globalThis.fetch = async () => new Response('{"legs":[]}', { status: 200 });
+    await assert.rejects(tripRoute('empty'), /no route/);
+  } finally { globalThis.fetch = real; }
 });
