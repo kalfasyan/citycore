@@ -1,0 +1,35 @@
+{
+  "duration": 840,
+  "startTime": "2026-12-10T09:04:00Z",
+  "endTime": "2026-12-10T09:18:00Z",
+  "transfers": 0,
+  "id": "sample-itinerary",
+  "legs": [
+    {
+      "mode": "BUS", "startTime": "2026-12-10T09:06:00Z", "endTime": "2026-12-10T09:12:00Z",
+      "scheduledStartTime": "2026-12-10T09:04:00Z", "scheduledEndTime": "2026-12-10T09:12:00Z",
+      "realTime": true, "scheduled": true, "duration": 360,
+      "headsign": "Gasthuisberg", "routeShortName": "40", "routeLongName": "Leuven - Gasthuisberg", "routeColor": "E30613", "routeTextColor": "FFFFFF",
+      "tripId": "t1",
+      "from": { "name": "Leuven Station", "stopId": "de-lijn_1", "parentId": "de-lijn_P1", "lat": 50.8812, "lon": 4.7157, "departure": "2026-12-10T09:06:00Z", "scheduledDeparture": "2026-12-10T09:04:00Z" },
+      "intermediateStops": [
+        { "name": "Vismarkt", "stopId": "de-lijn_2", "lat": 50.8830, "lon": 4.7200, "arrival": "2026-12-10T09:08:00Z", "scheduledArrival": "2026-12-10T09:06:00Z", "departure": "2026-12-10T09:08:00Z", "scheduledDeparture": "2026-12-10T09:06:00Z" }
+      ],
+      "to": { "name": "Tiensepoort", "stopId": "de-lijn_3", "lat": 50.8850, "lon": 4.7250, "arrival": "2026-12-10T09:12:00Z", "scheduledArrival": "2026-12-10T09:12:00Z" },
+      "legGeometry": { "points": "_jp``Bgjy~GooBwkG_|BowH", "precision": 6, "length": 3 }
+    },
+    {
+      "mode": "BUS", "startTime": "2026-12-10T09:12:00Z", "endTime": "2026-12-10T09:18:00Z",
+      "scheduledStartTime": "2026-12-10T09:12:00Z", "scheduledEndTime": "2026-12-10T09:18:00Z",
+      "realTime": false, "scheduled": true, "duration": 360, "interlineWithPreviousLeg": true,
+      "headsign": "Gasthuisberg", "routeShortName": "40", "routeColor": "E30613", "routeTextColor": "FFFFFF",
+      "tripId": "t1",
+      "from": { "name": "Tiensepoort", "stopId": "de-lijn_3", "lat": 50.8850, "lon": 4.7250, "departure": "2026-12-10T09:12:00Z", "scheduledDeparture": "2026-12-10T09:12:00Z" },
+      "intermediateStops": [
+        { "name": "Naamsepoort", "stopId": "de-lijn_4", "lat": 50.8900, "lon": 4.7300, "cancelled": true, "arrival": "2026-12-10T09:15:00Z", "scheduledArrival": "2026-12-10T09:15:00Z", "departure": "2026-12-10T09:15:00Z", "scheduledDeparture": "2026-12-10T09:15:00Z" }
+      ],
+      "to": { "name": "Gasthuisberg", "stopId": "de-lijn_5", "lat": 50.8950, "lon": 4.7400, "arrival": "2026-12-10T09:18:00Z", "scheduledArrival": "2026-12-10T09:18:00Z" },
+      "legGeometry": { "points": "oww``Book_HowHowHowH_pR", "precision": 6, "length": 5 }
+    }
+  ]
+}

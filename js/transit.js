@@ -21,12 +21,15 @@
 // The shape every provider returns:
 //   { provider, stops: [{ id, name, lat, lon, distance_m, departures: [Departure] }] }
 //   Departure = { line, headsign, mode, color, textColor, agency, scheduled, expected,
-//                 delay_min, realtime, cancelled, track }
+//                 delay_min, realtime, cancelled, track, tripId, to, longName }
+//   (`tripId`, `to` = the trip's final stop and `longName` come only from Transitous; iRail rows lack them.
+//   A row with a `tripId` can be followed along its route with tripRoute() below.)
 // `scheduled` and `expected` are ISO date-times (UTC). `expected` is null when there is no live
 // data for that ride; `delay_min` is then null too. `mode` is one of MODES below.
 
 import { politeFetch } from './net.js';
 import { distance } from './data.js';
+import { decodePolyline } from '../lib/polyline.js';
 
 export const MODES = {
   bus: '🚌', tram: '🚋', metro: '🚇', rail: '🚆', coach: '🚍', ferry: '⛴️', cable: '🚡', air: '✈️', other: '🚏',
@@ -85,6 +88,9 @@ export function parseTransitous(j) {
         realtime: !!st.realTime,
         cancelled: !!(st.cancelled || st.tripCancelled || p.cancelled),
         track: p.track || p.scheduledTrack || '',
+        tripId: st.tripId || '',
+        to: st.tripTo?.name || '',
+        longName: st.routeLongName || '',
       },
     };
   }).filter((r) => r.stop.name && r.dep.scheduled && Number.isFinite(r.stop.lat));
@@ -101,6 +107,75 @@ const transitous = {
     return parseTransitous(await r.json());
   },
 };
+
+// ---------- One trip: where a tapped departure goes ----------
+// GET /api/v6/trip?tripId=<id> answers with an Itinerary whose legs are the trip (one leg, or several
+// when the vehicle changes route name and the rider stays seated). Each leg has `from`, `to` and
+// `intermediateStops` (Places) and `legGeometry` ({ points, precision }). Shape: MOTIS openapi.yaml.
+// Asked once per tap, never ahead of time, and remembered a few minutes per trip.
+export const TRIP_TTL = 5 * 60e3;
+const tripCache = new Map();
+
+const stopOf = (p) => ({
+  id: p.stopId || '', parentId: p.parentId || '', name: p.name || '', lat: p.lat, lon: p.lon,
+  time: iso(p.departure || p.arrival || p.scheduledDeparture || p.scheduledArrival),
+  scheduled: iso(p.scheduledDeparture || p.scheduledArrival || p.departure || p.arrival),
+  cancelled: !!p.cancelled,
+});
+
+/** An Itinerary (answer of /api/v6/trip) as one route: the line, its colours, the drawn path and every stop in order. */
+export function parseTrip(j) {
+  const legs = (j?.legs || []).filter((l) => l && l.from && l.to && l.mode !== 'WALK' && l.mode !== 'BIKE' && l.mode !== 'CAR');
+  if (!legs.length) return null;
+  const path = [];
+  const stops = [];
+  for (const l of legs) {
+    const g = l.legGeometry || {};
+    const pts = decodePolyline(g.points, Number.isInteger(g.precision) ? g.precision : 6);
+    const last = path[path.length - 1];
+    path.push(...(last && pts.length && last[0] === pts[0][0] && last[1] === pts[0][1] ? pts.slice(1) : pts));
+    for (const p of [l.from, ...(l.intermediateStops || []), l.to]) {
+      if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lon)) continue;
+      const s = stopOf(p);
+      const prev = stops[stops.length - 1];
+      // Where one leg ends and the next begins is the same stop: keep it once.
+      if (prev && prev.name === s.name && prev.lat === s.lat && prev.lon === s.lon) continue;
+      stops.push(s);
+    }
+  }
+  const first = legs[0];
+  return {
+    line: first.routeShortName || first.displayName || first.tripShortName || '',
+    color: hex(first.routeColor), textColor: hex(first.routeTextColor),
+    headsign: first.headsign || '', longName: first.routeLongName || '',
+    realtime: legs.some((l) => l.realTime),
+    path, stops,
+  };
+}
+
+/** The route of one trip from Transitous, for a departure's `tripId`. Throws when it cannot be read. */
+export async function tripRoute(tripId) {
+  const hit = tripCache.get(tripId);
+  if (hit && Date.now() - hit.t < TRIP_TTL) return hit.route;
+  const r = await politeFetch(`${TRANSITOUS}/api/v6/trip?${new URLSearchParams({ tripId })}`);
+  if (!r.ok) throw new Error(`Transitous HTTP ${r.status}`);
+  const route = parseTrip(await r.json());
+  if (!route) throw new Error('Transitous: no route for this trip');
+  tripCache.set(tripId, { t: Date.now(), route });
+  if (tripCache.size > 30) tripCache.delete(tripCache.keys().next().value);
+  return route;
+}
+
+/** The index of `here` ({ id, name, lat, lon }) among a route's stops, or -1. A stop that the trip
+ *  passes twice is told apart by the time `at` (ISO) of this departure. */
+export function stopIndex(route, here, at) {
+  const same = (s) => (here.id && (s.id === here.id || s.parentId === here.id)) || s.name.toLowerCase() === (here.name || '').toLowerCase();
+  let hits = route.stops.map((s, i) => (same(s) ? i : -1)).filter((i) => i >= 0);
+  if (!hits.length) hits = route.stops.map((s, i) => (distance(here, s) < 150 ? i : -1)).filter((i) => i >= 0);
+  if (hits.length < 2 || !at) return hits.length ? hits[0] : -1;
+  const diff = (i) => Math.abs(Date.parse(route.stops[i].scheduled || route.stops[i].time) - Date.parse(at));
+  return hits.sort((a, b) => diff(a) - diff(b))[0];
+}
 
 // ---------- iRail: Belgian trains (NMBS/SNCB), live ----------
 // https://docs.irail.be/ : no key; at most 3 requests a second per address (HOSTS in js/net.js).
