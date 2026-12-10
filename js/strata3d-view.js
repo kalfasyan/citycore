@@ -274,7 +274,7 @@ export const current = () => open;
 const FOV = 0.75;
 const STACK_VIEW = { yaw: -0.5, pitch: 0.62, dist: 5.6 }; // where "Reset view" goes back to
 const MAP_VIEW = { yaw: -0.4, pitch: 0.95, dist: 2.7 };
-const MAX_TRIANGLES = 30000; // buildings drawn in the 3D map: the nearest to the middle, up to this many triangles
+const MAX_TRIANGLES = 250000; // buildings drawn in the 3D map: the nearest to the middle, up to this many triangles (a dense 2 km view is about 220k; any phone GPU draws that easily)
 const hexVec = (h) => { const n = parseInt(h.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
 const palette = (dark) => Float32Array.from(HEIGHT_COLOURS[dark ? 'dark' : 'light'].flatMap(hexVec));
 const sizeText = (m) => (m >= 1000 ? `${(m / 1000).toLocaleString()} km` : `${m} m`);
