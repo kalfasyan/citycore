@@ -72,6 +72,8 @@ Which city the site shows is separate. To publish another city as your site's de
 ## Pull requests
 
 Keep them small and about one thing. Say what you changed and how you checked it (a screenshot helps
-for anything visible). `npm run check` must pass.
+for anything visible). `npm run check` must pass. Pull request titles become the release notes, so
+write them for a reader of the changelog. Do not change the version: the keeper releases
+([docs/RELEASING.md](docs/RELEASING.md)).
 
 By contributing, you agree that your code is released under the [MIT licence](LICENSE).

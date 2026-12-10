@@ -1,0 +1,92 @@
+# Makes a release, only when the keeper starts it: Actions > Release > Run workflow, or
+#   gh workflow run release.yml -f bump=patch        (or minor, major; see docs/RELEASING.md)
+# 1. Runs the whole CI on main (ci.yml), with the browser smoke test required to pass.
+# 2. Works out the version (scripts/release.mjs plan) and writes the notes from the merged pull
+#    requests since the last release (GitHub's generated release notes).
+# 3. Dry run: shows the version and the notes in the run's summary, and stops. Nothing changes.
+# 4. Otherwise: sets the version in package.json, puts the notes on top of CHANGELOG.md, commits
+#    "Release vX.Y.Z" to main, tags that commit vX.Y.Z and publishes the GitHub release.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version part to raise: patch (fixes), minor (features), major (breaking). "current" releases the version already in package.json (the first release).'
+        type: choice
+        options: [patch, minor, major, current]
+        default: patch
+      dry_run:
+        description: 'Preview only: show the version and the notes, change nothing'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+    with:
+      strict: true
+
+  release:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0 # every tag, to find the previous release
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Work out the version
+        id: v
+        run: node scripts/release.mjs plan "${{ inputs.bump }}" >> "$GITHUB_OUTPUT"
+
+      - name: Write the release notes
+        run: |
+          args=(-f tag_name="${{ steps.v.outputs.tag }}" -f target_commitish="$(git rev-parse HEAD)")
+          if [ -n "${{ steps.v.outputs.previous }}" ]; then args+=(-f previous_tag_name="${{ steps.v.outputs.previous }}"); fi
+          gh api "repos/${{ github.repository }}/releases/generate-notes" "${args[@]}" --jq .body > "$RUNNER_TEMP/notes.md"
+          {
+            echo "## ${{ inputs.dry_run && 'Would release' || 'Releasing' }} ${{ steps.v.outputs.tag }}"
+            echo "Previous release: ${{ steps.v.outputs.previous || 'none' }}"
+            echo
+            cat "$RUNNER_TEMP/notes.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set the version and the changelog, commit to main
+        if: ${{ !inputs.dry_run }}
+        run: |
+          npm version "${{ steps.v.outputs.version }}" --no-git-tag-version --allow-same-version
+          node scripts/release.mjs changelog "${{ steps.v.outputs.tag }}" "$RUNNER_TEMP/notes.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json CHANGELOG.md
+          git commit -m "Release ${{ steps.v.outputs.tag }}"
+          # The snapshot workflows also push to main: take their commits and try again.
+          for i in 1 2 3; do
+            git push origin HEAD:main && break
+            [ "$i" = 3 ] && exit 1
+            git pull --rebase origin main
+          done
+
+      - name: Tag and publish the release
+        if: ${{ !inputs.dry_run }}
+        run: |
+          git tag -a "${{ steps.v.outputs.tag }}" -m "CityCore ${{ steps.v.outputs.tag }}"
+          git push origin "${{ steps.v.outputs.tag }}"
+          gh release create "${{ steps.v.outputs.tag }}" --verify-tag \
+            --title "CityCore ${{ steps.v.outputs.tag }}" --notes-file "$RUNNER_TEMP/notes.md"
