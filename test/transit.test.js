@@ -117,7 +117,16 @@ test('a trip becomes one route: colours, a joined path and every stop once, in o
   assert.deepEqual(r.path, [[50.8812, 4.7157], [50.883, 4.72], [50.885, 4.725], [50.89, 4.73], [50.895, 4.74]], 'the shared point is not doubled');
   assert.deepEqual(r.stops.map((s) => s.name), ['Leuven Station', 'Vismarkt', 'Tiensepoort', 'Naamsepoort', 'Gasthuisberg']);
   assert.deepEqual(r.stops[0], { id: 'de-lijn_1', parentId: 'de-lijn_P1', name: 'Leuven Station', lat: 50.8812, lon: 4.7157,
-    time: '2026-12-10T09:06:00.000Z', scheduled: '2026-12-10T09:04:00.000Z', cancelled: false });
+    time: '2026-12-10T09:06:00.000Z', scheduled: '2026-12-10T09:04:00.000Z',
+    arrival: '2026-12-10T09:06:00.000Z', departure: '2026-12-10T09:06:00.000Z',
+    scheduledArrival: '2026-12-10T09:04:00.000Z', scheduledDeparture: '2026-12-10T09:04:00.000Z', realtime: true, cancelled: false });
+  assert.equal(r.stops[1].arrival, '2026-12-10T09:08:00.000Z');
+  assert.equal(r.stops[1].scheduledArrival, '2026-12-10T09:06:00.000Z', 'the scheduled arrival is kept beside the live one');
+  // Where two legs meet: the arrival of the first leg and the departure of the second, one stop.
+  assert.equal(r.stops[2].arrival, '2026-12-10T09:12:00.000Z');
+  assert.equal(r.stops[2].departure, '2026-12-10T09:12:00.000Z');
+  assert.equal(r.stops[2].realtime, true, 'live from the leg that arrives');
+  assert.equal(r.stops[4].realtime, false);
   assert.equal(r.stops[3].cancelled, true);
   assert.equal(r.stops[4].time, '2026-12-10T09:18:00.000Z', 'the last stop has an arrival time only');
 });
@@ -145,6 +154,23 @@ test('the stops after the tapped one are found by id, name or place', () => {
   const loop = { stops: [{ id: 'a', name: 'A', scheduled: '2026-12-10T09:00:00.000Z' }, { id: 'b', name: 'B', scheduled: '2026-12-10T09:05:00.000Z' }, { id: 'a', name: 'A', scheduled: '2026-12-10T09:30:00.000Z' }] };
   assert.equal(stopIndex(loop, { id: 'a', name: 'A' }, '2026-12-10T09:31:00Z'), 2);
   assert.equal(stopIndex(loop, { id: 'a', name: 'A' }, '2026-12-10T09:01:00Z'), 0);
+});
+
+test('tripRoute({ fresh }) asks again, skipping both memories, and then remembers the new answer', async () => {
+  const seen = [];
+  const real = globalThis.fetch;
+  let n = 0;
+  globalThis.fetch = async (u) => { seen.push(String(u)); n++; return new Response(JSON.stringify(TRIP), { status: 200, headers: { 'content-type': 'application/json' } }); };
+  try {
+    const a = await tripRoute('refresh-me');
+    await tripRoute('refresh-me');
+    assert.equal(n, 1);
+    const b = await tripRoute('refresh-me', { fresh: true });
+    assert.equal(n, 2, 'a refresh is a new request');
+    assert.notEqual(a, b);
+    assert.equal(await tripRoute('refresh-me'), b, 'and later plain calls get the newer answer');
+    assert.equal(n, 2);
+  } finally { globalThis.fetch = real; }
 });
 
 test('tripRoute asks for one trip, once, and remembers it', async () => {
