@@ -40,6 +40,8 @@ Then pick your task:
 8. **Verify against the live service** before adding a layer, and record the date in the city's `DATA.md`.
 9. **Do not change `DEFAULT_CITY` in `js/city.js`** unless the human asks: it is what the published
    site shows. Use `?city=<id>` and `CITYCORE_CITY=<id>` to work on another city.
+10. **Never bump the version, tag or publish a release.** Only the keeper starts a release
+    (`docs/RELEASING.md`); the release workflow writes `package.json`'s version and `CHANGELOG.md`.
 
 ## 2. Runbook: add a new city
 
@@ -273,12 +275,15 @@ data/overture/<id>/:     Overture Maps places inside the city that OSM lacks: of
                          surest drawn on the map as unverified pins (js/unverified.js); refreshed monthly.
 scripts/:                new-city, check-city, smoke, fetch-osm, fetch-feeds, list-cities, i18n-check,
                          clip-worldcover.py (land cover copy), fetch-housing (the Statbel provider, any city with HOUSING.statbel),
-                         fetch-overture.py + overture-gaps (places OSM lacks, for the Add a missing place form).
+                         fetch-overture.py + overture-gaps (places OSM lacks, for the Add a missing place form),
+                         release.mjs (the version and changelog steps of a release; logic in lib/release.js).
+.github/workflows/:      ci.yml (every push and PR), release.yml (only when the keeper starts it: docs/RELEASING.md),
+                         and the scheduled snapshot refreshes.
 test/:                   npm test (node --test, no dependencies, no network).
 js/suggest.js:           "Add a missing place" form and the approved-places layer (docs/PLACES.md).
 js/unverified.js:        Unverified Overture places drawn next to OSM places of the same kind (docs/PLACES.md).
 review.html, js/review.js: The keeper's page for approving visitors' places.
-docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, API, REPORTS, PLACES. Each city's sources: cities/<id>/DATA.md.
+docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, API, REPORTS, PLACES, RELEASING. Each city's sources: cities/<id>/DATA.md.
 ```
 
 ## 4. Troubleshooting
@@ -352,4 +357,5 @@ npm run cities                             # city ids
 npm run brand                              # write DEFAULT_CITY's name into index.html (only after changing it)
 npm run serve                              # then http://localhost:8765/?city=<id>
 node cli/citycore.js query --lat <lat> --lon <lon> --datasets all
+npm run release:patch                      # (or :minor, :major) start a release; the keeper decides when
 ```

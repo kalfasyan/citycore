@@ -8,12 +8,20 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # The release workflow (release.yml) runs these same checks first, with strict: true.
+  workflow_call:
+    inputs:
+      strict:
+        description: The smoke test must pass too (for a release)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # The event is in the group so a release's checks never cancel, or get cancelled by, a push's.
+  group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -43,13 +51,13 @@ jobs:
         run: npm run check-city -- --all
 
   # Opens the map in headless Chromium for the default city and the _template profile, with every
-  # outside host blocked (scripts/smoke.mjs --offline). Report-only for now: a failure shows red on
-  # the job but does not fail the workflow. Remove continue-on-error to make it block merges.
+  # outside host blocked (scripts/smoke.mjs --offline). Report-only on pushes and pull requests: a
+  # failure shows red on the job but does not fail the workflow. A release (strict) must pass it.
   # Playwright is installed outside the project for CI only; CityCore itself stays dependency-free.
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    continue-on-error: true
+    continue-on-error: ${{ !inputs.strict }}
     env:
       PLAYWRIGHT_VERSION: 1.65.2
       NODE_PATH: ${{ github.workspace }}/../pw/node_modules
