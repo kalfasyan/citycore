@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildGraph, Graph } from '../lib/graph.js';
-import { walkshed, bands, layerStep, strataColor, PALETTES, DEFAULT_PALETTE, LAYER_PICK } from '../lib/walkshed.js';
+import { walkshed, bands, frontOrder, layerStep, strataColor, PALETTES, DEFAULT_PALETTE, LAYER_PICK } from '../lib/walkshed.js';
 
 // A 4 x 4 grid of streets about 111 m apart north-south and 105 m east-west (as in graph.test.js).
 const LAT0 = 50.87; const LON0 = 4.70; const DLON = 0.0015;
@@ -144,4 +144,41 @@ test('every layer stands out from the halo under it (3:1, as for graphics)', () 
   for (const [id, p] of Object.entries(PALETTES)) for (const look of ['light', 'dark']) {
     for (const h of p[look]) assert.ok(contrast(h, HALO[look]) >= 3, `${id}, ${look} look: ${h} is only ${contrast(h, HALO[look]).toFixed(2)}:1`);
   }
+});
+
+test('frontOrder: nearest first, near end first, cut at the limit, same layers as bands', () => {
+  const shed = walkshed(g, start, 'walk', 400, 20);
+  const perMin = 80; const minutes = 3; const step = 1; const limit = minutes * perMin;
+  const list = frontOrder(shed, limit, perMin, step, minutes);
+  for (let i = 1; i < list.length; i++) assert.ok(list[i - 1].m0 <= list[i].m0, 'sorted by near end');
+  for (const p of list) {
+    assert.ok(p.m0 <= p.m1 && p.m1 <= limit + 1e-9 && p.m0 < limit);
+    assert.ok(p.band >= 0 && p.band < minutes);
+  }
+  // Same pieces, same lengths and same layers as bands().
+  const bs = bands(shed, perMin, minutes, step);
+  assert.equal(list.length, linesOf(bs).length);
+  for (let b = 0; b < minutes; b++) {
+    const mine = list.filter((p) => p.band === b);
+    assert.equal(mine.length, bs[b].lines.length);
+    assert.ok(Math.abs(mine.reduce((s, p) => s + (p.m1 - p.m0), 0) - bs[b].metres) < 1e-6);
+  }
+});
+
+test('frontOrder: the far end is the end that is further from the start', () => {
+  const shed = walkshed(g, start, 'walk', 400, 20);
+  const list = frontOrder(shed, 250, 80, 1, 4);
+  const d = (lat, lon) => Math.hypot((lon - LON0) * 111320 * Math.cos(LAT0 * Math.PI / 180), (lat - LAT0) * 110540);
+  let farther = 0;
+  for (const p of list) if (d(p.a[2], p.a[3]) >= d(p.a[0], p.a[1]) - 1e-6) farther++;
+  assert.equal(farther, list.length);
+});
+
+test('frontOrder: a piece cut at the limit ends exactly there; a bigger limit adds more', () => {
+  const shed = walkshed(g, start, 'walk', 400, 200); // long pieces, so some cross the limit
+  const list = frontOrder(shed, 130, 130, 1, 1);
+  assert.ok(list.some((p) => p.m1 === 130), 'some piece is cut at the limit');
+  for (const p of list) if (p.m1 === 130 && p.m0 < 130) assert.ok(Math.abs(length([[p.a[0], p.a[1]], [p.a[2], p.a[3]]]) - (p.m1 - p.m0)) < 12);
+  assert.ok(frontOrder(shed, 300, 130, 1, 3).length > list.length);
+  assert.ok(frontOrder(shed, 0, 80, 1).every((p) => p.m1 === 0), 'nothing has length at limit 0');
 });
