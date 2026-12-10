@@ -104,9 +104,10 @@ async function overlayLayer(cfg) {
     try { await loadAreas(cfg); } catch { /* not saved yet: said below */ }
     if (cfg.areas?.length) {
       layer = L.featureGroup(cfg.areas.map((a) => L.polygon(a.polygons, {
-        interactive: false, color: a.color, weight: 1.5, opacity: 0.9, fillColor: a.color, fillOpacity: cfg.opacity ?? 0.35,
+        interactive: false, color: a.stroke || a.color, weight: a.stroke ? 2 : 1.5, opacity: 0.9, fillColor: a.color, fillOpacity: cfg.opacity ?? 0.35,
         dashArray: a.dash ? '4 4' : null,
       })), { attribution: esc(SOURCES[cfg.source].publisher) });
+      if (cfg.areas.some((a) => a.at || a.points?.length)) areaMarks(cfg, layer);
     } else cfg._why = 'not saved yet';
   } else {
     const res = await resolveLayer(cfg);
@@ -123,13 +124,46 @@ async function overlayLayer(cfg) {
 
 // Areas kept in a file next to the site (`cfg.areasUrl`, turned into areas by `cfg.toAreas`), read
 // the first time the layer is shown or a spot is drilled, so the page itself stays light.
+// An overlay can instead ask for its areas live: `cfg.loadAreas({ bounds, getJson })` returns them
+// (cities/<id>/city.js); the city's bounds and a polite JSON fetch are handed in, and the answer is kept
+// for the session. Areas may carry `points` ({ lat, lon, name... }, e.g. a treatment plant), drawn with
+// `cfg.pointIcon` (SVG) and named by `cfg.pointName(point, t)`; `cfg.reading(area, [lat, lon], { t, esc })`
+// words what the card says about the spot, and the dashed line to each point is drawn while it is open.
 function loadAreas(cfg) {
-  if (cfg.areas || !cfg.areasUrl) return Promise.resolve(cfg.areas || []);
-  cfg._areas ||= fetch(cfg.areasUrl)
-    .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-    .then((f) => (cfg.areas = cfg.toAreas ? cfg.toAreas(f) : f.areas || []))
+  if (cfg.areas || !(cfg.areasUrl || cfg.loadAreas)) return Promise.resolve(cfg.areas || []);
+  const get = cfg.loadAreas
+    ? cfg.loadAreas({ bounds: CITY.bounds, getJson })
+    : fetch(cfg.areasUrl).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then((f) => (cfg.toAreas ? cfg.toAreas(f) : f.areas || []));
+  cfg._areas ||= get
+    .then((a) => (cfg.areas = a))
     .catch((e) => { cfg._areas = null; throw e; });
   return cfg._areas;
+}
+async function getJson(url) {
+  const r = await politeFetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+// Names on an areas layer: the area's name from zoom 11, its points (e.g. treatment plants) with their
+// names from zoom 12. The zoom is a class on the map, so the labels cost nothing when you zoom.
+function areaMarks(cfg, group) {
+  const box = map.getContainer();
+  const sync = () => { const z = map.getZoom(); box.classList.toggle('ta-z11', z >= 11); box.classList.toggle('ta-z12', z >= 12); };
+  group.on('add', () => { sync(); map.on('zoomend', sync); });
+  group.on('remove', () => map.off('zoomend', sync));
+  for (const a of cfg.areas) {
+    if (a.at && a.label) {
+      L.marker(a.at, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'ta-area-label', html: `<span style="--c:${esc(a.stroke || a.color)}">${esc(a.label)}</span>`, iconSize: [0, 0] }) }).addTo(group);
+    }
+    for (const p of a.points || []) {
+      const name = cfg.pointName ? cfg.pointName(p, t) : p.name || '';
+      L.marker([p.lat, p.lon], {
+        interactive: false, keyboard: false, zIndexOffset: 500,
+        icon: L.divIcon({ className: 'ta-plant', html: `${cfg.pointIcon || ''}<span>${esc(name)}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] }),
+      }).addTo(group);
+    }
+  }
 }
 
 // Land cover (ESA WorldCover 2021), drawn and read from our own copy of the map around the city
@@ -693,6 +727,7 @@ function setDrawer(open) {
 let marker = null;
 let walkRing = null;
 let drillId = 0;
+const readLines = L.layerGroup().addTo(map); // lines from the spot to what a reading names (areas with `points`)
 let drillCount = 0;
 
 // One row per pollutant: plain name, what it is, a coloured level and a bar over the EEA bands (js/air.js).
@@ -1200,6 +1235,7 @@ async function placeName(lat, lon, stillWanted) {
 
 async function drill(lat, lon, { pan = false } = {}) {
   const id = ++drillId;
+  readLines.clearLayers();
   drillCount++;
   clearHighlight();
   trips.clear();
@@ -1305,8 +1341,12 @@ async function drill(lat, lon, { pan = false } = {}) {
         if (!alive()) return;
         const here = (cfg.areas || []).filter((a) => a.polygons.some((p) => inPolygon(lat, lon, p)));
         const body = here.length
-          ? here.map((a) => `<p><i class="sw sw-fill" style="--c:${esc(a.color)};--c2:${esc(a.color)};--s:rgba(0,0,0,.25);--o:0.6" aria-hidden="true"></i> <b>${esc(a.label)}</b>${a.info ? `<br>${esc(a.info)}` : ''}</p>`).join('')
-          : `<p class="muted">${esc(cfg.none || 'Nothing mapped at this spot.')}</p>`;
+          ? here.map((a) => `<p><i class="sw sw-fill" style="--c:${esc(a.color)};--c2:${esc(a.color)};--s:rgba(0,0,0,.25);--o:0.6" aria-hidden="true"></i> <b>${esc(a.label)}</b>${a.info ? `<br>${esc(a.info)}` : ''}</p>${cfg.reading ? cfg.reading(a, [lat, lon], { t, esc, fmt: (n, d) => n.toLocaleString(document.documentElement.lang || 'en', { minimumFractionDigits: d, maximumFractionDigits: d }) }) : ''}`).join('')
+          : `<p class="muted">${esc((cfg.noneKey && t(cfg.noneKey)) || cfg.none || 'Nothing mapped at this spot.')}</p>`;
+        if (cfg.reading) {
+          // A thin dashed line from the spot to each point the reading names, taken off with the spot.
+          for (const a of here) for (const p of a.points || []) L.polyline([[lat, lon], [p.lat, p.lon]], { interactive: false, color: a.stroke || a.color, weight: 2, opacity: 0.9, dashArray: '4 6' }).addTo(readLines);
+        }
         return c.set(body + (cfg.explain ? `<p class="explain">${esc(cfg.explain)}</p>` : ''));
       }
       if (cfg.kind === 'worldcover') {
@@ -1447,6 +1487,7 @@ function closeCore() {
   reach.key = '';
   state.point = null;
   drillId++;
+  readLines.clearLayers();
   writeHash();
   renderLegends();
 }

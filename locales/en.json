@@ -670,5 +670,10 @@
   "s3d.heights": "building heights ×{n}",
   "s3d.buildings_note": "{n} buildings; {p}% have a measured height or number of storeys (Overture Maps and OpenStreetMap), the rest get a typical height for their kind.",
   "s3d.buildings_failed": "The buildings could not be loaded right now: OpenStreetMap's servers are busy. Try again later.",
-  "s3d.buildings_none": "no buildings right now"
+  "s3d.buildings_none": "no buildings right now",
+  "areas.plant_operator": "Treatment plant ({operator})",
+  "areas.plant_plain": "Treatment plant",
+  "sewer.reading": "Sewage from here is cleaned at {plant}, {distance} {dir}.",
+  "sewer.reading_none": "The plant that cleans the sewage of the {area} area is not on this map.",
+  "sewer.none": "Not in a sewage treatment area on the VMM map: the sewage here is not sent to a public treatment plant."
 }

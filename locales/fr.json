@@ -670,5 +670,10 @@
   "s3d.heights": "hauteurs des bâtiments ×{n}",
   "s3d.buildings_note": "{n} bâtiments ; {p} % ont une hauteur mesurée ou un nombre d’étages (Overture Maps et OpenStreetMap), les autres reçoivent une hauteur typique pour leur type.",
   "s3d.buildings_failed": "Les bâtiments n’ont pas pu être chargés : les serveurs d’OpenStreetMap sont occupés. Réessayez plus tard.",
-  "s3d.buildings_none": "pas de bâtiments pour l’instant"
+  "s3d.buildings_none": "pas de bâtiments pour l’instant",
+  "areas.plant_operator": "Station d'épuration ({operator})",
+  "areas.plant_plain": "Station d'épuration",
+  "sewer.reading": "Les eaux usées d'ici sont épurées à {plant}, située à {distance} en direction du {dir}.",
+  "sewer.reading_none": "La station qui épure les eaux usées de la zone {area} n'est pas sur cette carte.",
+  "sewer.none": "Hors zone d'épuration sur la carte de la VMM : les eaux usées d'ici ne vont pas vers une station d'épuration publique."
 }
