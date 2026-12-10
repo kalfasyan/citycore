@@ -222,7 +222,20 @@ cities/<id>/feeds/:      The city's own point maps (FEEDS), saved by scripts/fet
 cities/_template/:       What new-city copies. Runs as-is (Utrecht, global sources only): ?city=_template.
 js/city.js:              Picks the city: ?city=<id>, then CITYCORE_CITY=<id>, then DEFAULT_CITY.
 js/config.js:            Global core (works anywhere) merged with the city. All code imports from here.
-js/main.js:              The app (map, layers panel, core sample cards).
+js/main.js:              Wires the app together (about 200 lines). The parts it creates:
+js/app.js:               What every part shares: the map, the state in the URL, base maps, toast, isPhone. Imports no other part.
+js/core-panel.js:        Drilling a spot: the core sample's cards, strata sections, jump chips, closing.
+js/reach.js:             How far you can get from the spot: profile and slider, walkshed drawing, layer column, colour maps.
+js/nearby.js:            The Nearby cards and pointing one place out on the map.
+js/overlays.js:          Map-service layers (WMS, areas, land cover, radar, satellite): toggleOverlay, loadAreas.
+js/data-layers.js:       Everyday places, signposted routes and home price areas on the map.
+js/drawer.js:            The Layers drawer.
+js/clear-map.js:         What is on the map, Clear and Undo.
+js/shell.js:             Header size, Almanac, theme button, Escape key.
+js/report-ui.js:         The report and suggest-an-edit buttons in popups and cards.
+js/boundary.js:          The city limits line.
+js/dom.js:               esc() and $(): the small helpers every module shares.
+lib/geo.js:              The one home of distance, bearing, line length, point-in-ring and box tests. lib/polyline.js is the one decoder.
 js/businesses.js:        Every kind of shop, food and service: section, OSM tags, Overture categories, search words.
                          The one list the map, the add/edit form and the Overture matching share.
 js/data.js:              Overpass (OSM), Open-Meteo, Valhalla, RainViewer.

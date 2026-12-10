@@ -41,7 +41,7 @@ export const MY_LAYER = 'my_routes';
 const EDIT_MAX = 400;
 const COLORS = ['#7c3aed', '#db2777', '#0891b2', '#ca8a04', '#4f46e5', '#059669', '#ea580c', '#475569'];
 export const routeMetres = routeLength;
-/** Close the route panel and the "From A to B" panel (main.js, when the core sample opens). */
+/** Close the route panel and the "From A to B" panel (js/core-panel.js, when the core sample opens). */
 export function closeRoutePanels() { closeRouteSheet(); closeSuggest(); }
 
 // ---------- storage: IndexedDB, with localStorage as a fallback ----------
@@ -398,7 +398,7 @@ function drawLayer() {
   }
 }
 
-/** Turn the layer on or off (the drawer chip calls this through main.js). */
+/** Turn the layer on or off (the drawer chip calls this through js/drawer.js). */
 export function show(on) {
   state.on = on;
   const input = document.querySelector(`#layers-body input[value="${MY_LAYER}"]`);

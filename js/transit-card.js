@@ -95,7 +95,7 @@ export function tripPanel(route, dep, idx, now = Date.now()) {
   return `${towards}${long}${statusBlock(route, idx, now)}${body}<p class="tx-hide-row"><button type="button" class="pill tx-hide">${esc(t('trip.hide'))}</button></p>`;
 }
 /** Fills a new Nearby card with the next departures from the stops near the spot. `card` is the core
- *  panel's card maker (js/main.js); `alive()` says whether the visitor is still on this spot. `trips`
+ *  panel's card maker (js/core-panel.js); `alive()` says whether the visitor is still on this spot. `trips`
  *  (js/trip-map.js) draws a tapped departure's route on the map; one trip is open at a time. */
 export function showDepartures({ card, lat, lon, alive, trips }) {
   const r = TRANSIT.radius;

@@ -23,7 +23,7 @@ const layers = {};
 const counts = {}; // kind id -> {visitor, unverified} drawn in its layer
 let reportBtn = null;
 
-/** Hand over the map's report button (main.js), so an unverified place can be flagged as wrong or closed. */
+/** Hand over the map's report button (js/report-ui.js), so an unverified place can be flagged as wrong or closed. */
 export function initUnverified(c) { reportBtn = c.reportBtn; }
 
 // The copy, settled against visitors' approved places and edits (loaded at most once, in parallel).

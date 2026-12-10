@@ -260,7 +260,7 @@ function openFullScore() {
 document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.every-full')) fullOpen = e.target.open; }, true);
 
 /**
- * The card for a drilled spot. `card` is main.js's card handle; `targets` its highlight map.
+ * The card for a drilled spot. `card` is js/core-panel.js's card handle; `targets` its highlight map.
  */
 export async function everydayCard(c, lat, lon, alive, targets) {
   let m;
@@ -313,7 +313,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-share-score]')) shareScore();
   if (e.target.closest('#core-score')) openFullScore();
 });
-/** Redraw the card with new weights or a new travel mode (main.js calls this from refreshNearby). */
+/** Redraw the card with new weights or a new travel mode (js/nearby.js calls this from refreshNearby). */
 export async function refreshEveryday() {
   if (!cardRef || !last) return;
   const { c, targets } = cardRef;

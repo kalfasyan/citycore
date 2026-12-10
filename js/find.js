@@ -629,7 +629,7 @@ export function initFind(ctx) {
   document.addEventListener('click', (e) => { if (box.dataset.mode === 'suggest' && !e.target.closest('#search, #find')) close(); });
   input.addEventListener('search', () => { if (!input.value) { stopAsking(); clear(); } }); // the clear (×) of a search field
 
-  // For the map's "Clear" button (main.js): what the search has on the map, and a way to take it
+  // For the map's "Clear" button (js/clear-map.js): what the search has on the map, and a way to take it
   // off and put it back. A layer asked for by name is not counted here: it is a layer like any other.
   const shown = () => (last && last.kind !== 'layer' ? last : null);
   return {

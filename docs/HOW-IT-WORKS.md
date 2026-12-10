@@ -12,7 +12,7 @@ flowchart LR
   end
   pick[js/city.js<br/>picks one city:<br/>?city=, CITYCORE_CITY,<br/>or DEFAULT_CITY] --> city
   city --> cfg[js/config.js<br/>global core + city]
-  cfg --> ui[js/main.js and friends<br/>the map]
+  cfg --> ui[js/main.js and the parts it wires<br/>the map]
   cfg --> lib[lib/ + cli/<br/>JSON for other apps]
   ui --> net[js/net.js<br/>politeFetch]
   lib --> net
@@ -24,7 +24,7 @@ flowchart LR
 |---|---|
 | `cities/` | One folder per city. The only place a city is named. |
 | `js/config.js` | The global core (sources that work anywhere) merged with the city. Everything else imports from here. |
-| `js/` | The map: `main.js` (app), `data.js` (Overpass, Open-Meteo, Valhalla), `wms.js` (map services), `net.js` (polite fetch), `find.js` (search), `legend.js` (map key), `i18n.js` (languages), ... |
+| `js/` | The map: `main.js` (wires the parts), `core-panel.js` (a drilled spot), `reach.js` (how far you can get), `overlays.js` and `data-layers.js` (layers), `app.js` (shared map and state), `data.js` (Overpass, Open-Meteo, Valhalla), `wms.js` (map services), `net.js` (polite fetch), `find.js` (search), `legend.js` (map key), `i18n.js` (languages), ... |
 | `lib/`, `cli/` | The same data as JSON for other programs ([API.md](API.md)). |
 | `locales/` | Interface texts, one JSON file per language. |
 | `data/` | Files saved with the site when a source has no live service (home prices, land cover copy). |
@@ -41,7 +41,7 @@ comes from `?lang=`, then the visitor's last pick, then the city's first languag
 language is not used). Picking a language in the switcher reloads the page in it. A switcher appears when `CITY.languages` has more than one.
 
 **Status:** the page shell (header, search, welcome, panels, report form) is translated; the cards
-drawn by `main.js` are still English. Move their strings into `locales/en.json` one card at a
+drawn by `core-panel.js` are still English. Move their strings into `locales/en.json` one card at a
 time, run `node scripts/i18n-check.mjs`, and translate.
 
 ## 🗺️ How map service layers are found

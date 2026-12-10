@@ -70,7 +70,7 @@ export function priceLayer(L, data, typeId, esc) {
 }
 
 // ---------- the core sample cards ----------
-// `card(stratum, key, title, source, check)` is main.js's card factory.
+// `card(stratum, key, title, source, check)` is js/core-panel.js's card factory.
 export function homeCards({ card, esc, lat, lon, alive }) {
   const types = Object.values(HOUSING.types);
   const priceCard = card('home', 'prices', 'What homes sell for here', P.source,
