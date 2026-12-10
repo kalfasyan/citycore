@@ -3,6 +3,7 @@
 // one on or off is toggleOverlay(); the core sample reads the same layers through loadAreas() and
 // landCoverAt().
 
+import { buildingsLayer } from './buildings-layer.js';
 import { baseLayers, isBooting, L, map, state, toast, writeHash } from './app.js';
 import { CITY, SOURCES } from './config.js';
 import { radarFrames } from './data.js';
@@ -44,6 +45,8 @@ async function overlayLayer(cfg) {
     return satelliteLayer(cfg); // not kept in overlayLayers: a new cloud limit or a failure asks again
   } else if (cfg.kind === 'worldcover') {
     try { layer = await landCoverLayer(cfg); } catch { cfg._why = 'could not be read'; }
+  } else if (cfg.kind === 'buildings') {
+    layer = buildingsLayer(cfg); // loads the saved cells in view once it is on the map (js/buildings-layer.js)
   } else if (cfg.kind === 'areas') {
     // Zones drawn from a saved city map (FEEDS of kind 'kml-areas', or a file next to the site in
     // `areasUrl`). Not clickable themselves: a click on the map opens the core sample, whose card

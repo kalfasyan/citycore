@@ -10,6 +10,7 @@ import { CITY } from './config.js';
 import { esc } from './dom.js';
 import { strataColor } from '../lib/walkshed.js';
 import { isDark } from './theme.js';
+import { buildingsKey } from './buildings-key.js';
 
 // kind: 'fill' (default), 'hatch' (diagonal lines over the fill), 'grid' (thin squares), 'dots', 'cross',
 // 'line', 'dash' (dotted line), 'up' / 'down' / 'diamond' / 'dot' (point symbols), 'outline'.
@@ -71,7 +72,7 @@ function itemsHtml(items, opacity) {
 // only that city has. It takes precedence over a shared key with the same layer id.
 export function legendBody(id, cfg = {}) {
   // The city's own key wins: its publisher's classes are the ones the layer actually draws.
-  const lg = cfg.legend || LEGENDS[id];
+  const lg = cfg.legend || (cfg.kind === 'buildings' ? buildingsKey() : LEGENDS[id]);
   if (!lg) return cfg.explain ? `<p class="lg-lead">${esc(cfg.explain)}</p>` : '';
   let html = lg.lead ? `<p class="lg-lead">${esc(lg.lead)}</p>` : '';
   if (lg.ramp) {
@@ -81,6 +82,8 @@ export function legendBody(id, cfg = {}) {
   if (lg.items) html += itemsHtml(lg.items, cfg.opacity);
   if (lg.shapes) html += `<p class="lg-sub">Shape of the marker</p>` + itemsHtml(lg.shapes, 1);
   if (lg.note) html += `<p class="lg-note">${esc(lg.note)}</p>`;
+  // A button line (the buttons themselves are wired where their feature is: data-map3d in the 3D view's entry).
+  if (lg.action) html += `<p class="lg-action" ${esc(lg.action.attr)}-line><button type="button" ${esc(lg.action.attr)}>${esc(lg.action.label)}</button></p>`;
   return html;
 }
 

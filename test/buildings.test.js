@@ -52,7 +52,7 @@ test('what is said about one building only uses what the data has', () => {
 });
 
 test('the buildings layer does not depend on the optional 3D view', async () => {
-  for (const f of ['lib/buildings.js', 'js/buildings-data.js']) {
+  for (const f of ['lib/buildings.js', 'js/buildings-data.js', 'js/buildings-key.js', 'js/buildings-layer.js']) {
     const text = await readFile(new URL(`../${f}`, import.meta.url), 'utf8');
     // (The words are split so this file itself is not a mention the removability test would flag.)
     assert.doesNotMatch(text, new RegExp(`strata${3}d|orbit|['"\`]s${3}d\\.`), `${f} must work with the 3D view removed`);

@@ -63,6 +63,7 @@ Checked against the live servers on 2026-11-28: GetMap over Leuven, GetFeatureIn
 | Train departures (fallback) | iRail, on NMBS/SNCB open data | `api.irail.be/v1/stations` (once) and `/v1/liveboard?id=<station>`, at most 3 requests a second | NMBS/SNCB open data via iRail | yes (liveboard for Leuven read 2026-11-29; `Access-Control-Allow-Origin: *` per the iRail docs) |
 | Address search | OpenStreetMap | `nominatim.openstreetmap.org` | ODbL | yes |
 | Places OpenStreetMap lacks ("Is it one of these?" in the Add a missing place form) | Overture Maps Foundation (from Meta, Microsoft, Foursquare, BrightQuery and others) | `data/overture/leuven/places.json`: Overture's monthly GeoParquet release read from `s3://overturemaps-us-west-2` (AWS Open Data, no account) by `scripts/fetch-overture.py`, cut to the Leuven box, then `scripts/overture-gaps.mjs` keeps open places inside the city limit with confidence ≥ 0.6, of a kind the form offers, that have no OpenStreetMap place of a matching name nearby. The surest (confidence ≥ 0.9 and a source besides the BrightQuery company register) are also drawn on the map as unverified pins, without opening hours; refreshed monthly by the Refresh Overture places Action | CDLA Permissive 2.0 (a few rows Apache 2.0 or CC0) | yes (release 2026-11-18.0 read 2026-11-30: 11 184 places in the box, 1 281 inside Leuven not in the OSM copies, 352 of them on the map; Steki Coffee Bar among them) |
+| Buildings by height (`buildingheights`, surface layer; also the 3D view's buildings) | Overture Maps Foundation, buildings theme (contains OpenStreetMap data) | `data/buildings/leuven/`: footprints with `height` and `num_floors` where known, read from Overture's monthly GeoParquet release on `s3://overturemaps-us-west-2` (AWS Open Data, no account) by `scripts/fetch-buildings.py`, cut to the Leuven box in cells of about 1 km, refreshed monthly by the Refresh saved buildings Action. Drawn on a canvas from zoom 15, only the cells in view; no outside service is asked | ODbL 1.0 (attribution: Overture Maps Foundation, with OpenStreetMap contributors). The licence is the one `scripts/fetch-buildings.py` and `data/buildings/leuven/index.json` record; the Overture attribution page was not reachable from the build environment on 2026-12-10, so it was not re-read that day | n/a (same site). Release 2026-11-18.0 read 2026-12-09: 101 202 buildings in 194 cells, 44 154 with a measured height, 3 215 with floors only, 53 833 with neither |
 | Street names (search suggestions) | OpenStreetMap | `data/osm/leuven/streets.json`, saved weekly from Overpass | ODbL | n/a (same site) |
 | Home prices per municipality (saved, not live) | Statbel | be.STAT tables `ebb1c75a-…` (houses with 2 or 3 façades), `fa9b51ee-…` (4 or more façades), `cdca21fd-…` (apartments): quarterly median prices from registered sales, drilled down to the municipalities of the Leuven arrondissement and saved in `data/housing/leuven.json` by `scripts/fetch-housing.mjs`. Quarters with too few sales are blank in the source and stay blank | Statbel open data, with credit | yes (read 2026-11-28, Q2 2023 to Q2 2026) |
 | Municipality outlines (saved) | Digitaal Vlaanderen | `geo.api.vlaanderen.be/VRBG2025/wfs`, `VRBG2025:RefgemG10`, NIS codes 24xxx, saved in `data/housing/leuven-areas.geojson` | MLGH | yes |
@@ -138,6 +139,23 @@ names the publisher, and the source note repeats the credit line). Suggested by 
 | OpenStreetMap `start_date` | yes | yes (ODbL) | Filled for a small share of buildings only; not counted (Overpass was too busy on 2026-12-01) |
 | Statbel census 2021, period of construction | per municipality (statistical sectors only in census 2011) | yes | Coarser than the land register table, which is per sector and newer |
 
+### Building heights: what the map says (2026-12-10)
+
+The "Buildings by height" layer and the 3D view read the same saved cells and follow one rule
+(`lib/buildings.js`), so the two always agree:
+
+1. A **measured height** (Overture `height`, from OpenStreetMap `height` or other sources) is used as it is. The
+   popup says "About 14 m tall" and adds the floors when they are saved too ("About 14 m tall (4 floors)").
+2. Otherwise **floors** (`num_floors`) give an estimate: 3 m a floor plus 1 m for the roof. The popup says "4 floors
+   (height estimated)", and the building is coloured by the estimate.
+3. Otherwise the height is **not known**: the popup says "Height not known" and the building is grey. Nothing is
+   invented for the map. Only the 3D view stands such a building up, at a typical height for its kind
+   (`TYPICAL_M`, for example 7 m for a house) so it does not vanish, and still colours it grey.
+
+Colours (five steps, light and dark map): under 6 m, 6 to 12 m, 12 to 20 m, 20 to 35 m, 35 m and over; grey for not known.
+In Leuven 44 % of the saved buildings have a measured height, 3 % floors only, 53 % neither (release 2026-11-18.0).
+The 3D map draws heights at their real size (no exaggeration); the core sample's stack doubles them so they read on a sheet.
+
 ## Next
 
 1. **Check the two unverified sources** (WorldCover and Overpass) in a normal browser: open the live site, turn on
@@ -170,6 +188,7 @@ while the layer is on. The classes and colours come from each publisher, checked
 - Terrain height (DHMV): the server stretches its colour ramp, so the key's colours were sampled
   from its own rendering at points whose height was read with `GetFeatureInfo`.
 - Land cover 1 m (BBK) and buildings (GRB): `GetLegendGraphic` (PNG and JSON).
+- Buildings by height: our own five classes (see "Building heights" above), drawn by `js/buildings-key.js`, in the interface language.
 - VMM sewer inventory: no key. `GetLegendGraphic` refuses `FORMAT=application/json` (`InvalidFormat`), the capabilities'
   PNG legend and the ArcGIS legend could not be read from the test environment (2026-12-09), and `GetStyles`
   has no colours. The map key therefore shows only the layer's explanation, as `js/legend.js` does for a layer
