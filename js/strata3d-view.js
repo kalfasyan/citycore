@@ -13,6 +13,7 @@ import { radarFrames, overpass } from './data.js';
 import { CITY } from './config.js';
 import { t } from './i18n.js';
 import { esc } from './dom.js';
+import { isDark } from './theme.js';
 import { SHEET_METRES, sheetBox, toPixel, wmsMapUrl, fitTiles, tileUrl, chooseSheets, perspective, lookAt, multiply, orbitEye, project,
   buildingsQuery, boxLatLon, parseBuildings, extrudeBuildings, cellsFor, decodeCell, BUILDING_EXAGGERATION } from '../lib/strata3d.js';
 
@@ -20,7 +21,6 @@ const SIZE = 1024; // texture pixels per sheet side (a power of two, so WebGL ca
 const GAP = 0.5; // default distance between sheets, in sheet half-widths
 const MAX_TILES = 25; // per layer: a sheet at street level needs 9 to 16
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const dark = matchMedia('(prefers-color-scheme: dark)');
 
 /** Layers a sheet can draw: WMS, saved areas, rain radar. Not the satellite search or the land cover file. */
 export const drawable = (o) => o.kind === 'areas' || o.kind === 'rainviewer' || ((!o.kind || o.kind === 'wms') && o.url && o.layer);
@@ -134,7 +134,7 @@ function compose(sheet, env) {
   roundRect(ctx, 46);
   ctx.clip();
   // Glass tinted with the stratum's colour, with a faint 100 m grid, so an empty sheet still reads as a layer.
-  ctx.fillStyle = sheet.id === 'surface' ? (dark.matches ? '#1B1930' : '#f4ede3') : env.colour(sheet.id, sheet.id === 'sky' ? 0.16 : 0.2);
+  ctx.fillStyle = sheet.id === 'surface' ? (isDark() ? '#1B1930' : '#f4ede3') : env.colour(sheet.id, sheet.id === 'sky' ? 0.16 : 0.2);
   ctx.fillRect(0, 0, SIZE, SIZE);
   const step = SIZE / (env.metres / 100);
   ctx.strokeStyle = env.colour(sheet.id, 0.18); ctx.lineWidth = 1;
@@ -153,7 +153,7 @@ function drawReach(ctx, env) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (reach.layers?.length) {
     for (const { lines, color } of reach.layers) {
-      ctx.strokeStyle = dark.matches ? 'rgba(11,10,20,.8)' : 'rgba(255,253,249,.85)'; ctx.lineWidth = 9;
+      ctx.strokeStyle = isDark() ? 'rgba(11,10,20,.8)' : 'rgba(255,253,249,.85)'; ctx.lineWidth = 9;
       strokeLines(ctx, lines, box); ctx.stroke();
       ctx.strokeStyle = color; ctx.lineWidth = 5;
       strokeLines(ctx, lines, box); ctx.stroke();
@@ -296,7 +296,7 @@ export function openStrata3d(env) {
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
   };
   const box = sheetBox(env.lat, env.lon, metres);
-  const baseFilter = env.base?.light ? (dark.matches
+  const baseFilter = env.base?.light ? (isDark()
     ? 'grayscale(.8) invert(.92) hue-rotate(200deg) brightness(.85) contrast(.9)'
     : 'saturate(.5) sepia(.18) brightness(1.04) contrast(.94)') : '';
   const names = Object.fromEntries(env.strata.map((s) => [s.id, s]));
@@ -406,7 +406,7 @@ export function openStrata3d(env) {
         gl.useProgram(g.bprog);
         gl.uniformMatrix4fv(g.bloc.m, false, vp);
         gl.uniform1f(g.bloc.lift, sf.y + 0.002); gl.uniform1f(g.bloc.grow, ease(blocks.grow));
-        const [lo, hi] = dark.matches ? [[0.33, 0.32, 0.45], [0.66, 0.56, 1.0]] : [[0.97, 0.94, 0.89], [0.86, 0.56, 0.42]];
+        const [lo, hi] = isDark() ? [[0.33, 0.32, 0.45], [0.66, 0.56, 1.0]] : [[0.97, 0.94, 0.89], [0.86, 0.56, 0.42]];
         gl.uniform3fv(g.bloc.low, lo); gl.uniform3fv(g.bloc.high, hi);
         gl.enableVertexAttribArray(2);
         gl.bindBuffer(gl.ARRAY_BUFFER, blocks.buf.p); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);

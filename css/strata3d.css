@@ -23,9 +23,7 @@ body.core-min #core-3d, #core.folded #core-3d { display: none; } /* folded: see 
   background: radial-gradient(120% 90% at 50% 38%, #F3F6FB 0%, #E8EEF6 55%, #DDE5F0 100%);
   animation: s3d-in .35s ease-out;
 }
-@media (prefers-color-scheme: dark) {
-  #s3d { background: radial-gradient(120% 90% at 50% 38%, #1B1930 0%, #12101F 55%, #0B0A14 100%); }
-}
+:root[data-theme="dark"] #s3d { background: radial-gradient(120% 90% at 50% 38%, #1B1930 0%, #12101F 55%, #0B0A14 100%); }
 @keyframes s3d-in { from { opacity: 0; } to { opacity: 1; } }
 #s3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 #s3d canvas:active { cursor: grabbing; }
