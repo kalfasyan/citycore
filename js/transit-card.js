@@ -5,6 +5,7 @@ import { esc } from './dom.js';
 import { t, lang } from './i18n.js';
 import { metres } from './card-format.js';
 import { nearbyDepartures, tripRoute, stopIndex, MODES, PROVIDERS } from './transit.js';
+import { positionAt, delayMinutes, stopsAway } from '../lib/trip-position.js';
 
 export function departureTime(d, now = Date.now()) {
   const when = Date.parse(d.expected || d.scheduled);
@@ -42,9 +43,38 @@ export function departureRow(d, id = '') {
   return `<li${d.cancelled ? ' class="tx-off"' : ''}>${row}</li>`;
 }
 
+/** What the bus is doing now, as parts to put into words: { main: [key, vars], delay: [key, vars], away: [key, vars] | null }.
+ *  `pos` is positionAt() of the route; `idx` the tapped stop (or -1). Pure, so tests read the parts. */
+export function tripStatus(route, pos, idx) {
+  if (!pos) return null;
+  const name = (i) => route.stops[i]?.name || '';
+  let main;
+  if (pos.state === 'between') main = ['trip.now.between', { from: name(pos.from), to: name(pos.to) }];
+  else if (pos.state === 'at') main = ['trip.now.at', { stop: name(pos.stopIndex) }];
+  else if (pos.state === 'before') main = ['trip.now.before', { stop: name(pos.stopIndex) }];
+  else main = ['trip.now.done', {}];
+  let delay = null;
+  if (pos.state !== 'done') {
+    const m = route.realtime ? delayMinutes(route, pos) : null;
+    delay = m === null ? ['trip.delay.none', {}] : m > 0 ? ['trip.delay.late', { n: m }] : m < 0 ? ['trip.delay.early', { n: -m }] : ['trip.delay.ontime', {}];
+  }
+  const n = stopsAway(route, pos, idx);
+  const away = n > 0 ? [n === 1 ? 'trip.away.one' : 'trip.away', { n }] : null;
+  return { main, delay, away };
+}
+/** The status as one line: "Now between A and B · 2 min late · 3 stops from you". */
+export function statusText(st) {
+  return st ? [st.main, st.delay, st.away].filter(Boolean).map(([k, v]) => t(k, v)).join(' · ') : '';
+}
+// The line about where the bus is, and why it is only a guess. Empty when the stops have no times.
+function statusBlock(route, idx, now) {
+  const st = tripStatus(route, positionAt(route, now), idx);
+  return st ? `<p class="tx-now" role="status">${esc(statusText(st))}</p><p class="muted tx-est">${esc(t('trip.estimate'))}</p>` : '';
+}
+
 const SHOWN = 7; // stops listed before "and N more"
 /** The panel under an opened departure: where it goes, and its next stops (the ones after `idx`). Pure. */
-export function tripPanel(route, dep, idx) {
+export function tripPanel(route, dep, idx, now = Date.now()) {
   const to = dep.to || route.stops[route.stops.length - 1]?.name || '';
   const sameAs = (a) => a && (a.toLowerCase() === (dep.headsign || '').toLowerCase());
   const towards = to && !sameAs(to) ? `<p class="tx-towards">${esc(t('trip.towards', { to }))}</p>` : '';
@@ -62,7 +92,7 @@ export function tripPanel(route, dep, idx) {
     body = `<p class="tx-next-t">${esc(t(idx >= 0 ? 'trip.next' : 'trip.all'))}</p><ol class="tx-next">${listed.map(item).join('')}</ol>`;
     if (more > 1) body += `<p class="muted tx-more">${esc(t('trip.more', { n: more, to: lastStop?.name || to }))}</p>`;
   }
-  return `${towards}${long}${body}<p class="tx-hide-row"><button type="button" class="pill tx-hide">${esc(t('trip.hide'))}</button></p>`;
+  return `${towards}${long}${statusBlock(route, idx, now)}${body}<p class="tx-hide-row"><button type="button" class="pill tx-hide">${esc(t('trip.hide'))}</button></p>`;
 }
 /** Fills a new Nearby card with the next departures from the stops near the spot. `card` is the core
  *  panel's card maker (js/main.js); `alive()` says whether the visitor is still on this spot. `trips`
@@ -91,11 +121,45 @@ export function showDepartures({ card, lat, lon, alive, trips }) {
 }
 
 // Taps on the departures: open one trip's panel and draw its route; tap again (or another) to close.
+// While a trip is open its stop times are read again every minute (REFRESH_MS) for at most 15
+// minutes, and not while the tab is hidden, to keep to Transitous's "light use".
+const REFRESH_MS = 60e3;
+const REFRESH_LIMIT = 15 * 60e3;
 function wireTrips(el, rows, trips, alive) {
   let open = null; // { id, seq }
   let seq = 0;
+  let live = null; // { dep, stop, route, idx, since, last, timer } for the open trip
   const panel = (id) => el.querySelector(`#${id}`);
+  const stopRefresh = () => { if (live?.timer) clearInterval(live.timer); live = null; };
+  // The line "Now between A and B" follows the estimated position, which trip-map.js works out once a second.
+  trips.onPosition((pos) => {
+    const line = open && live && panel(open.id)?.querySelector('.tx-now');
+    if (!line) return;
+    const text = statusText(tripStatus(live.route, pos, live.idx));
+    if (line.textContent !== text) line.textContent = text;
+  });
+  async function refresh(my) {
+    const cur = live;
+    if (!cur || my !== seq || document.hidden) return;
+    if (Date.now() - cur.since > REFRESH_LIMIT) { clearInterval(cur.timer); cur.timer = null; return; } // the panel stays, the times are no longer renewed
+    cur.last = Date.now();
+    try {
+      const route = await tripRoute(cur.dep.tripId, { fresh: true });
+      if (my !== seq || live !== cur || !alive()) return;
+      cur.route = route;
+      cur.idx = stopIndex(route, cur.stop, cur.dep.scheduled);
+      const p = panel(open.id);
+      const hadFocus = p.contains(document.activeElement);
+      p.innerHTML = tripPanel(route, cur.dep, cur.idx);
+      if (hadFocus) p.querySelector('.tx-hide')?.focus();
+      trips.update(route, cur.idx);
+    } catch { /* keep what is shown; the next minute tries again */ }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && live?.timer && open && Date.now() - live.last >= REFRESH_MS) refresh(open.seq);
+  });
   const shut = () => {
+    stopRefresh();
     if (!open) return;
     const b = el.querySelector(`[aria-controls="${open.id}"]`);
     b?.setAttribute('aria-expanded', 'false');
@@ -133,6 +197,7 @@ function wireTrips(el, rows, trips, alive) {
       const idx = stopIndex(route, stop, dep.scheduled);
       p.innerHTML = tripPanel(route, dep, idx);
       trips.show({ route, idx, dep, name: tripName(dep), icon: MODES[dep.mode] || MODES.other, clock });
+      live = { dep, stop, route, idx, since: Date.now(), last: Date.now(), timer: setInterval(() => refresh(my), REFRESH_MS) };
     } catch {
       if (my !== seq || !alive()) return;
       p.innerHTML = `<p class="muted" role="status">${esc(t('trip.failed'))}</p>`;
