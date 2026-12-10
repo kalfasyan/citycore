@@ -1,8 +1,8 @@
-# Saves each city's building footprints and heights (data/buildings/<city id>/) for the 3D view's
-# buildings (js/strata3d.js), from Overture Maps' public files: see scripts/fetch-buildings.py.
-# Overture publishes a new release about once a month, so this runs once a month, for every city
-# that has data/osm/<id>/. Part of the optional 3D view: remove this file with it.
-name: Refresh buildings for the 3D view
+# Saves each city's building footprints and heights (data/buildings/<city id>/) for the "Buildings by
+# height" map layer (js/buildings-layer.js) and the 3D view's buildings, from Overture Maps' public
+# files: see scripts/fetch-buildings.py. Overture publishes a new release about once a month, so this
+# runs once a month, for every city that has data/osm/<id>/. Part of the site, not only of the 3D view.
+name: Refresh saved buildings
 
 on:
   schedule:
@@ -61,6 +61,6 @@ jobs:
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Refresh buildings for the 3D view ($(date -u +%Y-%m-%d))"
+          git commit -m "Refresh saved buildings ($(date -u +%Y-%m-%d))"
           for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 10; done
           exit 1

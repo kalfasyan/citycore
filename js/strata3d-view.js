@@ -10,12 +10,12 @@
 
 import { resolveLayer } from './wms.js';
 import { radarFrames, overpass } from './data.js';
-import { CITY } from './config.js';
 import { t } from './i18n.js';
 import { esc } from './dom.js';
 import { isDark } from './theme.js';
 import { SHEET_METRES, sheetBox, toPixel, wmsMapUrl, fitTiles, tileUrl, chooseSheets, perspective, lookAt, multiply, orbitEye, project,
-  buildingsQuery, boxLatLon, parseBuildings, extrudeBuildings, cellsFor, decodeCell, BUILDING_EXAGGERATION } from '../lib/strata3d.js';
+  buildingsQuery, boxLatLon, parseBuildings, extrudeBuildings, BUILDING_EXAGGERATION } from '../lib/strata3d.js';
+import { savedCells, buildingIndex } from './buildings-data.js';
 
 const SIZE = 1024; // texture pixels per sheet side (a power of two, so WebGL can make mipmaps)
 const GAP = 0.5; // default distance between sheets, in sheet half-widths
@@ -97,23 +97,18 @@ function polygonsOf(p) {
 }
 
 // ---------- buildings ----------
-// The city's footprints saved with the site (scripts/fetch-buildings.py, refreshed monthly), in cells of
+// The city's footprints saved with the site (js/buildings-data.js, refreshed monthly), in cells of
 // about 1 km: only the cells the square needs are loaded. A city without a saved copy asks
 // OpenStreetMap's Overpass live, which can be slow or busy; then the label says so.
-const SAVED = new URL(`../data/buildings/${CITY.id}/`, import.meta.url).href;
-let savedIndex = null; // Promise of index.json, or of null when the city has none
-const jsonOrNull = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 const buildingSets = new Map();
 function loadBuildings(box) {
   const bb = boxLatLon(box);
   const key = [bb.s, bb.w, bb.n, bb.e].map((v) => v.toFixed(5)).join();
   if (!buildingSets.has(key)) {
     buildingSets.set(key, (async () => {
-      savedIndex ||= jsonOrNull(`${SAVED}index.json`);
-      const index = await savedIndex;
-      if (index?.cells) {
-        const cells = await Promise.all(cellsFor(bb, index).map((c) => jsonOrNull(`${SAVED}${c}.json`)));
-        return { list: cells.flatMap((c) => (c ? decodeCell(c, index) : [])), from: 'saved', index };
+      if (await buildingIndex()) {
+        const cells = await savedCells(bb);
+        return { list: cells.flatMap((c) => c.buildings), from: 'saved' };
       }
       return { list: parseBuildings(await overpass(buildingsQuery(bb), 25000)), from: 'live' };
     })().catch((e) => { buildingSets.delete(key); throw e; }));
