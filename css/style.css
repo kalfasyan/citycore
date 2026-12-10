@@ -1391,9 +1391,12 @@ ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
 .reach-core li:only-child > i { border-radius: 11px; }
 .reach-core b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .reach-core .km { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.reach-core.drill li { animation: core-drill .35s ease-out both; animation-delay: calc(var(--n) * 140ms); }
+.reach-core.drill li { animation: core-drill .35s ease-out both; animation-delay: var(--d, 0ms); }
+/* Each row's bar grows when the front on the map reaches its layer (--d is set in js/main.js drillDelay). */
+.reach-core.drill li > i { transform-origin: top; animation: core-fill .45s ease-out both; animation-delay: var(--d, 0ms); }
+@keyframes core-fill { from { transform: scaleY(.15); } to { transform: none; } }
 @keyframes core-drill { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .reach-core.drill li { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .reach-core.drill li, .reach-core.drill li > i { animation: none; } }
 
 /* The colour map picker for the layers of the reach (js/main.js paletteHtml). */
 .reach-pal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
