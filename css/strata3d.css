@@ -1,5 +1,15 @@
-/* The core sample in 3D (js/strata3d.js, js/strata3d-view.js): floating sheets over a warm, softly lit
-   backdrop. Loaded by js/strata3d.js only when the feature is on (SITE.features.strata3d). */
+/* The 3D views (js/strata3d.js, js/strata3d-view.js): the core sample's floating sheets, and the 3D map, over a
+   softly lit backdrop. Loaded by js/strata3d.js only when the feature is on (SITE.features.strata3d). */
+/* The "View in 3D" button on the map: a round 44 px control above my-location. */
+.leaflet-control.map3d-btn {
+  display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 10px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--panel); color: var(--ink); box-shadow: var(--shadow); cursor: pointer; transition: transform .2s var(--ease-bounce), color .2s;
+}
+.leaflet-control.map3d-btn:hover { color: var(--accent-strong); }
+.leaflet-control.map3d-btn:active { transform: scale(.92); }
+.map3d-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.map3d-btn:disabled { opacity: .6; cursor: progress; }
+.map3d-btn svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 /* The button: its own row in the core sample, between the progress bar and the strata chips. */
 #core-3d {
   display: flex; align-items: center; gap: 10px; width: calc(100% - 40px); margin: 2px 20px 10px; padding: 7px 14px 7px 10px;
@@ -32,6 +42,8 @@ body.core-min #core-3d, #core.folded #core-3d { display: none; } /* folded: see 
 .s3d-head h2 { margin: 2px 0 0; font: 800 26px/1.1 var(--display); letter-spacing: -.02em; }
 .s3d-size { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
 .s3d-head .x { background: var(--panel); box-shadow: var(--shadow); }
+.s3d-note { margin: 2px 0 0; font-size: 12px; color: var(--accent-text); }
+.s3d-note:empty { display: none; }
 .s3d-labels { position: absolute; inset: 0; pointer-events: none; }
 .s3d-label {
   position: absolute; top: 0; left: 0; display: grid; gap: 1px; max-width: 230px; padding: 7px 12px 7px 10px; text-align: left;
@@ -52,6 +64,15 @@ body.core-min #core-3d, #core.folded #core-3d { display: none; } /* folded: see 
 .s3d-spread { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--panel); box-shadow: var(--shadow); font-size: 13px; font-weight: 600; }
 .s3d-spread input { width: 120px; accent-color: var(--accent); }
 .s3d-foot .pill { padding: 8px 14px; font-size: 13px; cursor: pointer; color: var(--ink); }
+.s3d-back { font-weight: 700; }
+/* The first-time hint: a pill above the footer, faded out after a few seconds or at the first drag. */
+.s3d-tip {
+  position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); max-width: min(92vw, 520px); margin: 0; padding: 10px 18px; border-radius: 999px;
+  background: var(--panel); color: var(--ink); box-shadow: var(--shadow); font-size: 13.5px; font-weight: 600; text-align: center; pointer-events: none;
+  animation: s3d-tip-in .4s ease-out; transition: opacity .6s ease;
+}
+.s3d-tip.gone { opacity: 0; }
+@keyframes s3d-tip-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translateX(-50%); } }
 .s3d-hint { margin: 0; font-size: 12.5px; color: var(--muted); }
 .s3d-credit { flex-basis: 100%; margin: 0; font-size: 11px; color: var(--muted); }
 .s3d-credit:empty { display: none; }
@@ -64,5 +85,6 @@ body.core-min #core-3d, #core.folded #core-3d { display: none; } /* folded: see 
   .s3d-label small { display: none; }
   .s3d-foot { padding: 10px 14px 12px; }
   .s3d-hint { display: none; }
+  .s3d-tip { bottom: 84px; border-radius: 18px; }
 }
-@media (prefers-reduced-motion: reduce) { #s3d { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #s3d, .s3d-tip { animation: none; } .s3d-tip { transition: none; } }

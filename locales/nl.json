@@ -691,7 +691,7 @@
   "s3d.map_open": "Bekijk in 3D",
   "s3d.map_open_title": "Kantel de kaart in 3D: het zichtbare gebied met rechtstaande gebouwen",
   "s3d.map_title": "De kaart in 3D",
-  "s3d.map_size": "Ongeveer {m} breed · gebouwen op hun echte hoogte",
+  "s3d.map_size": "Ongeveer {m} breed · echte hoogtes waar bekend, grijze gebouwen op een gebruikelijke hoogte",
   "s3d.back": "Terug naar de kaart",
   "s3d.map_spot": "De gekozen plek",
   "s3d.map_capped": "De {n} gebouwen het dichtst bij het midden zijn getekend; zoom de kaart in om andere te zien.",

@@ -691,7 +691,7 @@
   "s3d.map_open": "View in 3D",
   "s3d.map_open_title": "Tilt the map into 3D: the area on screen with its buildings standing up",
   "s3d.map_title": "The map in 3D",
-  "s3d.map_size": "About {m} across · buildings at their real height",
+  "s3d.map_size": "About {m} across · real heights where known, grey buildings at a typical height",
   "s3d.back": "Back to the map",
   "s3d.map_spot": "The spot you picked",
   "s3d.map_capped": "The {n} buildings nearest the middle are drawn; zoom the map in to see others.",

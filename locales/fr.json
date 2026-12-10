@@ -691,7 +691,7 @@
   "s3d.map_open": "Voir en 3D",
   "s3d.map_open_title": "Incliner la carte en 3D : la zone affichée, avec ses bâtiments en relief",
   "s3d.map_title": "La carte en 3D",
-  "s3d.map_size": "Environ {m} de large · bâtiments à leur vraie hauteur",
+  "s3d.map_size": "Environ {m} de large · hauteurs réelles quand elles sont connues, bâtiments gris à une hauteur typique",
   "s3d.back": "Retour à la carte",
   "s3d.map_spot": "Le point choisi",
   "s3d.map_capped": "Les {n} bâtiments les plus proches du centre sont dessinés ; zoomez sur la carte pour voir les autres.",
