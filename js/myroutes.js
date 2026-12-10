@@ -118,7 +118,12 @@ async function valhallaLeg(a, b, mode, flat) {
   const url = `${ROUTING.isochrone.replace(/isochrone$/, 'route')}?json=${encodeURIComponent(JSON.stringify(q))}`;
   try {
     const r = await politeFetch(url, {}, 15000);
-    if (r.ok) return (await r.json()).trip?.legs?.flatMap((l) => decodePolyline(l.shape, 6).map(([a, b]) => [r5(a), r5(b)])) || null;
+    if (r.ok) {
+      const legs = (await r.json()).trip?.legs;
+      // A leg without a shape fails the whole route, as it always did, rather than drawing a gap.
+      if (!legs || legs.some((l) => typeof l.shape !== 'string')) return null;
+      return legs.flatMap((l) => decodePolyline(l.shape, 6).map(([a, b]) => [r5(a), r5(b)]));
+    }
   } catch { /* no answer */ }
   return null;
 }
