@@ -8,6 +8,7 @@
 // Edits to places the map already shows (kind 'edit') list what changed. Approving one shows it in the
 // place's popup; for a place visitors added, approving also writes the change into that place.
 // Once an OpenStreetMap place is fixed there by hand, "Fixed on OSM now" takes our copy off the map.
+import './theme.js'; // keeps the look in step with the device
 import { politeFetch } from './net.js';
 import { SB } from './report.js';
 import { CATEGORIES } from './suggest.js';

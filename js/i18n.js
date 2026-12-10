@@ -86,7 +86,7 @@ function switcher(available) {
     const u = new URL(location.href);
     if (u.searchParams.has('lang')) { u.searchParams.delete('lang'); location.replace(u); } else location.reload();
   });
-  nav.append(sel);
+  nav.insertBefore(sel, nav.querySelector('#btn-theme')); // the theme button stays last
 }
 
 // Pick the language, load its texts and translate the page. Never throws: on any failure the
