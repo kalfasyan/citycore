@@ -11,12 +11,12 @@ export function departureTime(d, now = Date.now()) {
   const mins = Math.round((when - now) / 60e3);
   if (mins <= 0) return t('transit.now');
   if (mins < 60) return t('transit.in', { n: mins });
-  return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', timeZone: CITY.timezone }).format(when);
+  return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: CITY.timezone }).format(when);
 }
 /** A clock time such as 09:12 in the city's time zone, or '' when there is none. */
 export function clock(iso) {
   const when = Date.parse(iso);
-  return Number.isFinite(when) ? new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', timeZone: CITY.timezone }).format(when) : '';
+  return Number.isFinite(when) ? new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: CITY.timezone }).format(when) : '';
 }
 /** "Bus 40 to the hospital": what the map key calls a drawn trip. */
 export function tripName(d) {
