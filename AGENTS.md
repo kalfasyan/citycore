@@ -250,9 +250,15 @@ js/theme.js:             Light / dark / auto look: sets <html data-theme>, the o
 js/i18n.js:              t(), tn() (city name translations), language pick, switcher. Texts in locales/<code>.json.
 js/home.js:              The Home cards and price map. Used only when the city has HOUSING; names no place.
 js/housing.js:           Home price providers: countries covered, script, and the words the cards use for each.
-js/strata3d.js:          Optional: the 3D button on the core sample (off with SITE.features.strata3d); its header says how to remove it.
-                         The view is js/strata3d-view.js (plain WebGL, loaded on first press), styles css/strata3d.css,
-                         pure parts lib/strata3d.js, saved buildings data/buildings/<id>/ (scripts/fetch-buildings.py, monthly).
+js/strata3d.js:          Optional: the 3D button on the core sample and "View in 3D" on the map (off with SITE.features.strata3d); its
+                         header says how to remove it. The view is js/strata3d-view.js (plain WebGL, loaded on first press), its
+                         controls js/orbit.js (turn, move, zoom, first-time hint), styles css/strata3d.css, pure parts lib/strata3d.js.
+js/buildings-layer.js:   "Buildings by height" (overlay kind 'buildings'): saved footprints coloured by height on a canvas, from zoom 15,
+                         key in js/buildings-key.js. Works with the 3D view off or removed.
+lib/buildings.js:        Saved buildings with no browser: cells for a box, decoding, the height rule, height classes and colours.
+js/buildings-data.js:    Loads the saved index and cells once. Shared by the layer and the 3D view.
+data/buildings/<id>/:    Saved building footprints and heights per city (Overture Maps), refreshed monthly by
+                         .github/workflows/buildings-snapshot.yml with scripts/fetch-buildings.py.
 js/legend.js:            Map key. Global layers' keys; a city layer brings its own as `legend` in its overlay.
 js/stopwords.js:         Words search and name matching ignore, per language in CITY.languages, plus the city's name.
 lib/, cli/:              JSON library and CLI (node cli/citycore.js help).
@@ -275,7 +281,7 @@ data/overture/<id>/:     Overture Maps places inside the city that OSM lacks: of
                          surest drawn on the map as unverified pins (js/unverified.js); refreshed monthly.
 scripts/:                new-city, check-city, smoke, fetch-osm, fetch-feeds, list-cities, i18n-check,
                          clip-worldcover.py (land cover copy), fetch-housing (the Statbel provider, any city with HOUSING.statbel),
-                         fetch-overture.py + overture-gaps (places OSM lacks, for the Add a missing place form),
+                         fetch-overture.py + overture-gaps (places OSM lacks, for the Add a missing place form), fetch-buildings.py (saved buildings),
                          release.mjs (the version and changelog steps of a release; logic in lib/release.js).
 .github/workflows/:      ci.yml (every push and PR), release.yml (only when the keeper starts it: docs/RELEASING.md),
                          and the scheduled snapshot refreshes.

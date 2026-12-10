@@ -73,29 +73,44 @@ initCorePanel({ renderLegends, trips });
 initDrawer({ renderLegends, showLegend });
 initClearMap({ renderLegends, trips, getFind: () => find });
 
-// >>> strata3d: the core sample in 3D, an optional feature (js/strata3d.js says how to remove it).
-// It only needs to know what the map shows at the spot; everything else lives in its own files.
+// >>> strata3d: 3D views, an optional feature (js/strata3d.js says how to remove it).
+// It only needs to know what the map shows; everything else lives in its own files. Two views: the core
+// sample's stack of layers at the spot (strata3dSpot) and the map on screen tilted into 3D (strata3dMap).
 if (SITE.features?.strata3d) {
-  import('./strata3d.js').then(({ initStrata3d }) => initStrata3d({ panel: $('#core'), spot: strata3dSpot })).catch(() => { /* the map works without it */ });
+  import('./strata3d.js').then(({ initStrata3d }) => initStrata3d({ panel: $('#core'), spot: strata3dSpot, map3d: { L, map, env: strata3dMap } })).catch(() => { /* the map works without it */ });
 }
-function strata3dSpot() {
-  if (!state.point) return null;
+function strata3dShared() {
   const base = BASEMAPS.find((b) => b.id === state.base) || BASEMAPS[0];
   const credit = (cfg) => SOURCES[cfg.source]?.publisher || cfg.name;
   credit.base = SOURCES[base.source]?.publisher || '';
   credit.osm = SOURCES.osm?.publisher || 'OpenStreetMap';
+  return { base: { url: base.url, maxNativeZoom: base.maxNativeZoom, light: base.id === 'light' }, credit, overlays: OVERLAYS, on: state.layers, loadAreas, layerName: (o) => tn(o.name) };
+}
+function strata3dSpot() {
+  if (!state.point) return null;
   let reachShown = { metres: reachMetres() };
   if (state.reach.profile.id !== 'dist' && usingShed()) {
     const { groups, n } = shedLayers();
     reachShown = { layers: groups.map((g, i) => ({ lines: g.lines, color: layerColor(i, n) })).filter((l) => l.lines.length) };
   } else if (reach.area) reachShown = { area: reach.area };
   return {
+    ...strata3dShared(),
     lat: state.point.lat, lon: state.point.lon, place: $('#core-place').textContent,
     // Wide enough for the reach, in whole 100 m: at least 1 km, at most 3 km (beyond that a street is a hair).
     metres: Math.max(1000, Math.min(3000, Math.ceil((reachMetres() * 2.2) / 100) * 100)),
     strata: STRATA.map((s) => ({ id: s.id, name: t(`stratum.${s.id}`), emoji: ui(s.id).emoji })),
-    overlays: OVERLAYS, on: state.layers, base: { url: base.url, maxNativeZoom: base.maxNativeZoom, light: base.id === 'light' },
-    reach: reachShown, loadAreas, layerName: (o) => tn(o.name), credit,
+    reach: reachShown,
+  };
+}
+// The area on screen as a square around the map's centre, the longer side of the screen, 300 m to 2 km.
+function strata3dMap() {
+  const c = map.getCenter(); const b = map.getBounds();
+  const across = Math.max(map.distance([c.lat, b.getWest()], [c.lat, b.getEast()]), map.distance([b.getSouth(), c.lng], [b.getNorth(), c.lng]));
+  return {
+    ...strata3dShared(), mode: 'map',
+    lat: c.lat, lon: c.lng, place: state.point ? $('#core-place').textContent : CITY.name,
+    metres: Math.max(300, Math.min(2000, Math.ceil(across / 100) * 100)),
+    spot: state.point ? { lat: state.point.lat, lon: state.point.lon } : null,
   };
 }
 // <<< strata3d

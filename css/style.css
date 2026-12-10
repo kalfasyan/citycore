@@ -597,6 +597,12 @@ body.legends-min #legends { width: auto; }
 .lg-zoom[hidden] { display: none; }
 .lg-zoom span { flex: 1 1 150px; }
 .lg-zoom button { border: 0; border-radius: 999px; padding: 6px 14px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 12px; }
+.lg-action { display: none; margin: 10px 0 0; }
+html[data-map3d] .lg-action[data-map3d-line] { display: block; } /* "Tilt the map into 3D": only where the 3D view is on */
+.lg-action button { border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; background: var(--panel-2); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.lg-action button:hover { border-color: var(--accent); }
+.bld-popup .bld-height { margin: 0; font-weight: 700; font-size: 14px; }
+.bld-popup .bld-src { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
 .lg-ramp i { display: block; height: 12px; border-radius: 999px; background: var(--ramp); opacity: var(--o); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
 .lg-ticks { display: flex; justify-content: space-between; margin-top: 3px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .lg-ticks span:first-child { text-align: left; } .lg-ticks span:last-child { text-align: right; }
@@ -834,7 +840,7 @@ body.find-open #search-msg { display: none; }
   .x { width: 44px; height: 44px; }
   .pill, .kind span, .try button, .seg button, .reach-change, .my-filter button, .my-btns button, .ab-tap { min-height: 44px; }
   .flag, .metoo, .talk, .find-me, .clear-btn, .on-map button { min-height: 44px; }
-  .lg-zoom button { min-height: 44px; }
+  .lg-zoom button, .lg-action button { min-height: 44px; }
   .row { padding: 10px 8px; }
   .chip { padding: 10px 10px; min-height: 44px; }
   #core-nav button { padding: 10px 14px; min-height: 44px; font-size: 13px; }

@@ -36,7 +36,7 @@ export function initLegendPanel({ map, state, satLegend, removeItem, focusPoint,
 
   function zoomNote(cfg) {
     if (!cfg?.minZoom) return '';
-    return `<p class="lg-zoom" data-minzoom="${cfg.minZoom}"${map.getZoom() >= cfg.minZoom ? ' hidden' : ''}>🔍 <span>The publisher only draws this map when you zoom in to street level, so you won't see it yet.</span>
+    return `<p class="lg-zoom" data-minzoom="${cfg.minZoom}"${map.getZoom() >= cfg.minZoom ? ' hidden' : ''}>🔍 <span>${cfg.kind === 'buildings' ? esc(t('bld.zoom_note')) : 'The publisher only draws this map when you zoom in to street level, so you won\'t see it yet.'}</span>
       <button type="button" data-zoomto="${cfg.minZoom}">Zoom in</button></p>`;
   }
 

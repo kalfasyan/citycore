@@ -3,6 +3,10 @@
 // through all of them. Plain WebGL, no library; loaded by js/strata3d.js on the first press of its
 // button (that file lists the feature's files and how to switch it off or remove it).
 //
+// The same view also opens as the 3D map (env.mode 'map', see openStrata3d): one sheet of the map on screen
+// with the buildings standing up at their real height, coloured by height class like the map layer.
+// Turning, moving and zooming are js/orbit.js, shared by both.
+//
 // Each sheet is one square of ground (lib/strata3d.js SHEET_METRES) drawn on a canvas: the map
 // images of that stratum's layers (WMS GetMap, tiles, or saved areas), one over the other, then
 // handed to WebGL as a texture. A layer whose server does not allow its images to be read by other
@@ -10,12 +14,14 @@
 
 import { resolveLayer } from './wms.js';
 import { radarFrames, overpass } from './data.js';
-import { CITY } from './config.js';
 import { t } from './i18n.js';
 import { esc } from './dom.js';
 import { isDark } from './theme.js';
 import { SHEET_METRES, sheetBox, toPixel, wmsMapUrl, fitTiles, tileUrl, chooseSheets, perspective, lookAt, multiply, orbitEye, project,
-  buildingsQuery, boxLatLon, parseBuildings, extrudeBuildings, cellsFor, decodeCell, BUILDING_EXAGGERATION } from '../lib/strata3d.js';
+  buildingsQuery, boxLatLon, parseBuildings, extrudeBuildings, BUILDING_EXAGGERATION } from '../lib/strata3d.js';
+import { savedCells, buildingIndex } from './buildings-data.js';
+import { HEIGHT_COLOURS, heightClass } from '../lib/buildings.js';
+import { attachOrbit, firstTimeHint, unitsPerPixel } from './orbit.js';
 
 const SIZE = 1024; // texture pixels per sheet side (a power of two, so WebGL can make mipmaps)
 const GAP = 0.5; // default distance between sheets, in sheet half-widths
@@ -97,23 +103,18 @@ function polygonsOf(p) {
 }
 
 // ---------- buildings ----------
-// The city's footprints saved with the site (scripts/fetch-buildings.py, refreshed monthly), in cells of
+// The city's footprints saved with the site (js/buildings-data.js, refreshed monthly), in cells of
 // about 1 km: only the cells the square needs are loaded. A city without a saved copy asks
 // OpenStreetMap's Overpass live, which can be slow or busy; then the label says so.
-const SAVED = new URL(`../data/buildings/${CITY.id}/`, import.meta.url).href;
-let savedIndex = null; // Promise of index.json, or of null when the city has none
-const jsonOrNull = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 const buildingSets = new Map();
 function loadBuildings(box) {
   const bb = boxLatLon(box);
   const key = [bb.s, bb.w, bb.n, bb.e].map((v) => v.toFixed(5)).join();
   if (!buildingSets.has(key)) {
     buildingSets.set(key, (async () => {
-      savedIndex ||= jsonOrNull(`${SAVED}index.json`);
-      const index = await savedIndex;
-      if (index?.cells) {
-        const cells = await Promise.all(cellsFor(bb, index).map((c) => jsonOrNull(`${SAVED}${c}.json`)));
-        return { list: cells.flatMap((c) => (c ? decodeCell(c, index) : [])), from: 'saved', index };
+      if (await buildingIndex()) {
+        const cells = await savedCells(bb);
+        return { list: cells.flatMap((c) => c.buildings), from: 'saved' };
       }
       return { list: parseBuildings(await overpass(buildingsQuery(bb), 25000)), from: 'live' };
     })().catch((e) => { buildingSets.delete(key); throw e; }));
@@ -140,12 +141,19 @@ function compose(sheet, env) {
   ctx.strokeStyle = env.colour(sheet.id, 0.18); ctx.lineWidth = 1;
   for (let k = step; k < SIZE; k += step) { ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k, SIZE); ctx.moveTo(0, k); ctx.lineTo(SIZE, k); ctx.stroke(); }
   for (const piece of sheet.pieces) if (piece.canvas) ctx.drawImage(piece.canvas, 0, 0);
-  if (sheet.id === 'surface') drawReach(ctx, env);
+  if (sheet.id === 'surface') { drawReach(ctx, env); drawSpot(ctx, env); }
   ctx.restore();
   // The rim: a crisp line in the stratum's colour.
   roundRect(ctx, 46);
   ctx.lineWidth = 6; ctx.strokeStyle = env.colour(sheet.id, 0.95); ctx.stroke();
   sheet.dirty = true;
+}
+/** The picked spot (3D map): a dot with a white ring, under the marker that stands up from it. */
+function drawSpot(ctx, env) {
+  if (!env.spot) return;
+  const [x, y] = toPixel(env.box, SIZE, env.spot.lat, env.spot.lon);
+  ctx.beginPath(); ctx.arc(x, y, 15, 0, 2 * Math.PI); ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, 9, 0, 2 * Math.PI); ctx.fillStyle = '#EA5A0C'; ctx.fill();
 }
 function drawReach(ctx, env) {
   const { reach, box } = env;
@@ -202,9 +210,13 @@ void main() { vec4 c = solid > 0.5 ? col : texture2D(tex, v); gl_FragColor = c *
 // Buildings: solid blocks, lit from the south-west, tinted from sand (low) to terracotta (tall).
 const BVS = `attribute vec3 p; attribute vec3 nrm; attribute float tone; uniform mat4 m; uniform float lift; uniform float grow;
 varying vec3 n; varying float t; void main() { n = nrm; t = tone; gl_Position = m * vec4(p.x, p.y * grow + lift, p.z, 1.0); }`;
-const BFS = `precision mediump float; varying vec3 n; varying float t; uniform vec3 low; uniform vec3 high;
+// With `classed` on (the 3D map), the tone is a height class (0 to 5) and the colour comes from `pal`, the
+// same colours as the map layer's key (lib/buildings.js); off (the stack), it is a blend from low to tall.
+const BFS = `precision mediump float; varying vec3 n; varying float t; uniform vec3 low; uniform vec3 high; uniform float classed; uniform vec3 pal[6];
 void main() { float l = 0.62 + 0.38 * max(dot(normalize(n), normalize(vec3(-0.45, 0.8, 0.4))), 0.0);
-  gl_FragColor = vec4(mix(low, high, t) * l, 1.0); }`;
+  vec3 c = mix(low, high, t);
+  if (classed > 0.5) { c = pal[0]; if (t > 0.5) c = pal[1]; if (t > 1.5) c = pal[2]; if (t > 2.5) c = pal[3]; if (t > 3.5) c = pal[4]; if (t > 4.5) c = pal[5]; }
+  gl_FragColor = vec4(c * l, 1.0); }`;
 
 function program(gl, vs, fs, attribs) {
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
@@ -226,7 +238,7 @@ function glSetup(canvas) {
   // A flat square, -1..1 on x and z: north (top of the canvas, v = 0) at z = -1.
   const quad = { p: buf([-1, 0, -1, 1, 0, -1, -1, 0, 1, 1, 0, 1]), uv: buf([0, 0, 1, 0, 0, 1, 1, 1]) };
   const loc = { p: 0, uv: 1, m: gl.getUniformLocation(prog, 'm'), a: gl.getUniformLocation(prog, 'a'), col: gl.getUniformLocation(prog, 'col'), solid: gl.getUniformLocation(prog, 'solid') };
-  const bloc = bprog && Object.fromEntries(['m', 'lift', 'grow', 'low', 'high'].map((u) => [u, gl.getUniformLocation(bprog, u)]));
+  const bloc = bprog && Object.fromEntries(['m', 'lift', 'grow', 'low', 'high', 'classed', 'pal'].map((u) => [u, gl.getUniformLocation(bprog, u)]));
   gl.enableVertexAttribArray(loc.p); gl.enableVertexAttribArray(loc.uv);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.enable(gl.DEPTH_TEST);
@@ -256,29 +268,49 @@ const translate = (x, y, z, s = 1, sz = s) => [s, 0, 0, 0, 0, 1, 0, 0, 0, 0, sz,
 
 // ---------- the view ----------
 let open = null; // the view on screen, if any
+/** The view on screen ({ close, root, state, measure, buildings }), or null: for the browser check, nothing in the site reads it. */
+export const current = () => open;
+
+const FOV = 0.75;
+const STACK_VIEW = { yaw: -0.5, pitch: 0.62, dist: 5.6 }; // where "Reset view" goes back to
+const MAP_VIEW = { yaw: -0.4, pitch: 0.95, dist: 2.7 };
+const MAX_TRIANGLES = 250000; // buildings drawn in the 3D map: the nearest to the middle, up to this many triangles (a dense 2 km view is about 220k; any phone GPU draws that easily)
+const hexVec = (h) => { const n = parseInt(h.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
+const palette = (dark) => Float32Array.from(HEIGHT_COLOURS[dark ? 'dark' : 'light'].flatMap(hexVec));
+const sizeText = (m) => (m >= 1000 ? `${(m / 1000).toLocaleString()} km` : `${m} m`);
 
 /**
- * Opens the 3D view for a spot. `env`: { lat, lon, metres (width of the square shown), place, strata: [{ id, name, emoji }], overlays,
+ * Opens the 3D view. `env`: { lat, lon, metres (width of the square shown), place, strata: [{ id, name, emoji }], overlays,
  * on (Set of layer ids), base ({ url, maxNativeZoom, light }), reach ({ layers: [{ lines, color }] } or
  * { area } or { metres }), loadAreas, layerName (layer -> its name shown), credit (layer -> publisher,
  * with credit.base the base map's publisher) }.
+ *
+ * `env.mode === 'map'` opens the 3D map instead of the core sample's stack: one sheet with the base map
+ * and every layer in `on` that a sheet can draw, the buildings at their real height coloured by height
+ * class (as the map layer is), and the picked spot's marker (`env.spot`, { lat, lon }) if there is one.
+ * `strata` and `reach` are not needed then.
  */
 export function openStrata3d(env) {
   if (open) open.close();
+  const mapMode = env.mode === 'map';
+  const rest = mapMode ? MAP_VIEW : STACK_VIEW;
   const metres = env.metres || SHEET_METRES;
   const root = document.createElement('div');
   root.id = 's3d';
+  root.className = mapMode ? 's3d-map' : 's3d-stack';
   root.setAttribute('role', 'dialog');
-  root.setAttribute('aria-label', t('s3d.title'));
+  root.setAttribute('aria-label', t(mapMode ? 's3d.map_title' : 's3d.title'));
   root.innerHTML = `<canvas aria-hidden="true"></canvas>
-    <header class="s3d-head"><div><p class="kicker">${esc(t('s3d.title'))}</p><h2>${esc(env.place || '')}</h2>
-      <p class="s3d-size">${esc(t('s3d.size', { m: metres >= 1000 ? `${(metres / 1000).toLocaleString()} km` : `${metres} m` }))}<span class="s3d-bh" hidden> · ${esc(t('s3d.heights', { n: BUILDING_EXAGGERATION }))}</span></p></div>
-      <button type="button" class="x" data-close aria-label="${esc(t('s3d.close'))}">×</button></header>
+    <header class="s3d-head"><div><p class="kicker">${esc(t(mapMode ? 's3d.map_title' : 's3d.title'))}</p><h2>${esc(env.place || '')}</h2>
+      <p class="s3d-size">${esc(mapMode ? t('s3d.map_size', { m: sizeText(metres) }) : t('s3d.size', { m: sizeText(metres) }))}${mapMode ? '' : `<span class="s3d-bh" hidden> · ${esc(t('s3d.heights', { n: BUILDING_EXAGGERATION }))}</span>`}</p>
+      <p class="s3d-note" aria-live="polite"></p></div>
+      <button type="button" class="x" data-close aria-label="${esc(t(mapMode ? 's3d.back' : 's3d.close'))}">×</button></header>
     <div class="s3d-labels"></div>
     <footer class="s3d-foot">
-      <label class="s3d-spread">${esc(t('s3d.spread'))} <input type="range" min="0" max="1.4" step="0.01" value="${GAP}" aria-label="${esc(t('s3d.spread'))}"></label>
+      ${mapMode ? '' : `<label class="s3d-spread">${esc(t('s3d.spread'))} <input type="range" min="0" max="1.4" step="0.01" value="${GAP}" aria-label="${esc(t('s3d.spread'))}"></label>`}
       <button type="button" class="pill" data-reset>↺ ${esc(t('s3d.reset'))}</button>
-      <p class="s3d-hint">${esc(t('s3d.hint'))}</p>
+      ${mapMode ? `<button type="button" class="pill s3d-back" data-back>← ${esc(t('s3d.back'))}</button>` : ''}
+      <p class="s3d-hint">${esc(t(mapMode ? 's3d.hint_first' : 's3d.hint'))}</p>
       <p class="s3d-credit"></p>
     </footer>`;
   document.body.append(root);
@@ -287,6 +319,12 @@ export function openStrata3d(env) {
   if (!g) {
     root.querySelector('.s3d-labels').innerHTML = `<p class="s3d-none">${esc(t('s3d.nowebgl'))}</p>`;
   }
+  // What is going on, said in one line under the title (the stack says it on each sheet's label instead).
+  const notes = new Map();
+  const setNote = (key, text) => {
+    if (text) notes.set(key, text); else notes.delete(key);
+    root.querySelector('.s3d-note').textContent = [...notes.values()].join(' · ');
+  };
 
   const css = getComputedStyle(document.documentElement);
   const hex = (id) => css.getPropertyValue(`--${id}`).trim() || '#888888';
@@ -299,60 +337,89 @@ export function openStrata3d(env) {
   const baseFilter = env.base?.light ? (isDark()
     ? 'grayscale(.8) invert(.92) hue-rotate(200deg) brightness(.85) contrast(.9)'
     : 'saturate(.5) sepia(.18) brightness(1.04) contrast(.94)') : '';
-  const names = Object.fromEntries(env.strata.map((s) => [s.id, s]));
-  const sheets = chooseSheets(env.strata.map((s) => s.id), env.overlays, env.on, drawable)
-    .map((s) => ({ ...s, canvas: canvas2d(), pieces: [], tex: g ? g.gl.createTexture() : null, dirty: true, y: 0 }));
+  const names = Object.fromEntries((env.strata || []).map((s) => [s.id, s]));
+  const chosen = mapMode
+    ? [{ id: 'surface', layers: env.overlays.filter((o) => env.on.has(o.id) && drawable(o)), picked: true }]
+    : chooseSheets(env.strata.map((s) => s.id), env.overlays, env.on, drawable);
+  const sheets = chosen.map((s) => ({ ...s, canvas: canvas2d(), pieces: [], tex: g ? g.gl.createTexture() : null, dirty: true, y: 0 }));
   const n = sheets.length;
+  // Where the picked spot stands on the sheet (-1 to 1 each way), or null.
+  let spotXZ = null;
+  if (env.spot) {
+    const [px, py] = toPixel(box, SIZE, env.spot.lat, env.spot.lon);
+    const x = (px / SIZE) * 2 - 1; const z = (py / SIZE) * 2 - 1;
+    if (Math.abs(x) < 1 && Math.abs(z) < 1) spotXZ = [x, z];
+  }
 
-  // The labels beside the sheets: stratum, and the layers on it.
+  // The labels beside the sheets: stratum, and the layers on it. (The 3D map is one sheet and needs none.)
   const labels = root.querySelector('.s3d-labels');
-  labels.insertAdjacentHTML('beforeend', sheets.map((s, i) => {
-    const name = env.layerName || ((o) => o.name);
-    const what = s.id === 'surface' ? [t('s3d.base'), t('s3d.buildings'), ...s.layers.map(name), ...(env.reach ? [t('s3d.reach')] : [])] : s.layers.map(name);
-    return `<button type="button" class="s3d-label" data-i="${i}" style="--c:${hex(s.id)}" aria-pressed="false">
+  if (!mapMode) {
+    labels.insertAdjacentHTML('beforeend', sheets.map((s, i) => {
+      const name = env.layerName || ((o) => o.name);
+      const what = s.id === 'surface' ? [t('s3d.base'), t('s3d.buildings'), ...s.layers.map(name), ...(env.reach ? [t('s3d.reach')] : [])] : s.layers.map(name);
+      return `<button type="button" class="s3d-label" data-i="${i}" style="--c:${hex(s.id)}" aria-pressed="false">
       <b><span aria-hidden="true">${names[s.id]?.emoji || ''}</span> ${esc(names[s.id]?.name || s.id)}</b><small>${what.map(esc).join(' · ')}</small><em></em></button>`;
-  }).join(''));
+    }).join(''));
+  }
   const labelEls = [...labels.querySelectorAll('.s3d-label')];
   const credits = new Set();
   const refreshCredit = () => { root.querySelector('.s3d-credit').textContent = `${t('s3d.credit')} ${[...credits].join(' · ')}`; };
 
-  const state = { yaw: -0.5, pitch: 1.5, dist: 5.6, gap: 0, gapTarget: GAP, focus: -1, spin: !calm.matches, intro: calm.matches ? 1 : 0, t0: performance.now() };
-  if (calm.matches) { state.pitch = 0.62; state.gap = GAP; }
+  const state = {
+    ...rest, tx: 0, tz: 0, gap: 0, gapTarget: mapMode ? 0 : GAP, focus: -1,
+    spin: !mapMode && !calm.matches, intro: calm.matches ? 1 : 0, introFrom: mapMode ? 1.45 : 1.5, t0: performance.now(),
+  };
+  if (calm.matches) state.gap = state.gapTarget; // reduced motion: no intro, no spin
+  else state.pitch = state.introFrom;
 
   const shEnv = {
-    box, metres, reach: env.reach, base: env.base, baseFilter, colour, loadAreas: env.loadAreas,
+    box, metres, reach: env.reach, spot: env.spot, base: env.base, baseFilter, colour, loadAreas: env.loadAreas,
     onPiece(sheet) {
       const i = sheets.indexOf(sheet);
       const failed = sheet.pieces.filter((p) => p.failed).length;
       const busy = sheet.pieces.filter((p) => !p.canvas && !p.failed).length;
-      labelEls[i].querySelector('em').textContent = busy ? t('s3d.loading') : failed ? `${failed === sheet.pieces.length ? '' : `${failed} `}${t('s3d.failed')}` : '';
+      const text = busy ? t('s3d.loading') : failed ? `${failed === sheet.pieces.length ? '' : `${failed} `}${t('s3d.failed')}` : '';
+      if (mapMode) setNote('sheet', text); else labelEls[i].querySelector('em').textContent = text;
       for (const p of sheet.pieces) if (p.canvas) credits.add(p.base ? env.credit.base : env.credit(p.cfg));
       refreshCredit();
     },
   };
-  sheets.forEach((s, i) => { labelEls[i].querySelector('em').textContent = t('s3d.loading'); fill(s, shEnv); });
+  sheets.forEach((s, i) => {
+    if (mapMode) setNote('sheet', t('s3d.loading')); else labelEls[i].querySelector('em').textContent = t('s3d.loading');
+    fill(s, shEnv);
+  });
 
-  // 3D buildings on the surface sheet: OpenStreetMap footprints, asked once per opening.
+  // 3D buildings on the surface sheet: the city's saved footprints (or OpenStreetMap's, live), asked once per opening.
   const surface = sheets.findIndex((s) => s.id === 'surface');
   const blocks = { buf: null, count: 0, grow: 0, t0: 0 };
   if (g?.bprog && surface >= 0) {
-    const em = labelEls[surface].querySelector('em');
+    const em = labelEls[surface]?.querySelector('em');
     loadBuildings(box).then(({ list, from }) => {
       if (!open || open.root !== root) return;
-      const geo = extrudeBuildings(list, box);
+      // The map draws real heights, coloured by class like the layer's key; the stack doubles them and blends low to tall.
+      const geo = mapMode
+        ? extrudeBuildings(list, box, { exaggeration: 1, toneOf: (b) => heightClass(b), maxTriangles: MAX_TRIANGLES, minMetres: 3 })
+        : extrudeBuildings(list, box);
       const { gl } = g;
       const put = (arr) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); return b; };
       blocks.buf = { p: put(geo.pos), nrm: put(geo.nrm), tone: put(geo.tone) };
       blocks.count = geo.count; blocks.t0 = performance.now();
       const mapped = list.filter((b) => b.from !== 'typical').length;
-      labelEls[surface].title = t('s3d.buildings_note', { n: list.length.toLocaleString(), p: list.length ? Math.round((100 * mapped) / list.length) : 0 });
-      root.querySelector('.s3d-bh').hidden = false;
+      const note = t('s3d.buildings_note', { n: list.length.toLocaleString(), p: list.length ? Math.round((100 * mapped) / list.length) : 0 });
+      if (mapMode) {
+        setNote('bld', geo.left ? t('s3d.map_capped', { n: geo.built.toLocaleString() }) : '');
+        root.querySelector('.s3d-size').title = note;
+      } else {
+        labelEls[surface].title = note;
+        root.querySelector('.s3d-bh').hidden = false;
+      }
+      open.buildings = { listed: list.length, built: geo.built, triangles: geo.count / 3 };
       credits.add(from === 'saved' ? 'Overture Maps Foundation' : env.credit.osm || 'OpenStreetMap contributors');
       refreshCredit();
     }).catch(() => {
-      // Said on the label itself, where it is seen; the sheet below still draws.
-      labelEls[surface].title = t('s3d.buildings_failed');
-      if (!em.textContent) em.textContent = t('s3d.buildings_none');
+      // Said where it is seen; the sheet below still draws.
+      if (mapMode) setNote('bld', t('s3d.buildings_none'));
+      else { labelEls[surface].title = t('s3d.buildings_failed'); if (!em.textContent) em.textContent = t('s3d.buildings_none'); }
     });
   }
 
@@ -360,45 +427,63 @@ export function openStrata3d(env) {
   let shadowTex = null;
   if (g) { shadowTex = g.gl.createTexture(); upload(g, shadowTex, shadowCanvas()); }
   let raf = 0; let last = performance.now();
+  let viewDist = state.dist; // the distance the camera really has (a narrow screen steps back), for how far a drag moves
+  const px = new Uint8Array(4);
+  const frames = { n: 0, ms: 0, worst: 0, sync: false, apart: 0, prev: 0 }; // how long drawing took, for the browser check (open.measure())
   const ease = (x) => 1 - (1 - x) ** 3;
   function frame(now) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (state.intro < 1) {
-      state.intro = Math.min(1, (now - state.t0) / 1500);
+      state.intro = Math.min(1, (now - state.t0) / (mapMode ? 1000 : 1500));
       const e = ease(state.intro);
-      state.gap = state.gapTarget * e; state.pitch = 1.5 - (1.5 - 0.62) * e;
+      state.gap = state.gapTarget * e; state.pitch = state.introFrom - (state.introFrom - rest.pitch) * e;
     } else state.gap += (state.gapTarget - state.gap) * Math.min(1, dt * 10);
     if (state.spin) state.yaw += dt * 0.12;
+    const began = performance.now();
     draw();
+    if (frames.sync && g) g.gl.readPixels(0, 0, 1, 1, g.gl.RGBA, g.gl.UNSIGNED_BYTE, px); // only while measuring (open.measure): waits for the GPU, so the time is the drawing
+    const ms = performance.now() - began;
+    frames.n++; frames.ms += ms; frames.worst = Math.max(frames.worst, ms);
+    if (frames.prev) frames.apart += now - frames.prev; // what the visitor feels: time from one picture to the next
+    frames.prev = now;
+  }
+  // A camera-facing strip standing on the sheet: the drill core, or the picked spot's marker.
+  function rod(x, z, bottom, top, w, rgb) {
+    const { gl, loc } = g;
+    const rx = Math.cos(state.yaw) * w; const rz = -Math.sin(state.yaw) * w; // facing the camera
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.dyn);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x - rx, bottom, z - rz, x + rx, bottom, z + rz, x - rx, top, z - rz, x + rx, top, z + rz]), gl.DYNAMIC_DRAW);
+    gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 0, 0);
+    gl.uniform1f(loc.solid, 1); gl.uniform4f(loc.col, ...rgb, 1); gl.uniform1f(loc.a, 1);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   function draw() {
     const w = canvas.clientWidth; const h = canvas.clientHeight;
     const dpr = Math.min(2, devicePixelRatio || 1);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     sheets.forEach((s, i) => { s.y = (n - 1 - i) * state.gap - ((n - 1) * state.gap) / 2; });
-    const target = [0, 0, 0];
+    const target = [state.tx, 0, state.tz];
     // On a narrow screen, step back so the whole square fits across.
     const aspect = w / Math.max(1, h);
-    const dist = state.dist * Math.max(1, 0.7 / aspect);
-    const eye = orbitEye(target, state.yaw, state.pitch, dist);
-    const vp = multiply(perspective(0.75, aspect, 0.1, 60), lookAt(eye, target));
+    viewDist = state.dist * Math.max(1, 0.7 / aspect);
+    const eye = orbitEye(target, state.yaw, state.pitch, viewDist);
+    const vp = multiply(perspective(FOV, aspect, mapMode ? 0.03 : 0.1, 60), lookAt(eye, target));
     if (g) {
       const { gl, quad, loc } = g;
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      // The drill core: an opaque rod through every sheet, drawn first so the glass blends over it.
-      const top = (n - 1) * state.gap / 2 + 0.35; const bottom = -(n - 1) * state.gap / 2 - 0.2;
-      const rx = Math.cos(state.yaw) * 0.012; const rz = -Math.sin(state.yaw) * 0.012; // facing the camera
-      gl.bindBuffer(gl.ARRAY_BUFFER, g.dyn);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-rx, bottom, -rz, rx, bottom, rz, -rx, top, -rz, rx, top, rz]), gl.DYNAMIC_DRAW);
-      gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 0, 0);
+      // The drill core (or the picked spot's marker): an opaque rod, drawn first so the glass blends over it.
       gl.bindBuffer(gl.ARRAY_BUFFER, quad.uv); gl.vertexAttribPointer(loc.uv, 2, gl.FLOAT, false, 0, 0);
       gl.uniformMatrix4fv(loc.m, false, vp);
-      gl.uniform1f(loc.solid, 1); gl.uniform4f(loc.col, 0.92, 0.35, 0.05, 1); gl.uniform1f(loc.a, 1);
       gl.depthMask(true);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (mapMode) {
+        if (spotXZ) rod(spotXZ[0], spotXZ[1], 0, 0.1, 0.007, [0.92, 0.35, 0.05]);
+      } else {
+        const top = (n - 1) * state.gap / 2 + 0.35; const bottom = -(n - 1) * state.gap / 2 - 0.2;
+        rod(0, 0, bottom, top, 0.012, [0.92, 0.35, 0.05]);
+      }
       // The buildings: solid, so drawn before the glass, growing out of the surface sheet when they arrive.
       const sf = sheets[surface];
       if (blocks.count && g.bprog && (state.focus < 0 || state.focus === surface)) {
@@ -408,6 +493,7 @@ export function openStrata3d(env) {
         gl.uniform1f(g.bloc.lift, sf.y + 0.002); gl.uniform1f(g.bloc.grow, ease(blocks.grow));
         const [lo, hi] = isDark() ? [[0.33, 0.32, 0.45], [0.66, 0.56, 1.0]] : [[0.97, 0.94, 0.89], [0.86, 0.56, 0.42]];
         gl.uniform3fv(g.bloc.low, lo); gl.uniform3fv(g.bloc.high, hi);
+        gl.uniform1f(g.bloc.classed, mapMode ? 1 : 0); gl.uniform3fv(g.bloc.pal, palette(isDark()));
         gl.enableVertexAttribArray(2);
         gl.bindBuffer(gl.ARRAY_BUFFER, blocks.buf.p); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, blocks.buf.nrm); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
@@ -438,7 +524,7 @@ export function openStrata3d(env) {
       }
     }
     // Labels: beside the corner of each sheet that is furthest to the left on screen.
-    sheets.forEach((s, i) => {
+    if (!mapMode) sheets.forEach((s, i) => {
       const pts = [[-1, s.y, -1], [1, s.y, -1], [-1, s.y, 1], [1, s.y, 1]].map((p) => project(vp, p, w, h));
       const left = pts.reduce((a, b) => (b[0] < a[0] ? b : a));
       const el = labelEls[i];
@@ -452,30 +538,23 @@ export function openStrata3d(env) {
   }
 
   // ---------- controls ----------
-  const ptrs = new Map(); let pinch = 0;
-  const stop = () => { state.spin = false; if (state.intro < 1) { state.intro = 1; state.gap = state.gapTarget; state.pitch = 0.62; } };
-  canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); stop(); });
-  canvas.addEventListener('pointermove', (e) => {
-    if (!ptrs.has(e.pointerId)) return;
-    const [px, py] = ptrs.get(e.pointerId);
-    ptrs.set(e.pointerId, [e.clientX, e.clientY]);
-    if (ptrs.size === 1) {
-      state.yaw -= (e.clientX - px) * 0.006;
-      state.pitch = Math.max(0.12, Math.min(1.5, state.pitch + (e.clientY - py) * 0.005));
-    } else if (ptrs.size === 2) {
-      const [a, b] = [...ptrs.values()];
-      const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      if (pinch) state.dist = Math.max(2, Math.min(9, state.dist * (pinch / d)));
-      pinch = d;
-    }
+  // Turn, move and zoom are js/orbit.js (shared by both views); here only what is the view's own.
+  const hint = g ? firstTimeHint(root, t('s3d.hint_first')) : { dismiss() {} };
+  const stop = () => {
+    state.spin = false;
+    if (state.intro < 1) { state.intro = 1; state.gap = state.gapTarget; state.pitch = rest.pitch; }
+    hint.dismiss();
+  };
+  const detach = attachOrbit(canvas, state, {
+    scale: () => unitsPerPixel(viewDist, FOV, canvas.clientHeight),
+    minDist: mapMode ? 0.35 : 2, maxDist: mapMode ? 5 : 9, onInput: stop,
   });
-  const up = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; };
-  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); stop(); state.dist = Math.max(2, Math.min(9, state.dist * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
-  root.querySelector('input[type=range]').addEventListener('input', (e) => { stop(); state.gapTarget = +e.target.value; });
+  const range = root.querySelector('input[type=range]');
+  range?.addEventListener('input', (e) => { stop(); state.gapTarget = +e.target.value; });
   root.querySelector('[data-reset]').addEventListener('click', () => {
-    Object.assign(state, { yaw: -0.5, pitch: 0.62, dist: 5.6, gapTarget: GAP, focus: -1 });
-    root.querySelector('input[type=range]').value = GAP;
+    stop();
+    Object.assign(state, { ...rest, tx: 0, tz: 0, gapTarget: mapMode ? 0 : GAP, focus: -1 });
+    if (range) range.value = GAP;
     labelEls.forEach((el) => el.setAttribute('aria-pressed', 'false'));
   });
   labels.addEventListener('click', (e) => {
@@ -486,24 +565,24 @@ export function openStrata3d(env) {
     state.focus = state.focus === i ? -1 : i;
     labelEls.forEach((el, k) => el.setAttribute('aria-pressed', String(k === state.focus)));
   });
-  const onKey = (e) => {
-    if (e.key === 'Escape') close();
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { stop(); state.yaw += e.key === 'ArrowLeft' ? 0.15 : -0.15; }
-    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { stop(); state.pitch = Math.max(0.12, Math.min(1.5, state.pitch + (e.key === 'ArrowUp' ? 0.1 : -0.1))); }
-  };
-  document.addEventListener('keydown', onKey);
+  // Esc leaves, before anything underneath (the core sample's own Esc) hears it.
+  const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
+  window.addEventListener('keydown', onKey, true);
   root.querySelector('[data-close]').addEventListener('click', () => close());
+  root.querySelector('[data-back]')?.addEventListener('click', () => close());
 
   const before = document.activeElement;
   function close() {
     cancelAnimationFrame(raf);
-    document.removeEventListener('keydown', onKey);
+    window.removeEventListener('keydown', onKey, true);
+    detach();
     if (g) { sheets.forEach((s) => g.gl.deleteTexture(s.tex)); if (blocks.buf) Object.values(blocks.buf).forEach((b) => g.gl.deleteBuffer(b)); g.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
     root.remove();
     open = null;
     before?.focus?.();
   }
-  open = { close, root };
+  // `state` and `measure` are for the browser check (scripts and tests may read them; nothing in the site does).
+  open = { close, root, state, measure: () => { Object.assign(frames, { n: 0, ms: 0, worst: 0, sync: true, apart: 0, prev: 0 }); return () => ({ frames: frames.n, drawMeanMs: frames.n ? frames.ms / frames.n : 0, drawWorstMs: frames.worst, frameIntervalMs: frames.n > 1 ? frames.apart / (frames.n - 1) : 0 }); }, buildings: null };
   raf = requestAnimationFrame(frame);
   root.querySelector('[data-close]').focus({ preventScroll: true });
   return open;

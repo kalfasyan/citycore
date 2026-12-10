@@ -89,7 +89,7 @@ test('the 3D view stays removable: no mention outside its own files and two hook
   const { readdir, readFile } = await import('node:fs/promises');
   const { join } = await import('node:path');
   const root = new URL('..', import.meta.url).pathname;
-  const own = new Set(['js/strata3d.js', 'js/strata3d-view.js', 'lib/strata3d.js', 'css/strata3d.css', 'test/strata3d.test.js']);
+  const own = new Set(['js/strata3d.js', 'js/strata3d-view.js', 'js/orbit.js', 'lib/strata3d.js', 'css/strata3d.css', 'test/strata3d.test.js', 'test/orbit.test.js']);
   const files = [];
   for (const dir of ['js', 'lib', 'css', 'cli', 'scripts', 'cities', 'test']) {
     const walk = async (d) => {
@@ -117,24 +117,12 @@ test('the 3D view stays removable: no mention outside its own files and two hook
   assert.deepEqual(stray, [], 'mention the 3D view only in its own files, the js/site.js switch and the js/main.js block');
   // Its texts are all "s3d." keys, so removing them is one search.
   const en = JSON.parse(await readFile(join(root, 'locales/en.json'), 'utf8'));
-  const view = await readFile(join(root, 'js/strata3d-view.js'), 'utf8') + await readFile(join(root, 'js/strata3d.js'), 'utf8');
+  const view = (await Promise.all(['js/strata3d-view.js', 'js/strata3d.js', 'js/orbit.js'].map((f) => readFile(join(root, f), 'utf8')))).join('\n');
   for (const k of view.match(/\bt\('([\w.]+)'/g).map((m) => m.slice(3, -1))) {
-    if (k.startsWith('stratum.')) continue;
+    if (k.startsWith('stratum.') || k.startsWith('bld.')) continue; // the buildings layer's texts live outside the feature
     assert.ok(k.startsWith('s3d.'), `${k}: the feature's own texts start with "s3d."`);
     assert.ok(en[k], `${k} is in locales/en.json`);
   }
-});
-
-test('a height for every building', async () => {
-  const { buildingHeight, parseMetres } = await import('../lib/strata3d.js');
-  assert.equal(parseMetres('12 m'), 12);
-  assert.equal(parseMetres('12,5'), 12.5);
-  assert.ok(Math.abs(parseMetres('10 ft') - 3.048) < 1e-9);
-  assert.equal(parseMetres('tall'), null);
-  assert.deepEqual(buildingHeight({ building: 'yes', height: '21' }), { h: 21, from: 'height' });
-  assert.deepEqual(buildingHeight({ building: 'apartments', 'building:levels': '4' }), { h: 13, from: 'levels' });
-  assert.equal(buildingHeight({ building: 'church' }).from, 'typical');
-  assert.ok(buildingHeight({}).h > 0, 'an untagged building still stands up');
 });
 
 test('the buildings query asks only for shapes and the height tags', async () => {
@@ -187,16 +175,21 @@ test('footprints become closed blocks with walls facing out', async () => {
   const top = Math.max(...g.pos.filter((_, i) => i % 3 === 1));
   assert.ok(top > 0.02 && top < 0.1, `10 m, exaggerated, on a 1 km sheet: ${top}`);
 });
-
-test('saved building cells: which ones a square needs, and reading them back', async () => {
-  const { cellsFor, decodeCell } = await import('../lib/strata3d.js');
-  const index = { origin: [50.8, 4.6], cell: [0.01, 0.015], q: 1e5, classes: ['yes', 'house'], cells: ['7_6', '7_7', '8_6', '9_9'] };
-  // A square around 50.879, 4.701 spans rows 7-8 and columns 6-7; only the cells that exist are asked for.
-  assert.deepEqual(cellsFor({ s: 50.875, w: 4.695, n: 50.884, e: 4.708 }, index).sort(), ['7_6', '7_7', '8_6']);
-  const cell = { b: [[105, 0, 1, 5087900, 470100, 10, 0, 0, 15, -10, 0], [0, 3, 1, 5088000, 470200, 5, 0, 0, 5, -5, 0], [0, 0, 0, 5088100, 470300, 5, 0, 0, 5, -5, 0]] };
-  const [a, b, c] = decodeCell(cell, index);
-  assert.deepEqual(a.ring, [[50.879, 4.701], [50.8791, 4.701], [50.8791, 4.70115], [50.879, 4.70115]]);
-  assert.deepEqual([a.h, a.from], [10.5, 'height']);
-  assert.deepEqual([b.h, b.from], [10, 'levels']);
-  assert.equal(c.from, 'typical');
+test('a busy view keeps the nearest buildings and colours them by class', async () => {
+  const { extrudeBuildings } = await import('../lib/strata3d.js');
+  const box = sheetBox(LAT, LON, 1000);
+  const block = (dLat, h, cls) => {
+    const d = 0.0002; const la = LAT + dLat;
+    return { ring: [[la - d, LON - d], [la - d, LON + d], [la + d, LON + d], [la + d, LON - d], [la - d, LON - d]], h, cls };
+  };
+  const list = [block(0.002, 10, 2), block(0, 10, 4), block(0.001, 10, 1)];
+  const all = extrudeBuildings(list, box);
+  assert.equal(all.left, 0);
+  const near = extrudeBuildings(list, box, { maxTriangles: 20, toneOf: (b) => b.cls }); // two blocks' worth
+  assert.equal(near.count, 2 * 30, 'two blocks of 10 triangles');
+  assert.equal(near.left, 1, 'the one furthest from the middle is left out');
+  assert.deepEqual([...new Set(near.tone)].sort(), [1, 4], 'the middle block and the next one, by their class, not their height');
+  assert.equal(extrudeBuildings(list, box, { exaggeration: 1 }).pos.reduce((m, v, i) => (i % 3 === 1 ? Math.max(m, v) : m), 0) * 2,
+    extrudeBuildings(list, box, { exaggeration: 2 }).pos.reduce((m, v, i) => (i % 3 === 1 ? Math.max(m, v) : m), 0), 'real height is half of the doubled one');
 });
+

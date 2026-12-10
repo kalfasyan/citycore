@@ -1,9 +1,9 @@
-"""Save a city's building footprints and heights for the 3D view, from Overture Maps' public files.
+"""Save a city's building footprints and heights, from Overture Maps' public files.
 
-The core sample in 3D (js/strata3d.js) stands the buildings up on its surface sheet. Asking
-OpenStreetMap's Overpass servers live for thousands of buildings is slow and fails when they are
-busy, so the footprints are saved with the site instead, in cells of about 1 km, and the view loads
-only the cells it shows.
+The site uses them twice: the "Buildings by height" map layer (js/buildings-layer.js) colours the
+footprints, and the optional 3D view stands them up. Asking OpenStreetMap's Overpass servers live
+for thousands of buildings is slow and fails when they are busy, so the footprints are saved with
+the site instead, in cells of about 1 km, and each part loads only the cells it shows.
 
 Overture's buildings theme holds OpenStreetMap's buildings (and others where OSM has none), with
 `height` and `num_floors` where known. It has no live API: each month it publishes GeoParquet files
@@ -15,12 +15,13 @@ using the bounding-box statistics in each file.
 
 Writes <out>/index.json and one <out>/<row>_<col>.json per cell that has buildings. Each building is
 [height in decimetres or 0, floors or 0, class number, lat, lon, then the other corners as
-differences], with coordinates in 1e-5 degrees (about a metre). The view works out a height for
-buildings with neither (lib/strata3d.js buildingHeight), from their class.
+differences], with coordinates in 1e-5 degrees (about a metre). Reading them back, and the height rule
+(a measured height, else floors, else "not known"; 3D adds a typical height only so a block can stand
+up), is lib/buildings.js.
 
 Source: Overture Maps Foundation, buildings theme, s3://overturemaps-us-west-2/release/<release>/.
 Licence: ODbL 1.0 (it contains OpenStreetMap data). Guide: https://docs.overturemaps.org/guides/buildings/
-Part of the optional 3D view: see the header of js/strata3d.js to switch it off or remove it.
+Part of the site, not only of the optional 3D view: removing the 3D view leaves it in place.
 """
 import argparse
 import json
