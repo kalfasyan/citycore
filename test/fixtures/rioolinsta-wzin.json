@@ -1,0 +1,200 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.723,
+       50.914
+      ],
+      [
+       4.726999999999999,
+       50.914
+      ],
+      [
+       4.726999999999999,
+       50.916
+      ],
+      [
+       4.723,
+       50.916
+      ],
+      [
+       4.723,
+       50.914
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "NAAMINSTAL": "RWZI Leuven",
+    "TYPEINSTAL": "wzIn",
+    "LBLTYPE": "Zuiveringsinstallatie",
+    "OMSTYPE": "Waterzuivering",
+    "NAAMBEHEER": "AQUAFIN nv",
+    "CODEZVG": 89,
+    "NAAMZVG": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.658,
+       50.799
+      ],
+      [
+       4.662,
+       50.799
+      ],
+      [
+       4.662,
+       50.800999999999995
+      ],
+      [
+       4.658,
+       50.800999999999995
+      ],
+      [
+       4.658,
+       50.799
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "NAAMINSTAL": " ",
+    "TYPEINSTAL": "wzIn",
+    "LBLTYPE": "Zuiveringsinstallatie",
+    "OMSTYPE": "Waterzuivering",
+    "NAAMBEHEER": "FLUVIUS",
+    "CODEZVG": 120,
+    "NAAMZVG": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.768,
+       50.849000000000004
+      ],
+      [
+       4.771999999999999,
+       50.849000000000004
+      ],
+      [
+       4.771999999999999,
+       50.851
+      ],
+      [
+       4.768,
+       50.851
+      ],
+      [
+       4.768,
+       50.849000000000004
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "NAAMINSTAL": "RWZI Bierbeek",
+    "TYPEINSTAL": "wzIn",
+    "LBLTYPE": "Zuiveringsinstallatie",
+    "OMSTYPE": "Waterzuivering",
+    "NAAMBEHEER": "AQUAFIN nv",
+    "CODEZVG": 233,
+    "NAAMZVG": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.788,
+       50.839000000000006
+      ],
+      [
+       4.792,
+       50.839000000000006
+      ],
+      [
+       4.792,
+       50.841
+      ],
+      [
+       4.788,
+       50.841
+      ],
+      [
+       4.788,
+       50.839000000000006
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "NAAMINSTAL": "RWZI Bierbeek - Kleinbeek",
+    "TYPEINSTAL": "wzIn",
+    "LBLTYPE": "Zuiveringsinstallatie",
+    "OMSTYPE": "Waterzuivering",
+    "NAAMBEHEER": "AQUAFIN nv",
+    "CODEZVG": 233,
+    "NAAMZVG": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.898000000000001,
+       50.899
+      ],
+      [
+       4.902,
+       50.899
+      ],
+      [
+       4.902,
+       50.900999999999996
+      ],
+      [
+       4.898000000000001,
+       50.900999999999996
+      ],
+      [
+       4.898000000000001,
+       50.899
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "NAAMINSTAL": "RWZI Elsewhere",
+    "TYPEINSTAL": "wzIn",
+    "LBLTYPE": "Zuiveringsinstallatie",
+    "OMSTYPE": "Waterzuivering",
+    "NAAMBEHEER": "AQUAFIN nv",
+    "CODEZVG": 999,
+    "NAAMZVG": ""
+   }
+  }
+ ]
+}

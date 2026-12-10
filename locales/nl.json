@@ -681,5 +681,10 @@
   "s3d.heights": "gebouwhoogtes ×{n}",
   "s3d.buildings_note": "{n} gebouwen; {p}% heeft een gemeten hoogte of aantal verdiepingen (Overture Maps en OpenStreetMap), de rest krijgt een gebruikelijke hoogte voor zijn soort.",
   "s3d.buildings_failed": "De gebouwen konden nu niet geladen worden: de servers van OpenStreetMap zijn bezet. Probeer later opnieuw.",
-  "s3d.buildings_none": "nu geen gebouwen"
+  "s3d.buildings_none": "nu geen gebouwen",
+  "areas.plant_operator": "Zuiveringsinstallatie ({operator})",
+  "areas.plant_plain": "Zuiveringsinstallatie",
+  "sewer.reading": "Het rioolwater van hier wordt gezuiverd in {plant}, {distance} richting {dir}.",
+  "sewer.reading_none": "De installatie die het rioolwater van het zuiveringsgebied {area} zuivert, staat niet op deze kaart.",
+  "sewer.none": "Niet in een zuiveringsgebied op de VMM-kaart: het rioolwater hier gaat niet naar een openbare zuiveringsinstallatie."
 }

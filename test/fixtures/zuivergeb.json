@@ -1,0 +1,192 @@
+{
+ "type": "FeatureCollection",
+ "numberReturned": 4,
+ "features": [
+  {
+   "type": "Feature",
+   "id": 89,
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.6,
+        50.83
+       ],
+       [
+        4.8,
+        50.83
+       ],
+       [
+        4.8,
+        50.93
+       ],
+       [
+        4.6,
+        50.93
+       ],
+       [
+        4.6,
+        50.83
+       ]
+      ],
+      [
+       [
+        4.64,
+        50.89
+       ],
+       [
+        4.64,
+        50.91
+       ],
+       [
+        4.68,
+        50.91
+       ],
+       [
+        4.68,
+        50.89
+       ],
+       [
+        4.64,
+        50.89
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "NAAMZVG": "Leuven",
+    "CODEZVG": 89,
+    "IDZVG": "ZVG89",
+    "OIDN": 89,
+    "UIDN": 89,
+    "DATWIJZ": "2025-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 120,
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.6,
+        50.78
+       ],
+       [
+        4.72,
+        50.78
+       ],
+       [
+        4.72,
+        50.86
+       ],
+       [
+        4.6,
+        50.86
+       ],
+       [
+        4.6,
+        50.78
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "NAAMZVG": "Oud-Heverlee",
+    "CODEZVG": 120,
+    "IDZVG": "ZVG120",
+    "OIDN": 120,
+    "UIDN": 120,
+    "DATWIJZ": "2025-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 233,
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.72,
+        50.82
+       ],
+       [
+        4.82,
+        50.82
+       ],
+       [
+        4.82,
+        50.88
+       ],
+       [
+        4.72,
+        50.88
+       ],
+       [
+        4.72,
+        50.82
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "NAAMZVG": "Bierbeek",
+    "CODEZVG": 233,
+    "IDZVG": "ZVG233",
+    "OIDN": 233,
+    "UIDN": 233,
+    "DATWIJZ": "2025-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 150,
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.78,
+        50.85
+       ],
+       [
+        4.9,
+        50.85
+       ],
+       [
+        4.9,
+        50.95
+       ],
+       [
+        4.78,
+        50.95
+       ],
+       [
+        4.78,
+        50.85
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "NAAMZVG": "Tienen",
+    "CODEZVG": 150,
+    "IDZVG": "ZVG150",
+    "OIDN": 150,
+    "UIDN": 150,
+    "DATWIJZ": "2025-05-27"
+   }
+  }
+ ]
+}

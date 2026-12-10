@@ -1433,3 +1433,20 @@ ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
 :root[data-theme="dark"] .rs-stats div:nth-child(1), :root[data-theme="dark"] .every-score, :root[data-theme="dark"] #core-score, :root[data-theme="dark"] .rs-ask .pill, :root[data-theme="dark"] .logo { box-shadow: inset 0 0 0 1px var(--hero-edge); }
 :root[data-theme="dark"] .pill-danger:hover, :root[data-theme="dark"] .rt-acts .pill-danger:hover { color: #2a0a08; }
 :root[data-theme="dark"] .ab-fastest { background: rgba(96, 165, 250, .16); color: #9cc4fb; } :root[data-theme="dark"] .ab-flattest { background: rgba(74, 222, 128, .15); color: #86efac; } :root[data-theme="dark"] .ab-quietest { background: rgba(167, 139, 250, .16); color: #c4b5fd; }
+
+/* Areas with names and points (e.g. sewage treatment areas): the area's name from zoom 11, a point's name from zoom 12. */
+.ta-area-label, .ta-plant { background: none; border: 0; }
+.ta-area-label span {
+  display: none; position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
+  font: 700 12px/1.1 var(--display); letter-spacing: .01em; color: var(--c);
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff;
+}
+:root[data-theme="dark"] .ta-area-label span { color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #000; }
+.ta-z11 .ta-area-label span { display: block; }
+.ta-plant svg { display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35)); }
+.ta-plant span {
+  display: none; position: absolute; left: 30px; top: 50%; transform: translateY(-50%); white-space: nowrap; pointer-events: none;
+  font: 600 11px/1.1 var(--display); color: #0b4a6b; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff;
+}
+:root[data-theme="dark"] .ta-plant span { color: #cfeaff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 5px #000; }
+.ta-z12 .ta-plant span { display: block; }

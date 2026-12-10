@@ -9,6 +9,7 @@
 import chargingFeed from './feeds/charging.js';
 import parkingFeed from './feeds/parking-zones.js';
 import { buildingAgeAreas, buildingAgeLegend } from '../../lib/building-age.js';
+import { loadTreatmentAreas, plantName, readingHtml, PLANT_SVG } from '../../lib/treatment-areas.js';
 
 // ---------- 1. Who and where ----------
 export const CITY = {
@@ -481,10 +482,23 @@ export const OVERLAYS = [
     url: `${VL}/VMM/wms`, layer: 'Rioolinsta', opacity: 0.9, query: true, radius: 15, infoFormat: 'text/html',
     fields: ['NAAMINSTAL', 'LBLTYPE', 'NAAMBEHEER', 'NAAMZVG'],
     explain: 'Installations on the sewer network, such as the plants that clean sewage before it goes back to a stream.' },
-  { id: 'sewerareas', group: 'underground', name: 'Sewage treatment areas', kind: 'wms', source: 'vmm_sewer',
-    url: `${VL}/VMM/wms`, layer: 'Zuivergeb', opacity: 0.35, query: true, infoFormat: 'text/html',
-    fields: ['NAAMZVG'],
-    explain: 'The area whose sewage goes to the same treatment plant: click to see which one cleans the water from this spot.' },
+  // Drawn by the app from VMM's OGC API (the WMS draws these areas in a pale mint that is practically
+  // invisible): the areas over the city (Zuivergeb), the treatment plants (Rioolinsta, CQL2 filter
+  // TYPEINSTAL='wzIn') joined to their area by CODEZVG. See lib/treatment-areas.js and DATA.md.
+  { id: 'sewerareas', group: 'underground', name: 'Sewage treatment areas', kind: 'areas', source: 'vmm_sewer',
+    loadAreas: ({ bounds, getJson }) => loadTreatmentAreas(bounds, getJson),
+    pointIcon: PLANT_SVG, pointName: plantName, reading: readingHtml,
+    opacity: 0.18, query: true,
+    none: 'Not in a sewage treatment area on the VMM map: the sewage here is not sent to a public treatment plant.', noneKey: 'sewer.none',
+    legend: {
+      lead: 'Each colour is the area whose sewage goes to the same treatment plant; the droplet marks the plant.',
+      items: [
+        { c: '#2b83ba', label: 'A treatment area, named on the map (each has its own colour)' },
+        { c: '#1d8fd1', kind: 'icon', icon: '💧', label: 'Treatment plant, with its name' },
+      ],
+      note: 'Areas and plants: VMM sewer inventory. Names are as VMM writes them. The line from a spot to its plant is straight, not along the pipes.',
+    },
+    explain: 'The area whose sewage goes to the same treatment plant: click to see which plant cleans the water from this spot.' },
 
   { id: 'forests', group: 'outdoors', name: 'Public forests and nature reserves', kind: 'wms', source: 'anb', legend: KEYS.forests,
     url: MERCATOR, layer: 'am:am_patdat', opacity: 0.5, query: true, fields: ['domeinnaam', 'regio', 'rechtenanb'],
