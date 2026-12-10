@@ -113,7 +113,7 @@ const transitous = {
 // when the vehicle changes route name and the rider stays seated). Each leg has `from`, `to` and
 // `intermediateStops` (Places) and `legGeometry` ({ points, precision }). Shape: MOTIS openapi.yaml.
 // Asked once per tap, never ahead of time, and remembered a few minutes per trip.
-export const TRIP_TTL = 5 * 60e3;
+const TRIP_TTL = 5 * 60e3;
 const tripCache = new Map();
 
 // `time` and `scheduled` are the departure (the arrival at the last stop); `arrival` and `departure`

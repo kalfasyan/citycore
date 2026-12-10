@@ -273,7 +273,6 @@ export async function initMyRoutes(c) {
     break;
   }
 }
-export { startDraw as startPlanning };
 
 export function myRoutesHtml() {
   return `<h3 style="--c:#7c3aed"><span class="dot">🧭</span>${esc(t('my.title'))}</h3>
@@ -407,8 +406,6 @@ export function show(on) {
   if (on) { state.layer.addTo(ctx.map); ctx.state.layers.add(MY_LAYER); ctx.showLegend?.('routes'); } else { closeRouteSheet(); ctx.map.removeLayer(state.layer); ctx.state.layers.delete(MY_LAYER); ctx.renderLegends?.(); }
   ctx.writeHash?.();
 }
-export const myRoutesOn = () => state.on;
-export const myRoutes = () => state.routes;
 
 const newId = () => `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const nextColor = () => COLORS[state.routes.length % COLORS.length];
@@ -704,7 +701,6 @@ export function onMapTap(latlng) {
   rebuild();
   return true;
 }
-export const isDrawing = () => !!state.draw;
 
 function onKey(e) {
   if (!state.draw || document.querySelector('dialog[open]')) return;

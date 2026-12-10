@@ -265,8 +265,6 @@ export function editNoteHtml(ed) {
 export { placeTarget };
 
 // ---------- approved places on the map ----------
-export const suggestOn = () => !!SB;
-
 export function suggestLayerHtml() {
   if (!SB) return '';
   return `<h3 style="--c:var(--nearby)"><span class="dot">➕</span>${esc(t('suggest.layer.group'))}</h3><div class="chips">

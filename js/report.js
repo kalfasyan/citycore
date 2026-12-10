@@ -96,8 +96,8 @@ export const countsReady = (async () => {
   return counts;
 })();
 
-export const reportCount = (item) => counts.get(item) || 0;
-export const canVote = () => backend !== 'github';
+const reportCount = (item) => counts.get(item) || 0;
+const canVote = () => backend !== 'github';
 
 // A small line for popups and cards: "🚩 3 reports · 👍 Me too". Empty when nobody reported yet.
 export function votesHtml(item) {

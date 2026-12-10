@@ -34,7 +34,7 @@ export function initSuggest(c) {
   st.layer = L.layerGroup();
   st.pins = L.layerGroup();
 }
-export const suggestOpen = () => !!el && !el.hidden;
+const suggestOpen = () => !!el && !el.hidden;
 
 export function openSuggest({ mode } = {}) {
   ctx.closeOthers?.();

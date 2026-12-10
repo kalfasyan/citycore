@@ -230,7 +230,7 @@ export async function liveBusinesses(kind) {
 
 const word = (v) => String(v).split(';')[0].replace(/_/g, ' ');
 // The few details a visitor wants about a business, in a fixed order.
-export function businessTags(t) {
+function businessTags(t) {
   const out = {};
   const what = t.shop || t.amenity || t.healthcare || t.office || t.craft || t.tourism;
   if (what) out.what = word(what) + (t.cuisine ? `, ${t.cuisine.split(';').slice(0, 3).map(word).join(', ')}` : '');

@@ -74,7 +74,7 @@ export function sameName(a, b) {
 }
 
 /** Rules for which Overture places are worth offering. */
-export const FOUND = {
+const FOUND = {
   minConfidence: 0.6,    // Overture's own "is this a real place" score, 0 to 1
   sameRadius: 100,       // an OpenStreetMap place with a matching name this close is the same place (metres)
   exactRadius: 1500,     // ... and with exactly the same name, this close (some Overture pins sit a few streets off)

@@ -12,7 +12,7 @@
 export const LEVELS = ['good', 'fair', 'moderate', 'poor', 'very_poor', 'extremely_poor'];
 
 // Upper limit of each level on the index scale (0..100+), the same for every pollutant.
-export const INDEX_LIMITS = [20, 40, 60, 80, 100];
+const INDEX_LIMITS = [20, 40, 60, 80, 100];
 
 export const POLLUTANTS = [
   { key: 'pm2_5', limits: [10, 20, 25, 50, 75] },

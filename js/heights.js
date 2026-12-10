@@ -19,7 +19,7 @@ let compactOk = true; // false once FOSSGIS turns down the encoded form: then pl
 const cells = new Map(); // "lat,lon" on a 5 m grid -> height from the city's model (null: no data there)
 
 /** Where the heights of these lines would come from: a SOURCES id ('heights' is FOSSGIS Valhalla). */
-export const heightSourceFor = (lines) => (ROUTE_HEIGHTS && inBounds(ROUTE_HEIGHTS, lines) ? ROUTE_HEIGHTS.source : 'heights');
+const heightSourceFor = (lines) => (ROUTE_HEIGHTS && inBounds(ROUTE_HEIGHTS, lines) ? ROUTE_HEIGHTS.source : 'heights');
 /** Who gets the route's line when heights are asked, for the note beside the button. */
 export const heightServiceFor = (lines) => (heightSourceFor(lines) === 'heights' ? 'FOSSGIS' : ROUTE_HEIGHTS.service || ROUTE_HEIGHTS.source);
 

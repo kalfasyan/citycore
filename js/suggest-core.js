@@ -12,7 +12,7 @@ import { isTempEmail } from './temp-email.js';
 import { haversine, inBox } from '../lib/geo.js';
 
 // A working address: something@domain.tld, a two-letter or longer top-level domain, no spaces.
-export const EMAIL = /^[^\s@]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/i;
+const EMAIL = /^[^\s@]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/i;
 
 /** What a visitor can pick as the kind of place: the everyday places, then shops and services, then "something else". */
 export function suggestCategories(places = [], businesses = []) {
@@ -40,7 +40,7 @@ export function placeTarget({ osm, visitor, overture, kind, lat, lon } = {}) {
   if (kind && Number.isFinite(lat) && Number.isFinite(lon)) return `${kind}@${lat.toFixed(5)},${lon.toFixed(5)}`;
   return null;
 }
-export const TARGET = /^[a-z0-9_]+[:@][^\s]{1,190}$/;
+const TARGET = /^[a-z0-9_]+[:@][^\s]{1,190}$/;
 
 /** Links to the place an edit is about: on OpenStreetMap, and its editor there. Empty for other targets. */
 export function targetLinks(target) {

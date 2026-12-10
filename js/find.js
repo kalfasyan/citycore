@@ -71,7 +71,7 @@ const WORDS = {
 };
 
 // More kinds of place, looked up on OpenStreetMap only when someone asks for them.
-export const EXTRA = [
+const EXTRA = [
   { id: 'bakery', name: 'Bakeries', icon: '🥖', color: '#b45309', osm: ['["shop"="bakery"]'], words: ['bakery', 'bread', 'baker', 'bakker', 'bakkerij', 'boulangerie'] },
   { id: 'cafe', name: 'Cafés', icon: '☕', color: '#92400e', osm: ['["amenity"="cafe"]'], words: ['cafe', 'coffee', 'coffee shop', 'koffie', 'koffiebar', 'tea room'] },
   { id: 'bar', name: 'Bars and pubs', icon: '🍺', color: '#a16207', osm: ['["amenity"="bar"]', '["amenity"="pub"]'], words: ['bar', 'pub', 'beer', 'drinks', 'kroeg', 'cafe bar', 'bier', 'biere'] },
@@ -166,7 +166,7 @@ function score(k, qw, q) {
 }
 
 // The kind a query asks for, or null when it reads like an address or a place name.
-export function interpret(text) {
+function interpret(text) {
   const all = words(text);
   const qw = all.filter((w) => !FILLER.has(w));
   if (!qw.length) return null;
