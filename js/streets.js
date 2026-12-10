@@ -5,7 +5,7 @@
 //
 // No browser globals here, so the tests and the refresh script can use it in Node.
 
-import { r5, distanceLatLon } from './geo.js';
+import { r5, distanceLatLon } from '../lib/geo.js';
 import { foldText } from './text.js';
 
 // Lowercase words, accents off, anything else a space, in any script (js/text.js).

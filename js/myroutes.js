@@ -26,7 +26,8 @@ import { t } from './i18n.js';
 import { parseTracks, toGpx, toGeoJson, fileNameFor, TrackError, simplify } from '../lib/tracks.js';
 import { saveFile } from './files.js';
 import { esc } from './dom.js';
-import { r5 } from './geo.js';
+import { r5 } from '../lib/geo.js';
+import { decodePolyline } from '../lib/polyline.js';
 import { routeKey, CLIMB_VERSION } from '../lib/climb.js';
 import { climbFor, heightServiceFor } from './heights.js';
 import { routeLength, reverseRoute, closeLoop, outAndBack } from '../lib/route-geo.js';
@@ -105,19 +106,6 @@ const paceFor = (mode) => (PACE_IDS.includes(prefs.pace[mode]) ? prefs.pace[mode
 let graphSnap = null; // set by js/everyday.js: async (a, b, mode) => [[lat, lon], ...] along the saved street graph, or null
 export function setGraphSnap(fn) { graphSnap = fn; }
 const legCache = new Map();
-function decode6(str) {
-  const out = []; let i = 0; let lat = 0; let lon = 0;
-  while (i < str.length) {
-    for (const k of [0, 1]) {
-      let shift = 0; let res = 0; let b;
-      do { b = str.charCodeAt(i++) - 63; res |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
-      const d = res & 1 ? ~(res >> 1) : res >> 1;
-      if (k === 0) lat += d; else lon += d;
-    }
-    out.push([r5(lat / 1e6), r5(lon / 1e6)]);
-  }
-  return out;
-}
 // Valhalla costing per activity. Bike hills: 0 keeps to flatter streets (Valhalla's default is 0.25).
 // Hike: trails up to SAC T3, "demanding mountain hiking" (default 1, T1 only), and tracks welcome.
 function costing(mode, flat) {
@@ -130,7 +118,7 @@ async function valhallaLeg(a, b, mode, flat) {
   const url = `${ROUTING.isochrone.replace(/isochrone$/, 'route')}?json=${encodeURIComponent(JSON.stringify(q))}`;
   try {
     const r = await politeFetch(url, {}, 15000);
-    if (r.ok) return (await r.json()).trip?.legs?.flatMap((l) => decode6(l.shape)) || null;
+    if (r.ok) return (await r.json()).trip?.legs?.flatMap((l) => decodePolyline(l.shape, 6).map(([a, b]) => [r5(a), r5(b)])) || null;
   } catch { /* no answer */ }
   return null;
 }

@@ -1,7 +1,8 @@
 // Geometry along a route (lib/route-geo.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lineMetres, routeLength, pointAlong, marksAlong, markStep, reverseRoute, closeLoop, outAndBack, bearing } from '../lib/route-geo.js';
+import { routeLength, pointAlong, marksAlong, markStep, reverseRoute, closeLoop, outAndBack } from '../lib/route-geo.js';
+import { lineMetres, bearing } from '../lib/geo.js';
 
 // About 1.1 km north, then about 0.7 km east.
 const A = [[50.87, 4.70], [50.88, 4.70]];

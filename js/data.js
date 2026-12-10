@@ -4,7 +4,7 @@ import { politeFetch } from './net.js';
 import { fetchWithTimeout } from './wms.js';
 import { buildStreets, AREA_PLACES } from './streets.js';
 import { buildGraph, HIGHWAYS } from '../lib/graph.js';
-import { r5, distance } from './geo.js';
+import { r5, distance } from '../lib/geo.js';
 
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const DAY = 24 * 3600 * 1000;

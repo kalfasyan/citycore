@@ -1,8 +1,9 @@
 // Suggested routes from A to B (lib/route-suggest.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { VARIANTS, suggestQuery, tripsFrom, decode6, sameRoute, mergeOptions, labelOptions, editPoints } from '../lib/route-suggest.js';
+import { VARIANTS, suggestQuery, tripsFrom, sameRoute, mergeOptions, labelOptions, editPoints } from '../lib/route-suggest.js';
 import { encode6 } from '../lib/climb.js';
+import { decodePolyline } from '../lib/polyline.js';
 import { simplify } from '../lib/tracks.js';
 
 const A = [50.879, 4.701]; const B = [50.864, 4.718];
@@ -36,7 +37,7 @@ test('tripsFrom reads the main trip and its alternates', () => {
   assert.equal(tripsFrom({ trip: trip(lineA, 2, 400) }).length, 1, 'no alternates');
   assert.deepEqual(tripsFrom({}), []);
   assert.deepEqual(tripsFrom(null), []);
-  assert.deepEqual(decode6(encode6(lineB)), lineB);
+  assert.deepEqual(decodePolyline(encode6(lineB), 6), lineB);
 });
 
 test('sameRoute and mergeOptions: near-identical routes become one option', () => {
