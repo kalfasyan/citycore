@@ -34,23 +34,21 @@
   font-family: "Onest", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* Dark Glass: deep ink with a violet cast. --accent is the fill (white text on it, 4.66:1); --accent-text is the
-       same violet made light enough to read as text on the dark glass; --accent-hover is the fill pressed in. */
-    --bg: #0E0D1A; --panel: #18162A; --panel-2: rgba(255, 255, 255, .05); --ink: #ECEAF7; --muted: #A3A0BF; --line: rgba(255, 255, 255, .08);
-    --accent: #7356FF; --accent-ink: #ffffff; --accent-soft: rgba(150, 125, 255, .16); --accent-strong: #A996FF; --accent-text: #A996FF; --accent-hover: #6A4DF0; --accent-ring: #8F78FF;
-    --hero: #25213F; --hero-ink: #ffffff; --hero-muted: #B9B6D6; --hero-edge: rgba(169, 150, 255, .25);
-    --quiet: rgba(255, 255, 255, .07); --quiet-hover: rgba(255, 255, 255, .12); --row: rgba(255, 255, 255, .05);
-    --danger-soft: rgba(240, 68, 56, .14); --danger-ink: #FF8A80;
-    --glass: rgba(24, 22, 42, .66); --glass-solid: rgba(24, 22, 42, .96); --glass-edge: rgba(255, 255, 255, .10);
-    --map-ground: #0E0D1A; --backdrop: rgba(4, 3, 12, .6);
-    --sky: #4cc3fa; --surface: #34d36d; --rules: #f6ad2b; --water: #5b97f7; --underground: #d19a2e; --nearby: #a78bfa; --outdoors: #2fc4b2; --home: #fb5a82;
-    --good: #4ade80; --warn: #fbbf24; --bad: #f87171;
-    --shadow: 0 10px 30px rgba(0, 0, 0, .45);
-    --shadow-lg: 0 24px 60px rgba(0, 0, 0, .55);
-    color-scheme: dark;
-  }
+:root[data-theme="dark"] {
+  /* Dark Glass: deep ink with a violet cast. --accent is the fill (white text on it, 4.66:1); --accent-text is the
+     same violet made light enough to read as text on the dark glass; --accent-hover is the fill pressed in. */
+  --bg: #0E0D1A; --panel: #18162A; --panel-2: rgba(255, 255, 255, .05); --ink: #ECEAF7; --muted: #A3A0BF; --line: rgba(255, 255, 255, .08);
+  --accent: #7356FF; --accent-ink: #ffffff; --accent-soft: rgba(150, 125, 255, .16); --accent-strong: #A996FF; --accent-text: #A996FF; --accent-hover: #6A4DF0; --accent-ring: #8F78FF;
+  --hero: #25213F; --hero-ink: #ffffff; --hero-muted: #B9B6D6; --hero-edge: rgba(169, 150, 255, .25);
+  --quiet: rgba(255, 255, 255, .07); --quiet-hover: rgba(255, 255, 255, .12); --row: rgba(255, 255, 255, .05);
+  --danger-soft: rgba(240, 68, 56, .14); --danger-ink: #FF8A80;
+  --glass: rgba(24, 22, 42, .66); --glass-solid: rgba(24, 22, 42, .96); --glass-edge: rgba(255, 255, 255, .10);
+  --map-ground: #0E0D1A; --backdrop: rgba(4, 3, 12, .6);
+  --sky: #4cc3fa; --surface: #34d36d; --rules: #f6ad2b; --water: #5b97f7; --underground: #d19a2e; --nearby: #a78bfa; --outdoors: #2fc4b2; --home: #fb5a82;
+  --good: #4ade80; --warn: #fbbf24; --bad: #f87171;
+  --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, .55);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -62,8 +60,8 @@ h1, h2, h3, h4, .big, .kicker { font-family: var(--display); }
 
 /* Glass: every floating surface. A near-solid fallback where blur is missing or the person asked for less transparency. */
 .panel, .glass { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-edge); border-radius: var(--radius-panel); box-shadow: var(--shadow-lg); }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --glass: var(--glass-solid); } }
-@media (prefers-reduced-transparency: reduce) { :root { --glass: var(--glass-solid); } .panel, .glass { -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root, :root[data-theme="dark"] { --glass: var(--glass-solid); } }
+@media (prefers-reduced-transparency: reduce) { :root, :root[data-theme="dark"] { --glass: var(--glass-solid); } .panel, .glass { -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .x {
   flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%;
   background: var(--quiet); color: var(--ink); font-size: 22px; line-height: 1; transition: background .2s, color .2s;
@@ -75,7 +73,7 @@ h1, h2, h3, h4, .big, .kicker { font-family: var(--display); }
 #map { position: fixed; inset: 0; background: var(--map-ground); }
 .leaflet-container { font: inherit; background: var(--map-ground); }
 .base-light { filter: saturate(.55) brightness(1.04) contrast(.95); }
-@media (prefers-color-scheme: dark) { .base-light { filter: grayscale(.8) invert(.92) hue-rotate(200deg) brightness(.85) contrast(.9); } }
+:root[data-theme="dark"] .base-light { filter: grayscale(.8) invert(.92) hue-rotate(200deg) brightness(.85) contrast(.9); }
 
 .leaflet-control-zoom { border: 1px solid var(--glass-edge) !important; box-shadow: var(--shadow) !important; border-radius: 24px !important; overflow: hidden; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
 .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; background: transparent !important; color: var(--ink) !important; border-color: var(--line) !important; font-size: 20px !important; }
@@ -134,6 +132,8 @@ nav { display: flex; gap: 8px; }
 select.pill.lang { appearance: none; padding: 11px 14px; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
 .pill:hover { background: var(--quiet-hover); }
 #top > nav .pill:hover { background: var(--glass-solid); }
+/* The theme button (js/main.js): its icon shows the choice. On a phone it is a round chip like the others. */
+#btn-theme svg { flex: none; }
 .pill:active { transform: scale(.97); }
 .pill[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 .pill-hot { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
@@ -880,7 +880,7 @@ ul.nearby li.on button { outline: 2.5px solid var(--pc); outline-offset: 2px; }
 .open-now, .closed-now { font-size: inherit; }
 .open-now { color: #15803d; }
 .closed-now { color: #b91c1c; }
-@media (prefers-color-scheme: dark) { .open-now { color: #4ade80; } .closed-now { color: #f87171; } }
+:root[data-theme="dark"] .open-now { color: #4ade80; } :root[data-theme="dark"] .closed-now { color: #f87171; }
 
 /* Public transport departures (Nearby stratum) */
 .tx-stop + .tx-stop { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
@@ -1377,9 +1377,7 @@ ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
 .reach-pal button:focus-visible { outline: 2px solid var(--nearby); outline-offset: 2px; }
 
 /* Dark Glass: rules that need more than a token (after the light rules so they win). */
-@media (prefers-color-scheme: dark) {
-  /* The dark hero cards sit close to the glass in lightness, so they get a hairline in the accent. */
-  .rs-stats div:nth-child(1), .every-score, #core-score, .rs-ask .pill, .logo { box-shadow: inset 0 0 0 1px var(--hero-edge); }
-  .pill-danger:hover, .rt-acts .pill-danger:hover { color: #2a0a08; }
-  .ab-fastest { background: rgba(96, 165, 250, .16); color: #9cc4fb; } .ab-flattest { background: rgba(74, 222, 128, .15); color: #86efac; } .ab-quietest { background: rgba(167, 139, 250, .16); color: #c4b5fd; }
-}
+/* The dark hero cards sit close to the glass in lightness, so they get a hairline in the accent. */
+:root[data-theme="dark"] .rs-stats div:nth-child(1), :root[data-theme="dark"] .every-score, :root[data-theme="dark"] #core-score, :root[data-theme="dark"] .rs-ask .pill, :root[data-theme="dark"] .logo { box-shadow: inset 0 0 0 1px var(--hero-edge); }
+:root[data-theme="dark"] .pill-danger:hover, :root[data-theme="dark"] .rt-acts .pill-danger:hover { color: #2a0a08; }
+:root[data-theme="dark"] .ab-fastest { background: rgba(96, 165, 250, .16); color: #9cc4fb; } :root[data-theme="dark"] .ab-flattest { background: rgba(74, 222, 128, .15); color: #86efac; } :root[data-theme="dark"] .ab-quietest { background: rgba(167, 139, 250, .16); color: #c4b5fd; }

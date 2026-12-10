@@ -231,6 +231,7 @@ js/wms.js:               WMS GetCapabilities / GetFeatureInfo.
 js/find.js:              The search box: kinds of place, streets (suggested while typing), addresses (Nominatim).
 js/streets.js:           Street list from the OSM copy (data/osm/<id>/streets.json) and its matching.
 js/net.js:               politeFetch(): per-host pacing, retries, caching.
+js/theme.js:             Light / dark / auto look: sets <html data-theme>, the only code (with each page's boot script) that reads prefers-color-scheme.
 js/i18n.js:              t(), tn() (city name translations), language pick, switcher. Texts in locales/<code>.json.
 js/home.js:              The Home cards and price map. Used only when the city has HOUSING; names no place.
 js/housing.js:           Home price providers: countries covered, script, and the words the cards use for each.

@@ -16,12 +16,10 @@
   font-family: "Onest", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0E0D1A; --panel: #18162A; --panel-2: rgba(255, 255, 255, .07); --ink: #ECEAF7; --muted: #A3A0BF; --line: rgba(255, 255, 255, .08);
-    --accent: #7356FF; --accent-ink: #fff; --accent-strong: #A996FF; --accent-soft: rgba(150, 125, 255, .16); --good: #4ade80; --good-soft: rgba(74, 222, 128, .14); --bad: #FF8A80; --bad-soft: rgba(240, 68, 56, .14); --warn: #fbbf24;
-    color-scheme: dark;
-  }
+:root[data-theme="dark"] {
+  --bg: #0E0D1A; --panel: #18162A; --panel-2: rgba(255, 255, 255, .07); --ink: #ECEAF7; --muted: #A3A0BF; --line: rgba(255, 255, 255, .08);
+  --accent: #7356FF; --accent-ink: #fff; --accent-strong: #A996FF; --accent-soft: rgba(150, 125, 255, .16); --good: #4ade80; --good-soft: rgba(74, 222, 128, .14); --bad: #FF8A80; --bad-soft: rgba(240, 68, 56, .14); --warn: #fbbf24;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }

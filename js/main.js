@@ -23,6 +23,7 @@ import { initEveryday, everydayCard, refreshEveryday, forgetCard, travelChanged,
 import { walkshed, bands, layerStep, strataColor, PALETTES, DEFAULT_PALETTE } from '../lib/walkshed.js';
 import { initLoops, loopsCard, forgetLoops, loopsTravelChanged } from './loops.js';
 import { initSheet } from './sheet.js';
+import { themeChoice, setThemeChoice, onThemeChange, isDark, CHOICES as THEME_CHOICES } from './theme.js';
 import { initQuickZoom, singleTap } from './gestures.js';
 import { initI18n, t, tn } from './i18n.js';
 import { rate as rateAir, worst as worstAir } from './air.js';
@@ -826,13 +827,12 @@ function inReach(pt, d) {
 // the next. A new spot is "drilled" layer by layer, outward; moving the slider redraws at once.
 const shedRenderer = L.canvas({ padding: 0.3 });
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-// The layer colours follow the light or dark look (lib/walkshed.js LAYER_COLORS).
-const darkLook = matchMedia('(prefers-color-scheme: dark)');
+// The layer colours follow the light or dark look (lib/walkshed.js LAYER_COLORS; js/theme.js).
 // The colour map for the layers, as the visitor picked it (kept in this browser only).
 const PALETTE_KEY = 'citycore.reachPalette';
 let reachPalette = DEFAULT_PALETTE;
 try { const v = localStorage.getItem(PALETTE_KEY); if (PALETTES[v]) reachPalette = v; } catch { /* storage blocked */ }
-const layerColor = (i, n) => strataColor(i, n, darkLook.matches, reachPalette);
+const layerColor = (i, n) => strataColor(i, n, isDark(), reachPalette);
 function setPalette(id) {
   if (!PALETTES[id] || id === reachPalette) return;
   reachPalette = id;
@@ -844,11 +844,14 @@ document.addEventListener('click', (e) => { const b = e.target.closest('.reach-p
 // The palette picker: one stepped swatch per colour map, shown while the streets are drawn in layers.
 function paletteHtml() {
   if (!LOCAL_MODE[state.reach.profile.id]) return '';
-  const look = darkLook.matches ? 'dark' : 'light';
+  const look = isDark() ? 'dark' : 'light';
   return `<div class="reach-pal" role="group" aria-label="${esc(t('reach.colours_aria'))}"><span class="reach-what">${esc(t('reach.colours'))}</span>
     ${Object.entries(PALETTES).map(([id, p]) => `<button type="button" data-pal="${id}" aria-pressed="${id === reachPalette}" title="${esc(p.name)}"><i aria-hidden="true" style="background:linear-gradient(90deg,${p[look].map((c, k) => `${c} ${k * 20}% ${(k + 1) * 20}%`).join(',')})"></i>${esc(p.name)}</button>`).join('')}</div>`;
 }
-darkLook.addEventListener('change', () => { syncReachControls(); if (usingShed()) { drawReach(); refreshNearby(); } });
+// The city limits line is drawn once the boundary arrives; it takes the look that is on then and any later one.
+let boundaryLine = null;
+const boundaryStyle = () => ({ color: isDark() ? '#A996FF' : '#6D4AFF', opacity: isDark() ? 0.7 : 0.55 });
+onThemeChange(() => { boundaryLine?.setStyle(boundaryStyle()); syncReachControls(); renderLegends(); if (usingShed()) { drawReach(); refreshNearby(); } });
 let drillTimers = [];
 function shedLayers() {
   const { profile, value } = state.reach;
@@ -1697,6 +1700,22 @@ function buildAlmanac() {
     `<p class="muted foot">No tracking, no cookies, no ads. <a href="privacy.html" target="_blank" rel="noopener">How we handle your data</a>.</p>` +
     (SITE.donate ? `<p class="muted foot">Free and ad-free. If it helps you, you can <a href="${esc(SITE.donate)}" target="_blank" rel="noopener">buy me a coffee ☕</a>.</p>` : '');
 }
+// The theme button cycles Auto, Light, Dark. Its icon, label and toast say which one is on.
+const THEME_ICONS = {
+  auto: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+  light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  dark: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+};
+const nextTheme = () => THEME_CHOICES[(THEME_CHOICES.indexOf(themeChoice()) + 1) % THEME_CHOICES.length];
+function syncThemeButton() {
+  const b = $('#btn-theme'); const c = themeChoice();
+  b.querySelector('svg').innerHTML = THEME_ICONS[c];
+  b.querySelector('b').textContent = t(`theme.${c}`);
+  const label = t('theme.button', { now: t(`theme.${c}.long`), next: t(`theme.${nextTheme()}.next`) });
+  b.setAttribute('aria-label', label); b.title = label;
+}
+syncThemeButton();
+$('#btn-theme').addEventListener('click', () => { setThemeChoice(nextTheme()); syncThemeButton(); toast(t(`theme.${themeChoice()}.toast`)); });
 $('#btn-almanac').addEventListener('click', () => $('#almanac').showModal());
 $('#almanac-close').addEventListener('click', () => $('#almanac').close());
 $('#almanac').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
@@ -1726,7 +1745,7 @@ new FocusControl().addTo(map); // after my-location, so it sits just above it
 setBase(state.base);
 setDrawer(state.layers.size > 0 && !isPhone());
 loadBoundary().then((lines) => {
-  L.polyline(lines, { color: darkLook.matches ? '#A996FF' : '#6D4AFF', weight: 3, opacity: darkLook.matches ? 0.7 : 0.55, dashArray: '1 7', lineCap: 'round', interactive: false }).addTo(map);
+  boundaryLine = L.polyline(lines, { ...boundaryStyle(), weight: 3, dashArray: '1 7', lineCap: 'round', interactive: false }).addTo(map);
 }).catch(() => {});
 for (const id of state.layers) {
   const input = document.querySelector(`input[value="${id}"]`);
