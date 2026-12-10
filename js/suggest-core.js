@@ -9,9 +9,10 @@
 // are shown to visitors, through the `visitor_places` view. Nothing is ever written to OpenStreetMap:
 // the review page links to the OSM editor so the keeper can add a place there by hand.
 import { isTempEmail } from './temp-email.js';
+import { haversine, inBox } from '../lib/geo.js';
 
 // A working address: something@domain.tld, a two-letter or longer top-level domain, no spaces.
-export const EMAIL = /^[^\s@]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/i;
+const EMAIL = /^[^\s@]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/i;
 
 /** What a visitor can pick as the kind of place: the everyday places, then shops and services, then "something else". */
 export function suggestCategories(places = [], businesses = []) {
@@ -39,7 +40,7 @@ export function placeTarget({ osm, visitor, overture, kind, lat, lon } = {}) {
   if (kind && Number.isFinite(lat) && Number.isFinite(lon)) return `${kind}@${lat.toFixed(5)},${lon.toFixed(5)}`;
   return null;
 }
-export const TARGET = /^[a-z0-9_]+[:@][^\s]{1,190}$/;
+const TARGET = /^[a-z0-9_]+[:@][^\s]{1,190}$/;
 
 /** Links to the place an edit is about: on OpenStreetMap, and its editor there. Empty for other targets. */
 export function targetLinks(target) {
@@ -74,11 +75,6 @@ export function editChanges(row) {
 }
 
 const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
-const inBox = (lat, lon, bounds) => {
-  if (!bounds) return true;
-  const [[s, w], [n, e]] = bounds;
-  return lat >= s && lat <= n && lon >= w && lon <= e;
-};
 
 /**
  * Check what the visitor typed and turn it into a table row.
@@ -99,7 +95,7 @@ export function buildSuggestion(input, { cityId, bounds, categories, needContact
   if (cat.id === 'other' && !other) return { error: 'other', field: 'other' };
   const lat = Number(input.lat), lon = Number(input.lon);
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return { error: 'spot', field: null };
-  if (!inBox(lat, lon, bounds)) return { error: 'outside', field: null };
+  if (bounds && !inBox(lat, lon, bounds)) return { error: 'outside', field: null };
   let website = clean(input.website);
   if (website && !/^https?:\/\//i.test(website)) website = `https://${website}`;
   if (website && !/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(website)) return { error: 'website', field: 'website' };
@@ -142,12 +138,7 @@ export function categoryLook(row, categories) {
 }
 
 /** Distance in metres between two points (good enough for "is this the same place?"). */
-export function metres(a, b) {
-  const R = 6371000, rad = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
-  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(x));
-}
+export const metres = haversine;
 
 /**
  * Other suggestions within `radius` metres of `row`, nearest first: likely the same place sent twice.

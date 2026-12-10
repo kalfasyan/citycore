@@ -16,13 +16,12 @@ import { loadNear, placeSelectors, bundledPoints, distance, loadStreets } from '
 import { streetIndex, matchStreets, hasNumber, shortPlace } from './streets.js';
 import { politeFetch } from './net.js';
 import { t, tn } from './i18n.js';
-import { esc } from './dom.js';
+import { $, esc } from './dom.js';
 
 // A place only customers may use (OpenStreetMap access=customers, such as a café's toilet) says so.
 const accessNote = (p) => (p.tags?.access === 'customers' ? ` · ${esc(t('find.customers_only'))}` : '');
 
 const L = window.L;
-const $ = (s, el = document) => el.querySelector(s);
 const one = (s) => s.replace(/(ch|sh)es$/, '$1').replace(/ies$/, 'y').replace(/([^s])s$/, '$1');
 
 // Words for the kinds the map already has (PLACES and ROUTES ids).
@@ -71,7 +70,7 @@ const WORDS = {
 };
 
 // More kinds of place, looked up on OpenStreetMap only when someone asks for them.
-export const EXTRA = [
+const EXTRA = [
   { id: 'bakery', name: 'Bakeries', icon: '🥖', color: '#b45309', osm: ['["shop"="bakery"]'], words: ['bakery', 'bread', 'baker', 'bakker', 'bakkerij', 'boulangerie'] },
   { id: 'cafe', name: 'Cafés', icon: '☕', color: '#92400e', osm: ['["amenity"="cafe"]'], words: ['cafe', 'coffee', 'coffee shop', 'koffie', 'koffiebar', 'tea room'] },
   { id: 'bar', name: 'Bars and pubs', icon: '🍺', color: '#a16207', osm: ['["amenity"="bar"]', '["amenity"="pub"]'], words: ['bar', 'pub', 'beer', 'drinks', 'kroeg', 'cafe bar', 'bier', 'biere'] },
@@ -166,7 +165,7 @@ function score(k, qw, q) {
 }
 
 // The kind a query asks for, or null when it reads like an address or a place name.
-export function interpret(text) {
+function interpret(text) {
   const all = words(text);
   const qw = all.filter((w) => !FILLER.has(w));
   if (!qw.length) return null;
@@ -630,7 +629,7 @@ export function initFind(ctx) {
   document.addEventListener('click', (e) => { if (box.dataset.mode === 'suggest' && !e.target.closest('#search, #find')) close(); });
   input.addEventListener('search', () => { if (!input.value) { stopAsking(); clear(); } }); // the clear (×) of a search field
 
-  // For the map's "Clear" button (main.js): what the search has on the map, and a way to take it
+  // For the map's "Clear" button (js/clear-map.js): what the search has on the map, and a way to take it
   // off and put it back. A layer asked for by name is not counted here: it is a layer like any other.
   const shown = () => (last && last.kind !== 'layer' ? last : null);
   return {

@@ -5,7 +5,7 @@
 //
 // No browser globals here, so the tests and the refresh script can use it in Node.
 
-import { r5, distanceLatLon } from './geo.js';
+import { r5, distanceLatLon } from '../lib/geo.js';
 import { foldText } from './text.js';
 
 // Lowercase words, accents off, anything else a space, in any script (js/text.js).
@@ -16,7 +16,7 @@ export const normStreet = foldText;
 export const hasNumber = (s) => /(^|[\s,])\d+[a-z]?(\b|$)/i.test(String(s ?? ''));
 
 // Highways that are not a street a visitor would look for.
-export const SKIP_HIGHWAY = /^(proposed|construction|abandoned|razed|disused|platform|corridor|elevator|bus_stop|rest_area|services|emergency_bay)$/;
+const SKIP_HIGHWAY = /^(proposed|construction|abandoned|razed|disused|platform|corridor|elevator|bus_stop|rest_area|services|emergency_bay)$/;
 // The places a street is "in", so two streets with one name can be told apart.
 export const AREA_PLACES = ['city', 'town', 'village', 'suburb', 'quarter', 'borough'];
 

@@ -13,7 +13,7 @@ import { CITY, ROUTING } from './config.js';
 import { politeFetch } from './net.js';
 import { t } from './i18n.js';
 import { esc } from './dom.js';
-import { r5 } from './geo.js';
+import { r5 } from '../lib/geo.js';
 import { VARIANTS, suggestQuery, tripsFrom, mergeOptions, labelOptions, editPoints, apart } from '../lib/route-suggest.js';
 import { profileSvg, gradeLevel } from '../lib/climb.js';
 import { simplify } from '../lib/tracks.js';
@@ -34,7 +34,7 @@ export function initSuggest(c) {
   st.layer = L.layerGroup();
   st.pins = L.layerGroup();
 }
-export const suggestOpen = () => !!el && !el.hidden;
+const suggestOpen = () => !!el && !el.hidden;
 
 export function openSuggest({ mode } = {}) {
   ctx.closeOthers?.();

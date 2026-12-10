@@ -66,7 +66,7 @@ async function compute(k) {
   if (me.loops.length) draw(0);
 }
 
-/** The card for a picked spot: `c` is main.js's card handle. */
+/** The card for a picked spot: `c` is js/core-panel.js's card handle. */
 export function loopsCard(c, lat, lon) {
   clearMap();
   const { mode } = travel();

@@ -36,7 +36,7 @@ export function loadLibs() {
 const cogs = new Map(); // href -> Promise<{ levels, ox, oy, width, height }>
 let pool = null; // decoder workers, so decoding never blocks panning
 
-export function openCog(href) {
+function openCog(href) {
   if (!cogs.has(href)) {
     const opened = (async () => {
       // Our own file may be served by a dev server without range requests (python -m http.server):
@@ -80,7 +80,7 @@ function utmDef(epsg) {
 // RGBA pixels of one Web Mercator tile, or null when the scene does not reach it. With a
 // palette ({value: [r, g, b]}) the file is read as one band of class codes and coloured with it
 // (codes not in the palette stay transparent); without one it is a true-colour RGB image.
-export async function renderTile(href, epsg, z, x, y, signal, palette = null) {
+async function renderTile(href, epsg, z, x, y, signal, palette = null) {
   const cog = await openCog(href);
   const toUtm = window.proj4('EPSG:4326', utmDef(epsg)).forward;
 

@@ -11,9 +11,9 @@
 import { politeFetch } from './net.js';
 import { SITE } from './site.js';
 
-export const STAC_URL = 'https://earth-search.aws.element84.com/v1';
-export const COLLECTION = 'sentinel-2-c1-l2a';
-export const VRESTO_LITE = SITE.vresto;
+const STAC_URL = 'https://earth-search.aws.element84.com/v1';
+const COLLECTION = 'sentinel-2-c1-l2a';
+const VRESTO_LITE = SITE.vresto;
 const KEEP = 3 * 3600e3; // Sentinel-2 passes every 2 to 3 days, so 3 hours never hides a new image for long
 const DAY = 864e5;
 
@@ -29,7 +29,7 @@ function https(href) {
 }
 
 // A STAC item as the map needs it (same shape as Vresto Lite's scenes).
-export function toScene(item) {
+function toScene(item) {
   const p = item.properties || {};
   const a = item.assets || {};
   const visual = https(a.visual?.href);

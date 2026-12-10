@@ -32,7 +32,7 @@ import { toWgs84 } from '../lib/coords.js';
 // Unrounded: the inside-the-city test below is sensitive to points on the boundary, and the
 // outlines are rounded to 5 decimals once, when saved.
 const lambert2008ToLatLon = (x, y) => { const p = toWgs84(x, y, 3812, { round: false }); return [p.lat, p.lon]; };
-import { r5 } from '../js/geo.js';
+import { r5 } from '../lib/geo.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);

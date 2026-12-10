@@ -20,10 +20,9 @@ import { SB, sb, REPORT } from './report.js';
 import { t, translate } from './i18n.js';
 import { initHoursEditor, resetHours, setHours, hoursValue } from './hours-editor.js';
 import { suggestCategories, buildSuggestion, categoryLook, osmLinks, metres, editChanges, placeTarget, LIMITS } from './suggest-core.js';
-import { esc } from './dom.js';
+import { $, esc } from './dom.js';
 
 const L = window.L;
-const $ = (s, el = document) => el.querySelector(s);
 
 export const SUGGEST_LAYER = 'visitor_places';
 export const CATEGORIES = suggestCategories(PLACES, BUSINESSES);
@@ -265,8 +264,6 @@ export function editNoteHtml(ed) {
 export { placeTarget };
 
 // ---------- approved places on the map ----------
-export const suggestOn = () => !!SB;
-
 export function suggestLayerHtml() {
   if (!SB) return '';
   return `<h3 style="--c:var(--nearby)"><span class="dot">➕</span>${esc(t('suggest.layer.group'))}</h3><div class="chips">

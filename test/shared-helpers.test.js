@@ -1,4 +1,4 @@
-// Shared helpers live in one place (js/dom.js, js/geo.js, js/worldcover.js, js/wms.js). This test
+// Shared helpers live in one place (js/dom.js, lib/geo.js, js/worldcover.js, js/wms.js). This test
 // keeps copies from creeping back: copies drift, and then the map and the library disagree.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { esc } from '../js/dom.js';
-import { r5, distance, distanceLatLon } from '../js/geo.js';
+import { r5, distance, distanceLatLon } from '../lib/geo.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CODE = ['js', 'lib', 'cli', 'scripts'].flatMap((d) => readdirSync(join(ROOT, d))
@@ -15,7 +15,8 @@ const where = (re) => CODE.filter((f) => re.test(readFileSync(join(ROOT, f), 'ut
 
 const ONE_HOME = [
   ['the HTML escape helper esc', /^\s*(?:export\s+)?(?:const|let|function)\s+esc\b/m, 'js/dom.js'],
-  ['the r5 rounding helper', /^\s*(?:export\s+)?(?:const|let|function)\s+r5\b/m, 'js/geo.js'],
+  ['the $ query helper', /^\s*(?:export\s+)?(?:const|let|function)\s+\$(?![\w$])/m, 'js/dom.js'],
+  ['the r5 rounding helper', /^\s*(?:export\s+)?(?:const|let|function)\s+r5\b/m, 'lib/geo.js'],
   ['the land cover class table', /\{\s*10:\s*'Trees'/, 'js/worldcover.js'],
   ['the list of bookkeeping fields', /fid\|gid\|id\|objectid/, 'js/wms.js'],
 ];

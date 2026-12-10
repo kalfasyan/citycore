@@ -7,6 +7,7 @@
 // do we. Everything local (areas to compare with, the rent and safety cards) is in the city file.
 import { HOUSING } from './config.js';
 import { housingProvider } from './housing.js';
+import { pointInRing } from '../lib/geo.js';
 
 const P = housingProvider(HOUSING);
 
@@ -31,19 +32,11 @@ export function latest(prices, typeId, area) {
   return null;
 }
 
-// Ray casting over [lon, lat] rings; holes count because each crossing flips the result.
-function inRing(ring, x, y) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i]; const [xj, yj] = ring[j];
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
+// Rings are [lon, lat]; holes count because each crossing flips the result.
 export function municipalityAt(areas, lat, lon) {
   for (const f of areas.features) {
     const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
-    if (polys.some((rings) => rings.reduce((acc, r) => acc !== inRing(r, lon, lat), false))) return f.properties.name;
+    if (polys.some((rings) => rings.reduce((acc, r) => acc !== pointInRing(r, lon, lat), false))) return f.properties.name;
   }
   return null;
 }
@@ -77,7 +70,7 @@ export function priceLayer(L, data, typeId, esc) {
 }
 
 // ---------- the core sample cards ----------
-// `card(stratum, key, title, source, check)` is main.js's card factory.
+// `card(stratum, key, title, source, check)` is js/core-panel.js's card factory.
 export function homeCards({ card, esc, lat, lon, alive }) {
   const types = Object.values(HOUSING.types);
   const priceCard = card('home', 'prices', 'What homes sell for here', P.source,

@@ -27,7 +27,7 @@ const NAME = {
 };
 
 // The words of a name, lowercased and without accents, in any script: "Den Haag" -> ['den', 'haag'].
-export const plainWords = foldWords;
+const plainWords = foldWords;
 
 function build(lists, city, extra = []) {
   const langs = new Set(['en', ...(city?.languages || [])]);

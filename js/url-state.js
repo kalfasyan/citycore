@@ -1,6 +1,6 @@
 // What the visitor is looking at, kept in the address so a link opens the same view:
 //   #p=lat,lon & b=base map & l=layer,layer & t=profile.value & sc=max cloud % & w=score weights
-// Pure functions (no browser globals): js/main.js reads location.hash and writes history.
+// Pure functions (no browser globals): js/app.js reads location.hash and writes history.
 import { TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES } from './config.js';
 
 /** Cloud limits (%) offered for the satellite image; null means any. */

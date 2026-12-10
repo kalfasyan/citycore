@@ -3,7 +3,7 @@
 // js/main.js calls initLegendPanel() once with the map, the view state and the helpers it shares.
 import { SOURCES, OVERLAYS, PLACES, ROUTES, HOUSING } from './config.js';
 import { OSM_DATES } from './data.js';
-import { esc } from './dom.js';
+import { $, esc } from './dom.js';
 import { t, tn, lang } from './i18n.js';
 import { legendBody, keyList, mapSymbols } from './legend.js';
 import { businessOn } from './business.js';
@@ -14,7 +14,6 @@ import { scoreLegendHtml, SCORE_LAYER } from './everyday.js';
 import { SUGGEST_LAYER } from './suggest.js';
 import { housingProvider } from './housing.js';
 
-const $ = (s, el = document) => el.querySelector(s);
 
 export function initLegendPanel({ map, state, satLegend, removeItem, focusPoint, setFocus, activeItems, onMapHtml, reachTitle, isBooting, isPhone, hasReachArea, reachPalette }) {
   // Sections never overlap: they stack in one scrolling panel, newest on top. On a phone only the

@@ -1,6 +1,6 @@
 // The "Latest satellite image" layer: the newest Sentinel-2 scene over the spot, found and drawn the
 // way Vresto Lite does it (js/satellite.js, js/satellite-layer.js), its legend note, the cloud limit
-// and the "Look from space" link. js/main.js calls initSatellitePanel() once with what it shares.
+// and the "Look from space" link. js/overlays.js calls initSatellitePanel() once with what it shares.
 import { CITY, OVERLAYS } from './config.js';
 import { esc } from './dom.js';
 import { SITE } from './site.js';

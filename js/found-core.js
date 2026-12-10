@@ -12,6 +12,7 @@
 // that file (js/suggest.js), and the map draws the surest of them as unverified pins (js/unverified.js,
 // onMap below). The parts here need no browser, so the tests can run them.
 import { metres } from './suggest-core.js';
+import { inBox } from '../lib/geo.js';
 import { BUSINESSES } from './businesses.js';
 import { nameStopWords } from './stopwords.js';
 import { foldWords } from './text.js';
@@ -73,7 +74,7 @@ export function sameName(a, b) {
 }
 
 /** Rules for which Overture places are worth offering. */
-export const FOUND = {
+const FOUND = {
   minConfidence: 0.6,    // Overture's own "is this a real place" score, 0 to 1
   sameRadius: 100,       // an OpenStreetMap place with a matching name this close is the same place (metres)
   exactRadius: 1500,     // ... and with exactly the same name, this close (some Overture pins sit a few streets off)
@@ -122,10 +123,9 @@ export function gaps(raw, osm, { bounds, inside, minConfidence = FOUND.minConfid
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) out.push(...(grid.get(`${cy + dy}:${cx + dx}`) || []));
     return out;
   };
-  const inBox = (lat, lon) => !bounds || (lat >= bounds[0][0] && lat <= bounds[1][0] && lon >= bounds[0][1] && lon <= bounds[1][1]);
   const out = [];
   for (const r of raw) {
-    if (!r.name || !Number.isFinite(r.lat) || !Number.isFinite(r.lon) || !inBox(r.lat, r.lon)) continue;
+    if (!r.name || !Number.isFinite(r.lat) || !Number.isFinite(r.lon) || (bounds && !inBox(r.lat, r.lon, bounds))) continue;
     if (inside && !inside(r.lat, r.lon)) continue; // the OpenStreetMap copies stop at the city limit, so outside it every place looks missing
     if (r.status && r.status !== 'open') continue;
     if (!(r.confidence >= minConfidence)) continue;

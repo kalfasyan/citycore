@@ -43,7 +43,7 @@ export function t(key, vars = {}) {
 
 // The city's TRANSLATIONS: { <language>: { '<English name>': '<translated name>' } }.
 let cityNames = {};
-export function setNameTranslations(names) { cityNames = names || {}; }
+function setNameTranslations(names) { cityNames = names || {}; }
 
 // A layer, base map or place-kind name for the interface language. English falls through.
 export function tn(name) {

@@ -12,7 +12,7 @@
 import { CATEGORIES, SCORE, BUSINESSES, CITY, TRAVEL } from './config.js';
 import { loadGraphJson, readSnapshot, loadBusinesses, distance, OSM_DATES } from './data.js';
 import { Graph } from '../lib/graph.js';
-import { categoryPoints, cellAt, gridRanks, openGrid, ACCESS_CAP } from '../lib/access.js';
+import { categoryPoints, gridRanks, openGrid, ACCESS_CAP } from '../lib/access.js';
 import { overall, minutesFor, scoreColor, RAMP, grade, LEVELS, levelWeight, CHOICE, proximity } from '../lib/score.js';
 import { t } from './i18n.js';
 
@@ -172,7 +172,7 @@ function scoreOf(rows) {
 }
 
 /** The street-following line to a category's nearest place, for the map. */
-export function pathTo(catId) {
+function pathTo(catId) {
   if (!last?.tree) return null;
   const r = last.rows.find((x) => x.cat.id === catId);
   if (!r?.best) return null;
@@ -249,7 +249,7 @@ function cardHtml(m, res, activeKey) {
 }
 let fullOpen = false; // the breakdown stays open across redraws once the visitor opened it
 /** Open the full cityScore on the card and bring it into view (the score next to the spot's name). */
-export function openFullScore() {
+function openFullScore() {
   fullOpen = true;
   const c = document.querySelector('[data-key="services"]');
   if (!c) return;
@@ -260,7 +260,7 @@ export function openFullScore() {
 document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.every-full')) fullOpen = e.target.open; }, true);
 
 /**
- * The card for a drilled spot. `card` is main.js's card handle; `targets` its highlight map.
+ * The card for a drilled spot. `card` is js/core-panel.js's card handle; `targets` its highlight map.
  */
 export async function everydayCard(c, lat, lon, alive, targets) {
   let m;
@@ -313,7 +313,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-share-score]')) shareScore();
   if (e.target.closest('#core-score')) openFullScore();
 });
-/** Redraw the card with new weights or a new travel mode (main.js calls this from refreshNearby). */
+/** Redraw the card with new weights or a new travel mode (js/nearby.js calls this from refreshNearby). */
 export async function refreshEveryday() {
   if (!cardRef || !last) return;
   const { c, targets } = cardRef;
@@ -370,7 +370,6 @@ export async function toggleScoreMap(on) {
   const grid = await paintGrid();
   return !!grid;
 }
-export const scoreMapOn = () => gridOn;
 
 export function scoreLegendHtml() {
   const stops = RAMP.map((c, i) => `${c} ${Math.round((i / (RAMP.length - 1)) * 100)}%`).join(', ');
@@ -435,7 +434,7 @@ function prefsHtml() {
     <p class="muted prefs-private">🔒 ${esc(t('prefs.private'))}</p>
   </div>`;
 }
-export function openPrefs() {
+function openPrefs() {
   const d = dialogEl();
   d.innerHTML = prefsHtml();
   d.classList.toggle('adv', !!d.querySelector('.prefs-more[open]'));
@@ -518,13 +517,4 @@ function gridScore(grid, lists, j, kmh) {
     minutes: !lists[i] ? null : choice(c) ? CHOICE.ranks.map((k) => at(c, lists[i], k)) : at(c, lists[i], 1),
     missing: !lists[i] || (grid.counts?.[c.id] ?? 0) < minPoints(c),
   })), prefs.steep).score;
-}
-/** The score for a square of the saved grid (for checks): null when the spot is not in the grid. */
-export async function gridScoreAt(lat, lon) {
-  const grid = await getGrid();
-  if (!grid) return null;
-  const j = cellAt(grid, lat, lon);
-  if (j < 0) return null;
-  const { mode, kmh } = travel();
-  return gridScore(grid, CATEGORIES.map((c) => grid[mode][c.id] || null), j, kmh);
 }

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { samplePoints, encode6, heightQuery, climbStats, gradeLevel, profileSvg, routeKey, MIN_STEP_M } from '../lib/climb.js';
-import { distanceLatLon } from '../js/geo.js';
+import { distanceLatLon } from '../lib/geo.js';
 
 // About 1.1 km due north.
 const LINE = [[50.87, 4.70], [50.875, 4.70], [50.88, 4.70]];

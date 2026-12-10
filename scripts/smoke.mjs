@@ -127,7 +127,7 @@ try {
     // Offline, a layer whose source did not answer says so in its status line and stays out of the address.
     if (!listed(onHash) && offline && /did not answer|not available|could not|loading/i.test(said)) { warns.push(`layer ${id} did not load offline: "${said}"`); continue; }
     if (listed(onHash) && !keyShown) fail(`the map key stays empty with the layer ${id} on`, 'see errors above; renderLegends in js/legend-panel.js');
-    if (!listed(onHash) || listed(offHash)) fail(`switching the layer ${id} on and off does not show in the address (${onHash} / ${offHash})`, 'see errors above; toggleOverlay and writeHash in js/main.js');
+    if (!listed(onHash) || listed(offHash)) fail(`switching the layer ${id} on and off does not show in the address (${onHash} / ${offHash})`, 'see errors above; toggleOverlay in js/overlays.js and writeHash in js/app.js');
     else toggled++;
   }
   console.log(`  layers: ${toggled} of ${ids.length} switched on and off${toggled < ids.length && offline ? ' (the rest need the network)' : ''}`);
