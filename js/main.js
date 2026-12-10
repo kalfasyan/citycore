@@ -1,5 +1,6 @@
 import { CITY, SOURCES, BASEMAPS, OVERLAYS, PLACES, ROUTES, BUSINESSES, STRATA, LINKS, LOOKUP, lookupLink, TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES, HOUSING, TRANSIT, TRANSLATIONS } from './config.js';
 import { showDepartures } from './transit-card.js';
+import { initTripMap } from './trip-map.js';
 import { loadHousing, priceLayer, homeCards } from './home.js';
 import { housingProvider } from './housing.js';
 import { resolveLayer, featureInfo, featureInfoUrl } from './wms.js';
@@ -757,6 +758,7 @@ function card(stratumId, key, title, sourceId, check = []) {
     updateProgress();
   };
   return {
+    el,
     set(html) { el.classList.remove('loading'); el.classList.add('landed'); $('.body', el).innerHTML = html; settle(false); },
     fail(msg, link) {
       el.classList.remove('loading'); el.classList.add('failed');
@@ -1123,6 +1125,11 @@ function fitClear(bounds) {
   const bottom = core && phone && !document.body.classList.contains('core-min') ? core.offsetHeight + 30 : 60;
   map.flyToBounds(bounds, { paddingTopLeft: [40, top], paddingBottomRight: [right, bottom], maxZoom: 18, duration: 0.9 });
 }
+// A tapped departure's route (js/trip-map.js). On a phone the sheet is lowered, as for a tapped Nearby row.
+const trips = initTripMap({
+  map, fitClear, renderLegends: () => renderLegends(),
+  shrinkSheet: () => { if (!isPhone()) return false; document.body.classList.add('core-min'); return true; },
+});
 function highlight(key) {
   const t = nearbyCards.targets.get(key);
   if (!t) return;
@@ -1192,6 +1199,7 @@ async function drill(lat, lon, { pan = false } = {}) {
   const id = ++drillId;
   drillCount++;
   clearHighlight();
+  trips.clear();
   nearbyCards.targets.clear();
   state.point = { lat, lon };
   writeHash();
@@ -1358,7 +1366,7 @@ async function drill(lat, lon, { pan = false } = {}) {
 }
 
 // ---------- public transport: next departures (js/transit-card.js) ----------
-function transitCard(lat, lon, alive) { showDepartures({ card, lat, lon, alive }); }
+function transitCard(lat, lon, alive) { showDepartures({ card, lat, lon, alive, trips }); }
 
 function markNav() {
   const box = $('#strata');
@@ -1583,6 +1591,8 @@ function activeItems() {
   if (s) items.push({ key: 'search', icon: s.icon, name: t('clear.search', { name: s.name.toLowerCase() }), c: 'var(--accent)' });
   if (state.point) items.push({ key: 'spot', icon: '📍', name: t('clear.spot'), c: 'var(--nearby)' });
   if (hl.item) items.push({ key: 'hl', icon: hl.item.icon, name: t('clear.closest', { name: hl.item.kind.toLowerCase() }), c: hl.item.color });
+  const trip = trips.item();
+  if (trip) items.push(trip);
   return items;
 }
 function onMapHtml(items) {
@@ -1610,6 +1620,7 @@ function removeItem(key) {
   const snap = snapshot();
   if (key === 'spot') closeCore();
   else if (key === 'hl') clearHighlight();
+  else if (key === 'trip') trips.clear();
   else if (key === 'search') find.clear();
   else setLayer(key.slice(2), false);
   renderLegends();
@@ -1622,6 +1633,7 @@ function clearMap() {
   if (snap.search) find.clear();
   if (state.point) closeCore();
   clearHighlight();
+  trips.clear();
   renderLegends();
   offerUndo(snap, t('clear.done'));
 }
