@@ -920,6 +920,28 @@ button.tx-row:hover { background: var(--panel-2); }
 .leaflet-overlay-pane path.trip-here-casing { stroke: var(--panel); }
 .trip-end span { display: block; width: 24px; height: 24px; box-sizing: border-box; border-radius: 7px; border: 3px solid var(--panel); background: var(--c, var(--accent)); box-shadow: 0 2px 8px rgba(0,0,0,.35); position: relative; }
 .trip-end span::after { content: ""; position: absolute; inset: 4px; border-radius: 2px; background: var(--panel); }
+/* Direction of travel: a chevron in the route's colour on a casing in the panel colour, along the route */
+.trip-arrow { pointer-events: none; }
+.trip-arrow svg { display: block; width: 16px; height: 16px; overflow: visible; }
+.trip-arrow path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.trip-arrow .ta-case { stroke: var(--panel); stroke-width: 4.2; }
+.trip-arrow .ta-line { stroke: var(--c, var(--accent)); stroke-width: 2; }
+.trip-arrow.trip-past { opacity: .55; }
+/* The part still ahead: a few dots drifting the way the bus goes. Off under reduced motion. */
+.leaflet-overlay-pane path.trip-flow { stroke: var(--panel); stroke-opacity: .85; stroke-dasharray: 0.1 14; animation: trip-flow 1.4s linear infinite; }
+@keyframes trip-flow { to { stroke-dashoffset: -14; } }
+@media (prefers-reduced-motion: reduce) { .leaflet-overlay-pane path.trip-flow { display: none; } }
+/* The estimated bus: the line badge, with a small arrow circling it towards the bearing */
+.trip-bus { pointer-events: auto; }
+.trip-bus.leaflet-marker-icon { transition: transform 1s linear; }
+.leaflet-zoom-anim .trip-bus.leaflet-marker-icon { transition: transform .25s cubic-bezier(0, 0, .25, 1); }
+@media (prefers-reduced-motion: reduce) { .trip-bus.leaflet-marker-icon { transition: none; } }
+.trip-bus .tb-dir { position: absolute; inset: 0; }
+.trip-bus .tb-dir::before { content: ""; position: absolute; left: 50%; top: -1px; margin-left: -6px; border: 6px solid transparent; border-bottom: 9px solid var(--panel); border-top: 0; }
+.trip-bus .tb-dir::after { content: ""; position: absolute; left: 50%; top: 1px; margin-left: -4px; border: 4px solid transparent; border-bottom: 6px solid var(--c, var(--accent)); border-top: 0; }
+.trip-bus .tb-badge { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 24px; box-sizing: border-box; padding: 2px 6px; border-radius: 9px; border: 2.5px solid var(--panel); background: var(--c, var(--accent)); color: var(--tc, #fff); font: 700 12px/1.2 system-ui, sans-serif; text-align: center; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.tx-now { font-weight: 600; }
+.tx-est { font-size: 12px; }
 /* ---------- clearing the map: the Clear button, the "On the map" chips, Undo ---------- */
 .lg-bar { flex: none; display: flex; align-items: center; gap: 4px; padding-right: 8px; }
 .lg-bar .lg-head { flex: 1; min-width: 0; }
@@ -1391,9 +1413,12 @@ ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
 .reach-core li:only-child > i { border-radius: 11px; }
 .reach-core b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .reach-core .km { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.reach-core.drill li { animation: core-drill .35s ease-out both; animation-delay: calc(var(--n) * 140ms); }
+.reach-core.drill li { animation: core-drill .35s ease-out both; animation-delay: var(--d, 0ms); }
+/* Each row's bar grows when the front on the map reaches its layer (--d is set in js/main.js drillDelay). */
+.reach-core.drill li > i { transform-origin: top; animation: core-fill .45s ease-out both; animation-delay: var(--d, 0ms); }
+@keyframes core-fill { from { transform: scaleY(.15); } to { transform: none; } }
 @keyframes core-drill { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .reach-core.drill li { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .reach-core.drill li, .reach-core.drill li > i { animation: none; } }
 
 /* The colour map picker for the layers of the reach (js/main.js paletteHtml). */
 .reach-pal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }

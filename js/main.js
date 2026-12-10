@@ -21,7 +21,7 @@ import { inPolygon } from '../lib/kml.js';
 import { saveFile } from './files.js';
 import { initMyRoutes, myRoutesHtml, bindMyRoutes, show as showMyRoutes, MY_LAYER, onMapTap, closeRoutePanels } from './myroutes.js';
 import { initEveryday, everydayCard, refreshEveryday, forgetCard, travelChanged, toggleScoreMap, scoreChipHtml, prefsHash, readPrefsHash, SCORE_LAYER, getGraph } from './everyday.js';
-import { walkshed, bands, layerStep, strataColor, PALETTES, DEFAULT_PALETTE } from '../lib/walkshed.js';
+import { walkshed, bands, frontOrder, layerStep, strataColor, PALETTES, DEFAULT_PALETTE } from '../lib/walkshed.js';
 import { initLoops, loopsCard, forgetLoops, loopsTravelChanged } from './loops.js';
 import { initSheet } from './sheet.js';
 import { themeChoice, setThemeChoice, onThemeChange, isDark, CHOICES as THEME_CHOICES } from './theme.js';
@@ -889,30 +889,117 @@ function paletteHtml() {
 let boundaryLine = null;
 const boundaryStyle = () => ({ color: isDark() ? '#A996FF' : '#6D4AFF', opacity: isDark() ? 0.7 : 0.55 });
 onThemeChange(() => { boundaryLine?.setStyle(boundaryStyle()); syncReachControls(); renderLegends(); if (usingShed()) { drawReach(); refreshNearby(); } });
-let drillTimers = [];
 function shedLayers() {
   const { profile, value } = state.reach;
   const step = layerStep(value);
   const groups = bands(reach.shed, (profile.kmh * 1000) / 60, value, step);
   return { step, groups, n: groups.length };
 }
+// The front spreads from 0 to the limit in about a second and a half (a little less for a short walk),
+// slowing as it goes. The panel rows use the same curve to know when the front reaches their layer.
+const easeOut = (x) => 1 - (1 - x) ** 3;
+const drillMs = (minutes) => 1100 + 500 * Math.min(1, minutes / Math.max(...TRAVEL_MINUTES));
+const drillDelay = (i, n, minutes) => Math.round(drillMs(minutes) * (1 - (1 - i / n) ** (1 / 3)));
+
+// One canvas for the whole spread: every piece is projected once, and each frame draws the halo pass
+// and then the colour pass for the pieces the front has passed (the last ones cut back to the front).
+// Nothing here makes a Leaflet layer per frame. When it ends, `done` draws the final polylines.
+const SpreadLayer = L.Layer.extend({
+  initialize(list, halo, colours, limit, ms, done) {
+    this._list = list; this._halo = halo; this._colours = colours; this._limit = limit; this._ms = ms; this._done = done;
+    this._px = new Float32Array(list.length * 4);
+    // The pieces of each layer, nearest first: a frame draws the start of each such list.
+    this._byBand = colours.map(() => []);
+    list.forEach((e, i) => this._byBand[e.band].push(i));
+    this._raf = 0; this._t0 = 0;
+  },
+  onAdd(m) {
+    this._canvas = L.DomUtil.create('canvas', 'leaflet-zoom-hide');
+    this._canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none';
+    m.getPanes().overlayPane.appendChild(this._canvas);
+    this._project();
+    m.on('zoomend viewreset', this._project, this);
+    this._raf = requestAnimationFrame(this._tick.bind(this));
+  },
+  onRemove(m) {
+    cancelAnimationFrame(this._raf); this._raf = 0;
+    m.off('zoomend viewreset', this._project, this);
+    this._canvas.remove();
+  },
+  _project() {
+    const { _list: list, _px: px, _map: m } = this;
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i].a;
+      const p = m.latLngToLayerPoint([a[0], a[1]]); const q = m.latLngToLayerPoint([a[2], a[3]]);
+      px[4 * i] = p.x; px[4 * i + 1] = p.y; px[4 * i + 2] = q.x; px[4 * i + 3] = q.y;
+    }
+    if (this._raf) this._draw(this._front);
+  },
+  _tick(now) {
+    if (!this._t0) this._t0 = now;
+    const x = Math.min(1, (now - this._t0) / this._ms);
+    this._front = this._limit * easeOut(x);
+    this._draw(this._front);
+    if (x >= 1) { this._raf = 0; this._done(); return; }
+    this._raf = requestAnimationFrame(this._tick.bind(this));
+  },
+  _draw(front) {
+    const m = this._map; const c = this._canvas;
+    const size = m.getSize(); const dpr = window.devicePixelRatio || 1;
+    const w = Math.round(size.x * dpr); const h = Math.round(size.y * dpr);
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; c.style.width = `${size.x}px`; c.style.height = `${size.y}px`; }
+    const origin = m.containerPointToLayerPoint([0, 0]);
+    L.DomUtil.setPosition(c, origin);
+    const g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, -origin.x * dpr, -origin.y * dpr);
+    g.clearRect(origin.x, origin.y, size.x, size.y);
+    if (!(front > 0)) return;
+    const { _list: list, _px: px } = this;
+    g.lineJoin = 'round';
+    const pass = (colourOf, weight, cap, alpha) => {
+      g.lineWidth = weight; g.lineCap = cap; g.globalAlpha = alpha;
+      this._byBand.forEach((ids, b) => {
+        g.beginPath();
+        for (let k = 0; k < ids.length; k++) {
+          const i = ids[k]; const e = list[i];
+          if (e.m0 >= front) break;
+          let x1 = px[4 * i + 2]; let y1 = px[4 * i + 3];
+          if (e.m1 > front) { const f = (front - e.m0) / (e.m1 - e.m0); x1 = px[4 * i] + (x1 - px[4 * i]) * f; y1 = px[4 * i + 1] + (y1 - px[4 * i + 1]) * f; }
+          g.moveTo(px[4 * i], px[4 * i + 1]); g.lineTo(x1, y1);
+        }
+        g.strokeStyle = colourOf(b); g.stroke();
+      });
+    };
+    pass(() => this._halo, 7, 'butt', 0.85);
+    pass((b) => this._colours[b], 4, 'round', 1);
+    g.globalAlpha = 1;
+  },
+});
+
 function drawShed() {
-  drillTimers.forEach(clearTimeout); drillTimers = [];
-  if (shedLayer) { map.removeLayer(shedLayer); shedLayer = null; }
+  if (shedLayer) { map.removeLayer(shedLayer); shedLayer = null; } // also stops a spread in progress
   if (!usingShed()) return;
   const { groups, n } = shedLayers();
   const halo = getComputedStyle(document.documentElement).getPropertyValue('--panel').trim() || '#fffdf9';
   shedLayer = L.layerGroup().addTo(map);
   const group = shedLayer;
-  groups.forEach((b, i) => {
+  const final = () => groups.forEach((b, i) => {
     if (!b.lines.length) return;
-    const add = () => {
-      if (shedLayer !== group) return;
-      L.polyline(b.lines, { renderer: shedRenderer, color: halo, weight: 7, opacity: 0.85, lineCap: 'butt', interactive: false }).addTo(group);
-      L.polyline(b.lines, { renderer: shedRenderer, color: layerColor(i, n), weight: 4, opacity: 1, lineCap: 'round', interactive: false }).addTo(group);
-    };
-    if (reach.fresh && !calm.matches) drillTimers.push(setTimeout(add, 140 * i)); else add();
+    L.polyline(b.lines, { renderer: shedRenderer, color: halo, weight: 7, opacity: 0.85, lineCap: 'butt', interactive: false }).addTo(group);
+    L.polyline(b.lines, { renderer: shedRenderer, color: layerColor(i, n), weight: 4, opacity: 1, lineCap: 'round', interactive: false }).addTo(group);
   });
+  if (reach.fresh && !calm.matches) {
+    const { profile, value } = state.reach;
+    const perMin = (profile.kmh * 1000) / 60;
+    const limit = Math.min(value * perMin, reach.shed.maxMetres);
+    const spread = new SpreadLayer(frontOrder(reach.shed, limit, perMin, layerStep(value), n), halo,
+      groups.map((_, i) => layerColor(i, n)), limit, drillMs(value), () => {
+        if (shedLayer !== group) return;
+        group.removeLayer(spread);
+        final();
+      });
+    group.addLayer(spread);
+  } else final();
   reach.fresh = false;
 }
 // The layers as a column in the panel: per layer, its minutes, how many kinds of everyday place
@@ -930,7 +1017,7 @@ function coreColumnHtml() {
   }
   const drill = reach.drilled !== reach.shedKey && !calm.matches;
   reach.drilled = reach.shedKey;
-  return `<ol class="reach-core${drill ? ' drill' : ''}">${groups.map((b, i) => `<li style="--c:${layerColor(i, n)};--n:${i}"><i aria-hidden="true"></i>
+  return `<ol class="reach-core${drill ? ' drill' : ''}">${groups.map((b, i) => `<li style="--c:${layerColor(i, n)};--d:${drillDelay(i, n, state.reach.value)}ms"><i aria-hidden="true"></i>
     <span><b>${b.minute}–${b.minute + step} min</b>${rows.length ? ` · ${esc(t('reach.layer_places', { n: first[i] }))}` : ''}</span>
     <span class="km">${esc(t('reach.layer_street', { km: (b.metres / 1000).toFixed(1) }))}</span></li>`).join('')}</ol>`;
 }

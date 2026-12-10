@@ -116,10 +116,17 @@ const transitous = {
 export const TRIP_TTL = 5 * 60e3;
 const tripCache = new Map();
 
-const stopOf = (p) => ({
+// `time` and `scheduled` are the departure (the arrival at the last stop); `arrival` and `departure`
+// keep both, live where the feed has delays, and the scheduled pair beside them (js/trip-position.js).
+const stopOf = (p, realtime = false) => ({
   id: p.stopId || '', parentId: p.parentId || '', name: p.name || '', lat: p.lat, lon: p.lon,
   time: iso(p.departure || p.arrival || p.scheduledDeparture || p.scheduledArrival),
   scheduled: iso(p.scheduledDeparture || p.scheduledArrival || p.departure || p.arrival),
+  arrival: iso(p.arrival || p.departure || p.scheduledArrival || p.scheduledDeparture),
+  departure: iso(p.departure || p.arrival || p.scheduledDeparture || p.scheduledArrival),
+  scheduledArrival: iso(p.scheduledArrival || p.scheduledDeparture),
+  scheduledDeparture: iso(p.scheduledDeparture || p.scheduledArrival),
+  realtime: !!realtime,
   cancelled: !!p.cancelled,
 });
 
@@ -136,10 +143,15 @@ export function parseTrip(j) {
     path.push(...(last && pts.length && last[0] === pts[0][0] && last[1] === pts[0][1] ? pts.slice(1) : pts));
     for (const p of [l.from, ...(l.intermediateStops || []), l.to]) {
       if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lon)) continue;
-      const s = stopOf(p);
+      const s = stopOf(p, l.realTime);
       const prev = stops[stops.length - 1];
-      // Where one leg ends and the next begins is the same stop: keep it once.
-      if (prev && prev.name === s.name && prev.lat === s.lat && prev.lon === s.lon) continue;
+      // Where one leg ends and the next begins is the same stop: keep it once, with the arrival
+      // from the leg that ends there and the departure from the leg that goes on.
+      if (prev && prev.name === s.name && prev.lat === s.lat && prev.lon === s.lon) {
+        Object.assign(prev, { time: s.time, scheduled: s.scheduled, departure: s.departure, scheduledDeparture: s.scheduledDeparture,
+          realtime: prev.realtime || s.realtime, cancelled: prev.cancelled || s.cancelled });
+        continue;
+      }
       stops.push(s);
     }
   }
@@ -153,11 +165,13 @@ export function parseTrip(j) {
   };
 }
 
-/** The route of one trip from Transitous, for a departure's `tripId`. Throws when it cannot be read. */
-export async function tripRoute(tripId) {
+/** The route of one trip from Transitous, for a departure's `tripId`. Throws when it cannot be read.
+ *  `fresh` skips the 5-minute memory (and the fetch cache) to read the live delays again; the card
+ *  does that once a minute for a trip that is open, for 15 minutes at most. */
+export async function tripRoute(tripId, { fresh = false } = {}) {
   const hit = tripCache.get(tripId);
-  if (hit && Date.now() - hit.t < TRIP_TTL) return hit.route;
-  const r = await politeFetch(`${TRANSITOUS}/api/v6/trip?${new URLSearchParams({ tripId })}`);
+  if (!fresh && hit && Date.now() - hit.t < TRIP_TTL) return hit.route;
+  const r = await politeFetch(`${TRANSITOUS}/api/v6/trip?${new URLSearchParams({ tripId })}`, fresh ? { cache: 'no-store' } : {});
   if (!r.ok) throw new Error(`Transitous HTTP ${r.status}`);
   const route = parseTrip(await r.json());
   if (!route) throw new Error('Transitous: no route for this trip');
