@@ -125,3 +125,25 @@ test('the overlay is an areas layer with the same id, drawn live', async () => {
   assert.equal(typeof o.loadAreas, 'function');
   assert.match(o.legend.lead, /^Each colour is the area whose sewage goes to the same treatment plant; the droplet marks the plant\.$/);
 });
+
+test('an area with a named plant leaves out the unnamed ones; with none named, the reading tells only the nearest', () => {
+  const sq = (x, y) => ({ type: 'Polygon', coordinates: [[[x, y], [x + 0.01, y], [x + 0.01, y + 0.01], [x, y + 0.01], [x, y]]] });
+  const areasJson = { features: [
+    { properties: { CODEZVG: 1, NAAMZVG: 'A' }, geometry: sq(4.6, 50.8) },
+    { properties: { CODEZVG: 2, NAAMZVG: 'B' }, geometry: sq(4.7, 50.8) },
+  ] };
+  const plantsJson = { features: [
+    { properties: { CODEZVG: 1, NAAMINSTAL: 'RWZI A', NAAMBEHEER: 'AQUAFIN nv' }, geometry: sq(4.6, 50.8) },
+    { properties: { CODEZVG: 1, NAAMINSTAL: ' ', NAAMBEHEER: 'FLUVIUS' }, geometry: sq(4.61, 50.8) },
+    { properties: { CODEZVG: 2, NAAMINSTAL: ' ', NAAMBEHEER: 'FLUVIUS' }, geometry: sq(4.70, 50.8) },
+    { properties: { CODEZVG: 2, NAAMINSTAL: ' ', NAAMBEHEER: 'PRIVE' }, geometry: sq(4.75, 50.8) },
+  ] };
+  const areas = toTreatmentAreas(areasJson, plantsJson);
+  assert.deepEqual(areas.find((a) => a.code === 1).points.map((p) => p.name), ['RWZI A']);
+  assert.equal(areas.find((a) => a.code === 2).points.length, 2);
+  const t = (k, v) => `${k}:${JSON.stringify(v)}`;
+  const esc = (s) => String(s);
+  const html = readingHtml(areas.find((a) => a.code === 2), [50.805, 4.701], { t, esc });
+  assert.equal((html.match(/<p>/g) || []).length, 1);
+  assert.match(html, /FLUVIUS/);
+});
