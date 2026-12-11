@@ -29,7 +29,7 @@ function activeItems() {
     const bz = BUSINESSES.find((x) => x.id === id);
     const p = PLACES.find((x) => x.id === id) || (bz && { ...bz, name: bizName(bz) }) || ROUTES.find((x) => x.id === id);
     const price = HOUSING && id.startsWith('price_') && HOUSING.types[id.slice(6)];
-    if (o) items.push({ key: `l:${id}`, icon: ui(o.group).emoji, name: tn(o.name), c: `var(--${o.group})` });
+    if (o) items.push({ key: `l:${id}`, icon: o.icon || ui(o.group).emoji, name: tn(o.name), c: `var(--${o.group})` });
     else if (p) items.push({ key: `l:${id}`, icon: p.icon, name: tn(p.name), c: p.color });
     else if (id === SUGGEST_LAYER) items.push({ key: `l:${id}`, icon: '🙋', name: t('suggest.layer.name'), c: '#0f766e' });
     else if (id === MY_LAYER) items.push({ key: `l:${id}`, icon: '🧭', name: t('my.title'), c: '#7c3aed' });

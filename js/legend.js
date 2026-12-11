@@ -15,6 +15,14 @@ import { buildingsKey } from './buildings-key.js';
 // kind: 'fill' (default), 'hatch' (diagonal lines over the fill), 'grid' (thin squares), 'dots', 'cross',
 // 'line', 'dash' (dotted line), 'up' / 'down' / 'diamond' / 'dot' (point symbols), 'outline'.
 export const LEGENDS = {
+  vehicles: {
+    lead: 'Buses, trams and trains in view, moving along their routes. Each badge shows the line; the small arrow points where it is heading.',
+    items: [
+      { c: '#16a34a', label: 'Green dot: live times from the operator' },
+      { c: '#94a3b8', label: 'No dot: timetable only' },
+    ],
+    note: 'Positions are worked out from the stop times, not GPS, so they can be a little off. Far out you see only trains; zoom in for buses and trams.',
+  },
   radar: {
     lead: 'Where rain is falling right now, as seen by weather radar.',
     ramp: { colors: ['#9fe3f5', '#2fa8e0', '#1f5fb8', '#f6e31b', '#f79a12', '#e53517', '#c1067e'], ticks: ['drizzle', 'rain', 'heavy', 'downpour or hail'] },
@@ -79,6 +87,7 @@ export function legendBody(id, cfg = {}) {
     html += `<div class="lg-ramp" style="--ramp:linear-gradient(90deg,${lg.ramp.colors.join(',')});--o:${Math.max(0.65, cfg.opacity || 1)}"><i></i>
       <div class="lg-ticks">${lg.ramp.ticks.map((t) => `<span>${esc(t)}</span>`).join('')}</div></div>`;
   }
+  if (lg.image) html += `<img class="lg-img" src="${esc(lg.image)}" alt="${esc(lg.imageAlt || '')}" loading="lazy" decoding="async">`;
   if (lg.items) html += itemsHtml(lg.items, cfg.opacity);
   if (lg.shapes) html += `<p class="lg-sub">Shape of the marker</p>` + itemsHtml(lg.shapes, 1);
   if (lg.note) html += `<p class="lg-note">${esc(lg.note)}</p>`;

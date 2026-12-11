@@ -70,16 +70,18 @@ const TRANSITOUS_MODE = {
   REGIONAL_RAIL: 'rail', SUBURBAN: 'rail',
 };
 
-export function parseTransitous(j) {
+/** Stop times as rows. With `arrivals`, the times are arrivals and `headsign` is where the ride came from. */
+export function parseTransitous(j, { arrivals = false } = {}) {
   return (j?.stopTimes || []).map((st) => {
     const p = st.place || {};
-    const scheduled = iso(p.scheduledDeparture || p.departure);
-    const expected = st.realTime && p.departure ? iso(p.departure) : null;
+    const scheduled = arrivals ? iso(p.scheduledArrival || p.arrival || p.scheduledDeparture) : iso(p.scheduledDeparture || p.departure);
+    const live = arrivals ? p.arrival : p.departure;
+    const expected = st.realTime && live ? iso(live) : null;
     return {
       stop: { id: p.parentId || p.stopId || '', name: p.name || '', lat: p.lat, lon: p.lon },
       dep: {
         line: st.routeShortName || st.displayName || st.tripShortName || '',
-        headsign: st.headsign || '',
+        headsign: arrivals ? (st.tripFrom?.name || '') : (st.headsign || ''),
         mode: TRANSITOUS_MODE[st.mode] || 'other',
         color: hex(st.routeColor), textColor: hex(st.routeTextColor),
         agency: st.agencyName || '',
@@ -207,8 +209,8 @@ async function stations(lang) {
 export const parseIrailStations = (j) => (j?.station || []).map((s) => ({ id: s.id, name: s.name || s.standardname, lat: Number(s.locationY), lon: Number(s.locationX) }))
   .filter((s) => s.id && Number.isFinite(s.lat) && Number.isFinite(s.lon));
 
-export function parseIrailLiveboard(j, stop) {
-  return (j?.departures?.departure || []).map((d) => {
+export function parseIrailLiveboard(j, stop, { arrivals = false } = {}) {
+  return ((arrivals ? j?.arrivals?.arrival : j?.departures?.departure) || []).map((d) => {
     const scheduled = iso(Number(d.time) * 1000);
     const delay = Number(d.delay) || 0;
     const v = d.vehicleinfo || {};
@@ -247,6 +249,103 @@ const irail = {
 };
 
 export const PROVIDERS = { transitous, irail };
+
+// ---------- A station's board: the next departures or arrivals at one stop or station ----------
+// Asked when a visitor opens a station's or a stop's popup (js/station-board.js). Transitous is asked
+// for the stop times around the point: within RAIL_RADIUS of a train station (its platforms are spread
+// out), limited to trains; within STOP_RADIUS of a bus stop, any mode. iRail answers for the nearest
+// Belgian station. Rows are the same Departure shape as above; for arrivals `headsign` is where the
+// ride came from and the times are arrival times.
+const RAIL_MODES = ['RAIL', 'HIGHSPEED_RAIL', 'LONG_DISTANCE', 'NIGHT_RAIL', 'REGIONAL_FAST_RAIL', 'REGIONAL_RAIL', 'SUBURBAN'];
+const RAIL_RADIUS = 250;
+const STOP_RADIUS = 60;
+const IRAIL_REACH = 500; // an iRail station this close to a station on the map is taken to be it
+
+/** The Transitous request for a board. `rail` limits it to trains; `arrivals` asks for arrivals. */
+export function boardUrl({ lat, lon, rail = false, arrivals = false, n = 12 }) {
+  const q = {
+    center: `${lat.toFixed(5)},${lon.toFixed(5)}`, radius: String(rail ? RAIL_RADIUS : STOP_RADIUS), exactRadius: 'false', n: String(n), withAlerts: 'false',
+  };
+  if (rail) q.mode = RAIL_MODES.join(',');
+  // An arrivals board looks forward in time too (MOTIS looks back by default when arriveBy is set).
+  if (arrivals) Object.assign(q, { arriveBy: 'true', direction: 'LATER' });
+  return `${TRANSITOUS}/api/v6/stoptimes?${new URLSearchParams(q)}`;
+}
+
+/** Rows in time order, the same ride once (a station with several platforms lists it per platform). */
+export function boardRows(rows, { n = 12, now = Date.now() } = {}) {
+  const seen = new Set();
+  const when = (d) => Date.parse(d.expected || d.scheduled);
+  return rows.map((r) => r.dep ?? r)
+    .filter((d) => when(d) >= now - 60e3)
+    .sort((a, b) => when(a) - when(b))
+    .filter((d) => {
+      const k = d.tripId || `${d.line}|${d.headsign}|${d.scheduled}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .slice(0, n);
+}
+
+/**
+ * The next departures (or `arrivals`) at a station or stop: { provider, source, rows, check }.
+ * `rail` for a train station. Tries the city's providers in order; throws only when all failed.
+ */
+export async function stationBoard({ lat, lon, rail = false, arrivals = false }, { providers = ['transitous'], lang = 'en', n = 12 } = {}) {
+  const errors = [];
+  for (const id of providers) {
+    try {
+      if (id === 'transitous') {
+        const url = boardUrl({ lat, lon, rail, arrivals, n: n * 2 });
+        const r = await politeFetch(url);
+        if (!r.ok) throw new Error(`Transitous HTTP ${r.status}`);
+        const rows = boardRows(parseTransitous(await r.json(), { arrivals }), { n });
+        if (rows.length) return { provider: id, source: transitous.source, rows, check: url };
+      } else if (id === 'irail' && rail) {
+        const lg = ['nl', 'fr', 'en', 'de'].includes(lang) ? lang : 'en';
+        const near = (await stations(lg)).map((s) => ({ ...s, d: distance({ lat, lon }, s) })).filter((s) => s.d <= IRAIL_REACH).sort((a, b) => a.d - b.d)[0];
+        if (!near) continue;
+        const url = `${IRAIL}/liveboard/?${new URLSearchParams({ id: near.id, format: 'json', lang: lg, alerts: 'false', arrdep: arrivals ? 'arrival' : 'departure' })}`;
+        const r = await politeFetch(url);
+        if (!r.ok) throw new Error(`iRail HTTP ${r.status}`);
+        const rows = boardRows(parseIrailLiveboard(await r.json(), { id: near.id, name: near.name, lat: near.lat, lon: near.lon }, { arrivals }), { n });
+        if (rows.length) return { provider: id, source: irail.source, rows, check: url };
+      }
+    } catch (e) {
+      errors.push(`${id}: ${e.message}`);
+    }
+  }
+  if (errors.length && errors.length >= providers.length) throw new Error(errors.join('; '));
+  return { provider: null, source: null, rows: [], check: boardUrl({ lat, lon, rail, arrivals, n }) };
+}
+
+// ---------- Vehicles on the map: every trip moving through the area on screen ----------
+// GET /api/v6/map/trips answers with TripSegments: one ride between two stops, with both times
+// (live where the operator sends delays) and its path. MOTIS filters by zoom: far out, only long
+// distance trains; close in, buses and trams too. lib/vehicles.js turns them into positions.
+// Asked at most once a minute while the layer is on (js/vehicles-layer.js), for a few minutes ahead.
+
+/** The Transitous request for the segments in a box ([[south, west], [north, east]]) and a time window. */
+export function vehiclesUrl({ box, zoom, from, to }) {
+  const z = Math.round(zoom);
+  return `${TRANSITOUS}/api/v6/map/trips?${new URLSearchParams({
+    zoom: String(z),
+    min: `${box[0][0].toFixed(4)},${box[0][1].toFixed(4)}`,
+    max: `${box[1][0].toFixed(4)},${box[1][1].toFixed(4)}`,
+    startTime: new Date(from).toISOString(), endTime: new Date(to).toISOString(),
+    precision: String(z >= 11 ? 5 : z >= 8 ? 4 : 3),
+  })}`;
+}
+/** The raw segments for vehiclesUrl(q); lib/vehicles.js reads them. */
+export async function vehicleSegments(q) {
+  const url = vehiclesUrl(q);
+  const r = await politeFetch(url);
+  if (!r.ok) throw new Error(`Transitous HTTP ${r.status}`);
+  const j = await r.json();
+  return { url, segments: Array.isArray(j) ? j : [] };
+}
+export { TRANSITOUS_MODE };
 
 // The next departures near a point, from the city's providers in order. Throws only when every
 // provider failed; an answer with no stops means none of them knows a stop within the radius.

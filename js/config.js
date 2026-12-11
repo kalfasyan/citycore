@@ -83,9 +83,15 @@ const GLOBAL_OVERLAYS = [
   { id: 'satellite', group: 'surface', name: 'Latest satellite image', kind: 'sentinel', source: 'sentinel2',
     explain: 'The newest picture Sentinel-2 took of this area, in true colour at 10 m per pixel. Loaded only when you turn it on; set a cloud limit if the newest one is cloudy.' },
 ];
+// Buses, trams and trains moving on the map (js/vehicles-layer.js), where the city uses Transitous.
+// It belongs to the Nearby stratum (like the departures card); the drawer gives it a heading of its own.
+const VEHICLES = { id: 'vehicles', group: 'nearby', icon: '🚆', name: 'Buses and trains, moving', kind: 'vehicles', source: 'transitous',
+  explain: 'Every bus, tram and train in view, moving along its route. Where each one is comes from its live times (or the timetable), not GPS. Tap one to see where it goes; tap a station for its departures and arrivals.' };
+const usesTransitous = (transit) => (transit?.providers || ['transitous']).includes('transitous');
 export const OVERLAYS = [
   ...GLOBAL_OVERLAYS.filter((o) => o.id !== 'worldcover' || CITY.worldcover),
   ...(city.OVERLAYS || []),
+  ...(usesTransitous(city.TRANSIT) ? [VEHICLES] : []),
 ];
 
 // Everyday places. Most come from OpenStreetMap: `tag` is `key=value`, `key!=value` or just `key`
@@ -145,9 +151,12 @@ function withCityPlaces(list, extras = {}) {
 }
 export const PLACES = withCityPlaces(GLOBAL_PLACES, city.PLACE_EXTRAS);
 /** Ids of the global overlays, which a city must not reuse. */
-export const GLOBAL_OVERLAY_IDS = GLOBAL_OVERLAYS.map((o) => o.id);
+export const GLOBAL_OVERLAY_IDS = [...GLOBAL_OVERLAYS, VEHICLES].map((o) => o.id);
 /** The shared overlays a given city shows (the land cover layer only where the city has its own copy). */
-export const globalOverlaysFor = (city) => GLOBAL_OVERLAYS.filter((o) => o.id !== 'worldcover' || city?.worldcover);
+export const globalOverlaysFor = (city, transit) => [
+  ...GLOBAL_OVERLAYS.filter((o) => o.id !== 'worldcover' || city?.worldcover),
+  ...(usesTransitous(transit) ? [VEHICLES] : []),
+];
 /** Ids of the global place kinds, for `PLACE_EXTRAS.patch` keys and `add[].after` (see lib/validate-city.js). */
 export const GLOBAL_PLACE_IDS = GLOBAL_PLACES.map((p) => p.id);
 export const RECYCLING_PARKS = city.RECYCLING_PARKS || [];

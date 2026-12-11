@@ -241,7 +241,11 @@ lib/geo.js:              The one home of distance, bearing, line length, point-i
 js/businesses.js:        Every kind of shop, food and service: section, OSM tags, Overture categories, search words.
                          The one list the map, the add/edit form and the Overture matching share.
 js/data.js:              Overpass (OSM), Open-Meteo, Valhalla, RainViewer.
-js/transit.js:           Public transport providers (Transitous worldwide, iRail Belgian trains).
+js/transit.js:           Public transport providers (Transitous worldwide, iRail Belgian trains); station boards; vehicle segments.
+js/station-board.js:     Departure and arrival boards in the popups of train stations and bus stops; a ride's route from a board.
+js/vehicles-layer.js:    "Buses and trains, moving" (overlay kind 'vehicles'): every ride in view moving on the map, from Transitous.
+lib/vehicles.js:         Where each vehicle probably is now, from Transitous's trip segments (an estimate from stop times, not GPS).
+js/sky-chip.js:          The weather and air chip in the header and its popover (?sky opens it); words and warnings in lib/sky.js.
 js/wms.js:               WMS GetCapabilities / GetFeatureInfo.
 js/find.js:              The search box: kinds of place, streets (suggested while typing), addresses (Nominatim).
 js/streets.js:           Street list from the OSM copy (data/osm/<id>/streets.json) and its matching.

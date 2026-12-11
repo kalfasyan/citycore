@@ -19,6 +19,16 @@ function initDrawer(ctx) {
 }
 
 // ---------- layer drawer ----------
+// The Nearby stratum's layers (the moving buses and trains, js/vehicles-layer.js) under a heading of their own,
+// since Nearby has no section among the strata above.
+function transitHtml() {
+  const items = OVERLAYS.filter((o) => o.group === 'nearby');
+  if (!items.length) return '';
+  return `<h3 style="--c:var(--transit)"><span class="dot">🚆</span>${esc(t('veh.heading'))}</h3>` + items.map((o) => `
+      <label class="row" data-layer="${o.id}" title="${esc(o.explain || '')}" style="--c:var(--transit)">
+        <input type="checkbox" value="${o.id}"><span class="switch"></span><span class="label">${esc(tn(o.name))}</span><em class="status"></em>
+      </label>`).join('');
+}
 const TILE = { z: 14, x: 8406, y: 5493 }; // a tile over the city centre, for the base map thumbnails
 function buildDrawer() {
   const el = $('#layers-body');
@@ -34,7 +44,7 @@ function buildDrawer() {
       <label class="row" data-layer="${o.id}" title="${esc(o.explain || '')}" style="--c:var(--${s.id})">
         <input type="checkbox" value="${o.id}"><span class="switch"></span><span class="label">${esc(tn(o.name))}</span><em class="status"></em>
       </label>${o.kind === 'sentinel' ? satOptsHtml() : ''}`).join('') + (s.id === 'sky' ? VRESTO_BTN : '');
-  }).join('');
+  }).join('') + transitHtml();
   const placeHtml = `<h3 style="--c:var(--nearby)"><span class="dot">📍</span>Everyday places</h3><div class="chips">` + PLACES.map((p) => `
       <label class="chip" data-layer="${p.id}" style="--c:${p.color}">
         <input type="checkbox" value="${p.id}"><span class="emo">${p.icon}</span><span>${esc(tn(p.name))}</span><em class="status"></em>
