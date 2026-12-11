@@ -1213,6 +1213,11 @@ body.my-drawing .leaflet-container { cursor: crosshair; }
   transform: rotate(var(--b)); filter: drop-shadow(0 0 1px var(--c)) drop-shadow(0 0 1px var(--c)); }
 .rs-km span { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #fff; color: var(--c); border: 2px solid var(--c);
   font: 700 11px/1 system-ui, sans-serif; box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
+/* Dark look: the pins' white discs and rings become the panel colour, so they do not glare on the dark map. */
+:root[data-theme="dark"] .my-h, :root[data-theme="dark"] .rs-start, :root[data-theme="dark"] .rs-finish, :root[data-theme="dark"] .rs-km span { background: var(--panel); }
+:root[data-theme="dark"] .ab-mk { border-color: var(--panel); }
+:root[data-theme="dark"] .rs-start { color: var(--good); }
+:root[data-theme="dark"] .rs-arrow i { border-bottom-color: var(--panel); }
 
 /* The route dialogs: confirm, and the name / activity / colour / notes form. */
 dialog.rt-dlg { width: min(460px, calc(100vw - 24px)); max-height: 90vh; border: 1px solid var(--glass-edge); border-radius: var(--radius-panel); padding: 0; background: var(--glass-solid); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); color: var(--ink); box-shadow: var(--shadow-lg); }

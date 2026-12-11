@@ -208,7 +208,7 @@ function bindChart() {
     // The profile is measured along sample points; scale to the drawn line's length for the dot.
     const p = pointAlong(cur.lines, at * (routeLength(cur.lines) / (sc.d1 || 1)));
     if (!p) return;
-    if (!dot) dot = L.circleMarker([p.lat, p.lon], { radius: 7, color: '#fff', weight: 3, fillColor: cur.color, fillOpacity: 1, interactive: false }).addTo(ctx.map);
+    if (!dot) dot = L.circleMarker([p.lat, p.lon], { radius: 7, color: getComputedStyle(document.documentElement).getPropertyValue('--panel').trim() || '#fff', weight: 3, fillColor: cur.color, fillOpacity: 1, interactive: false }).addTo(ctx.map);
     else dot.setLatLng([p.lat, p.lon]).setStyle({ fillColor: cur.color });
   };
   const hide = () => { cursor.hidden = true; tip.hidden = true; if (dot) { ctx.map.removeLayer(dot); dot = null; } };
