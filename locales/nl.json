@@ -849,5 +849,11 @@
   "gt.sugg.metro": "Metro naar “{place}”",
   "gt.sugg.any": "Naar “{place}”",
   "gt.sugg.hint": "Routes vanaf waar je bent, de wandeling naar de halte inbegrepen",
-  "reading.line": "{layer}: de stippellijn verbindt je plek met dit punt ({area})"
+  "reading.line": "{layer}: de stippellijn verbindt je plek met dit punt ({area})",
+  "areas.down": "De kaartdienst van {publisher} antwoordt nu niet, dus deze kaart kan niet worden ingevuld. Dat ligt aan hun kant, niet aan jou: probeer het later opnieuw.",
+  "areas.down.short": "de dienst van de uitgever ligt nu plat",
+  "areas.unsaved": "Deze kaart is nog niet op de site bewaard.",
+  "areas.unsaved.short": "nog niet bewaard",
+  "sewer.area_only": "Het afvalwater van hier gaat naar het zuiveringsgebied {area}. Waar de zuivering ligt en hoe ver, verschijnt weer zodra de dienst van VMM antwoordt.",
+  "areas.down.partial": "Maar een deel van deze kaart: de hoofddienst van {publisher} antwoordt nu niet. Dat ligt aan hun kant; de rest komt terug zodra hij antwoordt."
 }

@@ -54,14 +54,15 @@ async function overlayLayer(cfg) {
     // Zones drawn from a saved city map (FEEDS of kind 'kml-areas', or a file next to the site in
     // `areasUrl`). Not clickable themselves: a click on the map opens the core sample, whose card
     // says which zone the spot is in.
-    try { await loadAreas(cfg); } catch { /* not saved yet: said below */ }
+    let failed = false;
+    try { await loadAreas(cfg); } catch { failed = true; /* said below */ }
     if (cfg.areas?.length) {
       layer = L.featureGroup(cfg.areas.map((a) => L.polygon(a.polygons, {
         interactive: false, color: a.stroke || a.color, weight: a.stroke ? 2 : 1.5, opacity: 0.9, fillColor: a.color, fillOpacity: cfg.opacity ?? 0.35,
         dashArray: a.dash ? '4 4' : null,
       })), { attribution: esc(SOURCES[cfg.source].publisher) });
       if (cfg.areas.some((a) => a.at || a.points?.length)) areaMarks(cfg, layer);
-    } else cfg._why = 'not saved yet';
+    } else cfg._why = failed && cfg.loadAreas ? t('areas.down.short') : t('areas.unsaved.short'); // asked live: the service is down
   } else {
     const res = await resolveLayer(cfg);
     if (res.name) {

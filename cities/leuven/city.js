@@ -523,6 +523,13 @@ export const OVERLAYS = [
   { id: 'sewerareas', group: 'underground', name: 'Sewage treatment areas', kind: 'areas', source: 'vmm_sewer',
     loadAreas: ({ bounds, getJson }) => loadTreatmentAreas(bounds, getJson),
     pointIcon: PLANT_SVG, pointName: plantName, reading: readingHtml,
+    // When VMM's OGC API is down (seen 2026-12-11: HTTP 400 from its gateway for every request, while
+    // its WMS answered), the card still names the spot's area from the WMS layer Zuivergeb
+    // (GetFeatureInfo as text/html: NAAMZVG, CODEZVG), without the plant's place and distance.
+    fallbackInfo: {
+      url: `${VL}/VMM/wms`, layer: 'Zuivergeb',
+      render: (f, { t, esc }) => (f.NAAMZVG ? `<p><b>${esc(f.NAAMZVG)}</b></p><p>${esc(t('sewer.area_only', { area: f.NAAMZVG }))}</p>` : ''),
+    },
     opacity: 0.18, query: true,
     none: 'Not in a sewage treatment area on the VMM map: the sewage here is not sent to a public treatment plant.', noneKey: 'sewer.none',
     legend: {
