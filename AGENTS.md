@@ -45,6 +45,9 @@ Then pick your task:
 
 ## 2. Runbook: add a new city
 
+(Claude Code and other agents that read `.claude/skills/` also find this as the `new-city` skill,
+`.claude/skills/new-city/SKILL.md`: the same runbook, plus the pull request and the report.)
+
 **Inputs:** the city name and its country (ISO code, e.g. `PT`). Nothing else. Ask the human only if
 the name is ambiguous (two municipalities with that name in that country).
 
