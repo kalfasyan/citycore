@@ -441,8 +441,8 @@ const KEYS = {
 // ---------- 3. Map layers from regional map services (WMS) ----------
 // `group` is the stratum of the core sample (sky, surface, outdoors, rules, water, underground).
 // Air quality, hourly, from IRCEL-CELINE's high-resolution RIO-IFDM model. Layer names, time dimension
-// (hourly, default the latest hour) and EPSG:3857 checked in GetCapabilities on 2026-12-11 (DATA.md).
-// Drawn only: their GetFeatureInfo answer could not be read from the test environment, so no card yet.
+// (hourly, default the latest hour) and EPSG:3857 checked in GetCapabilities on 2026-12-11; GetMap,
+// GetFeatureInfo (JSON, one value in GRAY_INDEX) and CORS checked from the published site the same day (DATA.md).
 const IRCEL = 'https://geo.irceline.be/rioifdm/wms';
 const ircelKey = (layer, lead) => ({
   lead,
@@ -451,16 +451,16 @@ const ircelKey = (layer, lead) => ({
   note: 'The latest hour IRCEL-CELINE has published, usually one to two hours old. A model map, not a sensor on your street.',
 });
 export const OVERLAYS = [
-  { id: 'airindex', group: 'sky', air: true, name: 'Air quality map (index, hourly)', kind: 'wms', source: 'irceline', url: IRCEL, layer: 'belaqi', opacity: 0.6,
+  { id: 'airindex', group: 'sky', air: true, name: 'Air quality map (index, hourly)', kind: 'wms', source: 'irceline', url: IRCEL, layer: 'belaqi', opacity: 0.6, query: true, infoFormat: 'application/json', value: { field: 'GRAY_INDEX', digits: 0, of: 'On the Belgian index from 1 (excellent) to 10 (horrible), for the last hour.' },
     legend: ircelKey('belaqi', 'The Belgian air quality index (BelAQI) for the last hour, from 1 (excellent) to 10 (horrible).'),
     explain: 'How clean the air is, hour by hour, street block by street block: the Belgian air quality index combining fine dust, nitrogen dioxide and ozone.' },
-  { id: 'no2', group: 'sky', name: 'Exhaust gas (NO₂) map, hourly', kind: 'wms', source: 'irceline', url: IRCEL, layer: 'no2_hmean', opacity: 0.6,
+  { id: 'no2', group: 'sky', name: 'Exhaust gas (NO₂) map, hourly', kind: 'wms', source: 'irceline', url: IRCEL, layer: 'no2_hmean', opacity: 0.6, query: true, infoFormat: 'application/json', value: { field: 'GRAY_INDEX', unit: 'µg/m³', of: 'Nitrogen dioxide, average of the last hour.' },
     legend: ircelKey('no2_hmean', 'Nitrogen dioxide in the last hour, in µg/m³. It comes mostly from traffic, so busy roads stand out.'),
     explain: 'Nitrogen dioxide from exhaust, hour by hour. Highest along busy roads and at rush hour.' },
-  { id: 'pm25', group: 'sky', name: 'Fine dust (PM2.5) map, hourly', kind: 'wms', source: 'irceline', url: IRCEL, layer: 'pm25_hmean', opacity: 0.6,
+  { id: 'pm25', group: 'sky', name: 'Fine dust (PM2.5) map, hourly', kind: 'wms', source: 'irceline', url: IRCEL, layer: 'pm25_hmean', opacity: 0.6, query: true, infoFormat: 'application/json', value: { field: 'GRAY_INDEX', unit: 'µg/m³', of: 'Fine dust (PM2.5), average of the last hour.' },
     legend: ircelKey('pm25_hmean', 'Fine dust (PM2.5) in the last hour, in µg/m³. From traffic, wood stoves, industry and farming, and blown in from far away.'),
     explain: 'The smallest dust, which reaches deep into the lungs, hour by hour.' },
-  { id: 'soot', group: 'sky', name: 'Soot (black carbon) map, hourly', kind: 'wms', source: 'irceline', url: IRCEL, layer: 'bc_hmean', opacity: 0.6,
+  { id: 'soot', group: 'sky', name: 'Soot (black carbon) map, hourly', kind: 'wms', source: 'irceline', url: IRCEL, layer: 'bc_hmean', opacity: 0.6, query: true, infoFormat: 'application/json', value: { field: 'GRAY_INDEX', unit: 'µg/m³', digits: 2, of: 'Black carbon (soot), average of the last hour.' },
     legend: ircelKey('bc_hmean', 'Black carbon (soot) in the last hour, in µg/m³: the part of fine dust that comes from burning, mostly diesel engines and wood stoves.'),
     explain: 'Soot from engines and stoves, hour by hour. It shows the street-to-street differences best.' },
   { id: 'bbk', group: 'surface', name: 'Land cover 1 m (Flanders)', kind: 'wms', source: 'dv', legend: KEYS.bbk,
@@ -689,7 +689,9 @@ export const SEARCH_WORDS = {
 // Transitous carries De Lijn's buses and trams and the NMBS/SNCB trains, with live data, keyless.
 // iRail (NMBS trains only) is the fallback. De Lijn's own API needs a subscription key, which a
 // static site cannot keep secret, so it is not used directly.
-export const TRANSIT = { providers: ['transitous', 'irail'], radius: 400 };
+// `trains`: journeys between stations, station boards and a train's details ask iRail first (NMBS/SNCB's
+// own live data: delays, platforms, how busy, the train's composition), then Transitous.
+export const TRANSIT = { providers: ['transitous', 'irail'], trains: ['irail', 'transitous'], radius: 400 };
 
 // ---------- 5. Home prices (optional: leave HOUSING null and the Home stratum is hidden) ----------
 // Buying, renting and safety (js/home.js), with Statbel as the price provider (js/housing.js).

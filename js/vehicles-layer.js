@@ -9,11 +9,12 @@
 
 import { PLACES } from './config.js';
 import { esc } from './dom.js';
-import { t, tn } from './i18n.js';
+import { lang, t, tn } from './i18n.js';
 import { placesReady } from './data-layers.js';
-import { boardHtml, showTrip } from './station-board.js';
+import { boardHtml, showTrip, trainPlanner } from './station-board.js';
+import { TRANSIT } from './config.js';
 import { clock } from './transit-card.js';
-import { MODES, vehicleSegments } from './transit.js';
+import { irailVehicleId, MODES, vehicleSegments } from './transit.js';
 import { tripsFromSegments, vehiclesAt } from '../lib/vehicles.js';
 
 const TICK_MS = 1000;
@@ -50,7 +51,7 @@ export function vehiclesLayer(cfg, { L, map }) {
     try {
       const { segments } = await vehicleSegments({
         box: [[b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]], zoom: map.getZoom(),
-        from: minute - 60e3, to: minute + AHEAD_MS,
+        from: minute - 60e3, to: minute + AHEAD_MS, lang,
       });
       if (my !== fetchSeq || !on) return;
       const z = Math.round(map.getZoom());
@@ -72,12 +73,14 @@ export function vehiclesLayer(cfg, { L, map }) {
     const where = v.state === 'moving'
       ? t('veh.next', { stop: v.next.name, time: clock(new Date(v.at).toISOString()) })
       : t('veh.at', { stop: v.next.name, time: clock(new Date(v.at).toISOString()) });
+    // A Belgian train: its details (every stop, live delays, carriages) in "Train times".
+    const info = v.mode === 'rail' && TRANSIT.trains?.includes('irail') && trainPlanner() ? irailVehicleId(v.line) : '';
     const late = !v.realtime || v.delay_min === null ? t('veh.plan')
       : v.delay_min > 0 ? t('veh.late', { n: v.delay_min }) : v.delay_min < 0 ? t('veh.early', { n: -v.delay_min }) : t('veh.ontime');
     return `<div class="veh-pop"><p><b>${MODES[v.mode] || MODES.other} ${esc(mode)} ${esc(v.line)}</b></p>
       <p>${esc(where)}</p><p class="${v.realtime && v.delay_min > 0 ? 'tx-late' : 'muted'}">${esc(late)}</p>
       <p class="muted veh-est">${esc(t('veh.estimate'))}</p>
-      <p><button type="button" class="pill" data-veh-route="${esc(v.tripId)}" data-mode="${esc(v.mode)}" data-line="${esc(v.line)}">🗺️ ${esc(t('veh.route'))}</button></p></div>`;
+      <p><button type="button" class="pill" data-veh-route="${esc(v.tripId)}" data-mode="${esc(v.mode)}" data-line="${esc(v.line)}">🗺️ ${esc(t('veh.route'))}</button>${info ? ` <button type="button" class="pill" data-veh-info="${esc(info)}">ℹ️ ${esc(t('trains.info'))}</button>` : ''}</p></div>`;
   }
 
   // Puts every vehicle where it is now: new ones appear, moved ones glide, gone ones leave.
@@ -145,6 +148,8 @@ export function vehiclesLayer(cfg, { L, map }) {
   const onVisible = () => { if (!document.hidden && on) { move(); if (Date.now() - fetchedAt > FETCH_MS) load(); } };
   // "Show its route" in a vehicle's popup.
   const onPopupClick = (e) => {
+    const info = e.target.closest('[data-veh-info]');
+    if (info) { e.stopPropagation(); trainPlanner()?.({ train: info.dataset.vehInfo }); return; }
     const b = e.target.closest('[data-veh-route]');
     if (!b) return;
     e.stopPropagation(); // not a tap on the map (see js/station-board.js onClick)

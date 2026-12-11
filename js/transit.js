@@ -30,6 +30,7 @@
 import { politeFetch } from './net.js';
 import { distance } from './data.js';
 import { decodePolyline } from '../lib/polyline.js';
+import { irailWhen, legRoute, matchStations, parseIrailConnections, parseIrailVehicle, parseMotisPlan, parseMotisStops, summariseComposition } from '../lib/journeys.js';
 
 export const MODES = {
   bus: '🚌', tram: '🚋', metro: '🚇', rail: '🚆', coach: '🚍', ferry: '⛴️', cable: '🚡', air: '✈️', other: '🚏',
@@ -80,7 +81,7 @@ export function parseTransitous(j, { arrivals = false } = {}) {
     return {
       stop: { id: p.parentId || p.stopId || '', name: p.name || '', lat: p.lat, lon: p.lon },
       dep: {
-        line: st.routeShortName || st.displayName || st.tripShortName || '',
+        line: st.displayName || st.routeShortName || st.tripShortName || '',
         headsign: arrivals ? (st.tripFrom?.name || '') : (st.headsign || ''),
         mode: TRANSITOUS_MODE[st.mode] || 'other',
         color: hex(st.routeColor), textColor: hex(st.routeTextColor),
@@ -95,16 +96,18 @@ export function parseTransitous(j, { arrivals = false } = {}) {
         longName: st.routeLongName || '',
       },
     };
-  }).filter((r) => r.stop.name && r.dep.scheduled && Number.isFinite(r.stop.lat));
+  }).filter((r, i) => r.stop.name && r.dep.scheduled && Number.isFinite(r.stop.lat)
+    // A ride that starts here has no arrival, and one that ends here no departure: not on that board.
+    && (arrivals ? (j.stopTimes[i].place?.scheduledArrival || j.stopTimes[i].place?.arrival) : (j.stopTimes[i].place?.scheduledDeparture || j.stopTimes[i].place?.departure)));
 }
 
 const transitous = {
   id: 'transitous', source: 'transitous', modes: Object.keys(MODES),
-  url: ({ lat, lon, radius, n = 40 }) => `${TRANSITOUS}/api/v6/stoptimes?${new URLSearchParams({
-    center: `${lat.toFixed(5)},${lon.toFixed(5)}`, radius: String(Math.round(radius)), exactRadius: 'true', n: String(n), withAlerts: 'false',
+  url: ({ lat, lon, radius, n = 40, lang }) => `${TRANSITOUS}/api/v6/stoptimes?${new URLSearchParams({
+    center: `${lat.toFixed(5)},${lon.toFixed(5)}`, radius: String(Math.round(radius)), exactRadius: 'true', n: String(n), withAlerts: 'false', ...(lang ? { language: lang } : {}),
   })}`,
   async departures(q) {
-    const r = await politeFetch(this.url(q));
+    const r = await politeFetch(this.url({ ...q, lang: q.lang }));
     if (!r.ok) throw new Error(`Transitous HTTP ${r.status}`);
     return parseTransitous(await r.json());
   },
@@ -159,7 +162,7 @@ export function parseTrip(j) {
   }
   const first = legs[0];
   return {
-    line: first.routeShortName || first.displayName || first.tripShortName || '',
+    line: first.displayName || first.routeShortName || first.tripShortName || '',
     color: hex(first.routeColor), textColor: hex(first.routeTextColor),
     headsign: first.headsign || '', longName: first.routeLongName || '',
     realtime: legs.some((l) => l.realTime),
@@ -170,10 +173,10 @@ export function parseTrip(j) {
 /** The route of one trip from Transitous, for a departure's `tripId`. Throws when it cannot be read.
  *  `fresh` skips the 5-minute memory (and the fetch cache) to read the live delays again; the card
  *  does that once a minute for a trip that is open, for 15 minutes at most. */
-export async function tripRoute(tripId, { fresh = false } = {}) {
+export async function tripRoute(tripId, { fresh = false, lang = '' } = {}) {
   const hit = tripCache.get(tripId);
   if (!fresh && hit && Date.now() - hit.t < TRIP_TTL) return hit.route;
-  const r = await politeFetch(`${TRANSITOUS}/api/v6/trip?${new URLSearchParams({ tripId })}`, fresh ? { cache: 'no-store' } : {});
+  const r = await politeFetch(`${TRANSITOUS}/api/v6/trip?${new URLSearchParams({ tripId, ...(lang ? { language: lang } : {}) })}`, fresh ? { cache: 'no-store' } : {});
   if (!r.ok) throw new Error(`Transitous HTTP ${r.status}`);
   const route = parseTrip(await r.json());
   if (!route) throw new Error('Transitous: no route for this trip');
@@ -206,7 +209,7 @@ async function stations(lang) {
   })().catch((e) => { irailStations = null; throw e; });
   return irailStations;
 }
-export const parseIrailStations = (j) => (j?.station || []).map((s) => ({ id: s.id, name: s.name || s.standardname, lat: Number(s.locationY), lon: Number(s.locationX) }))
+export const parseIrailStations = (j) => (j?.station || []).map((s) => ({ id: s.id, name: s.name || s.standardname, ...(s.standardname && s.standardname !== s.name ? { alt: s.standardname } : {}), lat: Number(s.locationY), lon: Number(s.locationX) }))
   .filter((s) => s.id && Number.isFinite(s.lat) && Number.isFinite(s.lon));
 
 export function parseIrailLiveboard(j, stop, { arrivals = false } = {}) {
@@ -218,6 +221,8 @@ export function parseIrailLiveboard(j, stop, { arrivals = false } = {}) {
       stop,
       dep: {
         line: v.shortname || String(d.vehicle || '').replace(/^BE\.NMBS\./, ''),
+        vehicle: v.name || String(d.vehicle || ''),
+        occupancy: ['low', 'medium', 'high'].includes(d.occupancy?.name) ? d.occupancy.name : null,
         headsign: d.station || '',
         mode: 'rail', color: null, textColor: null, agency: 'NMBS/SNCB',
         scheduled,
@@ -262,9 +267,10 @@ const STOP_RADIUS = 60;
 const IRAIL_REACH = 500; // an iRail station this close to a station on the map is taken to be it
 
 /** The Transitous request for a board. `rail` limits it to trains; `arrivals` asks for arrivals. */
-export function boardUrl({ lat, lon, rail = false, arrivals = false, n = 12 }) {
+export function boardUrl({ lat, lon, rail = false, arrivals = false, n = 12, lang = '' }) {
   const q = {
     center: `${lat.toFixed(5)},${lon.toFixed(5)}`, radius: String(rail ? RAIL_RADIUS : STOP_RADIUS), exactRadius: 'false', n: String(n), withAlerts: 'false',
+    ...(lang ? { language: lang } : {}),
   };
   if (rail) q.mode = RAIL_MODES.join(',');
   // An arrivals board looks forward in time too (MOTIS looks back by default when arriveBy is set).
@@ -297,7 +303,7 @@ export async function stationBoard({ lat, lon, rail = false, arrivals = false },
   for (const id of providers) {
     try {
       if (id === 'transitous') {
-        const url = boardUrl({ lat, lon, rail, arrivals, n: n * 2 });
+        const url = boardUrl({ lat, lon, rail, arrivals, n: n * 2, lang });
         const r = await politeFetch(url);
         if (!r.ok) throw new Error(`Transitous HTTP ${r.status}`);
         const rows = boardRows(parseTransitous(await r.json(), { arrivals }), { n });
@@ -309,7 +315,8 @@ export async function stationBoard({ lat, lon, rail = false, arrivals = false },
         const url = `${IRAIL}/liveboard/?${new URLSearchParams({ id: near.id, format: 'json', lang: lg, alerts: 'false', arrdep: arrivals ? 'arrival' : 'departure' })}`;
         const r = await politeFetch(url);
         if (!r.ok) throw new Error(`iRail HTTP ${r.status}`);
-        const rows = boardRows(parseIrailLiveboard(await r.json(), { id: near.id, name: near.name, lat: near.lat, lon: near.lon }, { arrivals }), { n });
+        const rows = boardRows(parseIrailLiveboard(await r.json(), { id: near.id, name: near.name, lat: near.lat, lon: near.lon }, { arrivals }), { n })
+          .map((d) => ({ ...d, vehicle: d.vehicle || '' }));
         if (rows.length) return { provider: id, source: irail.source, rows, check: url };
       }
     } catch (e) {
@@ -327,7 +334,7 @@ export async function stationBoard({ lat, lon, rail = false, arrivals = false },
 // Asked at most once a minute while the layer is on (js/vehicles-layer.js), for a few minutes ahead.
 
 /** The Transitous request for the segments in a box ([[south, west], [north, east]]) and a time window. */
-export function vehiclesUrl({ box, zoom, from, to }) {
+export function vehiclesUrl({ box, zoom, from, to, lang = '' }) {
   const z = Math.round(zoom);
   return `${TRANSITOUS}/api/v6/map/trips?${new URLSearchParams({
     zoom: String(z),
@@ -335,6 +342,7 @@ export function vehiclesUrl({ box, zoom, from, to }) {
     max: `${box[1][0].toFixed(4)},${box[1][1].toFixed(4)}`,
     startTime: new Date(from).toISOString(), endTime: new Date(to).toISOString(),
     precision: String(z >= 11 ? 5 : z >= 8 ? 4 : 3),
+    ...(lang ? { language: lang } : {}),
   })}`;
 }
 /** The raw segments for vehiclesUrl(q); lib/vehicles.js reads them. */
@@ -367,4 +375,113 @@ export async function nearbyDepartures({ lat, lon }, { providers = ['transitous'
   if (tried && errors.length >= tried) throw new Error(errors.join('; '));
   const first = PROVIDERS[providers.find((id) => PROVIDERS[id])];
   return { provider: first?.id || null, source: first?.source || null, radius_m: radius, stops: [], check: first?.url({ lat, lon, radius, lang }) };
+}
+
+// ---------- Train journeys: from one station to another, like the operators' own planners ----------
+// The "Train times" panel (js/journeys.js) asks these. A city lists the providers for trains in
+// TRANSIT.trains (cities/<id>/city.js), in order; iRail first in Belgium (NMBS/SNCB's own live data:
+// delays, platforms, how busy), Transitous elsewhere. lib/journeys.js reads both into one shape.
+
+const irailLang = (lang) => (['nl', 'fr', 'en', 'de'].includes(lang) ? lang : 'en');
+
+/**
+ * Stations whose name starts like `text`: [{ id, name, lat, lon, provider }]. iRail's list of Belgian
+ * stations (loaded once, searched here) when the city uses iRail; else Transitous's stop search.
+ */
+export async function stationSearch(text, { providers = ['transitous'], lang = 'en', near = null } = {}) {
+  if (String(text).trim().length < 2) return [];
+  for (const id of providers) {
+    try {
+      if (id === 'irail') {
+        const hits = matchStations(await stations(irailLang(lang)), text, 8);
+        if (hits.length) return hits.map((s) => ({ ...s, provider: 'irail' }));
+      } else if (id === 'transitous') {
+        const q = { text: String(text).trim(), type: 'STOP', ...(lang ? { language: lang } : {}), ...(near ? { place: `${near.lat.toFixed(4)},${near.lon.toFixed(4)}`, placeBias: '5' } : {}) };
+        const r = await politeFetch(`${TRANSITOUS}/api/v1/geocode?${new URLSearchParams(q)}`);
+        if (!r.ok) throw new Error(`Transitous HTTP ${r.status}`);
+        const hits = parseMotisStops(await r.json()).slice(0, 8);
+        if (hits.length) return hits.map((s) => ({ ...s, provider: 'transitous' }));
+      }
+    } catch { /* the next provider */ }
+  }
+  return [];
+}
+
+/** The request for journeys from `from` to `to` (stations from stationSearch) at `when` (ms). */
+export function journeysUrl(provider, { from, to, when, arriveBy = false, lang = 'en', n = 6 }) {
+  if (provider === 'irail') {
+    const { date, time } = irailWhen(when);
+    return `${IRAIL}/connections/?${new URLSearchParams({
+      from: from.provider === 'irail' ? from.id : from.name, to: to.provider === 'irail' ? to.id : to.name,
+      date, time, timesel: arriveBy ? 'arrival' : 'departure', format: 'json', lang: irailLang(lang), results: String(n), alerts: 'false',
+    })}`;
+  }
+  const place = (s) => (s.provider === 'transitous' && s.id ? s.id : `${s.lat},${s.lon}`);
+  return `${TRANSITOUS}/api/v6/plan?${new URLSearchParams({
+    fromPlace: place(from), toPlace: place(to), time: new Date(when).toISOString(), arriveBy: String(arriveBy),
+    transitModes: 'RAIL', numItineraries: String(n), joinInterlinedLegs: 'true', ...(lang ? { language: lang } : {}),
+  })}`;
+}
+
+/**
+ * Train journeys from `from` to `to`, leaving at `when` (or arriving by it, with `arriveBy`):
+ * { provider, source, journeys, check }. The providers are tried in order; throws only when all failed.
+ */
+export async function journeys(q, { providers = ['transitous'], lang = 'en', n = 6 } = {}) {
+  const errors = [];
+  for (const id of providers.filter((p) => p === 'irail' || p === 'transitous')) {
+    // iRail knows only Belgian stations: a station found elsewhere goes to Transitous.
+    if (id === 'irail' && (q.from.provider !== 'irail' || q.to.provider !== 'irail')) continue;
+    const url = journeysUrl(id, { ...q, lang, n });
+    try {
+      const r = await politeFetch(url, { cache: 'no-store' });
+      if (!r.ok) throw new Error(`${id} HTTP ${r.status}`);
+      const j = await r.json();
+      const list = id === 'irail' ? parseIrailConnections(j) : parseMotisPlan(j);
+      if (list.length) return { provider: id, source: PROVIDERS[id].source, journeys: list, check: url };
+    } catch (e) {
+      errors.push(e.message);
+    }
+  }
+  if (errors.length) throw new Error(errors.join('; '));
+  return { provider: null, source: null, journeys: [], check: '' };
+}
+
+/**
+ * Everything known about one Belgian train (iRail): its stops with live delays and platforms, and its
+ * composition (carriages, first class, bike areas, toilets, wheelchair area) when NMBS publishes it.
+ * `vehicle` is iRail's id, such as "BE.NMBS.IC532"; `when` (ms) picks the day.
+ */
+export async function trainInfo(vehicle, { lang = 'en', when = Date.now() } = {}) {
+  const { date } = irailWhen(when);
+  const id = String(vehicle).replace(/^BE\.NMBS\./, '');
+  const [v, c] = await Promise.allSettled([
+    politeFetch(`${IRAIL}/vehicle/?${new URLSearchParams({ id: `BE.NMBS.${id}`, date, format: 'json', lang: irailLang(lang), alerts: 'false' })}`).then((r) => { if (!r.ok) throw new Error(`iRail HTTP ${r.status}`); return r.json(); }),
+    politeFetch(`${IRAIL}/composition/?${new URLSearchParams({ id, format: 'json', lang: irailLang(lang) })}`).then((r) => (r.ok ? r.json() : null)),
+  ]);
+  if (v.status !== 'fulfilled') throw v.reason;
+  const train = parseIrailVehicle(v.value);
+  return { ...train, composition: c.status === 'fulfilled' ? summariseComposition(c.value) : null };
+}
+
+/**
+ * A Belgian train's iRail id from its name, as boards and the map show it: "IC 3631" -> BE.NMBS.IC3631,
+ * "S20 6481" -> BE.NMBS.S206481 (iRail joins the kind and the number, as its liveboard does). A name
+ * without its number ("S20", as Transitous shows suburban trains) needs `number`. '' when unknown.
+ */
+export function irailVehicleId(name, number = '') {
+  const t = String(name || '').trim().toUpperCase();
+  let m = t.match(/^([A-Z]+\d*)\s+(\d{2,6})$/);
+  if (!m) m = t.match(/^([A-Z]+)(\d{3,6})$/);
+  if (!m && /^[A-Z]+\d*$/.test(t) && /^\d{2,6}$/.test(String(number))) m = [t, t, String(number)];
+  return m ? `BE.NMBS.${m[1]}${m[2]}` : '';
+}
+export { legRoute };
+
+/** The iRail station nearest to a point within `reach` metres, or null (Belgian cities only). */
+export async function nearestIrailStation({ lat, lon }, { lang = 'en', reach = 3000 } = {}) {
+  const list = await stations(irailLang(lang));
+  let best = null;
+  for (const s of list) { const d = distance({ lat, lon }, s); if (d <= reach && (!best || d < best.d)) best = { ...s, d }; }
+  return best && { id: best.id, name: best.name, alt: best.alt, lat: best.lat, lon: best.lon, provider: 'irail' };
 }

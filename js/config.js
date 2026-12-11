@@ -275,6 +275,9 @@ export const ROUTING = { isochrone: 'https://valhalla1.openstreetmap.de/isochron
 // Public transport departures near a spot (js/transit.js). The city picks its providers, tried in
 // order; the global default is Transitous, which covers many countries. `providers: []` hides it.
 export const TRANSIT = { providers: ['transitous'], radius: 400, stops: 3, perStop: 4, ...(city.TRANSIT || {}) };
+// For trains (journeys between stations, station boards, a train's details) the city may name other
+// providers, in order: Belgian cities put iRail first, for NMBS/SNCB's live delays, platforms and how busy.
+TRANSIT.trains ||= TRANSIT.providers;
 
 // Optional city parts: home prices, a glossary for what local services answer, lookup links.
 export const HOUSING = city.HOUSING || null;

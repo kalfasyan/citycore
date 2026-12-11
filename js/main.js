@@ -10,7 +10,7 @@ import { doneBooting, isBooting, isPhone, L, map, setBase, state, toast, ui, wri
 import { initBoundary } from './boundary.js';
 import { initBusiness } from './business.js';
 import { activeItems, initClearMap, onMapHtml, removeItem, setLayer } from './clear-map.js';
-import { BASEMAPS, CITY, OVERLAYS, SOURCES, STRATA, TRANSLATIONS } from './config.js';
+import { BASEMAPS, CITY, OVERLAYS, SOURCES, STRATA, TRANSIT, TRANSLATIONS } from './config.js';
 import { closeCore, drill, focusPoint, initCorePanel } from './core-panel.js';
 import { initDataLayers, places, placesReady, routes, routesReady } from './data-layers.js';
 import { $, esc } from './dom.js';
@@ -32,7 +32,8 @@ import { initSheet } from './sheet.js';
 import { buildAlmanac, initShell, syncLayout } from './shell.js';
 import { SITE } from './site.js';
 import { initSkyChip } from './sky-chip.js';
-import { initStationBoard } from './station-board.js';
+import { initStationBoard, setTrainPlanner } from './station-board.js';
+import { initJourneys } from './journeys.js';
 import { initSuggest } from './suggest.js';
 import { initTripMap } from './trip-map.js';
 import { initUnverified } from './unverified.js';
@@ -225,6 +226,13 @@ initLoops({ map, fit: fitClear });
 // popups of stations and stops (js/station-board.js).
 initSkyChip({ drill: (lat, lon, opts) => drill(lat, lon, opts), showLayer, isBooting });
 initStationBoard({ map, trips });
+// "Train times": journeys between stations and a train's details (js/journeys.js).
+const trainTimes = initJourneys({ map, trips });
+setTrainPlanner(trainTimes.open);
+if ($('#btn-trains')) {
+  $('#btn-trains').hidden = !TRANSIT.trains?.length;
+  $('#btn-trains').addEventListener('click', () => trainTimes.open());
+}
 new FocusControl().addTo(map); // after my-location, so it sits just above it
 setBase(state.base);
 setDrawer(state.layers.size > 0 && !isPhone());

@@ -38,6 +38,7 @@ Free, in English, Dutch and French, no account, no tracking. [Tell us what's mis
 | 🔎 **Plain-words search** | "somewhere to pee", "dog park", "apotheek": the five nearest, numbered on the map. Street names are suggested as you type; an address with a house number goes straight there | OpenStreetMap |
 | ☁️ **Sky** | Weather and air at a glance in the header (tap it for rain hour by hour and each pollutant), rain radar, and hourly air quality maps where the region publishes them (Leuven: IRCEL-CELINE) | Open-Meteo, CAMS, RainViewer, IRCEL-CELINE |
 | 🚆 **Public transport, live** | Buses, trams and trains moving on the map; tap a station for its departures and arrivals, tap a ride to follow its route | Transitous, iRail |
+| 🎫 **Train times** | From one station to another, leaving now, at a time or arriving by one: changes, platforms, live delays, how busy, and each train's stops and carriages (bikes, toilets, wheelchair area). [Try it](https://kalfasyan.github.io/citycore/?trains) | iRail (Belgium), Transitous |
 | 🛰️ **Surface** | Height, land cover, buildings, the latest satellite picture | Copernicus, ESA WorldCover, Sentinel-2 |
 | 📜 **Rules** · 💧 **Water** · 🪨 **Underground** | Zoning, noise, heritage, floods, groundwater, soil | Your region's open map services |
 | 🛍️ **Shops and services** | With "open now" from opening hours | OpenStreetMap |
