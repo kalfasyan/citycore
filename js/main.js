@@ -31,6 +31,8 @@ import { initReport } from './report.js';
 import { initSheet } from './sheet.js';
 import { buildAlmanac, initShell, syncLayout } from './shell.js';
 import { SITE } from './site.js';
+import { initSkyChip } from './sky-chip.js';
+import { initStationBoard } from './station-board.js';
 import { initSuggest } from './suggest.js';
 import { initTripMap } from './trip-map.js';
 import { initUnverified } from './unverified.js';
@@ -173,16 +175,18 @@ const locate = initLocate(map, {
   inArea: (p) => L.latLngBounds(map.options.maxBounds).contains([p.lat, p.lon]),
   position: () => (isPhone() ? 'bottomright' : 'bottomleft'),
 });
+// Switches a layer on as if its box in the Layers drawer was ticked (search, the sky chip).
+function showLayer(id) {
+  const input = document.querySelector(`#layers-body input[value="${id}"]`);
+  if (input && !input.checked) { input.checked = true; input.dispatchEvent(new Event('change', { bubbles: true })); }
+}
 // ---------- search: "What are you looking for?" (js/find.js), else an address via Nominatim ----------
 find = initFind({
   map, placesReady, routesReady, walkLabel: travelLabel, travelMode: () => state.reach.profile.id,
   getPlaces: () => places, getRoutes: () => routes, getPoint: () => state.point,
   drill: (lat, lon, opts) => drill(lat, lon, opts),
   myFix: () => locate.fix(), sawFix: (coords) => locate.saw(coords),
-  showLayer: (id) => {
-    const input = document.querySelector(`#layers-body input[value="${id}"]`);
-    if (input && !input.checked) { input.checked = true; input.dispatchEvent(new Event('change', { bubbles: true })); }
-  },
+  showLayer,
   changed: () => renderLegends(),
 });
 // ---------- surprise me: drill a random spot ----------
@@ -217,6 +221,10 @@ initEveryday({
   getProfile: () => state.reach.profile, setProfile: (id) => setReach(id, state.reach.value),
 });
 initLoops({ map, fit: fitClear });
+// The weather and air at a glance in the header (js/sky-chip.js), and departure boards in the
+// popups of stations and stops (js/station-board.js).
+initSkyChip({ drill: (lat, lon, opts) => drill(lat, lon, opts), showLayer, isBooting });
+initStationBoard({ map, trips });
 new FocusControl().addTo(map); // after my-location, so it sits just above it
 setBase(state.base);
 setDrawer(state.layers.size > 0 && !isPhone());

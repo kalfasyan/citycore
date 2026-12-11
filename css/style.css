@@ -24,7 +24,7 @@
   --danger-soft: #FDECEC; --danger-ink: #B42318;
   --glass: rgba(255, 255, 255, .72); --glass-solid: rgba(255, 255, 255, .95); --glass-edge: rgba(255, 255, 255, .9);
   --glass-blur: blur(28px) saturate(1.4); --map-ground: #E8EEF6; --backdrop: rgba(21, 20, 43, .4);
-  --sky: #38bdf8; --surface: #22c55e; --rules: #f59e0b; --water: #3b82f6; --underground: #a16207; --nearby: #8b5cf6; --outdoors: #0d9488; --home: #e11d48;
+  --sky: #38bdf8; --surface: #22c55e; --rules: #f59e0b; --water: #3b82f6; --underground: #a16207; --nearby: #8b5cf6; --outdoors: #0d9488; --home: #e11d48; --transit: #2563eb;
   --good: #16a34a; --warn: #f59e0b; --bad: #dc2626;
   --shadow: 0 10px 30px rgba(40, 40, 90, .12);
   --shadow-lg: 0 24px 60px rgba(40, 40, 90, .18);
@@ -44,7 +44,7 @@
   --danger-soft: rgba(240, 68, 56, .14); --danger-ink: #FF8A80;
   --glass: rgba(24, 22, 42, .66); --glass-solid: rgba(24, 22, 42, .96); --glass-edge: rgba(255, 255, 255, .10);
   --map-ground: #0E0D1A; --backdrop: rgba(4, 3, 12, .6);
-  --sky: #4cc3fa; --surface: #34d36d; --rules: #f6ad2b; --water: #5b97f7; --underground: #d19a2e; --nearby: #a78bfa; --outdoors: #2fc4b2; --home: #fb5a82;
+  --sky: #4cc3fa; --surface: #34d36d; --rules: #f6ad2b; --water: #5b97f7; --underground: #d19a2e; --nearby: #a78bfa; --outdoors: #2fc4b2; --home: #fb5a82; --transit: #6b9cf8;
   --good: #4ade80; --warn: #fbbf24; --bad: #f87171;
   --shadow: 0 10px 30px rgba(0, 0, 0, .45);
   --shadow-lg: 0 24px 60px rgba(0, 0, 0, .55);
@@ -773,6 +773,7 @@ body.find-open #search-msg { display: none; }
   #top > nav .pill-hot { background: var(--accent); border-color: transparent; }
   #top > nav .pill b { display: none; }
   #top > nav select.pill.lang { width: auto; padding: 0 10px; font-size: 13px; }
+  #top > nav #btn-sky { width: auto; padding: 0 12px; font-size: 13px; }
   #quick button:active { transform: scale(.96); }
   body.find-open #quick { visibility: hidden; }
 
@@ -1456,3 +1457,85 @@ ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
 }
 :root[data-theme="dark"] .ta-plant span { color: #cfeaff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 5px #000; }
 .ta-z12 .ta-plant span { display: block; }
+
+/* ---------- the sky chip and its popover (js/sky-chip.js) ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+#btn-sky .sky-t { font-weight: 600; font-variant-numeric: tabular-nums; }
+#btn-sky[data-alert="rain"] { box-shadow: var(--shadow), inset 0 0 0 2px var(--warn); }
+#btn-sky[data-alert="air"] { box-shadow: var(--shadow), inset 0 0 0 2px var(--bad); }
+#sky-pop {
+  position: fixed; z-index: 1150; top: calc(var(--top) + var(--gap)); right: var(--gap); width: min(340px, calc(100vw - 2 * var(--gap)));
+  max-height: calc(100vh - var(--top) - 2 * var(--gap)); overflow: auto; padding: 14px 16px 12px; border-radius: 24px;
+  animation: find-in .18s ease-out;
+}
+#sky-pop[hidden] { display: none; }
+.sky-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sky-head h2 { margin: 0; font-size: 16px; }
+.sky-head .x { width: 28px; height: 28px; font-size: 18px; }
+.sky-where { margin: 2px 0 8px; font-size: 12px; }
+.sky-sec { padding: 8px 0; border-top: 1px solid var(--line, rgba(127,127,127,.2)); }
+.sky-big { margin: 0 0 2px; font-size: 22px; }
+.sky-rain { margin: 0 0 6px; font-weight: 600; }
+.sky-rain[data-state="raining"], .sky-rain[data-state="soon"] { color: var(--warn); }
+.sky-bars { display: block; width: 100%; height: 36px; }
+.sky-bars .sky-bar { fill: var(--water); }
+.sky-bars .sky-prob { fill: var(--sky); opacity: .55; }
+.sky-bars .sky-base { stroke: var(--muted, #888); stroke-width: 1; opacity: .5; }
+.sky-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted, #888); }
+.sky-air { margin: 0 0 4px; font-size: 15px; }
+.sky-advice { margin: 0 0 8px; font-size: 13px; }
+.sky-pol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 12.5px; }
+.sky-pol li { --lc: #22c55e; display: grid; grid-template-columns: 1fr 70px 2.6em; align-items: center; gap: 8px; }
+.sky-pol li[data-level="fair"] { --lc: #a3e635; }
+.sky-pol li[data-level="moderate"] { --lc: #facc15; }
+.sky-pol li[data-level="poor"] { --lc: #fb923c; }
+.sky-pol li[data-level="very_poor"], .sky-pol li[data-level="extremely_poor"] { --lc: #ef4444; }
+.sky-pol i { position: relative; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #22c55e, #a3e635, #facc15, #fb923c, #ef4444); opacity: .85; }
+.sky-pol i::after { content: ""; position: absolute; top: -3px; left: calc(var(--pos) - 2px); width: 4px; height: 12px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 1.5px var(--panel); }
+.sky-pol b { text-align: right; font-variant-numeric: tabular-nums; }
+.sky-acts { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line, rgba(127,127,127,.2)); }
+.sky-acts .pill { padding: 8px 12px; font-size: 13px; }
+.sky-src { margin: 8px 0 0; font-size: 11px; }
+@media (max-width: 760px) { #sky-pop { left: var(--gap); right: var(--gap); width: auto; top: calc(var(--top) + 60px); } }
+
+/* ---------- departure and arrival boards in station popups (js/station-board.js) ---------- */
+.sb { min-width: 250px; margin-top: 8px; }
+.sb-tabs { display: flex; gap: 4px; margin-bottom: 6px; }
+.sb-tabs button { flex: 1; padding: 5px 8px; border: 0; border-radius: 999px; background: var(--quiet); color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.sb-tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+.sb-body { max-height: 260px; overflow: auto; }
+.sb-list { margin: 0; }
+button.sb-row { grid-template-columns: auto 1fr auto; cursor: pointer; }
+button.sb-row:hover { background: var(--quiet-hover); }
+.sb-wait { opacity: .6; cursor: progress; }
+.sb-tip, .sb-foot { margin: 6px 0 0; font-size: 11.5px; }
+
+/* ---------- buses and trains, moving (js/vehicles-layer.js) ---------- */
+.veh { pointer-events: auto; }
+.veh.leaflet-marker-icon { transition: transform 1s linear; }
+.veh-zooming .veh.leaflet-marker-icon, .leaflet-zoom-anim .veh.leaflet-marker-icon { transition: none; }
+@media (prefers-reduced-motion: reduce) { .veh.leaflet-marker-icon { transition: none; } }
+.veh .veh-dir { position: absolute; inset: 0; transition: transform .6s ease-out; }
+.veh .veh-dir::before { content: ""; position: absolute; left: 50%; top: -2px; margin-left: -5px; border: 5px solid transparent; border-bottom: 8px solid var(--panel); border-top: 0; }
+.veh .veh-dir::after { content: ""; position: absolute; left: 50%; top: 0; margin-left: -3.5px; border: 3.5px solid transparent; border-bottom: 5.5px solid var(--c, var(--transit)); border-top: 0; }
+.veh-stopped .veh-dir { opacity: 0; }
+.veh .veh-badge {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 2px;
+  padding: 1px 5px 1px 3px; border-radius: 9px; border: 2px solid var(--panel); background: var(--c, var(--transit)); color: #fff;
+  font: 700 11px/1.3 system-ui, sans-serif; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.35);
+}
+.veh .veh-emo { font-size: 12px; line-height: 1; }
+.veh .veh-badge b { font-weight: 700; text-shadow: 0 0 2px rgba(0,0,0,.35); }
+.veh .veh-live { position: absolute; top: -4px; right: -4px; width: 8px; height: 8px; border-radius: 50%; background: #16a34a; border: 1.5px solid var(--panel); }
+.veh-m-rail .veh-badge { padding: 2px 7px 2px 4px; border-radius: 6px; font-size: 12px; }
+.veh-m-rail .veh-emo { font-size: 14px; }
+/* A little life: buses and trams bob as they drive, trains sway; nothing moves under reduced motion. */
+.veh:not(.veh-stopped) .veh-emo { display: inline-block; animation: veh-bob 1.1s ease-in-out infinite; }
+.veh-m-rail:not(.veh-stopped) .veh-emo { animation-name: veh-sway; animation-duration: 1.6s; }
+@keyframes veh-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+@keyframes veh-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .veh .veh-emo { animation: none !important; } }
+.veh-station span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--panel); border: 2px solid var(--transit); font-size: 15px; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: pointer; }
+.veh-pop p { margin: 0 0 4px; }
+.veh-est { font-size: 11.5px; }
+.lg-img { display: block; max-width: 100%; margin: 4px 0; background: #fff; border-radius: 6px; padding: 4px; }

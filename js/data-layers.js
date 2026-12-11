@@ -6,6 +6,7 @@ import { HOUSING, LINKS, ROUTES, SOURCES } from './config.js';
 import { loadPlaces, loadRoutes } from './data.js';
 import { $, esc } from './dom.js';
 import { saveFile } from './files.js';
+import { boardHtml } from './station-board.js';
 import { loadHousing, priceLayer } from './home.js';
 import { housingProvider } from './housing.js';
 import { t, tn } from './i18n.js';
@@ -40,7 +41,9 @@ function placePopup(p, pt) {
   const shownTags = { ...tags };
   for (const k of ['opening_hours', 'website']) { if (ed[k]) shownTags[k] = ed[k]; else delete shownTags[k]; }
   const source = p.source ? SOURCES[p.source].publisher : 'OpenStreetMap';
-  return `<b>${esc(ed.name)}</b>${placeFacts(p, { ...pt, tags: shownTags })}${editNoteHtml(ed)}${reportBtn({
+  // Train stations and bus stops carry their next departures and arrivals (js/station-board.js).
+  const board = p.id === 'station' || p.id === 'bus_stop' ? boardHtml({ lat: pt.lat, lon: pt.lon, name, rail: p.id === 'station' }) : '';
+  return `<b>${esc(ed.name)}</b>${placeFacts(p, { ...pt, tags: shownTags })}${board}${editNoteHtml(ed)}${reportBtn({
     item: pt.osm ? `${p.id}:${pt.osm}` : `${p.id}@${pt.lat.toFixed(5)},${pt.lon.toFixed(5)}`, layer: p.name, source, shown: `${p.icon} ${name} here`, lat: pt.lat, lon: pt.lon, ...placeCheck(p, pt),
     edit: target && { target, lat: pt.lat, lon: pt.lon, source, was: { name, category: p.id, opening_hours: tags.opening_hours, website: tags.website } },
   })}`;

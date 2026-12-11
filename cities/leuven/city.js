@@ -80,6 +80,11 @@ export const SOURCES = {
     via: 'WMS GetFeatureInfo (live, only when you ask for the climb of one of My routes)',
     note: 'The height of the bare ground, with buildings and trees taken out, from airborne LiDAR flown in 2013-2015 (on average 16 points per m², heights to a few centimetres). Used for the climb of My routes in Flanders and Brussels.',
   },
+  irceline: {
+    title: 'Air quality maps (RIO-IFDM)', publisher: 'IRCEL-CELINE (Belgian Interregional Environment Agency)',
+    licence: 'CC BY 4.0', url: 'https://github.com/irceline/open_data',
+    via: 'WMS (live, hourly)', note: 'Hourly air quality across Belgium at street-block detail: measurements from the three regions\' stations spread over the map by the RIO-IFDM model, which adds the effect of nearby roads and chimneys. More detailed than the Copernicus model behind the Air quality card.',
+  },
   vmm: {
     title: 'Waterinfo.be flood maps', publisher: 'Flanders Environment Agency (VMM)',
     licence: 'Free reuse with attribution', url: 'https://www.waterinfo.be/',
@@ -435,7 +440,29 @@ const KEYS = {
 
 // ---------- 3. Map layers from regional map services (WMS) ----------
 // `group` is the stratum of the core sample (sky, surface, outdoors, rules, water, underground).
+// Air quality, hourly, from IRCEL-CELINE's high-resolution RIO-IFDM model. Layer names, time dimension
+// (hourly, default the latest hour) and EPSG:3857 checked in GetCapabilities on 2026-12-11 (DATA.md).
+// Drawn only: their GetFeatureInfo answer could not be read from the test environment, so no card yet.
+const IRCEL = 'https://geo.irceline.be/rioifdm/wms';
+const ircelKey = (layer, lead) => ({
+  lead,
+  image: `https://geo.irceline.be/rioifdm/ows?service=WMS&version=1.3.0&request=GetLegendGraphic&format=image%2Fpng&width=20&height=20&layer=${layer}`,
+  imageAlt: 'The colour classes, from the publisher',
+  note: 'The latest hour IRCEL-CELINE has published, usually one to two hours old. A model map, not a sensor on your street.',
+});
 export const OVERLAYS = [
+  { id: 'airindex', group: 'sky', air: true, name: 'Air quality map (index, hourly)', kind: 'wms', source: 'irceline', url: IRCEL, layer: 'belaqi', opacity: 0.6,
+    legend: ircelKey('belaqi', 'The Belgian air quality index (BelAQI) for the last hour, from 1 (excellent) to 10 (horrible).'),
+    explain: 'How clean the air is, hour by hour, street block by street block: the Belgian air quality index combining fine dust, nitrogen dioxide and ozone.' },
+  { id: 'no2', group: 'sky', name: 'Exhaust gas (NO₂) map, hourly', kind: 'wms', source: 'irceline', url: IRCEL, layer: 'no2_hmean', opacity: 0.6,
+    legend: ircelKey('no2_hmean', 'Nitrogen dioxide in the last hour, in µg/m³. It comes mostly from traffic, so busy roads stand out.'),
+    explain: 'Nitrogen dioxide from exhaust, hour by hour. Highest along busy roads and at rush hour.' },
+  { id: 'pm25', group: 'sky', name: 'Fine dust (PM2.5) map, hourly', kind: 'wms', source: 'irceline', url: IRCEL, layer: 'pm25_hmean', opacity: 0.6,
+    legend: ircelKey('pm25_hmean', 'Fine dust (PM2.5) in the last hour, in µg/m³. From traffic, wood stoves, industry and farming, and blown in from far away.'),
+    explain: 'The smallest dust, which reaches deep into the lungs, hour by hour.' },
+  { id: 'soot', group: 'sky', name: 'Soot (black carbon) map, hourly', kind: 'wms', source: 'irceline', url: IRCEL, layer: 'bc_hmean', opacity: 0.6,
+    legend: ircelKey('bc_hmean', 'Black carbon (soot) in the last hour, in µg/m³: the part of fine dust that comes from burning, mostly diesel engines and wood stoves.'),
+    explain: 'Soot from engines and stoves, hour by hour. It shows the street-to-street differences best.' },
   { id: 'bbk', group: 'surface', name: 'Land cover 1 m (Flanders)', kind: 'wms', source: 'dv', legend: KEYS.bbk,
     url: `${VL}/BodemgebruikBodembedekking/wms`, layer: 'BBK1_21', opacity: 0.6, query: true, infoFormat: ['text/plain', 'text/html'], fields: ['LBLBODBED'],
     explain: 'The Flemish 1 m land cover map (2021): buildings, roads, trees, low green, water, fields.' },
@@ -813,6 +840,11 @@ export const LOOKUP = {
 export const TRANSLATIONS = {
   nl: {
     // The city's own layers (section 3) and base maps
+    'Air quality map (index, hourly)': 'Kaart luchtkwaliteit (index, per uur)',
+    'Exhaust gas (NO₂) map, hourly': 'Kaart uitlaatgas (NO₂), per uur',
+    'Fine dust (PM2.5) map, hourly': 'Kaart fijn stof (PM2,5), per uur',
+    'Soot (black carbon) map, hourly': 'Kaart roet (black carbon), per uur',
+    'Buses and trains, moving': 'Bussen en treinen, rijdend',
     'Land cover 1 m (Flanders)': 'Bodembedekking 1 m (Vlaanderen)',
     'Terrain height (1 m LiDAR)': 'Hoogte van het terrein (1 m LiDAR)',
     'Buildings': 'Gebouwen',
@@ -890,6 +922,11 @@ export const TRANSLATIONS = {
   },
   fr: {
     // The city's own layers (section 3) and base maps
+    'Air quality map (index, hourly)': 'Carte de la qualité de l\'air (indice, par heure)',
+    'Exhaust gas (NO₂) map, hourly': 'Carte des gaz d\'échappement (NO₂), par heure',
+    'Fine dust (PM2.5) map, hourly': 'Carte des particules fines (PM2,5), par heure',
+    'Soot (black carbon) map, hourly': 'Carte de la suie (black carbon), par heure',
+    'Buses and trains, moving': 'Bus et trains, en mouvement',
     'Land cover 1 m (Flanders)': 'Occupation du sol 1 m (Flandre)',
     'Terrain height (1 m LiDAR)': 'Altitude du terrain (LiDAR 1 m)',
     'Buildings': 'Bâtiments',

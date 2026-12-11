@@ -12,6 +12,7 @@ import { t, tn } from './i18n.js';
 import { politeFetch } from './net.js';
 import { cogLayer, loadLibs, pixelAt } from './satellite-layer.js';
 import { initSatellitePanel } from './satellite-panel.js';
+import { vehiclesLayer } from './vehicles-layer.js';
 import { resolveLayer } from './wms.js';
 import { BOUNDS as WC_BOUNDS, FILE as WC_FILE_PATH, PALETTE as WC_PALETTE, WORLDCOVER } from './worldcover.js';
 
@@ -45,6 +46,8 @@ async function overlayLayer(cfg) {
     return satelliteLayer(cfg); // not kept in overlayLayers: a new cloud limit or a failure asks again
   } else if (cfg.kind === 'worldcover') {
     try { layer = await landCoverLayer(cfg); } catch { cfg._why = 'could not be read'; }
+  } else if (cfg.kind === 'vehicles') {
+    layer = vehiclesLayer(cfg, { L, map }); // asks and moves only while on the map (js/vehicles-layer.js)
   } else if (cfg.kind === 'buildings') {
     layer = buildingsLayer(cfg); // loads the saved cells in view once it is on the map (js/buildings-layer.js)
   } else if (cfg.kind === 'areas') {

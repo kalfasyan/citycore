@@ -1,0 +1,107 @@
+[
+ {
+  "trips": [
+   {
+    "tripId": "delijn_bus_2_a",
+    "displayName": "2"
+   }
+  ],
+  "routeColor": "E2001A",
+  "mode": "BUS",
+  "distance": 480,
+  "from": {
+   "name": "Station Perron",
+   "lat": 50.881,
+   "lon": 4.716
+  },
+  "to": {
+   "name": "Martelarenplein",
+   "lat": 50.88,
+   "lon": 4.71
+  },
+  "departure": "2026-12-11T10:00:00Z",
+  "arrival": "2026-12-11T10:02:00Z",
+  "scheduledDeparture": "2026-12-11T09:59:00Z",
+  "scheduledArrival": "2026-12-11T10:01:00Z",
+  "realTime": true,
+  "polyline": "gupuH_bx[nAvQvBvQ"
+ },
+ {
+  "trips": [
+   {
+    "tripId": "delijn_bus_2_a",
+    "displayName": "2"
+   }
+  ],
+  "routeColor": "E2001A",
+  "mode": "BUS",
+  "distance": 620,
+  "from": {
+   "name": "Martelarenplein",
+   "lat": 50.88,
+   "lon": 4.71
+  },
+  "to": {
+   "name": "Fochplein",
+   "lat": 50.878,
+   "lon": 4.702
+  },
+  "departure": "2026-12-11T10:03:00Z",
+  "arrival": "2026-12-11T10:06:00Z",
+  "scheduledDeparture": "2026-12-11T10:02:00Z",
+  "scheduledArrival": "2026-12-11T10:05:00Z",
+  "realTime": true,
+  "polyline": "_opuHo|v[nK~p@"
+ },
+ {
+  "trips": [
+   {
+    "tripId": "nmbs_ic_2134",
+    "displayName": "IC 2134"
+   }
+  ],
+  "mode": "REGIONAL_RAIL",
+  "distance": 3800,
+  "from": {
+   "name": "Leuven",
+   "lat": 50.8815,
+   "lon": 4.7155
+  },
+  "to": {
+   "name": "Herent",
+   "lat": 50.903,
+   "lon": 4.67
+  },
+  "departure": "2026-12-11T10:01:00Z",
+  "arrival": "2026-12-11T10:05:00Z",
+  "scheduledDeparture": "2026-12-11T10:01:00Z",
+  "scheduledArrival": "2026-12-11T10:05:00Z",
+  "realTime": false,
+  "polyline": "kxpuH{~w[s`ArkCwcAvnC"
+ },
+ {
+  "trips": [
+   {
+    "tripId": "broken"
+   }
+  ],
+  "mode": "BUS",
+  "distance": 1,
+  "from": {
+   "name": "Station Perron",
+   "lat": 50.881,
+   "lon": 4.716
+  },
+  "to": {
+   "name": "Martelarenplein",
+   "lat": 50.88,
+   "lon": 4.71
+  },
+  "departure": "nope",
+  "arrival": "2026-12-11T10:05:00Z",
+  "scheduledDeparture": "",
+  "scheduledArrival": "",
+  "realTime": false,
+  "polyline": ""
+ }
+]
