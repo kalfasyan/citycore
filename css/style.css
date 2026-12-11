@@ -139,6 +139,9 @@ select.pill.lang { appearance: none; padding: 11px 14px; font: inherit; font-siz
 .pill-hot { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .pill-hot:hover, #top > nav .pill-hot:hover { background: var(--accent-hover); color: var(--accent-ink); }
 #top > nav .pill-hot { background: var(--accent); border-color: transparent; }
+/* Surprise me sits right after the search box (index.html), not in the row of buttons. */
+#top > #btn-surprise { min-height: 48px; border: 1px solid transparent; box-shadow: var(--shadow); flex: none; }
+#top > #btn-surprise:hover { background: var(--accent-hover); color: var(--accent-ink); }
 @keyframes roll { to { transform: rotate(360deg); } }
 
 /* ---------- layers drawer (js/drawer.js) ---------- */
@@ -756,7 +759,9 @@ body.find-open #search-msg { display: none; }
   .logo { width: 36px; height: 36px; }
   .logo::before { left: 9px; top: 9px; }
   .logo::after { left: 14px; top: 14px; }
-  #search { order: 2; flex: 1 1 calc(100% - 56px - 1px); /* the logo (48px) and the gap (8px), and 1px for rounding */ min-width: 0; max-width: none; margin: 0; height: 48px; }
+  #search { order: 2; flex: 1 1 calc(100% - 112px - 1px); /* the logo and Surprise me (48px each), two gaps (8px), and 1px for rounding */ min-width: 0; max-width: none; margin: 0; height: 48px; }
+  #top > #btn-surprise { order: 2; width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; font-size: 18px; }
+  #top > #btn-surprise b { display: none; }
   .ico { margin-left: 14px; }
   #q { padding: 11px 12px 11px 8px; font-size: 16px; } /* 16px stops iOS from zooming in on focus */
   #top > nav, #quick { order: 3; }
@@ -1378,7 +1383,7 @@ ul.loops li.on { background: color-mix(in srgb, var(--pc) 14%, var(--panel)); }
   .focus-btn .f-out, body.map-focus .focus-btn .f-in { display: none; }
   body.map-focus .focus-btn .f-out { display: inline; }
   body.map-focus .focus-btn { color: var(--accent-ink); background: var(--accent); }
-  body.map-focus #top > nav, body.map-focus #quick, body.map-focus #welcome, body.map-focus #legends { display: none; }
+  body.map-focus #top > nav, body.map-focus #top > #btn-surprise, body.map-focus #quick, body.map-focus #welcome, body.map-focus #legends { display: none; }
   body.map-focus #search-msg { display: none; }
 
   /* A shorter peek: just the handle, the name of the spot and its score. */
