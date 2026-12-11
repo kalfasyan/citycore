@@ -1605,3 +1605,27 @@ button.sb-row:hover { background: var(--quiet-hover); }
 @media (max-width: 760px) {
   #trains { left: var(--gap); right: var(--gap); width: auto; top: calc(var(--top) + 60px); max-height: calc(100vh - var(--top) - 72px); }
 }
+
+/* ---------- Getting there: door-to-door ways (js/get-there.js) ---------- */
+#getthere {
+  position: fixed; z-index: 1145; top: calc(var(--top) + var(--gap)); right: var(--gap); width: min(400px, calc(100vw - 2 * var(--gap)));
+  max-height: calc(100vh - var(--top) - 2 * var(--gap)); overflow: auto; padding: 14px 16px 12px; border-radius: 24px; animation: find-in .18s ease-out;
+}
+#getthere[hidden], #getthere [hidden] { display: none; }
+#getthere .tr-leg { border-left-color: var(--lc, var(--transit)); }
+.gt-from { margin: 0 0 4px; font-size: 13.5px; font-weight: 600; }
+.gt-opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
+.gt-opts .pill { padding: 5px 10px; font-size: 12.5px; }
+.gt-walk { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.gt-board { font-size: 12.5px; color: var(--ink); }
+.gt-chosen { box-shadow: inset 0 0 0 2px var(--accent); }
+.gt-picking { outline: 3px dashed var(--accent); outline-offset: -3px; }
+.gt-hits { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; }
+.gt-hits button { display: grid; width: 100%; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.gt-hits button:hover { background: var(--quiet-hover); }
+.gt-hits small { color: var(--muted); }
+.leaflet-overlay-pane path.gt-line-walk { stroke: var(--ink); opacity: .75; }
+.gt-pin span { display: grid; place-items: center; width: 30px; height: 30px; font-size: 22px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
+@media (max-width: 760px) {
+  #getthere { left: var(--gap); right: var(--gap); width: auto; top: auto; bottom: calc(var(--gap) + env(safe-area-inset-bottom)); max-height: 58vh; }
+}

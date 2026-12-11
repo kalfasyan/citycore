@@ -68,3 +68,49 @@ test('the map request names the box, zoom, window and a precision for the zoom',
   assert.equal(u.searchParams.get('precision'), '5');
   assert.equal(new URL(vehiclesUrl({ box: [[0, 0], [1, 1]], zoom: 9, from: 0, to: 1 })).searchParams.get('precision'), '4');
 });
+
+// Segments built like the live answer of 2026-12-11 over the city: times to the minute, so stops less
+// than a minute apart share a time, and a late bus's delay passed on to its next stop in part only.
+const seg = (id, from, to, dep, arr, extra = {}) => ({
+  trips: [{ tripId: id, displayName: '2' }], mode: 'BUS', realTime: true, routeColor: '', distance: 0,
+  from: { name: from[0], lat: from[1], lon: from[2] }, to: { name: to[0], lat: to[1], lon: to[2] },
+  departure: dep, arrival: arr, scheduledDeparture: dep, scheduledArrival: arr, polyline: '', ...extra,
+});
+const A = ['A', 50.880, 4.700]; const B = ['B', 50.880, 4.704]; const C = ['C', 50.880, 4.708]; const D = ['D', 50.880, 4.712];
+
+test('stops that share a minute are driven through at an even pace, not hopped', () => {
+  const trips = tripsFromSegments([
+    seg('t', A, B, '2026-12-11T10:00:00Z', '2026-12-11T10:02:00Z'),
+    seg('t', B, C, '2026-12-11T10:02:00Z', '2026-12-11T10:02:00Z'), // no time to get from B to C
+    seg('t', C, D, '2026-12-11T10:02:00Z', '2026-12-11T10:04:00Z'),
+  ]);
+  const tr = trips.get('t');
+  // Before: at 10:02:00 the bus stood at B and, the same second, at C. Now it runs evenly from A to D.
+  const lons = ['10:00:30', '10:01:30', '10:02:00', '10:02:30', '10:03:30'].map((s) => vehicleAt(tr, at(`2026-12-11T${s}Z`)).latlng[1]);
+  for (let i = 1; i < lons.length; i++) assert.ok(lons[i] > lons[i - 1], `moves on at each step (${lons.join(', ')})`);
+  const steps = lons.slice(1).map((x, i) => x - lons[i]);
+  assert.ok(Math.max(...steps.slice(1, 3)) < 2 * Math.min(...steps.slice(1, 3)) + 1e-9, 'at an even pace around the shared minute');
+  assert.equal(vehicleAt(tr, at('2026-12-11T10:02:00Z')).state, 'moving');
+});
+
+test('a late bus whose next stop has a time before it leaves does not jump ahead', () => {
+  const trips = tripsFromSegments([
+    seg('late', A, B, '2026-12-11T10:00:00Z', '2026-12-11T10:04:00Z'),
+    seg('late', B, C, '2026-12-11T10:04:00Z', '2026-12-11T10:03:00Z'), // ends before it starts
+    seg('late', C, D, '2026-12-11T10:06:00Z', '2026-12-11T10:08:00Z'),
+  ]);
+  const tr = trips.get('late');
+  assert.equal(tr.segs.length, 3, 'kept, not dropped (a dropped one left a gap to hop across)');
+  const p = vehicleAt(tr, at('2026-12-11T10:04:30Z'));
+  assert.ok(p.latlng[1] > 4.704 && p.latlng[1] < 4.708, `between B and C, not at C (${p.latlng[1]})`);
+});
+
+test('a bus that leaves the area asked for is hidden in the gap, not moved to where it comes back', () => {
+  const trips = tripsFromSegments([
+    seg('gap', A, B, '2026-12-11T10:00:00Z', '2026-12-11T10:02:00Z'),
+    seg('gap', C, D, '2026-12-11T10:06:00Z', '2026-12-11T10:08:00Z'), // B to C was outside the box
+  ]);
+  const tr = trips.get('gap');
+  assert.equal(vehicleAt(tr, at('2026-12-11T10:04:00Z')), null);
+  assert.equal(vehicleAt(tr, at('2026-12-11T10:07:00Z')).state, 'moving');
+});

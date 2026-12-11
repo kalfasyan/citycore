@@ -485,3 +485,24 @@ export async function nearestIrailStation({ lat, lon }, { lang = 'en', reach = 3
   for (const s of list) { const d = distance({ lat, lon }, s); if (d <= reach && (!best || d < best.d)) best = { ...s, d }; }
   return best && { id: best.id, name: best.name, alt: best.alt, lat: best.lat, lon: best.lon, provider: 'irail' };
 }
+
+// ---------- Door to door: from where you are to an address, by bus, tram or train and on foot ----------
+// For "bus to <address>" in the search box (js/get-there.js). Transitous plans the whole way: the walk to
+// a stop, the rides, the changes and the walk to the door, and a walk-only way when that is short enough.
+
+/** The Transitous request for a trip between two points, on the given MOTIS transit modes. */
+export function doorToDoorUrl({ from, to, when = Date.now(), arriveBy = false, modes = ['TRANSIT'], cursor = '', lang = '', n = 5 }) {
+  return `${TRANSITOUS}/api/v6/plan?${new URLSearchParams({
+    fromPlace: `${from.lat.toFixed(6)},${from.lon.toFixed(6)}`, toPlace: `${to.lat.toFixed(6)},${to.lon.toFixed(6)}`,
+    time: new Date(when).toISOString(), arriveBy: String(arriveBy), transitModes: modes.join(','), directModes: 'WALK',
+    numItineraries: String(n), joinInterlinedLegs: 'true', ...(cursor ? { pageCursor: cursor } : {}), ...(lang ? { language: lang } : {}),
+  })}`;
+}
+/** Ways from `from` to `to` ({ lat, lon }): { journeys (walks kept), earlier, later (page cursors), check }. */
+export async function doorToDoor(q, { lang = 'en' } = {}) {
+  const url = doorToDoorUrl({ ...q, lang });
+  const r = await politeFetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`Transitous HTTP ${r.status}`);
+  const j = await r.json();
+  return { journeys: parseMotisPlan(j, { walks: true }), earlier: j.previousPageCursor || '', later: j.nextPageCursor || '', check: url };
+}
