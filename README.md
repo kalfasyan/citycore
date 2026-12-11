@@ -10,9 +10,9 @@ Click a spot and drill down:
 weather above it · what's built on it · the rules on paper · floods and soil below it ·
 the nearest toilet, playground and bus stop within a 15-minute walk.
 
-[**▶ Try the Leuven map**](https://kalfasyan.github.io/citycore/) · [Bring it to your city](docs/NEW-CITY.md) · [For AI agents](AGENTS.md)
+[**▶ Try the Leuven map**](https://citycore.dev/) · [Thessaloniki](https://citycore.dev/thessaloniki/) · [Bring it to your city](docs/NEW-CITY.md) · [For AI agents](AGENTS.md)
 
-**Live in Leuven?** [Open the map](https://kalfasyan.github.io/citycore/), click your street, and see what it gets wrong.
+**Live in Leuven?** [Open the map](https://citycore.dev/), click your street, and see what it gets wrong.
 Free, in English, Dutch and French, no account, no tracking. [Tell us what's missing](https://github.com/kalfasyan/citycore/issues/60).
 
 <sub><b>A quick tour</b></sub><br>
@@ -21,8 +21,8 @@ Free, in English, Dutch and French, no account, no tracking. [Tell us what's mis
 <br>
 
 <sub><b>Or the one-minute trailer, with sound</b></sub><br>
-<a href="https://kalfasyan.github.io/citycore/trailer.html"><img src="docs/media/citycore-trailer-poster.jpg" alt="Play the one-minute trailer with voice-over" width="560"></a><br>
-<sub><a href="https://kalfasyan.github.io/citycore/trailer.html">▶ Play in your browser</a> · <a href="https://raw.githubusercontent.com/kalfasyan/citycore/main/docs/media/citycore-trailer.mp4">⬇ Download (MP4, 5 MB)</a></sub>
+<a href="https://citycore.dev/trailer.html"><img src="docs/media/citycore-trailer-poster.jpg" alt="Play the one-minute trailer with voice-over" width="560"></a><br>
+<sub><a href="https://citycore.dev/trailer.html">▶ Play in your browser</a> · <a href="https://raw.githubusercontent.com/kalfasyan/citycore/main/docs/media/citycore-trailer.mp4">⬇ Download (MP4, 5 MB)</a></sub>
 
 </div>
 
@@ -34,12 +34,12 @@ Free, in English, Dutch and French, no account, no tracking. [Tell us what's mis
 |---|---|---|
 | 🚶 **Within reach** | Nearest of 28 kinds of everyday place, on foot, by wheelchair, bike or car, following real streets | OpenStreetMap, Valhalla |
 | 🎯 **cityScore** | A score from 0 to 100 for any spot: how close the everyday places you need are, weighted by what matters to you (schools only if you have kids, a dog park only if you have a dog). A map of every 50 m square, and a Share button. [How it's worked out](docs/SCORING.md) | OpenStreetMap |
-| 🧭 **My routes** | Pick A and B and compare suggested routes (fastest, flattest, quietest), or plan walks, hikes and bike rides yourself on real streets and trails: the time at your pace, the climb with a height chart, start, finish and kilometre marks, your own notes, GPX out. Kept in your browser only. [Guide](docs/ROUTES.md) · [Try it](https://kalfasyan.github.io/citycore/?plan) | OpenStreetMap, Valhalla |
+| 🧭 **My routes** | Pick A and B and compare suggested routes (fastest, flattest, quietest), or plan walks, hikes and bike rides yourself on real streets and trails: the time at your pace, the climb with a height chart, start, finish and kilometre marks, your own notes, GPX out. Kept in your browser only. [Guide](docs/ROUTES.md) · [Try it](https://citycore.dev/?plan) | OpenStreetMap, Valhalla |
 | 🔎 **Plain-words search** | "somewhere to pee", "dog park", "apotheek": the five nearest, numbered on the map. Street names are suggested as you type; an address with a house number goes straight there | OpenStreetMap |
 | ☁️ **Sky** | Weather and air at a glance in the header (tap it for rain hour by hour and each pollutant), rain radar, and hourly air quality maps where the region publishes them (Leuven: IRCEL-CELINE) | Open-Meteo, CAMS, RainViewer, IRCEL-CELINE |
 | 🚆 **Public transport, live** | Buses, trams and trains moving on the map; tap a station for its departures and arrivals, tap a ride to follow its route | Transitous, iRail |
 | 🚌 **Bus to an address** | Type "bus to Naamsestraat 20" (or "how do I get to…", "met de bus naar…", "tram vers…"): the ways there from where you are, with the walk to the stop, the rides, the changes and the walk to the door, drawn on the map | Transitous, Nominatim |
-| 🎫 **Train times** | From one station to another, leaving now, at a time or arriving by one: changes, platforms, live delays, how busy, and each train's stops and carriages (bikes, toilets, wheelchair area). [Try it](https://kalfasyan.github.io/citycore/?trains) | iRail (Belgium), Transitous |
+| 🎫 **Train times** | From one station to another, leaving now, at a time or arriving by one: changes, platforms, live delays, how busy, and each train's stops and carriages (bikes, toilets, wheelchair area). [Try it](https://citycore.dev/?trains) | iRail (Belgium), Transitous |
 | 🛰️ **Surface** | Height, land cover, buildings, the latest satellite picture | Copernicus, ESA WorldCover, Sentinel-2 |
 | 📜 **Rules** · 💧 **Water** · 🪨 **Underground** | Zoning, noise, heritage, floods, groundwater, soil | Your region's open map services |
 | 🛍️ **Shops and services** | With "open now" from opening hours | OpenStreetMap |
@@ -88,7 +88,7 @@ npm test                         # all tests, offline, no dependencies
 npm run smoke -- leuven          # headless browser check (needs Playwright)
 ```
 
-Publish with GitHub Pages (Settings → Pages → deploy from branch, root). That's it.
+Publish with GitHub Pages (Settings → Pages → deploy from branch, root). That's it. Each city has its own address, `<site>/<id>/` (for example [citycore.dev/thessaloniki/](https://citycore.dev/thessaloniki/)): `npm run brand` writes its `<id>/index.html`, and the tests fail until it exists. The front page shows `DEFAULT_CITY` (`js/city.js`); `?city=<id>` previews any city on any page.
 
 ## 🧰 Use the data in your own app
 

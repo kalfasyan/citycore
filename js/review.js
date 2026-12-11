@@ -102,7 +102,7 @@ function itemHtml(r) {
   const look = categoryLook(r, CATEGORIES);
   const dups = nearbySuggestions(r, rows);
   const links = osmLinks(r.lat, r.lon);
-  const here = `./?city=${encodeURIComponent(r.city)}#p=${r.lat.toFixed(5)},${r.lon.toFixed(5)}`;
+  const here = `./${encodeURIComponent(r.city)}/#p=${r.lat.toFixed(5)},${r.lon.toFixed(5)}`; // the city's own page
   const edit = r.kind === 'edit';
   const facts = [
     !edit && r.opening_hours && ['Hours', esc(r.opening_hours)],

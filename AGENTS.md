@@ -368,7 +368,7 @@ CITYCORE_CITY=<id> npm run fetch-osm [-- layer ...]
 CITYCORE_CITY=<id> npm run fetch-feeds
 npm run i18n                               # missing translations
 npm run cities                             # city ids
-npm run brand                              # write DEFAULT_CITY's name into index.html (only after changing it)
+npm run brand                              # write DEFAULT_CITY's name into index.html, and <id>/index.html for every city (after adding a city or changing DEFAULT_CITY)
 npm run serve                              # then http://localhost:8765/?city=<id>
 node cli/citycore.js query --lat <lat> --lon <lon> --datasets all
 npm run release:patch                      # (or :minor, :major) start a release; the keeper decides when

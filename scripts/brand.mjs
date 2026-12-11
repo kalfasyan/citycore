@@ -11,7 +11,13 @@
 //   node scripts/brand.mjs --check   exit 1 if index.html does not match (test/brand.test.js runs this)
 //
 // Publishing another city: set DEFAULT_CITY in js/city.js, run `npm run brand`, then `npm run check`.
-import { readFileSync, writeFileSync } from 'node:fs';
+//
+// It also writes one page per city, <id>/index.html (cities/<id>/, not _template), so every city has an
+// address of its own: SITE/<id>/. GitHub Pages only serves files, so the address needs a real
+// file. Each is index.html with that city's name, a <base href="../"> (the page's files stay at the
+// root, shared), <meta name="citycore-city"> (js/city.js reads it) and its own canonical address.
+// After adding a city: npm run brand (test/brand.test.js fails until the page exists).
+import { readdirSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -47,6 +53,24 @@ export function brand(html, cityName, en) {
   return out;
 }
 
+/** The published address. */
+export const SITE = 'https://citycore.dev/';
+
+/** <id>/index.html: index.html for one city, at its own address, reading its files from the root. */
+export function cityPage(html, id, cityName, en) {
+  let out = brand(html, cityName, en);
+  out = out.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  <base href="../">\n  <meta name="citycore-city" content="${escAttr(id)}">`);
+  out = out.replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${SITE}${encodeURI(id)}/">`);
+  // "Start over" goes back to this city's page, not the root (another city).
+  out = out.replace(/(<a class="brand" href=")\.\/(")/, `$1${escAttr(id)}/$2`);
+  if (!out.includes('name="citycore-city"') || !out.includes(`href="${escAttr(id)}/"`)) throw new Error('index.html changed: scripts/brand.mjs cityPage() no longer finds the charset meta or the brand link');
+  return out;
+}
+
+/** The cities that get a page: every folder under cities/ with a city.js, but the template. */
+export const pageCities = () => readdirSync(join(ROOT, 'cities'), { withFileTypes: true })
+  .filter((d) => d.isDirectory() && d.name !== '_template' && existsSync(join(ROOT, 'cities', d.name, 'city.js'))).map((d) => d.name).sort();
+
 async function main() {
   const { DEFAULT_CITY } = await import(pathToFileURL(join(ROOT, 'js', 'city.js')).href);
   const { CITY } = await import(pathToFileURL(join(ROOT, 'cities', DEFAULT_CITY, 'city.js')).href);
@@ -61,6 +85,21 @@ async function main() {
     console.log(`index.html names ${CITY.name} (DEFAULT_CITY ${DEFAULT_CITY}).`);
   } else if (next === html) console.log(`index.html already names ${CITY.name}.`);
   else { writeFileSync(FILE, next); console.log(`index.html now names ${CITY.name} (DEFAULT_CITY ${DEFAULT_CITY}).`); }
+
+  // One page per city.
+  let stale = 0;
+  for (const id of pageCities()) {
+    const { CITY: C } = await import(pathToFileURL(join(ROOT, 'cities', id, 'city.js')).href);
+    const file = join(ROOT, id, 'index.html');
+    const page = cityPage(next, id, C.name, en);
+    const old = existsSync(file) ? readFileSync(file, 'utf8') : null;
+    if (old === page) continue;
+    if (process.argv.includes('--check')) { console.error(`${id}/index.html is ${old === null ? 'missing' : 'out of date'}.\nFix: npm run brand`); stale++; continue; }
+    mkdirSync(join(ROOT, id), { recursive: true });
+    writeFileSync(file, page);
+    console.log(`${id}/index.html written (${C.name}).`);
+  }
+  if (stale) process.exit(1);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
