@@ -849,5 +849,11 @@
   "gt.sugg.metro": "Metro to “{place}”",
   "gt.sugg.any": "Getting to “{place}”",
   "gt.sugg.hint": "Ways there from where you are, walking to the stop included",
-  "reading.line": "{layer}: the dashed line joins your spot to this point ({area})"
+  "reading.line": "{layer}: the dashed line joins your spot to this point ({area})",
+  "areas.down": "{publisher}'s map service is not answering right now, so this card cannot be filled. That is on their side, not yours: try again later.",
+  "areas.down.short": "the publisher's service is down right now",
+  "areas.unsaved": "This map has not been saved to the site yet.",
+  "areas.unsaved.short": "not saved yet",
+  "sewer.area_only": "The sewage from here goes to the {area} treatment area. Where its plant is, and how far, will show again once VMM's service answers.",
+  "areas.down.partial": "Only part of this card: {publisher}'s main map service is not answering right now. That is on their side; the rest comes back when it answers."
 }

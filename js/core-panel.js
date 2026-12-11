@@ -253,7 +253,22 @@ async function drill(lat, lon, { pan = false } = {}) {
       lookupLink(cfg.source, lat, lon)]);
     found[cfg.id] = (async () => {
       if (cfg.kind === 'areas') {
-        try { await loadAreas(cfg); } catch { if (alive()) c.fail('This map is not saved yet.', lookupLink(cfg.source, lat, lon)); return; }
+        try { await loadAreas(cfg); } catch {
+          if (!alive()) return;
+          // Areas asked live (cfg.loadAreas) fail when the publisher's service is down; a saved file
+          // (cfg.areasUrl) fails when it has not been written yet. Say which, in plain words.
+          const publisher = SOURCES[cfg.source]?.publisher || SOURCES[cfg.source]?.title || '';
+          const why = cfg.loadAreas ? t('areas.down', { publisher }) : t('areas.unsaved');
+          // A simpler answer from another of the publisher's services, when the city gives one (cfg.fallbackInfo).
+          if (cfg.fallbackInfo) {
+            const res = await featureInfo(cfg.fallbackInfo.url, cfg.fallbackInfo.layer, lat, lon, 15, ['text/html']).catch(() => null);
+            if (!alive()) return;
+            const f = res?.features?.[0];
+            if (f) return c.set(`${cfg.fallbackInfo.render(f, { t, esc })}<p class="muted">${esc(t('areas.down.partial', { publisher }))}</p>${cfg.explain ? `<p class="explain">${esc(cfg.explain)}</p>` : ''}`);
+          }
+          c.fail(why, lookupLink(cfg.source, lat, lon));
+          return;
+        }
         if (!alive()) return;
         const here = (cfg.areas || []).filter((a) => a.polygons.some((p) => inPolygon(lat, lon, p)));
         const body = here.length

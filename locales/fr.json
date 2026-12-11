@@ -849,5 +849,11 @@
   "gt.sugg.metro": "Métro vers « {place} »",
   "gt.sugg.any": "Aller à « {place} »",
   "gt.sugg.hint": "Trajets depuis votre position, marche jusqu'à l'arrêt comprise",
-  "reading.line": "{layer} : la ligne pointillée relie votre endroit à ce point ({area})"
+  "reading.line": "{layer} : la ligne pointillée relie votre endroit à ce point ({area})",
+  "areas.down": "Le service cartographique de {publisher} ne répond pas pour l'instant, cette carte ne peut donc pas être remplie. Le problème vient de leur côté : réessayez plus tard.",
+  "areas.down.short": "le service de l'éditeur est en panne",
+  "areas.unsaved": "Cette carte n'a pas encore été enregistrée sur le site.",
+  "areas.unsaved.short": "pas encore enregistrée",
+  "sewer.area_only": "Les eaux usées d'ici vont vers la zone d'épuration {area}. L'emplacement de la station et sa distance réapparaîtront quand le service de la VMM répondra.",
+  "areas.down.partial": "Une partie seulement de cette carte : le service principal de {publisher} ne répond pas pour l'instant. Le problème vient de leur côté ; le reste reviendra dès qu'il répondra."
 }
