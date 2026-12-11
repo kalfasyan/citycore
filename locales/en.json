@@ -848,5 +848,6 @@
   "gt.sugg.train": "Train to “{place}”",
   "gt.sugg.metro": "Metro to “{place}”",
   "gt.sugg.any": "Getting to “{place}”",
-  "gt.sugg.hint": "Ways there from where you are, walking to the stop included"
+  "gt.sugg.hint": "Ways there from where you are, walking to the stop included",
+  "reading.line": "{layer}: the dashed line joins your spot to this point ({area})"
 }

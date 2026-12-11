@@ -848,5 +848,6 @@
   "gt.sugg.train": "Trein naar “{place}”",
   "gt.sugg.metro": "Metro naar “{place}”",
   "gt.sugg.any": "Naar “{place}”",
-  "gt.sugg.hint": "Routes vanaf waar je bent, de wandeling naar de halte inbegrepen"
+  "gt.sugg.hint": "Routes vanaf waar je bent, de wandeling naar de halte inbegrepen",
+  "reading.line": "{layer}: de stippellijn verbindt je plek met dit punt ({area})"
 }

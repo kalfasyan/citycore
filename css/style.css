@@ -1629,3 +1629,5 @@ button.sb-row:hover { background: var(--quiet-hover); }
 @media (max-width: 760px) {
   #getthere { left: var(--gap); right: var(--gap); width: auto; top: auto; bottom: calc(var(--gap) + env(safe-area-inset-bottom)); max-height: 58vh; }
 }
+/* The point a reading names (the treatment plant), drawn at the end of its dashed line from the spot. */
+.ta-read span { display: block; }
