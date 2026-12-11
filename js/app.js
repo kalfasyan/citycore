@@ -14,7 +14,9 @@ const one = (s) => s.replace(/(ch|sh)es$/, '$1').replace(/ies$/, 'y').replace(/(
 const state = parseHash(location.hash);
 readPrefsHash(state.weights); // weights shared in a link (#w=...) count for this visit
 function writeHash() {
-  history.replaceState(null, '', formatHash(state, prefsHash()));
+  // Written in full: on a city's own page (<id>/index.html, <base href="../">) a bare "#..." would
+  // resolve against the base and move the address to the front page (another city).
+  history.replaceState(null, '', location.pathname + location.search + formatHash(state, prefsHash()));
 }
 // ---------- map ----------
 // The city box with `m` degrees around it: how far the map lets you pan.
