@@ -260,8 +260,19 @@ async function drill(lat, lon, { pan = false } = {}) {
           ? here.map((a) => `<p><i class="sw sw-fill" style="--c:${esc(a.color)};--c2:${esc(a.color)};--s:rgba(0,0,0,.25);--o:0.6" aria-hidden="true"></i> <b>${esc(a.label)}</b>${a.info ? `<br>${esc(a.info)}` : ''}</p>${cfg.reading ? cfg.reading(a, [lat, lon], { t, esc, fmt: (n, d) => n.toLocaleString(document.documentElement.lang || 'en', { minimumFractionDigits: d, maximumFractionDigits: d }) }) : ''}`).join('')
           : `<p class="muted">${esc((cfg.noneKey && t(cfg.noneKey)) || cfg.none || 'Nothing mapped at this spot.')}</p>`;
         if (cfg.reading) {
-          // A thin dashed line from the spot to each point the reading names, taken off with the spot.
-          for (const a of here) for (const p of a.points || []) L.polyline([[lat, lon], [p.lat, p.lon]], { interactive: false, color: a.stroke || a.color, weight: 2, opacity: 0.9, dashArray: '4 6' }).addTo(readLines);
+          // A thin dashed line from the spot to each point the reading names (for sewage: the treatment
+          // plant), taken off with the spot. The point is drawn and named at the line's end, so the line
+          // never points at nothing when the layer itself is off; the line says what it is on hover.
+          for (const a of here) for (const p of a.points || []) {
+            const name = cfg.pointName ? cfg.pointName(p, t) : p.name || '';
+            const tip = `<b>${esc(name)}</b><br><small>${esc(t('reading.line', { layer: tn(cfg.name), area: a.label }))}</small>`;
+            L.polyline([[lat, lon], [p.lat, p.lon]], { color: a.stroke || a.color, weight: 2, opacity: 0.9, dashArray: '4 6' }).bindTooltip(tip, { sticky: true }).addTo(readLines);
+            L.polyline([[lat, lon], [p.lat, p.lon]], { color: '#000', weight: 12, opacity: 0 }).bindTooltip(tip, { sticky: true }).addTo(readLines); // easier to hover
+            L.marker([p.lat, p.lon], {
+              keyboard: false, zIndexOffset: 400,
+              icon: L.divIcon({ className: 'ta-plant ta-read', html: `${cfg.pointIcon || '📍'}<span>${esc(name)}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] }),
+            }).bindTooltip(tip).addTo(readLines);
+          }
         }
         return c.set(body + (cfg.explain ? `<p class="explain">${esc(cfg.explain)}</p>` : ''));
       }

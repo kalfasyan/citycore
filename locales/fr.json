@@ -848,5 +848,6 @@
   "gt.sugg.train": "Train vers « {place} »",
   "gt.sugg.metro": "Métro vers « {place} »",
   "gt.sugg.any": "Aller à « {place} »",
-  "gt.sugg.hint": "Trajets depuis votre position, marche jusqu'à l'arrêt comprise"
+  "gt.sugg.hint": "Trajets depuis votre position, marche jusqu'à l'arrêt comprise",
+  "reading.line": "{layer} : la ligne pointillée relie votre endroit à ce point ({area})"
 }
