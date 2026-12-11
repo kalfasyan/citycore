@@ -14,6 +14,7 @@ import { cogLayer, loadLibs, pixelAt } from './satellite-layer.js';
 import { initSatellitePanel } from './satellite-panel.js';
 import { vehiclesLayer } from './vehicles-layer.js';
 import { resolveLayer } from './wms.js';
+import { radarTimeline } from './radar-timeline.js';
 import { BOUNDS as WC_BOUNDS, FILE as WC_FILE_PATH, PALETTE as WC_PALETTE, WORLDCOVER } from './worldcover.js';
 
 let renderLegends, showLegend;
@@ -34,12 +35,16 @@ async function overlayLayer(cfg) {
       const { host, frames } = await radarFrames();
       const f = frames[frames.length - 1];
       if (f) {
-        layer = L.tileLayer(`${host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`, {
+        const tileUrl = (fr) => `${host}${fr.path}/256/{z}/{x}/{y}/2/1_1.png`;
+        const opts = {
           opacity: cfg.opacity, maxNativeZoom: 7, maxZoom: 21, attribution: 'Radar: RainViewer',
           crossOrigin: 'anonymous', // so the tiles can be read to tell "no rain" from "not working"
-        });
-        layer._label = new Date(f.time * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: CITY.timezone });
-        watchRain(cfg, layer);
+        };
+        const latest = L.tileLayer(tileUrl(f), opts);
+        latest._label = new Date(f.time * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: CITY.timezone });
+        watchRain(cfg, latest);
+        // The last two hours, with a slider to drag through them or play them (js/radar-timeline.js).
+        layer = radarTimeline({ L, map, cfg, frames, tileUrl, opts, latest, load: async () => (await radarFrames()).frames, timeZone: CITY.timezone });
       }
     } catch { /* handled below */ }
   } else if (cfg.kind === 'sentinel') {

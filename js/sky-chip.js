@@ -15,7 +15,7 @@ import { airQuality, weather } from './data.js';
 import { $, esc } from './dom.js';
 import { t, tn } from './i18n.js';
 import { rate as rateAir, worst as worstAir } from './air.js';
-import { hourOf, rainBars, rainHours, skyKey, skySummary } from '../lib/sky.js';
+import { hourOf, rainChart, rainHours, rainQuarters, skyKey, skySummary } from '../lib/sky.js';
 
 const REFRESH_MS = 15 * 60e3;
 const MOVE_WAIT_MS = 800;
@@ -83,9 +83,13 @@ export function initSkyChip({ drill, showLayer, isBooting }) {
 
   function popHtml(s) {
     const hours = cur.w ? rainHours(cur.w, 12) : [];
+    const quarters = cur.w ? rainQuarters(cur.w, 16) : [];
+    // Close up: the next 4 hours every 15 minutes; then the next 12 hours by the hour.
+    const close = quarters.length ? `<p class="sky-chart-t">${esc(t('sky.chart.quarters'))}</p>${rainChart(quarters, { tickEvery: 4, nowLabel: t('sky.now'), floor: 0.5 })}` : '';
+    const far = hours.length ? `<p class="sky-chart-t">${esc(t('sky.chart.hours'))}</p>${rainChart(hours, { tickEvery: 3, nowLabel: t('sky.now'), height: 32 })}` : '';
     const rain = cur.w ? `<div class="sky-sec"><p class="sky-big">${s.emoji} <b>${s.temp === null ? '–' : `${s.temp} °C`}</b></p>
       <p class="sky-rain" data-state="${esc(s.rain.state)}">${esc(rainWords(s.rain))}</p>
-      ${rainBars(hours)}<div class="sky-axis"><span>${esc(t('sky.now'))}</span><span>${esc(hourOf(hours[hours.length - 1]?.time))}</span></div></div>`
+      ${close}${far}${radar ? `<p class="sky-chart-note muted">${esc(t('sky.chart.radar'))}</p>` : ''}</div>`
       : `<p class="muted">${esc(t('sky.weather.failed'))}</p>`;
     let air = `<p class="muted">${esc(t('sky.air.failed'))}</p>`;
     if (s.air) {
@@ -96,7 +100,7 @@ export function initSkyChip({ drill, showLayer, isBooting }) {
         <ul class="sky-pol">${rows.map((r) => `<li data-level="${esc(r.levelId)}"><span>${esc(t(`air.${r.key}.name`))}</span><i style="--pos:${r.pos}%"></i><b>${Math.round(r.value)}</b></li>`).join('')}</ul></div>`;
     }
     const acts = [
-      radar ? `<button type="button" class="pill" data-sky="radar">🌧️ <span>${esc(t('sky.radar'))}</span></button>` : '',
+      radar ? `<button type="button" class="pill" data-sky="radar">🌧️ <span>${esc(t('sky.radar.play'))}</span></button>` : '',
       airLayer ? `<button type="button" class="pill" data-sky="air">🫁 <span>${esc(t('sky.airmap'))}</span></button>` : '',
       `<button type="button" class="pill" data-sky="drill">⛏️ <span>${esc(t('sky.drill'))}</span></button>`,
     ].join('');

@@ -1,0 +1,1 @@
+- 2026-12-11: Open-Meteo `minutely_15=precipitation` answers for Leuven (15-minute rain, local times). RainViewer weather-maps.json: 13 past radar frames, 10 minutes apart; `nowcast` empty.
