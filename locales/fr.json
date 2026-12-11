@@ -855,5 +855,15 @@
   "areas.unsaved": "Cette carte n'a pas encore été enregistrée sur le site.",
   "areas.unsaved.short": "pas encore enregistrée",
   "sewer.area_only": "Les eaux usées d'ici vont vers la zone d'épuration {area}. L'emplacement de la station et sa distance réapparaîtront quand le service de la VMM répondra.",
-  "areas.down.partial": "Une partie seulement de cette carte : le service principal de {publisher} ne répond pas pour l'instant. Le problème vient de leur côté ; le reste reviendra dès qu'il répondra."
+  "areas.down.partial": "Une partie seulement de cette carte : le service principal de {publisher} ne répond pas pour l'instant. Le problème vient de leur côté ; le reste reviendra dès qu'il répondra.",
+  "sky.chart.quarters": "4 prochaines heures, par quart d'heure",
+  "sky.chart.hours": "12 prochaines heures",
+  "sky.chart.radar": "Prévision. Pour voir où il a plu ces 2 dernières heures, lancez le radar de pluie.",
+  "sky.radar.play": "Lancer le radar de pluie",
+  "radar.tl.aria": "Radar de pluie dans le temps",
+  "radar.tl.play": "Lire les 2 dernières heures",
+  "radar.tl.pause": "Pause",
+  "radar.tl.slider": "Heure de l'image radar",
+  "radar.tl.latest": "{time} · la plus récente (il y a {n} min)",
+  "radar.tl.ago": "{time} · il y a {n} min"
 }

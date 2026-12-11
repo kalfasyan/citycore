@@ -881,7 +881,7 @@ export const TRANSLATIONS = {
     'Flemish base map': 'Vlaamse basisKaart (GRB)',
     'Aerial photo (latest)': 'Luchtfoto (meest recente)',
     // The global layers every city gets
-    'Rain radar (last frame)': 'Regenradar (laatste beeld)',
+    'Rain radar (last 2 hours)': 'Regenradar (laatste 2 uur)',
     'Land cover (satellite, 10 m)': 'Bodembedekking (satelliet, 10 m)',
     'Latest satellite image': 'Nieuwste satellietbeeld',
     // The city's own place kinds (section 4)
@@ -963,7 +963,7 @@ export const TRANSLATIONS = {
     'Flemish base map': 'Carte de base flamande (GRB)',
     'Aerial photo (latest)': 'Photo aérienne (la plus récente)',
     // The global layers every city gets
-    'Rain radar (last frame)': 'Radar de pluie (dernière image)',
+    'Rain radar (last 2 hours)': 'Radar de pluie (2 dernières heures)',
     'Land cover (satellite, 10 m)': 'Occupation du sol (satellite, 10 m)',
     'Latest satellite image': 'Dernière image satellite',
     // The city's own place kinds (section 4)

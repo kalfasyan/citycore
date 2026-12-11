@@ -60,7 +60,7 @@ const GLOBAL_SOURCES = {
   rainviewer: {
     title: 'RainViewer radar mosaic', publisher: 'RainViewer', licence: 'Free API, attribution required',
     url: 'https://www.rainviewer.com/api.html', via: 'Tiles (live)',
-    note: 'Rain radar of the last two hours. A stand-in until a national weather service radar is wired in.',
+    note: 'Rain radar of the last two hours, one picture every 10 minutes (13 frames; its nowcast list was empty when checked 2026-12-11). A stand-in until a national weather service radar is wired in.',
   },
 };
 export const SOURCES = { ...GLOBAL_SOURCES, ...(city.SOURCES || {}) };
@@ -74,7 +74,8 @@ export const BASEMAPS = [
 
 // Overlay layers. `group` matches a stratum id so the panel and the layer list line up.
 const GLOBAL_OVERLAYS = [
-  { id: 'radar', group: 'sky', name: 'Rain radar (last frame)', kind: 'rainviewer', source: 'rainviewer', opacity: 0.6 },
+  { id: 'radar', group: 'sky', name: 'Rain radar (last 2 hours)', kind: 'rainviewer', source: 'rainviewer', opacity: 0.6,
+    explain: 'Where it rains, from weather radar: the latest picture, and a slider to play the last two hours and see the rain move.' },
 
   { id: 'worldcover', group: 'surface', name: 'Land cover (satellite, 10 m)', kind: 'worldcover', source: 'worldcover',
     url: 'https://titiler.terrascope.be/wms', layer: 'esa-worldcover-map-10m-2021-v2_map', opacity: 0.6, query: true, infoFormat: 'text/html',

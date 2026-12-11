@@ -855,5 +855,15 @@
   "areas.unsaved": "Deze kaart is nog niet op de site bewaard.",
   "areas.unsaved.short": "nog niet bewaard",
   "sewer.area_only": "Het afvalwater van hier gaat naar het zuiveringsgebied {area}. Waar de zuivering ligt en hoe ver, verschijnt weer zodra de dienst van VMM antwoordt.",
-  "areas.down.partial": "Maar een deel van deze kaart: de hoofddienst van {publisher} antwoordt nu niet. Dat ligt aan hun kant; de rest komt terug zodra hij antwoordt."
+  "areas.down.partial": "Maar een deel van deze kaart: de hoofddienst van {publisher} antwoordt nu niet. Dat ligt aan hun kant; de rest komt terug zodra hij antwoordt.",
+  "sky.chart.quarters": "Komende 4 uur, per kwartier",
+  "sky.chart.hours": "Komende 12 uur",
+  "sky.chart.radar": "Verwachting. Speel de regenradar af om te zien waar het de voorbije 2 uur regende.",
+  "sky.radar.play": "Regenradar afspelen",
+  "radar.tl.aria": "Regenradar in de tijd",
+  "radar.tl.play": "Speel de laatste 2 uur af",
+  "radar.tl.pause": "Pauze",
+  "radar.tl.slider": "Tijd van het radarbeeld",
+  "radar.tl.latest": "{time} · laatste ({n} min geleden)",
+  "radar.tl.ago": "{time} · {n} min geleden"
 }
