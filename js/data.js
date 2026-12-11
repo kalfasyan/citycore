@@ -79,7 +79,8 @@ export function setSnapshots(on) { useSnapshots = !!on; }
 export async function readSnapshot(name) {
   if (!useSnapshots) return null;
   try {
-    const r = await politeFetch(new URL(snapshotUrl(name), globalThis.location.href).href, {}, 15000);
+    // From the site root (this file sits in js/), also on a city's own page, <id>/index.html.
+    const r = await politeFetch(new URL(`../${snapshotUrl(name)}`, import.meta.url).href, {}, 15000);
     if (!r.ok) return null;
     const j = await r.json();
     const age = Date.now() - Date.parse(j.fetched);

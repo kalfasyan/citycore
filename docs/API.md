@@ -46,7 +46,7 @@ Pages (or from a copy you host):
 
 ```html
 <script type="module">
-  import { query } from 'https://kalfasyan.github.io/citycore/lib/index.js';
+  import { query } from 'https://citycore.dev/lib/index.js';
   const r = await query({ lat: 50.8798, lon: 4.7005 }, { datasets: ['soil', 'zoning'] });
 </script>
 ```

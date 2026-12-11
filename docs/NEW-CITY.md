@@ -52,6 +52,8 @@ cycle routes, plain-words search, weather, rain, air, terrain height, travel-tim
 latest satellite image. (To make Porto what the site shows without `?city=`, set `DEFAULT_CITY` in
 `js/city.js` and run `npm run brand`; see "Running your own copy" in [CONTRIBUTING.md](../CONTRIBUTING.md).)
 
+Your city also gets its own address, `<site>/<id>/` (like [citycore.dev/thessaloniki/](https://citycore.dev/thessaloniki/)): run `npm run brand` once the city folder exists, and commit the `<id>/index.html` it writes. The tests fail until you do.
+
 Everything about your city lives in `cities/porto/` (plus the data files the scripts save under
 `data/`). If you find yourself editing `js/`, `lib/` or `cli/` to make your city work, that is a
 bug in CityCore: please open an issue.

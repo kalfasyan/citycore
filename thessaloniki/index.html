@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <meta name="citycore-city" content="thessaloniki">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Thessaloniki, top to bottom</title>
+  <meta name="description" data-i18n-attr="content:app.description" content="Click any spot in Thessaloniki and drill a core sample of public data: the weather above it, what covers the ground, the rules and risks that apply there, and the nearest playground, toilet or bus stop.">
+  <link rel="canonical" href="https://citycore.dev/thessaloniki/">
+  <meta name="theme-color" content="#fff7ed">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='9' y='2' width='14' height='28' rx='7' fill='%23a16207'/%3E%3Crect x='9' y='2' width='14' height='7' rx='3' fill='%2338bdf8'/%3E%3Crect x='9' y='9' width='14' height='6' fill='%2322c55e'/%3E%3Crect x='9' y='15' width='14' height='5' fill='%23fbbf24'/%3E%3Crect x='9' y='20' width='14' height='5' fill='%233b82f6'/%3E%3C/svg%3E">
+  <script>(function(){var c,d;try{c=localStorage.getItem("citycore.theme")}catch(e){}try{d=matchMedia("(prefers-color-scheme: dark)").matches}catch(e){}document.documentElement.setAttribute("data-theme",c==="dark"||(c!=="light"&&d)?"dark":"light")})()</script>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="map" aria-label="Map of Thessaloniki" data-i18n-attr="aria-label:map.aria"></main>
+
+  <header id="top">
+    <a class="brand" href="thessaloniki/" aria-label="Thessaloniki, top to bottom: start over" data-i18n-attr="aria-label:brand.home">
+      <span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="brand-text">
+        <h1 data-i18n-html="brand.title">Thessaloniki, <em>top to bottom</em></h1>
+        <p data-i18n="brand.tagline">Drill a core sample of public data anywhere in town</p>
+      </span>
+    </a>
+    <form id="search" role="search">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="q" type="search" placeholder="What are you looking for?" aria-label="What are you looking for? A kind of place, such as litter bin or toilet, or an address in Thessaloniki" aria-controls="find" data-i18n-attr="placeholder:search.placeholder;aria-label:search.aria" autocomplete="off" enterkeyhint="search">
+      <span id="search-msg" aria-live="polite"></span>
+      <div id="find" class="panel" hidden aria-live="polite"></div>
+    </form>
+    <nav>
+      <button id="btn-surprise" class="pill pill-hot" type="button" title="Drill a random spot in Thessaloniki" data-i18n-attr="title:nav.surprise.title"><span aria-hidden="true">🎲</span><b data-i18n="nav.surprise">Surprise me</b></button>
+      <button id="btn-trains" class="pill" type="button" title="Train times: from one station to another" data-i18n-attr="title:trains.button.title"><span aria-hidden="true">🚆</span><b data-i18n="trains.button">Trains</b></button>
+      <button id="btn-layers" class="pill" type="button" aria-controls="layers" title="Map layers" data-i18n-attr="title:nav.layers.title"><span aria-hidden="true">🗺️</span><b data-i18n="nav.layers">Layers</b></button>
+      <button id="btn-almanac" class="pill" type="button" title="Where the data comes from" data-i18n-attr="title:nav.sources.title"><span aria-hidden="true">📚</span><b data-i18n="nav.sources">Sources</b></button>
+      <button id="btn-theme" class="pill" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><b></b></button>
+    </nav>
+    <div id="quick" aria-label="Find the nearest" data-i18n-attr="aria-label:quick.aria">
+      <button type="button" data-q="toilet"><span aria-hidden="true">🚻</span> <span data-i18n="quick.toilet">Toilets</span></button>
+      <button type="button" data-q="drinking water"><span aria-hidden="true">🚰</span> <span data-i18n="quick.drinking_water">Water</span></button>
+      <button type="button" data-q="litter bin"><span aria-hidden="true">🗑️</span> <span data-i18n="quick.litter_bin">Bins</span></button>
+      <button type="button" data-q="bench"><span aria-hidden="true">🪑</span> <span data-i18n="quick.bench">Benches</span></button>
+      <button type="button" data-q="playground"><span aria-hidden="true">🛝</span> <span data-i18n="quick.playground">Playgrounds</span></button>
+      <button type="button" data-q="dog park"><span aria-hidden="true">🐕</span> <span data-i18n="quick.dog_park">Dog parks</span></button>
+      <button type="button" data-q="bus stop"><span aria-hidden="true">🚌</span> <span data-i18n="quick.bus_stop">Bus stops</span></button>
+      <button type="button" data-q="aed"><span aria-hidden="true">❤️</span> <span data-i18n="quick.aed">AED</span></button>
+    </div>
+  </header>
+
+  <aside id="layers" class="panel" aria-label="Map layers" data-i18n-attr="aria-label:nav.layers.title">
+    <div class="grip" aria-hidden="true"></div>
+    <div class="panel-title"><h2 data-i18n="nav.layers">Layers</h2><button id="layers-clear" class="clear-btn" type="button" hidden title="Turn off everything on the map" data-i18n-attr="title:clear.title"><span aria-hidden="true">🧹</span> <span data-i18n="clear.all">Turn all off</span></button><button id="layers-close" class="x" type="button" aria-label="Close layers" data-i18n-attr="aria-label:layers.close">×</button></div>
+    <div id="layers-body"></div>
+  </aside>
+
+  <section id="welcome" class="panel" aria-label="Getting started" data-i18n-attr="aria-label:welcome.aria">
+    <div class="welcome-art" aria-hidden="true">
+      <div class="mini-core"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="mini-drill">⛏️</div>
+    </div>
+    <div class="welcome-text">
+      <h2 data-i18n="welcome.title">Pick a spot, any spot.</h2>
+      <p data-i18n="welcome.text">Click the map to see what you can reach in a few minutes on foot, by wheelchair, bike or car, then drill straight down: weather and air above the spot, what covers the ground, what the rules say, floods and groundwater, and the soil under your feet. Switch on map layers and the map key explains every colour.</p>
+      <div class="try" id="try"><span data-i18n="welcome.try">Try</span></div>
+      <p class="welcome-score welcome-new"><span data-i18n="welcome.routes">New: plan walks, hikes and bike rides, with the time, the climb and where every part comes from.</span> <button type="button" class="pill" data-plan>🧭 <span data-i18n="my.draw">Plan a route</span></button></p>
+      <p class="welcome-score"><span data-i18n="welcome.score">The cityScore rates every spot by how close the places you need are, by your own priorities.</span> <button type="button" class="pill" data-prefs>🎯 <span data-i18n="prefs.open">What matters to me</span></button></p>
+    </div>
+    <button id="welcome-close" class="x" type="button" aria-label="Hide this tip" data-i18n-attr="aria-label:welcome.close">×</button>
+  </section>
+
+  <aside id="legends" class="panel" hidden aria-label="Map key: what the colours and symbols mean">
+    <div class="lg-bar">
+      <button id="legends-toggle" class="lg-head" type="button" aria-expanded="true" aria-controls="legends-body">
+        <span class="lg-head-t"><span aria-hidden="true">🗝️</span> <span data-i18n="legend.title">Map key</span> <em id="legends-count"></em></span><i aria-hidden="true"></i>
+      </button>
+      <button id="map-clear" class="clear-btn" type="button" hidden title="Turn off everything on the map" data-i18n-attr="title:clear.title"><span aria-hidden="true">🧹</span> <span data-i18n="clear.button">Clear</span></button>
+    </div>
+    <div id="legends-body"></div>
+  </aside>
+
+  <aside id="core" class="panel" hidden aria-label="Core sample for the selected spot">
+    <div class="grip" id="core-grip" aria-hidden="true"></div>
+    <div class="core-head">
+      <div class="core-title">
+        <p class="kicker"><span data-i18n="core.kicker">Core sample</span> <span id="core-no"></span></p>
+        <h2 id="core-place">This spot</h2>
+        <p id="core-where"></p>
+      </div>
+      <button id="core-score" type="button" hidden></button>
+      <button id="core-close" class="x" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="progress" aria-live="polite"><div class="progress-bar"><i id="progress-fill"></i></div><span id="progress-text"></span></div>
+    <nav id="core-nav" aria-label="Jump to a layer"></nav>
+    <div id="strata"></div>
+    <p id="core-links"></p>
+  </aside>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="almanac">
+    <div class="dlg-head"><div><p class="kicker" data-i18n="almanac.kicker">The almanac</p><h2 data-i18n="nav.sources.title">Where the data comes from</h2></div><button id="almanac-close" class="x" type="button" aria-label="Close">×</button></div>
+    <div id="almanac-body"></div>
+  </dialog>
+
+  <dialog id="report" aria-labelledby="report-title">
+    <div class="dlg-head"><div><p class="kicker" data-i18n="report.kicker">🚩 Spotted a mistake?</p><h2 id="report-title" data-i18n="report.title">Tell us what's off</h2></div><button id="report-close" class="x" type="button" aria-label="Close">×</button></div>
+    <form id="report-form" novalidate>
+      <dl id="report-ctx" class="report-ctx"></dl>
+      <p id="report-check" class="report-check">🔍 Worth a quick check first, in case the mistake is ours: <span></span></p>
+      <fieldset><legend data-i18n="report.what">What's wrong?</legend><div id="report-kinds" class="kinds"></div></fieldset>
+      <label class="field"><span data-i18n="report.should">What should it say?</span>
+        <textarea id="report-details" name="details" rows="3" maxlength="1000" placeholder="For example: this fountain was removed last spring." data-i18n-attr="placeholder:report.example"></textarea></label>
+      <label class="field" id="report-contact-row"><span data-i18n-html="report.email">Your email <em>(optional, only if you'd like an answer)</em></span>
+        <input name="contact" type="email" maxlength="200" autocomplete="email"></label>
+      <p id="report-public" class="report-osm" hidden>💬 Your words are shown to other visitors next to this item. Your email is never shown.</p>
+      <p id="report-osm" class="report-osm" hidden>🗺️ This comes from OpenStreetMap, which anyone can fix. You can also <a target="_blank" rel="noopener">leave a note for OSM mappers</a>.</p>
+      <p class="report-osm privacy-note" id="report-privacy" data-i18n-html="privacy.report_note">🔒 We use your email only to answer you, and delete it after 6 months. <a href="privacy.html" target="_blank" rel="noopener">How we handle your data</a></p>
+      <p id="report-err" class="report-err" aria-live="polite"></p>
+      <div class="report-actions"><button id="report-send" class="pill pill-hot" type="submit" data-i18n="report.send">Send report</button></div>
+    </form>
+    <div id="report-done" class="report-done" hidden><div class="party" aria-hidden="true">🎉</div><p></p><button class="pill" type="button" data-i18n="report.back">Back to the map</button></div>
+  </dialog>
+
+  <dialog id="suggest" aria-labelledby="suggest-title">
+    <div class="dlg-head"><div><p class="kicker" data-i18n="suggest.kicker">➕ Something missing?</p><h2 id="suggest-title" data-i18n="suggest.title">Add a place to the map</h2></div><button id="suggest-close" class="x" type="button" aria-label="Close">×</button></div>
+    <form id="suggest-form" novalidate>
+      <dl id="suggest-ctx" class="report-ctx"></dl>
+      <p class="report-osm" id="suggest-spot-hint" data-i18n="suggest.spot_hint">Not quite the right spot? Close this, click the exact spot on the map and press ➕ again.</p>
+      <label class="field"><span data-i18n="suggest.category">What kind of place?</span>
+        <select name="category" id="suggest-category" required></select></label>
+      <div id="suggest-found" class="found" hidden aria-live="polite"></div>
+      <label class="field"><span data-i18n="suggest.name">Name</span>
+        <input name="name" maxlength="120" required autocomplete="off" placeholder="For example: Water fountain by the church" data-i18n-attr="placeholder:suggest.name_example"></label>
+      <label class="field" id="suggest-other-row" hidden><span data-i18n="suggest.other">In a word or two</span>
+        <input name="other" maxlength="120" autocomplete="off"></label>
+      <label class="field-check" id="suggest-closed-row" hidden><input type="checkbox" name="closed"> <span data-i18n="suggest.edit.closed">It has closed for good</span></label>
+      <label class="field"><span id="suggest-details-label" data-i18n-html="suggest.details">Anything worth knowing? <em>(optional)</em></span>
+        <textarea name="details" rows="3" maxlength="1000" placeholder="For example: free, open in summer, wheelchair accessible." data-i18n-attr="placeholder:suggest.details_example"></textarea></label>
+      <div class="field hours-ed" id="suggest-hours" role="group" aria-labelledby="suggest-hours-label">
+        <span id="suggest-hours-label" data-i18n-html="suggest.hours">Opening hours <em>(optional)</em></span>
+        <label class="h-know"><input type="checkbox" class="h-on"> <span data-i18n="suggest.hours_know">I know when it is open</span></label>
+        <div class="h-body" hidden>
+          <div class="h-rows">
+            <div class="h-grid"></div>
+            <div class="h-tools">
+              <button type="button" class="chipbtn" data-copy="weekdays" data-i18n="suggest.hours_copy_weekdays">Monday's hours for all weekdays</button>
+              <button type="button" class="chipbtn" data-copy="weekend" data-i18n="suggest.hours_copy_weekend">Saturday's hours for Sunday</button>
+              <button type="button" class="chipbtn" data-copy="all" data-i18n="suggest.hours_copy_all">Monday's hours for every day</button>
+              <button type="button" class="chipbtn" data-copy="247" data-i18n="suggest.hours_247">Open day and night</button>
+            </div>
+            <p class="h-out"><span data-i18n="suggest.hours_preview">Sent as</span> <code>…</code> <button type="button" class="linkbtn" data-mode="text" data-i18n="suggest.hours_type">Type it instead</button></p>
+          </div>
+          <div class="h-text" hidden>
+            <input name="hours" maxlength="200" autocomplete="off" placeholder="Mo-Fr 09:00-18:00; Sa 10:00-14:00; PH off" data-i18n-attr="placeholder:suggest.hours_example" aria-labelledby="suggest-hours-label">
+            <p class="h-out"><span data-i18n="suggest.hours_text_hint">In OpenStreetMap style.</span> <button type="button" class="linkbtn" data-mode="rows" data-i18n="suggest.hours_rows">Back to day by day</button></p>
+          </div>
+        </div>
+      </div>
+      <label class="field"><span data-i18n-html="suggest.website">Website <em>(optional)</em></span>
+        <input name="website" type="url" maxlength="300" autocomplete="off" inputmode="url"></label>
+      <label class="field" id="suggest-contact-row"><span data-i18n-html="suggest.email">Your email <em>(so we can ask you about the place)</em></span>
+        <input name="contact" type="email" maxlength="200" autocomplete="email" required></label>
+      <label class="hp" aria-hidden="true">Leave this empty <input name="hp" tabindex="-1" autocomplete="off"></label>
+      <p class="report-osm" id="suggest-send-note" data-i18n="suggest.review_note">👀 Someone checks every place before it shows on the map. Your email is never shown.</p>
+      <p class="report-osm privacy-note" id="suggest-privacy" data-i18n-html="privacy.suggest_note">🔒 We use your email only to ask about this place, and delete it 90 days after we review it. <a href="privacy.html" target="_blank" rel="noopener">How we handle your data</a></p>
+      <p id="suggest-err" class="report-err" aria-live="polite"></p>
+      <div class="report-actions"><button id="suggest-send" class="pill pill-hot" type="submit" data-i18n="suggest.send">Send for review</button></div>
+    </form>
+    <div id="suggest-done" class="report-done" hidden><div class="party" aria-hidden="true">🎉</div><p></p><button class="pill" type="button" data-i18n="report.back">Back to the map</button></div>
+  </dialog>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

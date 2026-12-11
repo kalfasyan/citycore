@@ -34,16 +34,17 @@ test('a fresh saved copy is used and Overpass is not asked', async () => {
   const out = await loadBusinesses(drink);
   assert.deepEqual(out.map((p) => p.name), ['Saved café']);
   assert.equal(calls.overpass, 0);
-  assert.equal(calls.snap[0], `https://example.org/map/data/osm/${CITY.id}/biz_drink.json`);
+  // From the site root (js/data.js's folder, up one), so also right on a city's own page, <id>/index.html.
+  assert.equal(calls.snap[0], new URL(`../data/osm/${CITY.id}/biz_drink.json`, new URL('../js/data.js', import.meta.url)).href);
   assert.equal(OSM_DATES.biz_drink.slice(0, 10), days(3).slice(0, 10));
   globalThis.fetch = realFetch;
 });
 
 test('a copy older than the limit is ignored, and Overpass is asked live', async () => {
   setSnapshots(true);
-  globalThis.location = { href: 'https://old.example.org/' }; // politeFetch remembers the last host's answers
-  const calls = fakeNet({ biz_drink: { fetched: days(SNAPSHOT_MAX_DAYS + 1), data: [] } });
-  assert.equal(await readSnapshot('biz_drink'), null);
+  // Another file than the test above: politeFetch keeps answers for a while, by address.
+  const calls = fakeNet({ biz_drink_old: { fetched: days(SNAPSHOT_MAX_DAYS + 1), data: [] } });
+  assert.equal(await readSnapshot('biz_drink_old'), null);
   const out = await loadBusinesses({ ...drink, id: 'biz_drink_old' });
   assert.deepEqual(out.map((p) => p.name), ['Live bar']);
   assert.equal(calls.overpass, 1);

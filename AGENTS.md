@@ -45,6 +45,9 @@ Then pick your task:
 
 ## 2. Runbook: add a new city
 
+(Claude Code and other agents that read `.claude/skills/` also find this as the `new-city` skill,
+`.claude/skills/new-city/SKILL.md`: the same runbook, plus the pull request and the report.)
+
 **Inputs:** the city name and its country (ISO code, e.g. `PT`). Nothing else. Ask the human only if
 the name is ambiguous (two municipalities with that name in that country).
 
@@ -199,6 +202,7 @@ Only with a source you can name. Each is described next to its export in `cities
 ### Step 8. Finish
 
 ```sh
+npm run brand                          # writes <id>/index.html: the city's own address, <site>/<id>/
 npm run check                          # all tests + translations + every city
 CITYCORE_CITY=<id> npm test
 npm run smoke -- <id>
@@ -210,9 +214,9 @@ npm run smoke -- <id>
 - [ ] `npm run check` and `CITYCORE_CITY=<id> npm test` pass
 - [ ] `npm run smoke -- <id>` says `pass`
 - [ ] `cities/<id>/DATA.md` lists each layer with endpoint, licence and check date, and what was searched without result
-- [ ] the commit holds only `cities/<id>/`, `data/osm/<id>/`, new `locales/*.json`, and `data/worldcover-<id>.tif` if made
+- [ ] the commit holds only `cities/<id>/`, `<id>/index.html`, `data/osm/<id>/`, new `locales/*.json`, and `data/worldcover-<id>.tif` if made
 
-Report to the human: the preview link `…/?city=<id>`, the strata filled, the strata searched without
+Report to the human: the preview link `…/?city=<id>` (after merging, the city's own address `…/<id>/`), the strata filled, the strata searched without
 result, and anything you could not verify (for example, no network).
 
 ## 3. Repo map
@@ -368,7 +372,7 @@ CITYCORE_CITY=<id> npm run fetch-osm [-- layer ...]
 CITYCORE_CITY=<id> npm run fetch-feeds
 npm run i18n                               # missing translations
 npm run cities                             # city ids
-npm run brand                              # write DEFAULT_CITY's name into index.html (only after changing it)
+npm run brand                              # write DEFAULT_CITY's name into index.html, and <id>/index.html for every city (after adding a city or changing DEFAULT_CITY)
 npm run serve                              # then http://localhost:8765/?city=<id>
 node cli/citycore.js query --lat <lat> --lon <lon> --datasets all
 npm run release:patch                      # (or :minor, :major) start a release; the keeper decides when

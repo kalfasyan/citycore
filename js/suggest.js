@@ -102,7 +102,7 @@ export function openEdit(e) {
 }
 
 // ---------- "Is it one of these?" ----------
-const loadFound = () => (found ||= politeFetch(new URL(`data/overture/${CITY.id}/places.json`, location.href).href, {}, 15000)
+const loadFound = () => (found ||= politeFetch(new URL(`../data/overture/${CITY.id}/places.json`, import.meta.url).href, {}, 15000)
   .then((r) => (r.ok ? r.json() : null)).catch(() => null));
 
 async function showFound(cat) {

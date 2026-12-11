@@ -28,7 +28,7 @@ export function initUnverified(c) { reportBtn = c.reportBtn; }
 
 // The copy, settled against visitors' approved places and edits (loaded at most once, in parallel).
 const load = () => (file ||= Promise.all([
-  politeFetch(new URL(`data/overture/${CITY.id}/places.json`, location.href).href, {}, 15000).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  politeFetch(new URL(`../data/overture/${CITY.id}/places.json`, import.meta.url).href, {}, 15000).then((r) => (r.ok ? r.json() : null)).catch(() => null),
   visitorPlaces(), editsReady(),
 ]).then(([j, visitor]) => ({
   release: j?.release || '',
