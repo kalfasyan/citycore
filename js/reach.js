@@ -340,7 +340,7 @@ function reachNoteHtml() {
 }
 function syncReachControls() {
   const box = $('#st-nearby .reach');
-  if (!box) return;
+  if (!box || !state.point) return; // a closed core sample keeps its panel, hidden, with no spot to describe
   box.outerHTML = reachControlsHtml();
   $('#st-nearby .reach-note').innerHTML = reachNoteHtml();
 }

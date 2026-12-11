@@ -486,10 +486,10 @@ export const OVERLAYS = [
     url: `${VL}/VMM/wms`, layer: 'Rioolpunt', opacity: 0.9, query: true, radius: 15, minZoom: 13, infoFormat: 'text/html',
     fields: ['LBLTYPE', 'LBLSTATUS', 'NAAMBEHEER', 'NAAMZVG'],
     explain: 'Points on the sewer network, such as inspection chambers where the pipes can be reached, and places where water leaves the network.' },
-  { id: 'sewerplants', group: 'underground', name: 'Sewage plants', kind: 'wms', source: 'vmm_sewer',
+  { id: 'sewerplants', group: 'underground', name: 'Sewer installations', kind: 'wms', source: 'vmm_sewer',
     url: `${VL}/VMM/wms`, layer: 'Rioolinsta', opacity: 0.9, query: true, radius: 15, infoFormat: 'text/html',
     fields: ['NAAMINSTAL', 'LBLTYPE', 'NAAMBEHEER', 'NAAMZVG'],
-    explain: 'Installations on the sewer network, such as the plants that clean sewage before it goes back to a stream.' },
+    explain: 'Installations on the sewer network: pumping stations, overflows, storage basins, and the plants that clean sewage before it goes back to a stream.' },
   // Drawn by the app from VMM's OGC API (the WMS draws these areas in a pale mint that is practically
   // invisible): the areas over the city (Zuivergeb), the treatment plants (Rioolinsta, CQL2 filter
   // TYPEINSTAL='wzIn') joined to their area by CODEZVG. See lib/treatment-areas.js and DATA.md.
@@ -825,7 +825,7 @@ export const TRANSLATIONS = {
     'Soil map': 'Bodemkaart',
     'Sewer pipes': 'Rioolleidingen',
     'Sewer key points': 'Rioolpunten',
-    'Sewage plants': 'Zuiveringsinstallaties',
+    'Sewer installations': 'Rioolinstallaties',
     'Sewage treatment areas': 'Zuiveringsgebieden',
     'Public forests and nature reserves': 'Publieke bossen en natuurgebieden',
     'Free-roam and play zones in woods': 'Vrij toegankelijke zones en speelzones in het bos',
@@ -902,7 +902,7 @@ export const TRANSLATIONS = {
     'Soil map': 'Carte des sols',
     'Sewer pipes': 'Conduites d\'égout',
     'Sewer key points': 'Points clés des égouts',
-    'Sewage plants': 'Installations d\'épuration',
+    'Sewer installations': 'Installations d\'égouttage',
     'Sewage treatment areas': 'Zones d\'épuration',
     'Public forests and nature reserves': 'Forêts publiques et réserves naturelles',
     'Free-roam and play zones in woods': 'Zones de libre parcours et aires de jeu en forêt',
