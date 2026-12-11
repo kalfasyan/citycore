@@ -34,6 +34,7 @@ import { SITE } from './site.js';
 import { initSkyChip } from './sky-chip.js';
 import { initStationBoard, setTrainPlanner } from './station-board.js';
 import { initJourneys } from './journeys.js';
+import { initGetThere } from './get-there.js';
 import { initSuggest } from './suggest.js';
 import { initTripMap } from './trip-map.js';
 import { initUnverified } from './unverified.js';
@@ -165,6 +166,7 @@ singleTap(map, (e) => {
   // sheet, like tapping outside any other sheet, instead of drilling a spot by accident.
   if (isPhone() && document.body.classList.contains('drawer-open')) return setDrawer(false);
   if (onMapTap(e.latlng)) return; // drawing a route (js/myroutes.js)
+  if (getThere?.mapPick(e.latlng)) return; // "Tap the map" for where a trip starts (js/get-there.js)
   drill(e.latlng.lat, e.latlng.lng);
   find?.mapPicked?.(); // a "click the map" answer to the search's where-are-you prompt (js/find.js)
 });
@@ -181,6 +183,11 @@ function showLayer(id) {
   const input = document.querySelector(`#layers-body input[value="${id}"]`);
   if (input && !input.checked) { input.checked = true; input.dispatchEvent(new Event('change', { bubbles: true })); }
 }
+// ---------- "bus to <address>": door-to-door ways from the visitor (js/get-there.js) ----------
+const getThere = initGetThere({
+  L, map, trips, getPoint: () => state.point,
+  myFix: () => locate.fix(), sawFix: (coords) => locate.saw(coords),
+});
 // ---------- search: "What are you looking for?" (js/find.js), else an address via Nominatim ----------
 find = initFind({
   map, placesReady, routesReady, walkLabel: travelLabel, travelMode: () => state.reach.profile.id,
@@ -188,6 +195,7 @@ find = initFind({
   drill: (lat, lon, opts) => drill(lat, lon, opts),
   myFix: () => locate.fix(), sawFix: (coords) => locate.saw(coords),
   showLayer,
+  getThere: (q) => getThere.open(q),
   changed: () => renderLegends(),
 });
 // ---------- surprise me: drill a random spot ----------

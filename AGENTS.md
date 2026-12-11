@@ -247,6 +247,8 @@ js/vehicles-layer.js:    "Buses and trains, moving" (overlay kind 'vehicles'): e
 lib/vehicles.js:         Where each vehicle probably is now, from Transitous's trip segments (an estimate from stop times, not GPS).
 js/journeys.js:          "Train times": journeys between two stations (leave now, at, or arrive by), each train's stops,
                          platforms, delays, how busy and its carriages; parsers in lib/journeys.js. TRANSIT.trains orders the providers.
+js/get-there.js:         "Bus to <address>" in the search box (lib/trip-query.js reads the words): door-to-door ways from the visitor,
+                         walks to and from the stops included (Transitous plan), drawn on the map.
 js/sky-chip.js:          The weather and air chip in the header and its popover (?sky opens it); words and warnings in lib/sky.js.
 js/wms.js:               WMS GetCapabilities / GetFeatureInfo.
 js/find.js:              The search box: kinds of place, streets (suggested while typing), addresses (Nominatim).

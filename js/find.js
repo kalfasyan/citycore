@@ -10,6 +10,7 @@
 // for them, one query at a time, and kept for a day. Suggestions while typing are local too
 // (Nominatim forbids autocomplete), so the address search still runs only on Enter.
 import { PLACES, ROUTES, OVERLAYS, CITY, SEARCH_WORDS } from './config.js';
+import { parseTripQuery } from '../lib/trip-query.js';
 import { searchStopWords } from './stopwords.js';
 import { foldText } from './text.js';
 import { loadNear, placeSelectors, bundledPoints, distance, loadStreets } from './data.js';
@@ -482,6 +483,16 @@ export function initFind(ctx) {
     box.dataset.mode = 'results';
   }
 
+  // "bus to <address>": the door-to-door panel takes it from here (js/get-there.js).
+  function goThere(trip) {
+    ++seq;
+    stopAsking();
+    clear();
+    say('');
+    input.blur();
+    ctx.getThere(trip);
+  }
+
   // Address or place-name search (OpenStreetMap Nominatim, only on Enter or a click, never while
   // typing). One answer: straight there. Several (two "Kerkstraat"s, a name in two villages): a
   // short list to pick from.
@@ -527,16 +538,20 @@ export function initFind(ctx) {
   function showSuggestions() {
     const text = input.value.trim();
     const { ks, ss, first, number } = suggestions(text);
-    if (!ks.length && !ss.length) { if (box.dataset.mode === 'suggest') close(); return; }
+    if (!ks.length && !ss.length && !(ctx.getThere && parseTripQuery(text))) { if (box.dataset.mode === 'suggest') close(); return; }
     box.dataset.mode = 'suggest';
     box._streets = ss;
     const kRows = ks.map((k) => `<li><button type="button" role="option" data-kind="${esc(k.kind)}:${esc(k.id)}">
         <span class="find-emo" style="--c:${k.color || '#ea580c'}">${k.icon}</span><span>${k.kind === 'layer' ? `Show the ${esc(k.name)} layer` : `Nearest ${esc(tn(k.name).toLowerCase())}`}</span></button></li>`);
     const sRows = ss.map((st, i) => `<li><button type="button" role="option" data-street="${i}">
         <span class="find-emo" style="--c:${STREET.color}">${STREET.icon}</span><span>${esc(st.name)}<small>${esc(st.area ? t('search.street_in', { area: st.area }) : t('search.street'))}</small></span></button></li>`);
+    // "bus to <address>": the way there comes first (js/get-there.js).
+    const trip = ctx.getThere && parseTripQuery(text);
+    const tRow = trip ? `<li><button type="button" data-trip="1"><span class="find-emo">${{ bus: '🚌', tram: '🚋', train: '🚆', metro: '🚇' }[trip.mode] || '🚏'}</span><span>${esc(t(`gt.sugg.${trip.mode}`, { place: trip.place }))}<small>${esc(t('gt.sugg.hint'))}</small></span></button></li>` : '';
     const aRow = `<li><button type="button" data-address="1"><span class="find-emo">${number ? '📍' : '🔎'}</span><span>${esc(t('search.address_row', { q: text }))}</span></button></li>`;
     // With a house number the address itself is what the visitor wants: offer it first.
-    const rows = first === 'address' ? [aRow, ...sRows, ...kRows] : first === 'street' ? [...sRows, ...kRows, aRow] : [...kRows, ...sRows, aRow];
+    let rows = first === 'address' ? [aRow, ...sRows, ...kRows] : first === 'street' ? [...sRows, ...kRows, aRow] : [...kRows, ...sRows, aRow];
+    if (tRow) rows = [tRow, ...rows];
     open(`<ul class="find-sugg" role="listbox">${rows.join('')}</ul>`);
     box.querySelector('.find-sugg button')?.classList.add('on');
   }
@@ -562,6 +577,8 @@ export function initFind(ctx) {
     // A highlighted suggestion the visitor moved to with the arrow keys wins.
     const on = box.dataset.mode === 'suggest' && !box.hidden ? box.querySelector('.find-sugg button.on') : null;
     box.dataset.mode = '';
+    const trip = ctx.getThere && parseTripQuery(q);
+    if (trip && (!on || on.dataset.trip || on === box.querySelector('.find-sugg button'))) return goThere(trip);
     if (on && on !== box.querySelector('.find-sugg button')) {
       if (on.dataset.address) return findAddress(q);
       if (on.dataset.street) return showStreet(box._streets[+on.dataset.street]);
@@ -598,6 +615,7 @@ export function initFind(ctx) {
     }
     if (b.dataset.kind) { box.dataset.mode = ''; input.value = kindOf(b.dataset.kind).words[0] || kindOf(b.dataset.kind).name; return findKind(kindOf(b.dataset.kind)); }
     if (b.dataset.address) { box.dataset.mode = ''; return findAddress(input.value.trim()); }
+    if (b.dataset.trip) { box.dataset.mode = ''; const trip = parseTripQuery(input.value.trim()); if (trip) goThere(trip); return; }
     if (b.dataset.street) {
       const st = box._streets?.[+b.dataset.street];
       box.dataset.mode = '';
