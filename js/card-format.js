@@ -82,6 +82,15 @@ export function propsHtml(feats, cfg) {
     const v = Object.values(feats[0] || {}).map(Number).find((n) => WORLDCOVER[n]);
     if (v) return `<p class="big">${WORLDCOVER_EMOJI[v] || ''} ${WORLDCOVER[v]}</p>`;
   }
+  // One number per spot (a raster layer's pixel): `value` = { field, unit, digits, of } words it,
+  // e.g. "26.4 µg/m³", or "4 on a scale of 1 to 10" with `of`.
+  if (cfg.value) {
+    const v = Number(feats[0]?.[cfg.value.field]);
+    if (Number.isFinite(v)) {
+      const n = v.toLocaleString(globalThis.document?.documentElement?.lang || 'en', { maximumFractionDigits: cfg.value.digits ?? 1 });
+      return `<p class="big">${esc(n)}${cfg.value.unit ? ` <small>${esc(cfg.value.unit)}</small>` : ''}</p>${cfg.value.of ? `<p class="muted">${esc(cfg.value.of)}</p>` : ''}`;
+    }
+  }
   if (cfg.classes) {
     // Coded values with a legend in config: show the class, worst first.
     const codes = feats.map((f) => Number(f[cfg.classes.field])).filter((n) => cfg.classes.values[n]);

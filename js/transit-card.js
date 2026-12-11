@@ -144,7 +144,7 @@ function wireTrips(el, rows, trips, alive) {
     if (Date.now() - cur.since > REFRESH_LIMIT) { clearInterval(cur.timer); cur.timer = null; return; } // the panel stays, the times are no longer renewed
     cur.last = Date.now();
     try {
-      const route = await tripRoute(cur.dep.tripId, { fresh: true });
+      const route = await tripRoute(cur.dep.tripId, { fresh: true, lang });
       if (my !== seq || live !== cur || !alive()) return;
       cur.route = route;
       cur.idx = stopIndex(route, cur.stop, cur.dep.scheduled);
@@ -192,7 +192,7 @@ function wireTrips(el, rows, trips, alive) {
     p.hidden = false;
     p.innerHTML = `<p class="muted" role="status">${esc(t('trip.loading'))}</p>`;
     try {
-      const route = await tripRoute(dep.tripId);
+      const route = await tripRoute(dep.tripId, { lang });
       if (my !== seq || !alive()) return;
       const idx = stopIndex(route, stop, dep.scheduled);
       p.innerHTML = tripPanel(route, dep, idx);

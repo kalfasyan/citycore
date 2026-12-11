@@ -14,6 +14,11 @@ import { MODES, stationBoard, stopIndex, tripRoute } from './transit.js';
 
 let trips = null; // js/trip-map.js, set by initStationBoard
 let theMap = null;
+let planner = null; // js/journeys.js, set by setTrainPlanner: opens "Train times"
+/** Lets boards open "Train times" (a trip from or to a station, a train's details). */
+export function setTrainPlanner(p) { planner = p; }
+/** The function that opens "Train times", or null (no train providers). */
+export const trainPlanner = () => planner;
 const SHOWN = 8;
 
 /** The board's frame, filled when its popup opens. `rail` for a train station. */
@@ -25,6 +30,7 @@ export function boardHtml({ lat, lon, name = '', rail = false }) {
       <button type="button" role="tab" data-sb="arr" aria-selected="false">${esc(t('board.arr'))}</button>
     </div>
     <div class="sb-body" role="tabpanel" aria-live="polite"><p class="muted">${esc(t('board.loading'))}</p></div>
+    ${rail && TRANSIT.trains?.length ? `<p class="sb-plan"><button type="button" class="pill" data-plan="from">🚆 ${esc(t('board.from.here'))}</button><button type="button" class="pill" data-plan="to">🏁 ${esc(t('board.to.here'))}</button></p>` : ''}
   </div>`;
 }
 
@@ -39,9 +45,11 @@ export function boardRow(d, { arrivals = false, now = Date.now() } = {}) {
     <span class="tx-head">${esc(place)}${d.track ? ` <small class="muted">· ${esc(t('transit.track', { n: d.track }))}</small>` : ''}</span>
     <span class="tx-time">${live}${esc(departureTime(d, now))}${late}</span>`;
   const label = t('board.show', { line: d.line });
+  // A ride with a trip id draws its route; a Belgian train from iRail opens its details in "Train times".
   return `<li${d.cancelled ? ' class="tx-off"' : ''}>${d.tripId
     ? `<button type="button" class="tx-row sb-row" data-trip="${esc(d.tripId)}" data-mode="${esc(d.mode)}" data-line="${esc(d.line)}" data-to="${esc(d.to || (arrivals ? '' : d.headsign))}" data-at="${esc(d.scheduled)}" aria-label="${esc(label)}">${cells}</button>`
-    : `<div class="tx-row">${cells}</div>`}</li>`;
+    : d.vehicle ? `<button type="button" class="tx-row sb-row" data-vehicle="${esc(d.vehicle)}" data-at="${esc(d.scheduled)}" aria-label="${esc(t('board.train', { line: d.line }))}">${cells}</button>`
+      : `<div class="tx-row">${cells}</div>`}</li>`;
 }
 
 async function fill(sb, arrivals, popup) {
@@ -52,7 +60,7 @@ async function fill(sb, arrivals, popup) {
   body.innerHTML = `<p class="muted">${esc(t('board.loading'))}</p>`;
   const q = { lat: +sb.dataset.lat, lon: +sb.dataset.lon, rail: sb.dataset.rail === '1', arrivals };
   try {
-    const ans = await stationBoard(q, { providers: TRANSIT.providers, lang, n: SHOWN });
+    const ans = await stationBoard(q, { providers: q.rail ? TRANSIT.trains : TRANSIT.providers, lang, n: SHOWN });
     if (sb.dataset.req !== my) return;
     const src = SOURCES[ans.source]?.title;
     const foot = `<p class="sb-foot muted">${src ? esc(t('board.via', { source: src })) : ''}${ans.check ? ` · <a href="${esc(ans.check)}" target="_blank" rel="noopener">${esc(t('transit.raw'))} ↗</a>` : ''}</p>`;
@@ -73,7 +81,7 @@ async function fill(sb, arrivals, popup) {
 export async function showTrip(ride, here = null) {
   if (!trips || !ride.tripId) return false;
   try {
-    const route = await tripRoute(ride.tripId);
+    const route = await tripRoute(ride.tripId, { lang });
     const idx = here ? stopIndex(route, here, ride.at) : -1;
     const dep = { mode: ride.mode, line: ride.line || route.line, to: ride.to || route.stops[route.stops.length - 1]?.name || '', headsign: route.headsign, tripId: ride.tripId };
     theMap?.closePopup();
@@ -114,7 +122,16 @@ export function initStationBoard({ map, trips: tm }) {
   async function onClick(e) {
     // Handled here, so not a tap on the map: Leaflet 1.9 tells popup clicks from map taps by walking up
     // from the target, and showing a trip closes the popup (detaching the target) before it looks.
-    if (e.target.closest('[data-sb], [data-trip]')) e.stopPropagation();
+    if (e.target.closest('[data-sb], [data-trip], [data-vehicle], [data-plan]')) e.stopPropagation();
+    const plan = e.target.closest('[data-plan]');
+    const veh = e.target.closest('[data-vehicle]');
+    if ((plan || veh) && planner) {
+      const sb = (plan || veh).closest('.sb');
+      const here = { name: sb.dataset.name, lat: +sb.dataset.lat, lon: +sb.dataset.lon };
+      if (veh) planner({ train: veh.dataset.vehicle, when: Date.parse(veh.dataset.at) || Date.now() });
+      else planner(plan.dataset.plan === 'from' ? { from: here } : { to: here });
+      return;
+    }
     const tab = e.target.closest('[data-sb]');
     if (tab) {
       const sb = tab.closest('.sb');
