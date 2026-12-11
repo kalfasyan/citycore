@@ -115,8 +115,22 @@ export function initSkyChip({ drill, showLayer, isBooting }) {
     pop.hidden = !on;
     btn.setAttribute('aria-expanded', String(on));
     document.body.classList.toggle('sky-open', on);
-    if (on) { pop.innerHTML = popHtml(skySummary(cur.w, cur.a)); pop.querySelector('[data-sky="close"]')?.focus(); }
+    if (on) { pop.innerHTML = popHtml(skySummary(cur.w, cur.a)); fit(); pop.querySelector('[data-sky="close"]')?.focus(); }
   }
+
+  // Keep the whole popover on screen, just under the chip, so it can scroll to its last line.
+  // Measured rather than guessed: on a phone the header can wrap and the browser's own bars
+  // take part of 100vh.
+  function fit() {
+    if (pop.hidden) return;
+    const gap = 8;
+    const top = Math.round(btn.getBoundingClientRect().bottom + gap);
+    const h = window.visualViewport?.height || window.innerHeight;
+    pop.style.top = `${top}px`;
+    pop.style.maxHeight = `${Math.max(160, h - top - gap)}px`;
+  }
+  window.addEventListener('resize', fit);
+  window.visualViewport?.addEventListener('resize', fit);
 
   btn.addEventListener('click', () => open(pop.hidden));
   pop.addEventListener('click', (e) => {
