@@ -358,11 +358,13 @@ export { TRANSITOUS_MODE };
 // The next departures near a point, from the city's providers in order. Throws only when every
 // provider failed; an answer with no stops means none of them knows a stop within the radius.
 export async function nearbyDepartures({ lat, lon }, { providers = ['transitous'], radius = 400, stops = 3, perStop = 4, lang = 'en' } = {}) {
+  // A name that is not a provider is skipped (npm run check-city flags it); only the real ones count
+  // towards "every provider failed", so a typo never turns an empty answer into an error.
   const errors = [];
   let tried = 0;
   for (const id of providers) {
     const p = PROVIDERS[id];
-    if (!p) { errors.push(`unknown transit provider "${id}"`); continue; }
+    if (!p) continue;
     tried++;
     try {
       const rows = await p.departures({ lat, lon, radius, lang });
