@@ -1,7 +1,7 @@
 // What the visitor is looking at, kept in the address so a link opens the same view:
 //   #p=lat,lon & b=base map & l=layer,layer & t=profile.value & sc=max cloud % & w=score weights
 // Pure functions (no browser globals): js/app.js reads location.hash and writes history.
-import { TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES } from './config.js';
+import { TRAVEL, TRAVEL_MINUTES, TRAVEL_METRES, DEFAULT_MINUTES } from './config.js';
 
 /** Cloud limits (%) offered for the satellite image; null means any. */
 export const SAT_CLOUD = [5, 10, 20, 30, 50];
@@ -12,7 +12,7 @@ export function readReach(t) {
   const [id, v] = (t || '').split('.');
   const profile = TRAVEL.find((p) => p.id === id) || TRAVEL[0];
   const steps = profile.id === 'dist' ? TRAVEL_METRES : TRAVEL_MINUTES;
-  return { profile, value: steps.includes(Number(v)) ? Number(v) : profile.id === 'dist' ? 1000 : 15 };
+  return { profile, value: steps.includes(Number(v)) ? Number(v) : profile.id === 'dist' ? 1000 : DEFAULT_MINUTES };
 }
 
 /** The view state from a hash such as location.hash ('#p=50.8,4.7&l=flood'). */
@@ -36,7 +36,7 @@ export function formatHash(state, weights = '') {
   if (state.point) h.set('p', `${state.point.lat.toFixed(5)},${state.point.lon.toFixed(5)}`);
   if (state.base !== 'light') h.set('b', state.base);
   if (state.layers.size) h.set('l', [...state.layers].join(','));
-  if (state.reach.profile.id !== 'walk' || state.reach.value !== 15) h.set('t', `${state.reach.profile.id}.${state.reach.value}`);
+  if (state.reach.profile.id !== 'walk' || state.reach.value !== DEFAULT_MINUTES) h.set('t', `${state.reach.profile.id}.${state.reach.value}`);
   if (state.satCloud != null) h.set('sc', String(state.satCloud));
   if (weights) h.set('w', weights);
   return `#${String(h).replace(/%2C/g, ',')}`;

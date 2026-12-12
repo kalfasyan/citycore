@@ -268,6 +268,8 @@ export const TRAVEL = [
   { id: 'dist', icon: '📏', name: 'Just distance', label: '', hint: 'a plain circle, no travel time' },
 ];
 export const TRAVEL_MINUTES = [5, 10, 15, 20, 30];
+/** The travel time shown around a spot until the visitor picks another: a 5-minute walk. */
+export const DEFAULT_MINUTES = 5;
 export const TRAVEL_METRES = [250, 500, 1000, 1500, 2000, 3000];
 // Travel-time areas (isochrones). FOSSGIS e.V. runs this for free on donations; their terms allow
 // low-traffic non-commercial sites, at most 1 request a second, with OpenStreetMap attribution.

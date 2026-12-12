@@ -1,7 +1,8 @@
 // The core sample as a bottom sheet on phones, the way map apps do it: drag its handle (or its
 // title) up or down and it settles at one of three heights, a peek with just the title, half the
-// screen, or nearly the whole screen. A tap on the handle switches between peek and half, and a
-// swipe down from the peek puts the sheet away (`onDismiss`), as closing it with × does.
+// screen, or nearly the whole screen. A tap on the handle switches between peek and half, a tap
+// on the title opens it a step further, and a swipe down from the peek puts the sheet away
+// (`onDismiss`), as closing it with × does.
 //
 // The heights live in CSS (--sheet-peek, --sheet-half, --sheet-full) and the current one in
 // --sheet on <body>, which the map controls and the map key use to stay above the sheet.
@@ -49,8 +50,11 @@ export function initSheet({ panel, handles, isPhone, onSettle, onDismiss }) {
     const d = drag;
     drag = null;
     if (!d.moved) {
-      // A tap on the handle: peek <-> half, and back down from full.
+      // A tap on the handle: peek <-> half, and back down from full. A tap on the title opens
+      // the sheet one step further (peek -> half -> full), the way map apps do; from full it
+      // goes back to half.
       if (d.el.classList.contains('grip')) set(state() === 'half' ? 'min' : 'half');
+      else set(state() === 'min' ? 'half' : state() === 'half' ? 'full' : 'half');
       return;
     }
     const h = panel.offsetHeight;
