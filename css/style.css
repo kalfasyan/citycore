@@ -1668,3 +1668,126 @@ button.sb-row:hover { background: var(--quiet-hover); }
 /* With a core sample open: beside it on a wide screen, above its sheet on a phone. */
 @media (min-width: 761px) { body.has-core .radar-tl { left: calc((100vw - var(--core) - var(--gap)) / 2); width: min(420px, calc(100vw - var(--core) - 4 * var(--gap) - 80px)); } }
 @media (max-width: 760px) { body.has-core .radar-tl { bottom: calc(var(--sheet) + var(--gap) + 52px); } body.has-core.core-full .radar-tl { display: none; } }
+
+/* ---------- phones: a compact layout ----------
+   Last in the file on purpose: it tightens the phone rules above (and the 44 px finger sizes) so the
+   map keeps more of the screen. Buttons stay at least 34-40 px tall, with the gaps around them
+   making up the rest of a comfortable touch target. */
+@media (max-width: 760px) {
+  :root { --gap: 8px; }
+
+  /* Header: a 42 px search row and a 34 px row of chips. */
+  #top { column-gap: 6px; row-gap: 6px; }
+  .brand { width: 42px; height: 42px; }
+  .logo { width: 32px; height: 32px; }
+  .logo::before { left: 8px; top: 8px; width: 12px; height: 12px; }
+  .logo::after { left: 12px; top: 12px; width: 8px; height: 8px; }
+  #search { height: 42px; flex-basis: calc(100% - 96px - 1px); }
+  #top > #btn-surprise { width: 42px; height: 42px; min-height: 42px; font-size: 16px; }
+  .ico { margin-left: 12px; }
+  #q { padding: 9px 10px 9px 6px; }
+  #top > nav { gap: 5px; }
+  #quick { gap: 5px; }
+  #quick button, #top > nav .pill { height: 34px; min-height: 34px; padding: 0 11px; font-size: 12.5px; box-shadow: 0 4px 14px rgba(40, 40, 90, .1); }
+  #top > nav .pill { width: 34px; padding: 0; }
+  #top > nav select.pill.lang { padding: 0 8px; font-size: 12px; }
+  #top > nav #btn-sky { padding: 0 10px; font-size: 12px; }
+
+  /* Map buttons on the right: one 40 px column. */
+  .leaflet-bottom.leaflet-right .lc-btn { width: 40px; height: 40px; margin: 0 var(--gap) 8px 0; }
+  .leaflet-bottom.leaflet-right .lc-btn svg { width: 22px; height: 22px; }
+  .focus-btn { width: 40px; height: 40px; margin: 0 var(--gap) 8px 0; }
+  .focus-btn svg { width: 20px; height: 20px; }
+  .leaflet-bottom .leaflet-control.map3d-btn { width: 40px; height: 40px; margin: 0 var(--gap) 8px 0; }
+  .leaflet-bottom .leaflet-control.map3d-btn svg { width: 22px; height: 22px; }
+  .leaflet-control-attribution { font-size: 9px; }
+
+  /* Map key and Clear: a slim bar. */
+  .lg-head { min-height: 36px; padding: 6px 10px; font-size: 13px; }
+  .lg-bar { padding-right: 5px; }
+  .clear-btn { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+  #legends { border-radius: 22px; }
+  .lg-title { min-height: 36px; }
+  .lg-zoom button, .lg-action button { min-height: 36px; }
+
+  /* Welcome strip. */
+  #welcome { padding: 10px 10px 10px 12px; border-radius: 24px; }
+  .welcome-text h2 { font-size: 16px; margin-bottom: 2px; }
+  .welcome-text p { font-size: 12.5px; margin-bottom: 8px; }
+  .try > span { font-size: 11px; }
+  .try button { min-height: 34px; padding: 6px 11px; font-size: 12.5px; }
+  .welcome-new .pill { min-height: 34px; padding: 6px 12px; font-size: 12.5px; }
+  #welcome .x { width: 30px; height: 30px; font-size: 17px; }
+
+  /* The core sample sheet: a slim head, so the readings get the height.
+     Peek = handle + name; half = about half the screen; full = all but the header. */
+  body { --sheet-peek: calc(84px + env(safe-area-inset-bottom)); --sheet-half: 52vh; --sheet-half: 52dvh; }
+  #core { border-radius: 24px 24px 0 0; }
+  #core .grip { height: 18px; }
+  #core .grip::after { top: 7px; width: 40px; height: 4px; margin-left: -20px; }
+  .core-head { align-items: center; gap: 8px; padding: 0 10px 6px 16px; cursor: pointer; }
+  .core-head .kicker { display: none; }
+  .core-head h2 { margin: 0; font-size: 17px; -webkit-line-clamp: 1; line-clamp: 1; }
+  #core-where { margin-top: 1px; font-size: 11px; }
+  .core-head .x { width: 34px; height: 34px; min-height: 34px; font-size: 20px; }
+  #core-score { margin: 0 0 0 auto; gap: 6px; padding: 3px 10px 3px 3px; }
+  #core-score .n { min-width: 32px; height: 32px; border-width: 2.5px; font-size: 13px; }
+  #core-score .w { font-size: 12px; }
+  .progress { gap: 8px; padding: 0 16px 6px; font-size: 11px; }
+  .progress-bar { height: 4px; }
+  #progress-text { min-width: 0; }
+  #core > #core-3d { width: calc(100% - 24px); margin: 0 12px 6px; padding: 6px 12px; min-height: 34px; border-radius: 14px; font-size: 12.5px; gap: 8px; }
+  #core > #core-3d svg { width: 22px; height: 22px; }
+  #core-nav { gap: 5px; padding: 0 12px 8px; }
+  #core-nav button { min-height: 34px; padding: 0 11px; font-size: 12.5px; gap: 5px; }
+  #core-nav button::before { width: 7px; height: 7px; }
+
+  /* Strata: a thinner rail and smaller headings and cards. */
+  .stratum { padding: 12px 10px 4px 38px; }
+  .stratum::before { left: 17px; width: 3px; }
+  .stratum:first-child::before { top: 16px; }
+  .stratum:last-child::before { height: 40px; }
+  .stratum .badge { left: 5px; top: 9px; width: 28px; height: 28px; border-width: 2.5px; font-size: 13px; }
+  .stratum header h2 { font-size: 16px; line-height: 1.25; }
+  .stratum header p { margin-bottom: 6px; font-size: 11.5px; }
+  .stratum header .depth { margin-top: 2px; font-size: 10.5px; }
+  .card { margin-bottom: 8px; padding: 10px 12px; border-radius: 18px; font-size: 13px; line-height: 1.4; }
+  .card h4 { margin-bottom: 4px; font-size: 12px; }
+  .big { font-size: 19px; }
+  .big small { font-size: 12.5px; }
+  .reach { padding: 4px 10px; border-radius: 16px; margin-bottom: 8px; }
+  .reach > summary { min-height: 30px; font-size: 12.5px; }
+  .reach-change { display: inline-flex; align-items: center; min-height: 30px; padding: 0 10px; font-size: 12px; }
+  .reach-modes button { padding: 6px 10px; font-size: 12px; }
+  ul.nearby { gap: 5px; }
+  ul.nearby li, ul.nearby.every li { grid-template-columns: 34px 1fr auto; gap: 10px; padding: 6px 10px 6px 6px; border-radius: 14px; }
+  ul.nearby li { grid-template-columns: 34px 1fr; }
+  ul.nearby button { width: 34px; height: 34px; border-radius: 10px; font-size: 16px; }
+  ul.nearby .what { font-size: 13px; }
+  ul.nearby .walk { font-size: 11.5px; }
+  .every-score { padding: 12px; border-radius: 18px; }
+  .every-score .big { gap: 12px; }
+  .every-num { width: 56px; height: 56px; border-width: 5px; font-size: 21px; }
+  .every-grade b { font-size: 16px; }
+  .pill { min-height: 36px; }
+  .flag, .metoo, .talk, .find-me, .on-map button { min-height: 34px; }
+  .chip { min-height: 38px; padding: 7px 10px; font-size: 12.5px; }
+  .chip .emo { font-size: 16px; }
+
+  /* Layers sheet. */
+  #layers { border-radius: 24px 24px 0 0; }
+  #layers .panel-title { padding: 0 10px 4px 16px; }
+  .panel-title h2 { font-size: 18px; }
+  #layers-body { font-size: 13.5px; }
+  #layers h3 { margin: 12px 0 4px; font-size: 12.5px; }
+  #layers h3 .dot { width: 22px; height: 22px; border-radius: 7px; }
+  .bases { gap: 6px; }
+  .base .thumb { aspect-ratio: 4 / 3; border-radius: 12px; }
+  .base { font-size: 10.5px; }
+  .row { padding: 7px 8px; }
+  .x { width: 36px; height: 36px; font-size: 20px; }
+
+  /* Sheets and dialogs: the same slimmer headings. */
+  .dlg-head h2 { font-size: 19px; }
+  .rs-head h2 { font-size: 17px; }
+}

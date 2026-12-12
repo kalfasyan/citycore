@@ -8,7 +8,7 @@ import {
   query, queryMany, geocode, listDatasets, listPlaceKinds, listTravelModes, normalizePoint,
   setUserAgent, setCacheDir, DEFAULT_RADIUS, MAX_RADIUS, VERSION,
 } from '../lib/index.js';
-import { CITY } from '../js/config.js';
+import { CITY, DEFAULT_MINUTES } from '../js/config.js';
 import { CITY_CRS } from '../lib/coords.js';
 
 // Examples come from the city file, so `help` shows spots in the city being worked on.
@@ -93,7 +93,7 @@ function queryOptions() {
   if (o['max-cloud']) opts.maxCloud = num(o['max-cloud'], 'max-cloud');
   if (o.travel) {
     const [mode, minutes] = o.travel.split(':');
-    opts.travel = { mode, minutes: minutes ? num(minutes, 'travel minutes') : 15 };
+    opts.travel = { mode, minutes: minutes ? num(minutes, 'travel minutes') : DEFAULT_MINUTES };
   }
   return opts;
 }

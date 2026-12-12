@@ -4,7 +4,7 @@
 
 import { L, map, state, writeHash } from './app.js';
 import { metres } from './card-format.js';
-import { SOURCES, TRAVEL, TRAVEL_METRES, TRAVEL_MINUTES } from './config.js';
+import { DEFAULT_MINUTES, SOURCES, TRAVEL, TRAVEL_METRES, TRAVEL_MINUTES } from './config.js';
 import { insideArea, isochrone, isochroneUrl } from './data.js';
 import { $, esc } from './dom.js';
 import { getGraph, refreshEveryday, SCORE_LAYER, travelChanged } from './everyday.js';
@@ -347,7 +347,7 @@ function syncReachControls() {
 function setReach(profileId, value) {
   const profile = TRAVEL.find((t) => t.id === profileId) || TRAVEL[0];
   const steps = profile.id === 'dist' ? TRAVEL_METRES : TRAVEL_MINUTES;
-  if (!steps.includes(value)) value = profile.id === 'dist' ? Math.round(reachMetres() / 250) * 250 : state.reach.profile.id === 'dist' ? 15 : state.reach.value;
+  if (!steps.includes(value)) value = profile.id === 'dist' ? Math.round(reachMetres() / 250) * 250 : state.reach.profile.id === 'dist' ? DEFAULT_MINUTES : state.reach.value;
   if (!steps.includes(value)) value = steps.reduce((a, b) => (Math.abs(b - value) < Math.abs(a - value) ? b : a));
   const modeChanged = profile.id !== state.reach.profile.id;
   state.reach = { profile, value };
