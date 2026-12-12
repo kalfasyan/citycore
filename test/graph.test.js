@@ -7,12 +7,13 @@ import { walkshed } from '../lib/walkshed.js';
 // A 4 x 4 grid of streets about 111 m apart (0.001 degrees of latitude), plus a few special ways.
 const LAT0 = 50.87; const LON0 = 4.70; const DLON = 0.0015; // 0.0015 deg of longitude here is about 105 m
 const nid = (i, j) => 1000 + i * 10 + j;
-function grid() {
+function grid(size = 4) {
   const els = [];
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) els.push({ type: 'node', id: nid(i, j), lat: LAT0 + i * 0.001, lon: LON0 + j * DLON });
+  const ks = [...Array(size).keys()];
+  for (const i of ks) for (const j of ks) els.push({ type: 'node', id: nid(i, j), lat: LAT0 + i * 0.001, lon: LON0 + j * DLON });
   let w = 1;
-  for (let i = 0; i < 4; i++) els.push({ type: 'way', id: w++, nodes: [0, 1, 2, 3].map((j) => nid(i, j)), tags: { highway: 'residential' } });
-  for (let j = 0; j < 4; j++) els.push({ type: 'way', id: w++, nodes: [0, 1, 2, 3].map((i) => nid(i, j)), tags: { highway: 'residential' } });
+  for (const i of ks) els.push({ type: 'way', id: w++, nodes: ks.map((j) => nid(i, j)), tags: { highway: 'residential' } });
+  for (const j of ks) els.push({ type: 'way', id: w++, nodes: ks.map((i) => nid(i, j)), tags: { highway: 'residential' } });
   return els;
 }
 const near = (a, b, tol = 3) => assert.ok(Math.abs(a - b) <= tol, `${a} is not within ${tol} of ${b}`);
@@ -52,6 +53,41 @@ test('small islands are left out', () => {
   const g = new Graph(buildGraph(els, { minEdges: 5 }));
   assert.equal(g.n, 16);
   assert.equal(g.snap(50.8005, 4.60, 'walk'), null);
+});
+
+test('snapping skips a bike island boxed in by footways', () => {
+  // A residential street joined to the grid only by footways: part of the graph (people walk there),
+  // but by bike it reaches nothing, so a bike snap must not stop on it.
+  // On a 6 x 6 grid, so the island is well under a tenth of the network.
+  const els = [...grid(6),
+    { type: 'node', id: 1, lat: LAT0 + 0.0015, lon: LON0 + 6 * DLON }, { type: 'node', id: 2, lat: LAT0 + 0.0015, lon: LON0 + 7 * DLON },
+    { type: 'way', id: 97, nodes: [nid(1, 5), 1], tags: { highway: 'footway' } },
+    { type: 'way', id: 98, nodes: [1, 2], tags: { highway: 'residential' } }];
+  const g = new Graph(buildGraph(els, { minEdges: 5 }));
+  const island = [...g.ea].findIndex((a, e) => g.flags[e] & BIKE && Math.abs(g.lat[a] - (LAT0 + 0.0015)) < 1e-6 && Math.abs(g.lat[g.eb[e]] - (LAT0 + 0.0015)) < 1e-6);
+  assert.ok(island >= 0, 'the island street is in the graph');
+  assert.equal(g.mainEdges('bike')[island], 0, 'not on the main bike network');
+  assert.equal(g.mainEdges('walk')[island], 1, 'but walkers reach it');
+  const here = [LAT0 + 0.0015, LON0 + 6.5 * DLON];
+  assert.equal(g.snap(...here, 'walk').e, island, 'walking snaps onto it');
+  const bike = g.snap(...here, 'bike', 500);
+  assert.notEqual(bike.e, island, 'by bike: the nearest street that leads somewhere');
+  const to = g.snap(LAT0, LON0, 'bike');
+  assert.ok(Number.isFinite(g.reach(g.fromPoint(bike, 'bike'), to)), 'and from there the grid is reachable');
+});
+
+test('snapping skips a bike one-way into streets with no way out', () => {
+  // A one-way street off the grid that ends in a short loop of footways: by bike you get in but not out.
+  const els = [...grid(),
+    { type: 'node', id: 1, lat: LAT0 + 0.0015, lon: LON0 + 4 * DLON }, { type: 'node', id: 2, lat: LAT0 + 0.0015, lon: LON0 + 5 * DLON },
+    { type: 'way', id: 96, nodes: [nid(1, 3), 1], tags: { highway: 'residential', oneway: 'yes' } },
+    { type: 'way', id: 97, nodes: [1, 2], tags: { highway: 'residential', oneway: 'yes' } },
+    { type: 'way', id: 98, nodes: [2, nid(2, 3)], tags: { highway: 'footway' } }];
+  const g = new Graph(buildGraph(els, { minEdges: 5 }));
+  const trap = [...g.ea].findIndex((a, e) => Math.abs(g.lat[a] - (LAT0 + 0.0015)) < 1e-6 && Math.abs(g.lat[g.eb[e]] - (LAT0 + 0.0015)) < 1e-6);
+  assert.equal(g.mainEdges('bike')[trap], 0, 'a dead end by bike');
+  assert.equal(g.mainEdges('walk')[trap], 1, 'fine on foot');
+  assert.notEqual(g.snap(LAT0 + 0.0015, LON0 + 4.5 * DLON, 'bike', 500).e, trap);
 });
 
 test('snap, walking distance along the grid, and the path', () => {
