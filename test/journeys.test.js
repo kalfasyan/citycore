@@ -73,6 +73,9 @@ test('station search: typed names match with or without accents, trains first', 
   assert.deepEqual(matchStations(list, 'lee').map((s) => s.name), ['Heverlee'], 'three letters match inside a name too');
   assert.equal(matchStations(list, 'centraal')[0].name, 'Brussels-Central', 'by its other name');
   assert.equal(matchStations(list, '').length, 0);
+  const greek = [{ name: 'Θεσσαλονίκη' }, { name: 'Αθήνα' }];
+  assert.deepEqual(matchStations(greek, 'θεσσαλονικη').map((s) => s.name), ['Θεσσαλονίκη'], 'Greek, without the accent');
+  assert.deepEqual(matchStations(greek, 'ΑΘΗΝΑ').map((s) => s.name), ['Αθήνα'], 'and in capitals');
   const stops = parseMotisStops(fx('transitous-geocode.json'));
   assert.equal(stops[0].rail, true);
   assert.equal(stops.filter((s) => s.name === 'Gent Poel').length, 1, 'the same stop twice is kept once');

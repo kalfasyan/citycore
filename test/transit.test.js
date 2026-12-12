@@ -79,6 +79,11 @@ test('providers fall back in order and report failures', async () => {
     const none = await nearbyDepartures({ lat: 0, lon: 0 }, { providers: ['empty'] });
     assert.deepEqual(none.stops, []);
     await assert.rejects(nearbyDepartures({ lat: 0, lon: 0 }, { providers: ['broken'] }), /broken: down/);
+    const typo = await nearbyDepartures({ lat: 0, lon: 0 }, { providers: ['nosuch', 'empty'] });
+    assert.deepEqual(typo.stops, [], 'an unknown name is skipped: an empty answer, not "failed"');
+    assert.equal(typo.provider, 'empty');
+    const nothing = await nearbyDepartures({ lat: 0, lon: 0 }, { providers: [] });
+    assert.deepEqual([nothing.provider, nothing.stops], [null, []], 'no providers: nothing to show, no error');
   } finally {
     for (const k of Object.keys(PROVIDERS)) if (!(k in saved)) delete PROVIDERS[k];
   }

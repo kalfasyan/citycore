@@ -296,7 +296,7 @@ scripts/:                new-city, check-city, smoke, fetch-osm, fetch-feeds, li
                          fetch-overture.py + overture-gaps (places OSM lacks, for the Add a missing place form), fetch-buildings.py (saved buildings),
                          release.mjs (the version and changelog steps of a release; logic in lib/release.js).
 .github/workflows/:      ci.yml (every push and PR), release.yml (only when the keeper starts it: docs/RELEASING.md),
-                         and the scheduled snapshot refreshes.
+                         the scheduled snapshot refreshes, and live-check.yml (weekly check-city --live of every city).
 test/:                   npm test (node --test, no dependencies, no network).
 js/suggest.js:           "Add a missing place" form and the approved-places layer (docs/PLACES.md).
 js/unverified.js:        Unverified Overture places drawn next to OSM places of the same kind (docs/PLACES.md).
