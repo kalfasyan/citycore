@@ -11,7 +11,7 @@ compatible with CC BY 4.0).
 
 - Region-wide values copied from `cities/leuven/city.js` (Gent is in Flanders, like Leuven): `region`, `crs`
   (Belgian Lambert 72 and Lambert 2008), `languages` (en, nl, fr).
-- `weatherFallback` follows Leuven's pattern (`https://www.meteo.be/en/leuven`) as `https://www.meteo.be/en/gent`.
+- `weatherFallback`: `https://www.meteo.be/en/ghent` (checked 2026-12-14; `/en/gent` does not answer).
   The KMI page was not checked live (no network from the work environment).
 - `maxBounds` is left out: Leuven's is the box of its own land cover copy, and Gent has none.
 - Not filled yet (marked as unfinished in `city.js`, another person fills them): centre, bounds, OpenStreetMap boundary (`osmArea`),
@@ -104,3 +104,31 @@ where you looked, so the next person does not search again.
   inventory (`erfgoed`). Copied from Leuven; the address patterns were not re-opened.
 - `HOSTS`: one rule for `geo.api.vlaanderen.be`, as in Leuven.
 - OpenStreetMap snapshots, land cover copy and `TRANSLATIONS`: not made yet.
+
+
+## Gent's own data: found, not yet in the map
+
+Researched 2026-12-14; full notes, field names and ready-to-paste code in [LOCAL-DATA.md](LOCAL-DATA.md).
+Stad Gent publishes parking tariff zones (blue zone included), resident zones, the low-emission zone and the
+circulation plan sectors on data.stad.gent (Opendatasoft). They are **left out** until a person checks two
+things in a browser, because the portal's robots.txt bars automated readers from its API and the licence box
+is drawn by JavaScript:
+
+1. the licence on each dataset's `/information/` page (two catalogues say Modellicentie Gratis Hergebruik, one
+   listing says no commercial use);
+2. whether its exports send `Access-Control-Allow-Origin` (one `fetch` in the browser console).
+
+The field names in LOCAL-DATA.md come from third-party copies and must be confirmed against the live answer.
+IVAGO's five recycling parks (addresses, hours, entry rules from ivago.be) wait for their OpenStreetMap
+positions and IVAGO's new fee rules from 1 January 2027.
+
+### Searched, nothing usable (Gent's own data)
+
+| Stratum | Looked for | Where | Result | Date |
+|---|---|---|---|---|
+| rules | Stad Gent licence for its open data portal | data.stad.gent dataset pages, metadata.vlaanderen.be (empty dct:license), stad.gent open-data pages | no licence readable without a browser; must be read by hand before the parking/LEZ/circulation layers ship | 2026-12-14 |
+| rules | Blue zone as its own dataset | data.stad.gent (search engines), metadata.vlaanderen.be | none; blue zones are inside `parkeertariefzones-gent` | 2026-12-14 |
+| rules | Hourly street parking prices as text on stad.gent | parkeertarieven-op-straat (NL), street-parking (EN) | NL page has prices only as an image; EN page has no prices and misses the 2026 Sunday rule; prices taken from the regulation | 2026-12-14 |
+| nearby (EV) | `laadpalen-gent` as a city feed | data.stad.gent | exists, but needs a shared change (lib/kml.js does not read Opendatasoft's SimpleData fields) and the portal's robots.txt bars bots from export paths; global OSM charging kind kept | 2026-12-14 |
+| nearby (EV) | Flemish MOW `laadpunten_public` (MGH v1.0, verified in its metadata) | geoserver.gis.cloud.mow.vlaanderen.be WMS/WFS/KML | service did not answer the checker (client_error); not verified | 2026-12-14 |
+| surface/outdoors/rules | A Stad Gent WMS/WFS or geoportal (trees, green, bike parking) | stad.gent map pages, web search for ArcGIS/GeoServer hosts | none found; park and bike-parking datasets exist on data.stad.gent but OSM already covers them | 2026-12-14 |

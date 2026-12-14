@@ -31,7 +31,7 @@ export const CITY = {
   geocoder: { countrycodes: 'be', viewbox: [3.57, 51.20, 3.86, 50.97] },
   languages: ['en', 'nl', 'fr'],
   // Where to send people when the live weather does not answer.
-  weatherFallback: { text: 'KMI forecast for Gent', href: 'https://www.meteo.be/en/gent' },
+  weatherFallback: { text: 'KMI forecast for Gent', href: 'https://www.meteo.be/en/ghent' },
   tryHere: [ // TODO(new-city): 3 to 5 well-known spots with coordinates (Nominatim)
     { name: '🏛️ Town hall', lat: 0.5, lon: 0.5 },
     { name: '🚆 Main station', lat: 0.5, lon: 0.5 },
