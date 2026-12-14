@@ -12,10 +12,15 @@ compatible with CC BY 4.0).
 - Region-wide values copied from `cities/leuven/city.js` (Gent is in Flanders, like Leuven): `region`, `crs`
   (Belgian Lambert 72 and Lambert 2008), `languages` (en, nl, fr).
 - `weatherFallback`: `https://www.meteo.be/en/ghent` (checked 2026-12-14; `/en/gent` does not answer).
-  The KMI page was not checked live (no network from the work environment).
+  Checked with a web fetch, not from the work environment's shell.
 - `maxBounds` is left out: Leuven's is the box of its own land cover copy, and Gent has none.
-- Not filled yet (marked as unfinished in `city.js`, another person fills them): centre, bounds, OpenStreetMap boundary (`osmArea`),
-  geocoder box and the `tryHere` spots.
+- Boundary: OpenStreetMap relation 897671 ("Gent", admin_level 8), resolved by `check-city -- gent --live`
+  in GitHub Actions on 2026-12-14 (the work environment cannot reach Overpass or Nominatim).
+- `bounds` and the geocoder box: the saved outline (`data/osm/gent/boundary.json`, 2026-12-14) runs
+  50.980-51.189 N, 3.580-3.849 E (the municipality reaches north to the port), rounded out to 50.97-51.20 N, 3.57-3.86 E.
+- Centre and the five `tryHere` spots (Korenmarkt, Sint-Baafsplein, Vrijdagmarkt, the Gent-Sint-Pieters station
+  square, Sint-Pietersplein): coordinates from the saved OpenStreetMap street copy (`data/osm/gent/streets.json`,
+  Overpass, 2026-12-14); each OSM way is noted next to it in `city.js`.
 
 ## Regional layers
 

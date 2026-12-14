@@ -13,7 +13,8 @@ export const CITY = {
   name: 'Gent',
   country: 'BE',
   region: 'Flanders', // where the regional layers apply, for messages (e.g. the region or country)
-  center: [0.5, 0.5], zoom: 13, // TODO(new-city): [lat, lon] of the city centre
+  // Map start: the Korenmarkt (OSM way/38882643, from the saved street copy data/osm/gent/streets.json, 2026-12-14).
+  center: [51.05464, 3.72223], zoom: 13,
   // The saved outline (data/osm/gent/boundary.json, 2026-12-14) runs 50.980-51.189 N, 3.580-3.849 E
   // (the municipality reaches north to the port); the box is that, rounded out.
   bounds: [[50.97, 3.57], [51.20, 3.86]],
@@ -32,10 +33,14 @@ export const CITY = {
   languages: ['en', 'nl', 'fr'],
   // Where to send people when the live weather does not answer.
   weatherFallback: { text: 'KMI forecast for Gent', href: 'https://www.meteo.be/en/ghent' },
-  tryHere: [ // TODO(new-city): 3 to 5 well-known spots with coordinates (Nominatim)
-    { name: '🏛️ Town hall', lat: 0.5, lon: 0.5 },
-    { name: '🚆 Main station', lat: 0.5, lon: 0.5 },
-    { name: '🌳 Main park', lat: 0.5, lon: 0.5 },
+  // Places to start from. Coordinates from the saved OpenStreetMap street copy (data/osm/gent/streets.json,
+  // fetched 2026-12-14 from Overpass); the OSM way of each square is noted.
+  tryHere: [
+    { name: '🏛️ Korenmarkt (city centre)', lat: 51.05464, lon: 3.72223 }, // way/38882643
+    { name: '⛪ Sint-Baafsplein (St Bavo\'s Cathedral)', lat: 51.05326, lon: 3.72552 }, // way/23012500
+    { name: '🍻 Vrijdagmarkt', lat: 51.0571, lon: 3.72628 }, // way/141026991
+    { name: '🚆 Gent-Sint-Pieters station square', lat: 51.03646, lon: 3.71104 }, // Koningin Maria Hendrikaplein, way/8563680
+    { name: '🎓 Sint-Pietersplein', lat: 51.04247, lon: 3.72635 }, // way/173720257
   ],
   surprise: '🎲 Somewhere in Gent…', // optional local joke for "Surprise me"
 };
