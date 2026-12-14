@@ -18,6 +18,12 @@ export const CITY = {
   // 2025 merger it holds ten districts, Borsbeek included (subarea 59501). Checked through the OSM API, 2026-12-14.
   osmArea: { name: 'Antwerpen', adminLevel: 8, relation: 59518 },
   timezone: 'Europe/Brussels',
+  // Map grids people give x/y in (lib/coords.js); the first is the default. Belgian Lambert 72
+  // (BD72, still used by most Flemish services) and Lambert 2008 (ETRS89), both built into lib/coords.js.
+  crs: [
+    { id: 'lambert72', epsg: 31370, aliases: ['l72'] },
+    { id: 'lambert2008', epsg: 3812, aliases: ['l08', 'l2008'] },
+  ],
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'be', viewbox: [4.21, 51.38, 4.51, 51.14] },
   languages: ['en', 'nl', 'fr'],
@@ -472,6 +478,8 @@ export const GLOSSARY = {
   'tariefkleur en': 'parking zone', 'starttarief en': 'first hour', 'extra sna en': 'next hours', 'uurregeling en': 'paid hours',
   'maximum parkeerduur en': 'longest stay', 'dagticket en': 'day ticket', zonenaam: 'resident zone', zonenummer: 'zone number',
   namk: 'district', 'lage-emissiezone (lez)': 'low-emission zone (LEZ)',
+  // The parking service answers the text "Null" where a zone has no such fare (permit-only zones).
+  null: 'not applicable', antwerpen: 'Antwerp',
   bestemming: 'designated use', omschrijving: 'description', naam: 'name', type: 'type', klasse: 'class',
   woongebied: 'residential area', woongebieden: 'residential areas', industriegebied: 'industrial area',
   agrarisch: 'agricultural', 'agrarisch gebied': 'agricultural area', natuurgebied: 'nature area', bosgebied: 'forest area',

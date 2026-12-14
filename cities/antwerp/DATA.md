@@ -22,18 +22,21 @@ with attribution, compatible with CC BY 4.0).
 **Check date.** Same Flanders-wide endpoint and layer as Leuven (first checked there on the dates in the last
 column). **Re-checked live for Antwerp on 2026-12-14:**
 
-- `npm run check-city -- antwerp --live`: every layer is in its service's GetCapabilities.
+- `npm run check-city -- antwerp --live`: every layer is in its service's GetCapabilities, all but `plans` (see below).
 - One GetFeatureInfo click per clickable layer at Grote Markt (51.2212, 4.4000): every service answered HTTP 200
   without an exception. The land cover, groundwater vulnerability, soil and 1970s zoning answers carried the
   expected fields. The others had nothing mapped at that exact spot (no wood, monument or noise class on the square).
-- CORS, from the live check. Yes: IRCEL, Digitaal Vlaanderen, VMM (flood and sewers). No, so the card links to
-  `LOOKUP`: DOV (`gwlevel`, `gwvuln`, `soil`), Mercator (`forests`, `playzones`, `zoning`, `plans`, `noise`,
-  `heritage`) and AWV (`zone30`, `woonerf`, `bikestreet`). This is the same as in Leuven.
+- CORS: **yes for every service**, checked by hand with an `Origin: https://citycore.dev` header on 2026-12-14
+  (GetFeatureInfo on DOV `bodemkaart:bodemtypes` and Mercator `lu:lu_gwp_gv`, GetCapabilities on AWV: all answer
+  `Access-Control-Allow-Origin: *`; the City of Antwerp services echo the origin). `check-city --live` reports
+  "no CORS" for DOV, Mercator, AWV and even the City of Antwerp layers because its request sends no `Origin`
+  header, and these servers only add the header when asked (shared code, not changed here).
 - `plans`: the live check reports its four comma-joined layers as one missing name. Each of `lu:lu_bpa_gv`,
   `lu:lu_gewrup_gv`, `lu:lu_prorup_gv` and `lu:lu_gemrup_gv` is in Mercator's GetCapabilities (checked by hand,
   2026-12-14). It is a limit of the live check's name test (shared code), not of the layer; Leuven has the same list.
-- The links to four publishers' home pages (`omgeving`, `anb`, `awv`, `irail`) could not be opened from this
-  session's sandbox (hosts outside its allowlist). They are Leuven's, unchanged.
+- The links to the publishers' pages of `omgeving`, `anb`, `awv` and `irail` (Leuven's, unchanged) and `antwerpen`
+  could not be opened from this session's shell (hosts outside its allowlist). The `antwerpen` licence page was read
+  through a web fetch on 2026-12-14 (see "City of Antwerp layers").
 
 | Layer id | Stratum | Publisher | Endpoint and layer | Licence | Checked (in Leuven) |
 |---|---|---|---|---|---|
@@ -102,7 +105,8 @@ Publisher: Stad Antwerpen, open geodata portal (ArcGIS 11.5 MapServers under
 `https://geodata.antwerpen.be/arcgissql/services/P_Portal/<service>/MapServer/WMSServer`).
 Licence: Gratis Open Data Licentie stad Antwerpen (based on Gratis Open Data Licentie Vlaanderen v1.0):
 reuse for any lawful purpose, commercial included, free of charge, credit "bron stad Antwerpen"
-(https://www.antwerpen.be/info/gratis-open-data-licentie, read 2026-12-14).
+(https://www.antwerpen.be/info/gratis-open-data-licentie, read 2026-12-14 through a web fetch: the shell cannot reach www.antwerpen.be).
+Where a zone has no such fare, the parking service answers the text `Null`; the glossary words it "not applicable".
 
 In these services the WMS `<Name>` is the layer's index (`9`), not its ArcGIS REST id (`283`). Each layer was
 checked live on 2026-12-14: name in GetCapabilities, EPSG:3857 listed, a GetFeatureInfo click in
@@ -146,3 +150,10 @@ Found and left out for now:
 - Glossary (Dutch to English for the Flemish services' answers) copied whole from Leuven; it is not specific to a city.
 - `LOOKUP`: Geopunt map (default), DOV viewer, Heritage inventory, all Flanders-wide.
 - Wording that named Leuven's rivers and woods in `explain` and in the terrain key was made general.
+
+## Saved OpenStreetMap copies
+
+Overpass did not answer from this session's shell on 2026-12-14 (connections accepted, then no reply; HTTP 503
+to `new-city`). The copies in `data/osm/antwerp/` are made by the repository's own workflow
+(`osm-snapshot.yml`, run by hand on the `city/antwerp` branch with `cities=antwerp`), which commits them to the
+branch. Until they are there, `check-city` warns that they are missing and the map asks Overpass live.
