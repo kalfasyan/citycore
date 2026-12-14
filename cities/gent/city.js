@@ -589,7 +589,68 @@ export const LOOKUP = {
 // kinds use, so visitors switching language do not see an English map. Keyed by the exact English
 // name; anything left out falls back to English. check-city lists the names still missing.
 // See cities/leuven/city.js for a worked example.
-export const TRANSLATIONS = {}; // { nl: { 'Flood-prone areas': 'Overstromingsgevoelige gebieden' } }
+export const TRANSLATIONS = {
+  nl: {
+    // The city's own layers (section 3) and base maps
+    'Air quality map (index, hourly)': 'Kaart luchtkwaliteit (index, per uur)',
+    'Exhaust gas (NO₂) map, hourly': 'Kaart uitlaatgas (NO₂), per uur',
+    'Fine dust (PM2.5) map, hourly': 'Kaart fijn stof (PM2,5), per uur',
+    'Soot (black carbon) map, hourly': 'Kaart roet (black carbon), per uur',
+    'Land cover 1 m (Flanders)': 'Bodembedekking 1 m (Vlaanderen)',
+    'Terrain height (1 m LiDAR)': 'Hoogte van het terrein (1 m LiDAR)',
+    'Buildings': 'Gebouwen',
+    'Flood-prone areas (rivers)': 'Overstromingsgevoelige gebieden (rivieren)',
+    'Flood-prone areas (heavy rain)': 'Overstromingsgevoelige gebieden (hevige regen)',
+    'Groundwater vs normal for the season': 'Grondwater vergeleken met normaal voor het seizoen',
+    'Groundwater vulnerability': 'Kwetsbaarheid van het grondwater',
+    'Soil map': 'Bodemkaart',
+    'Sewer pipes': 'Rioolleidingen',
+    'Sewer key points': 'Rioolpunten',
+    'Sewer installations': 'Rioolinstallaties',
+    'Sewage treatment areas': 'Zuiveringsgebieden',
+    'Public forests and nature reserves': 'Publieke bossen en natuurgebieden',
+    'Free-roam and play zones in woods': 'Vrij toegankelijke zones en speelzones in het bos',
+    'Zoning: 1970s regional plan (gewestplan)': 'Bestemming: gewestplan uit de jaren 1970',
+    'Newer zoning plans (BPA and RUP)': 'Recentere bestemmingsplannen (BPA en RUP)',
+    'Road traffic noise': 'Geluid van het wegverkeer',
+    'Zone 30 (speed limit 30 km/h)': 'Zone 30 (maximaal 30 km/u)',
+    'Home zones (woonerf, walking pace)': 'Woonerven (op staptempo)',
+    'Bike streets (fietsstraat)': 'Fietsstraten',
+    'Protected monuments': 'Beschermde monumenten',
+    'Flemish base map': 'Vlaamse basisKaart (GRB)',
+    'Aerial photo (latest)': 'Luchtfoto (meest recente)',
+  },
+  fr: {
+    // The city's own layers (section 3) and base maps
+    'Air quality map (index, hourly)': 'Carte de la qualité de l\'air (indice, par heure)',
+    'Exhaust gas (NO₂) map, hourly': 'Carte des gaz d\'échappement (NO₂), par heure',
+    'Fine dust (PM2.5) map, hourly': 'Carte des particules fines (PM2,5), par heure',
+    'Soot (black carbon) map, hourly': 'Carte de la suie (black carbon), par heure',
+    'Land cover 1 m (Flanders)': 'Occupation du sol 1 m (Flandre)',
+    'Terrain height (1 m LiDAR)': 'Altitude du terrain (LiDAR 1 m)',
+    'Buildings': 'Bâtiments',
+    'Flood-prone areas (rivers)': 'Zones inondables (rivières)',
+    'Flood-prone areas (heavy rain)': 'Zones inondables (fortes pluies)',
+    'Groundwater vs normal for the season': 'Eaux souterraines comparées à la normale de la saison',
+    'Groundwater vulnerability': 'Vulnérabilité des eaux souterraines',
+    'Soil map': 'Carte des sols',
+    'Sewer pipes': 'Conduites d\'égout',
+    'Sewer key points': 'Points clés des égouts',
+    'Sewer installations': 'Installations d\'égouttage',
+    'Sewage treatment areas': 'Zones d\'épuration',
+    'Public forests and nature reserves': 'Forêts publiques et réserves naturelles',
+    'Free-roam and play zones in woods': 'Zones de libre parcours et aires de jeu en forêt',
+    'Zoning: 1970s regional plan (gewestplan)': 'Affectation : plan de secteur des années 1970',
+    'Newer zoning plans (BPA and RUP)': 'Plans d’affectation plus récents (BPA et RUP)',
+    'Road traffic noise': 'Bruit du trafic routier',
+    'Zone 30 (speed limit 30 km/h)': 'Zone 30 (limitée à 30 km/h)',
+    'Home zones (woonerf, walking pace)': 'Zones résidentielles (woonerf, au pas)',
+    'Bike streets (fietsstraat)': 'Rues cyclistes (fietsstraat)',
+    'Protected monuments': 'Monuments classés',
+    'Flemish base map': 'Carte de base flamande (GRB)',
+    'Aerial photo (latest)': 'Photo aérienne (la plus récente)',
+  },
+};
 
 // ---------- 9. Local names in the search box (optional) ----------
 // Names people use for places that only make sense in this city, keyed by the kind they belong to
