@@ -19,9 +19,21 @@ with attribution, compatible with CC BY 4.0).
 
 ## Regional layers
 
-**Check date.** Same Flanders-wide endpoint and layer as Leuven (checked there on the dates in the last
-column); not re-checked live from the Antwerp session yet (the shell has no access to the Flemish services).
-CORS for these services was checked in Leuven's session, not here. Nothing was looked at over Antwerp itself.
+**Check date.** Same Flanders-wide endpoint and layer as Leuven (first checked there on the dates in the last
+column). **Re-checked live for Antwerp on 2026-12-14:**
+
+- `npm run check-city -- antwerp --live`: every layer is in its service's GetCapabilities.
+- One GetFeatureInfo click per clickable layer at Grote Markt (51.2212, 4.4000): every service answered HTTP 200
+  without an exception. The land cover, groundwater vulnerability, soil and 1970s zoning answers carried the
+  expected fields. The others had nothing mapped at that exact spot (no wood, monument or noise class on the square).
+- CORS, from the live check. Yes: IRCEL, Digitaal Vlaanderen, VMM (flood and sewers). No, so the card links to
+  `LOOKUP`: DOV (`gwlevel`, `gwvuln`, `soil`), Mercator (`forests`, `playzones`, `zoning`, `plans`, `noise`,
+  `heritage`) and AWV (`zone30`, `woonerf`, `bikestreet`). This is the same as in Leuven.
+- `plans`: the live check reports its four comma-joined layers as one missing name. Each of `lu:lu_bpa_gv`,
+  `lu:lu_gewrup_gv`, `lu:lu_prorup_gv` and `lu:lu_gemrup_gv` is in Mercator's GetCapabilities (checked by hand,
+  2026-12-14). It is a limit of the live check's name test (shared code), not of the layer; Leuven has the same list.
+- The links to four publishers' home pages (`omgeving`, `anb`, `awv`, `irail`) could not be opened from this
+  session's sandbox (hosts outside its allowlist). They are Leuven's, unchanged.
 
 | Layer id | Stratum | Publisher | Endpoint and layer | Licence | Checked (in Leuven) |
 |---|---|---|---|---|---|
@@ -84,32 +96,32 @@ they were built from what occurs in Leuven:
 |---|---|---|---|---|
 | Home | Home prices (Statbel) | not tried | `HOUSING = null`. Statbel prices work for any Belgian city with `scripts/fetch-housing.mjs`, but that needs network access (be.STAT and the VRBG outlines) | |
 
-## City of Antwerp layers: found, waiting for a live check
+## City of Antwerp layers
 
 Publisher: Stad Antwerpen, open geodata portal (ArcGIS 11.5 MapServers under
 `https://geodata.antwerpen.be/arcgissql/services/P_Portal/<service>/MapServer/WMSServer`).
 Licence: Gratis Open Data Licentie stad Antwerpen (based on Gratis Open Data Licentie Vlaanderen v1.0):
 reuse for any lawful purpose, commercial included, free of charge, credit "bron stad Antwerpen"
-(https://www.antwerpen.be/info/gratis-open-data-licentie, read 2026-12-14 through a web fetch).
+(https://www.antwerpen.be/info/gratis-open-data-licentie, read 2026-12-14).
 
-Layer names were read from each service's GetCapabilities on 2026-12-14 through a web fetch, not from the
-shell (no network there). In these services the WMS `<Name>` is the layer's index (`9`), not its ArcGIS REST
-id (`283`). Every service lists EPSG:3857 and the GetFeatureInfo formats `application/geo+json`,
-`text/plain` and `text/html`. **Not yet checked:** a GetFeatureInfo click (the fetch tool refuses URLs that long) and
-CORS. Under rule 5 these stay out of `city.js` until a click is checked live.
+In these services the WMS `<Name>` is the layer's index (`9`), not its ArcGIS REST id (`283`). Each layer was
+checked live on 2026-12-14: name in GetCapabilities, EPSG:3857 listed, a GetFeatureInfo click in
+`application/geo+json`, and CORS (the services echo the page's origin in `Access-Control-Allow-Origin`).
 
-| Planned id | Stratum | Service | WMS Name | Title | Useful fields |
+| Layer id | Stratum | Service, WMS Name (Title) | Click checked at | Fields shown | CORS |
 |---|---|---|---|---|---|
-| lez | rules | portal_publiek4 | 9 | lage-emissiezone | NAAM, DATUM |
-| paidparking | rules | portal_publiek3 | 14 | parkeertariefzone | TARIEFZONE, Starttarief_en, Uurregeling_en, Maximum_parkeerduur, Dagticket_en |
-| residentzones | rules | portal_publiek5 | 1 | bewonerskaartzones_gebruik | ZONENAAM, ZONENUMMER |
-| zone30city | rules | portal_publiek4 | 25 | Permanente zone 30 | NAAM, DISTRICT, STATUS |
-| recycling | outdoors / places | portal_publiek2 | 13 | recyclagepark_detail (polygons) | NAAM, Straat, Huisnummer, Postcode |
-| charging | places | portal_publiek5 | 7 | oplaadplaatsen (points) | Straatnaam, Exploitant, AC_DC, Publiek |
-| districts | surface | portal_publiek2 | 11 | district | districtnaam |
+| `lez` | rules | `portal_publiek4`, `9` (lage-emissiezone) | Grote Markt: `NAAM` "Lage-emissiezone (LEZ)" | `NAAM` | yes |
+| `paidparking` | rules | `portal_publiek3`, `14` (parkeertariefzone) | Antwerpen-Centraal: zone Rood, € 2,60 first hour, 9-22 h, 3 h max; Grote Markt: permit-only (`vergunning`) | `TARIEFKLEUR_en`, `Starttarief_en`, `Extra_SNA_en`, `Uurregeling_en`, `Maximum_parkeerduur_en`, `Dagticket_en` (the service's own English) | yes |
+| `residentzones` | rules | `portal_publiek5`, `1` (bewonerskaartzones_gebruik) | Grote Markt: "Historisch centrum", Zone 03 | `ZONENAAM`, `ZONENUMMER` | yes |
+| `districts` | rules | `portal_publiek2`, `11` (district) | Stadspark: `NAMK` "ANTWERPEN" | `NAMK` | yes |
 
-Also seen and not planned for now: Dynamische zone 30 (publiek4, 24), flaneerzone (publiek8, 15),
-trees (publiek6, 10), schools (publiek4, 22 and 23), park and ride (publiek5, 10).
+Found and left out for now:
+
+- EV charging (`portal_publiek5`, `7`, points): OpenStreetMap's charging stations are already on the map.
+- Recycling parks (`portal_publiek2`, `13`, outlines): better as places with addresses, as Leuven does.
+- The city's own zone 30 (`portal_publiek4`, `25` and `24`): the Flanders-wide AWV zone 30 layer is on the map already.
+- Also seen: flaneerzone (`portal_publiek8`, `15`), trees (`portal_publiek6`, `10`), schools (`portal_publiek4`, `22`, `23`),
+  park and ride (`portal_publiek5`, `10`).
 
 ## Not ported from Leuven (city-specific)
 

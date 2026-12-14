@@ -95,6 +95,13 @@ export const SOURCES = {
     url: 'https://docs.irail.be/', via: 'Liveboard API (live, keyless, max 3 requests a second)',
     note: 'Departures of Belgian trains with live delays and platforms. Used when Transitous does not answer.',
   },
+  // City of Antwerp's own open geodata (cities/antwerp/DATA.md, "City of Antwerp layers").
+  antwerpen: {
+    title: 'Open geodata of the City of Antwerp', publisher: 'Stad Antwerpen',
+    licence: 'Gratis Open Data Licentie stad Antwerpen (free reuse, commercial included; credit "bron stad Antwerpen")',
+    url: 'https://www.antwerpen.be/info/gratis-open-data-licentie', via: 'WMS (live)',
+    note: 'The low-emission zone, paid-parking and resident-permit zones, and the districts, from the city\'s geodata portal.',
+  },
 };
 
 const VL = 'https://geo.api.vlaanderen.be';
@@ -113,6 +120,7 @@ const MERCATOR = 'https://www.mercator.vlaanderen.be/raadpleegdienstenmercatorpu
 const DOV = 'https://www.dov.vlaanderen.be/geoserver/wms';
 const AWV = 'https://opendata.apps.mow.vlaanderen.be/opendata-geoserver/awv/wms';
 const WATERINFO = 'https://inspirepub.waterinfo.be/arcgis/services/informatieplicht';
+const ANTWERPEN = 'https://geodata.antwerpen.be/arcgissql/services/P_Portal';
 
 // The Waterinfo flood maps return only a `gridcode`; these are its legend classes.
 // The server draws them only at 1:25 000 or closer, which is zoom 15 and up.
@@ -406,6 +414,24 @@ export const OVERLAYS = [
   { id: 'heritage', group: 'rules', name: 'Protected monuments', kind: 'wms', source: 'erfgoed', legend: KEYS.heritage,
     url: MERCATOR, layer: 'ps:ps_bes_monument', opacity: 0.8, query: true, radius: 25, fields: ['naam', 'type_naam', 'locatie', 'geld_start'],
     explain: 'Buildings and sites protected as heritage.' },
+  // The City of Antwerp's own layers. In these ArcGIS services the WMS layer name is its index in the
+  // service, not the REST id. Checked live 2026-12-14: GetCapabilities, a GeoJSON click, and CORS.
+  { id: 'lez', group: 'rules', name: 'Low-emission zone (LEZ)', kind: 'wms', source: 'antwerpen',
+    url: `${ANTWERPEN}/portal_publiek4/MapServer/WMSServer`, layer: '9', opacity: 0.35, query: true,
+    infoFormat: 'application/geo+json', fields: ['NAAM'],
+    explain: 'Inside this zone, older and more polluting cars, vans and lorries may not drive without a pass. Check your own vehicle on the city\'s LEZ page before you drive in.' },
+  { id: 'paidparking', group: 'rules', name: 'Street parking: fares and time limits', kind: 'wms', source: 'antwerpen',
+    url: `${ANTWERPEN}/portal_publiek3/MapServer/WMSServer`, layer: '14', opacity: 0.45, query: true,
+    infoFormat: 'application/geo+json', fields: ['TARIEFKLEUR_en', 'Starttarief_en', 'Extra_SNA_en', 'Uurregeling_en', 'Maximum_parkeerduur_en', 'Dagticket_en'],
+    explain: 'What parking on the street costs here, during which hours you pay, and how long you may stay. Some zones are for permit holders only.' },
+  { id: 'residentzones', group: 'rules', name: 'Resident parking permit zones', kind: 'wms', source: 'antwerpen',
+    url: `${ANTWERPEN}/portal_publiek5/MapServer/WMSServer`, layer: '1', opacity: 0.35, query: true,
+    infoFormat: 'application/geo+json', fields: ['ZONENAAM', 'ZONENUMMER'],
+    explain: 'With a resident parking card you may park in your own zone. This shows which zone a street belongs to.' },
+  { id: 'districts', group: 'rules', name: 'Districts of Antwerp', kind: 'wms', source: 'antwerpen',
+    url: `${ANTWERPEN}/portal_publiek2/MapServer/WMSServer`, layer: '11', opacity: 0.25, query: true,
+    infoFormat: 'application/geo+json', fields: ['NAMK'],
+    explain: 'Antwerp is split into districts, each with its own council for local matters such as parks, streets and events.' },
 ];
 
 // ---------- 4. Local additions to the everyday places (optional) ----------
@@ -442,6 +468,10 @@ export const BUILDING_AGE = null; // Leuven's saved land-register figures cover 
 // ---------- 6. Translating what the local services answer ----------
 // A small Dutch to English glossary for attribute names and values the Flemish services return (copied from Leuven).
 export const GLOSSARY = {
+  // City of Antwerp layers: field names (lowercase, underscores as spaces) and values
+  'tariefkleur en': 'parking zone', 'starttarief en': 'first hour', 'extra sna en': 'next hours', 'uurregeling en': 'paid hours',
+  'maximum parkeerduur en': 'longest stay', 'dagticket en': 'day ticket', zonenaam: 'resident zone', zonenummer: 'zone number',
+  namk: 'district', 'lage-emissiezone (lez)': 'low-emission zone (LEZ)',
   bestemming: 'designated use', omschrijving: 'description', naam: 'name', type: 'type', klasse: 'class',
   woongebied: 'residential area', woongebieden: 'residential areas', industriegebied: 'industrial area',
   agrarisch: 'agricultural', 'agrarisch gebied': 'agricultural area', natuurgebied: 'nature area', bosgebied: 'forest area',
@@ -549,6 +579,10 @@ export const TRANSLATIONS = {
     'Home zones (woonerf, walking pace)': 'Woonerven (op staptempo)',
     'Bike streets (fietsstraat)': 'Fietsstraten',
     'Protected monuments': 'Beschermde monumenten',
+    'Low-emission zone (LEZ)': 'Lage-emissiezone (LEZ)',
+    'Street parking: fares and time limits': 'Parkeren op straat: tarieven en parkeerduur',
+    'Resident parking permit zones': 'Bewonerszones (bewonerskaart)',
+    'Districts of Antwerp': 'Districten van Antwerpen',
     'Flemish base map': 'Vlaamse basisKaart (GRB)',
     'Aerial photo (latest)': 'Luchtfoto (meest recente)',
     // The global layers every city gets
@@ -624,6 +658,10 @@ export const TRANSLATIONS = {
     'Home zones (woonerf, walking pace)': 'Zones résidentielles (woonerf, au pas)',
     'Bike streets (fietsstraat)': 'Rues cyclistes (fietsstraat)',
     'Protected monuments': 'Monuments classés',
+    'Low-emission zone (LEZ)': 'Zone de basses émissions (LEZ)',
+    'Street parking: fares and time limits': 'Stationnement en voirie : tarifs et durée',
+    'Resident parking permit zones': 'Zones de carte de riverain',
+    'Districts of Antwerp': 'Districts d\'Anvers',
     'Flemish base map': 'Carte de base flamande (GRB)',
     'Aerial photo (latest)': 'Photo aérienne (la plus récente)',
     // The global layers every city gets
