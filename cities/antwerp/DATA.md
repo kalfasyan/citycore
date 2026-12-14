@@ -6,8 +6,14 @@ with attribution, compatible with CC BY 4.0).
 
 ## City profile
 
-- `center`, `bounds`, `osmArea`, `geocoder.viewbox` and `tryHere` are still the scaffold's placeholders
-  (marked with new-city TODO comments in `city.js`): the lead fills them from OpenStreetMap.
+- Boundary: OSM relation 59518 *Antwerpen* (admin_level 8, ref:INS 11002, version 129 of 2026-10-29), read
+  through the OSM API on 2026-12-14. It has ten district subareas, Borsbeek (59501) included since the 2025 merger.
+- `bounds` and `geocoder.viewbox`: rounded outward from the relation's ways (51.1433-51.3776 N, 4.2176-4.5091 E).
+- `center`: the relation's admin_centre node 1765433658.
+- `tryHere`: Grote Markt (way 26495372), Antwerpen-Centraal (node 348421822), Stadspark (way 4344313),
+  MAS (way 25364883), from the OSM API; a way's spot is the mean of its points.
+- Nominatim refused this session's requests (HTTP 629), so `new-city` could not do the lookup; the
+  values above were read from the OSM API by hand instead.
 - Everything below was ported from `cities/leuven/city.js`: only publishers that cover all of Flanders or
   all of Belgium. No endpoint, layer name or class was changed.
 

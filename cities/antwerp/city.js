@@ -8,19 +8,25 @@ export const CITY = {
   id: 'antwerp',
   name: 'Antwerp',
   country: 'BE',
-  region: 'Antwerp', // where the regional layers apply, for messages (e.g. the region or country)
-  center: [0.5, 0.5], zoom: 13, // TODO(new-city): [lat, lon] of the city centre
-  bounds: [[0, 0], [1, 1]], // TODO(new-city): [[south, west], [north, east]] around the municipality
-  // The boundary in OpenStreetMap. `relation` is exact; name + adminLevel is the fallback.
-  osmArea: { name: 'Antwerp', adminLevel: 8 }, // TODO(new-city): check name and admin_level on the boundary relation (openstreetmap.org), add relation: <id>
+  region: 'Flanders', // where the regional layers apply, for messages (e.g. the region or country)
+  // Centre: the admin_centre node of the boundary relation (node 1765433658). The box holds the whole
+  // municipality, from Hoboken and Wilrijk in the south to the port at Berendrecht-Zandvliet-Lillo in the
+  // north: the relation's ways run 51.1433-51.3776 N, 4.2176-4.5091 E (OSM API, relation version 129, 2026-12-14).
+  center: [51.2211, 4.3997], zoom: 13,
+  bounds: [[51.14, 4.21], [51.38, 4.51]],
+  // The boundary in OpenStreetMap. relation 59518: admin_level 8, ref:INS 11002, designation stad. Since the
+  // 2025 merger it holds ten districts, Borsbeek included (subarea 59501). Checked through the OSM API, 2026-12-14.
+  osmArea: { name: 'Antwerpen', adminLevel: 8, relation: 59518 },
   timezone: 'Europe/Brussels',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
-  geocoder: { countrycodes: 'be', viewbox: [0, 1, 1, 0] }, // TODO(new-city): same box as bounds: west, north, east, south
+  geocoder: { countrycodes: 'be', viewbox: [4.21, 51.38, 4.51, 51.14] },
   languages: ['en', 'nl', 'fr'],
-  tryHere: [ // TODO(new-city): 3 to 5 well-known spots with coordinates (Nominatim)
-    { name: '🏛️ Town hall', lat: 0.5, lon: 0.5 },
-    { name: '🚆 Main station', lat: 0.5, lon: 0.5 },
-    { name: '🌳 Main park', lat: 0.5, lon: 0.5 },
+  // Spots from OpenStreetMap (OSM API, 2026-12-14): a node's position, or the mean of a way's points.
+  tryHere: [
+    { name: '🏛️ Grote Markt (town hall square)', lat: 51.2212, lon: 4.4000 }, // way 26495372
+    { name: '🚆 Antwerpen-Centraal station', lat: 51.2160, lon: 4.4211 }, // node 348421822
+    { name: '🌳 Stadspark', lat: 51.2120, lon: 4.4147 }, // way 4344313
+    { name: '🏛️ MAS museum', lat: 51.2290, lon: 4.4048 }, // way 25364883
   ],
   surprise: '🎲 Somewhere in Antwerp…', // optional local joke for "Surprise me"
 };
