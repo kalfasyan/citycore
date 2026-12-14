@@ -29,7 +29,14 @@ export async function overpass(query, ms = 60000) {
     try {
       const r = await fetchWithTimeout(ep, { method: 'POST', body: new URLSearchParams({ data: query }) }, ms);
       if (r.ok) {
-        const j = await r.json();
+        // A query that fails before its output starts (a timeout, too little memory) comes back as a
+        // 200 XML page with the reason in a <remark>; keep that reason, not just "not valid JSON".
+        const text = await r.text();
+        let j;
+        try { j = JSON.parse(text); } catch {
+          const why = (/<remark>([\s\S]*?)<\/remark>/.exec(text)?.[1] || text.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, 200);
+          throw new Error(`Overpass answered no JSON: ${why}`);
+        }
         // A busy server can answer 200 with a "runtime error" remark and few or no elements:
         // that is a failure, not an empty answer, and must not be cached.
         if (j.remark && /error|timed out|out of memory|too many/i.test(j.remark)) throw new Error(`Overpass: ${j.remark}`);
@@ -152,7 +159,9 @@ export async function livePlaces() {
   const osmKinds = PLACES.filter((p) => !p.points);
   const out = Object.fromEntries(osmKinds.map((p) => [p.id, []]));
   const body = osmKinds.flatMap(placeSelectors).map((s) => `${s}(area.a);`).join('');
-  const j = await overpass(`[out:json][timeout:90];${AREA}(${body});out center tags;`);
+  // About 40 kinds of place in one query: in a large municipality (150 km² and more) it needs more than the
+  // default 90 s server time, like the street list (180 s); the client waits a little longer than the server.
+  const j = await overpass(`[out:json][timeout:180];${AREA}(${body});out center tags;`, 200000);
   for (const el of j.elements || []) {
     const t = el.tags || {};
     const lat = el.lat ?? el.center?.lat;
@@ -217,7 +226,9 @@ export function pickTags(t) {
 export const loadBusinesses = (kind) => layered(kind.id, `biz.v1.${kind.id}`, DAY, () => liveBusinesses(kind));
 export async function liveBusinesses(kind) {
   const body = kind.osm.map((f) => `nwr${f}(area.a);`).join('');
-  const j = await overpass(`[out:json][timeout:90];${AREA}(${body});out center tags;`);
+  // About 40 kinds of place in one query: in a large municipality (150 km² and more) it needs more than the
+  // default 90 s server time, like the street list (180 s); the client waits a little longer than the server.
+  const j = await overpass(`[out:json][timeout:180];${AREA}(${body});out center tags;`, 200000);
   const out = [];
   for (const el of j.elements || []) {
     const t = el.tags || {};
