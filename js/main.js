@@ -30,7 +30,7 @@ import { reportBtn } from './report-ui.js';
 import { initReport } from './report.js';
 import { initSheet } from './sheet.js';
 import { buildAlmanac, initShell, syncLayout } from './shell.js';
-import { SITE } from './site.js';
+import { coffeeHtml, SITE } from './site.js';
 import { initSkyChip } from './sky-chip.js';
 import { initStationBoard, setTrainPlanner } from './station-board.js';
 import { initJourneys } from './journeys.js';
@@ -57,6 +57,7 @@ const { showLegend, renderLegends, updateZoomNotes, setLegendsMin } = initLegend
   map, state, satLegend, removeItem, focusPoint, setFocus, activeItems, onMapHtml, reachTitle,
   // Read when the key is drawn, not now.
   isBooting, isPhone, hasReachArea: () => (usingShed() ? 'streets' : !!reach.area), reachPalette: () => reachPalette,
+  onRender: () => syncWelcomeLayers(),
 });
 
 // Places to start from on the welcome card. Coordinates checked with OpenStreetMap Nominatim.
@@ -214,6 +215,64 @@ $('#try').addEventListener('click', (e) => {
   if (b) { const t = TRY[+b.dataset.i]; drill(t.lat, t.lon, { pan: true }); }
 });
 $('#welcome-close').addEventListener('click', () => document.body.classList.add('welcome-hidden'));
+// A quiet note that the site is free and made in spare time, with the donation link (SITE.donate).
+if (SITE.donate) { $('#welcome-coffee').innerHTML = coffeeHtml(t, esc); $('#welcome-coffee').hidden = false; }
+
+// Three ways in: search, browse the layers, drill a spot. Clicking the map was the only one the card
+// named, so most visitors never found the layers. The count is the city's real number of layers.
+{
+  const n = OVERLAYS.length;
+  $('#welcome-lead').textContent = t('welcome.lead', { n });
+  $('#welcome-layers-sub').textContent = t('welcome.way.layers.sub', { n });
+}
+$('#welcome .ways').addEventListener('click', (e) => {
+  const way = e.target.closest('button[data-way]')?.dataset.way;
+  if (way === 'search') { $('#q').focus(); $('#q').select(); }
+  if (way === 'layers') {
+    if (isPhone()) document.body.classList.add('welcome-hidden'); // the sheet takes its place
+    setDrawer(true);
+  }
+  if (way === 'drill') {
+    const c = map.getCenter();
+    toast(t('welcome.drill_hint'));
+    drill(c.lat, c.lng);
+  }
+});
+// A few layers to switch on straight from the card: the city's own choice (CITY.welcomeLayers), else
+// its first layer in each group, in the order a visitor most often asks about. Layers that only draw
+// close in (minZoom) or are replaced by a newer one (supersededBy) would show nothing useful here.
+{
+  const GROUPS = ['water', 'rules', 'underground', 'surface', 'outdoors', 'sky'];
+  const SKIP = new Set(['worldcover', 'satellite']);
+  const picks = (CITY.welcomeLayers
+    ? CITY.welcomeLayers.map((id) => OVERLAYS.find((o) => o.id === id))
+    : GROUPS.map((g) => OVERLAYS.find((o) => o.group === g && o.query && !o.minZoom && !o.supersededBy && !SKIP.has(o.kind) && !SKIP.has(o.id))))
+    .filter(Boolean).slice(0, 5);
+  const row = $('#try-maps');
+  if (picks.length < 2) row.remove();
+  else {
+    // Each one toggles: a second tap turns the layer off again, so the card adds no clutter that only
+    // the drawer can clear. aria-pressed follows the layer however it was switched (drawer, search, Clear).
+    row.insertAdjacentHTML('beforeend', picks.map((o) => `<button type="button" aria-pressed="false" data-layer-on="${esc(o.id)}"><span aria-hidden="true">${ui(o.group).emoji || '🗺️'}</span> ${esc(tn(o.name))}</button>`).join(''));
+    row.addEventListener('click', (e) => {
+      const id = e.target.closest('button[data-layer-on]')?.dataset.layerOn;
+      const o = id && OVERLAYS.find((x) => x.id === id);
+      const input = o && document.querySelector(`#layers-body input[value="${id}"]`);
+      if (!input) return;
+      input.checked = !input.checked;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      if (input.checked) toast(t('welcome.layer_on', { layer: tn(o.name) }), 5000);
+      syncWelcomeLayers();
+    });
+  }
+}
+// Whether each "Switch on" layer is on, from the drawer's own box (the one truth for a layer).
+function syncWelcomeLayers() {
+  for (const b of document.querySelectorAll('#try-maps button[data-layer-on]')) {
+    const on = !!document.querySelector(`#layers-body input[value="${b.dataset.layerOn}"]`)?.checked;
+    b.setAttribute('aria-pressed', String(on));
+  }
+}
 
 // ---------- boot ----------
 initShell();

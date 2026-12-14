@@ -24,3 +24,9 @@ export const SITE = {
   /** A donation link in the About dialog. null hides the line. */
   donate: 'https://buymeacoffee.com/kalfasyan',
 };
+
+/** The donation line ("Free, no ads, … Buy me a coffee ☕") as HTML, or '' when SITE.donate is null.
+ *  `t` and `esc` are passed in so this file stays free of imports. */
+export const coffeeHtml = (t, esc) => (SITE.donate
+  ? `${esc(t('coffee.line'))} <a href="${esc(SITE.donate)}" target="_blank" rel="noopener">${esc(t('coffee.link'))}</a>`
+  : '');

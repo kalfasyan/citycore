@@ -59,6 +59,8 @@ export const CITY = {
     { name: '🌳 Kessel-Lo park', lat: 50.89553, lon: 4.72447 },
     { name: '🌲 Heverlee woods', lat: 50.83617, lon: 4.68515 },
   ],
+  // The layers the welcome card offers to switch on: ones that show something at the city's zoom.
+  welcomeLayers: ['noise', 'heritage', 'soil', 'buildingage', 'airindex'],
   // "Surprise me" drills a random spot in this box (the busy middle of town), with a local touch.
   surpriseBounds: [[50.855, 4.665], [50.905, 4.745]],
   surprise: '🍺 Wandering home from the Oude Markt…',

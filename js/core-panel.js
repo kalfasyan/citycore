@@ -8,6 +8,7 @@ import { CITY, HOUSING, LOOKUP, lookupLink, OVERLAYS, SOURCES, STRATA, TRANSIT }
 import { placesReady, routesReady } from './data-layers.js';
 import { airQuality, API_URLS, elevation, weather } from './data.js';
 import { $, esc } from './dom.js';
+import { coffeeHtml, SITE } from './site.js';
 import { setDrawer } from './drawer.js';
 import { everydayCard, forgetCard } from './everyday.js';
 import { homeCards } from './home.js';
@@ -180,7 +181,7 @@ async function drill(lat, lon, { pan = false } = {}) {
     $('#core-place').textContent = n.title;
     $('#core-where').textContent = `${n.area ? `${n.area} · ` : ''}${lat.toFixed(5)}° N, ${lon.toFixed(5)}° E`;
   }).catch(() => {});
-  $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button><button type="button" class="flag flag-add" data-suggest>${esc(t('suggest.button'))}</button> <span class="core-lookup">🔎 Check by hand: ${[...new Map(Object.values(LOOKUP).map((l) => [l.text, l])).values()].map((l) => `<a target="_blank" rel="noopener" href="${esc(l.url(lat, lon))}">${esc(l.text)}</a>`).join(' · ')}</span>`;
+  $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button><button type="button" class="flag flag-add" data-suggest>${esc(t('suggest.button'))}</button> <span class="core-lookup">🔎 Check by hand: ${[...new Map(Object.values(LOOKUP).map((l) => [l.text, l])).values()].map((l) => `<a target="_blank" rel="noopener" href="${esc(l.url(lat, lon))}">${esc(l.text)}</a>`).join(' · ')}</span>${SITE.donate ? `<span class="core-coffee">${coffeeHtml(t, esc)}</span>` : ''}`;
   $('#core-nav').innerHTML = STRATA.map((s) => `<button type="button" data-go="${s.id}" style="--c:var(--${s.id})">${ui(s.id).emoji} ${esc(t(s.id === 'nearby' ? 'stratum.nearby.tab' : `stratum.${s.id}`))}</button>`).join('');
   $('#strata').after($('#core-links')); // out of the way before the readings are replaced
   $('#strata').innerHTML = STRATA.map(section).join('');
@@ -274,10 +275,11 @@ async function drill(lat, lon, { pan = false } = {}) {
         const body = here.length
           ? here.map((a) => `<p><i class="sw sw-fill" style="--c:${esc(a.color)};--c2:${esc(a.color)};--s:rgba(0,0,0,.25);--o:0.6" aria-hidden="true"></i> <b>${esc(a.label)}</b>${a.info ? `<br>${esc(a.info)}` : ''}</p>${cfg.reading ? cfg.reading(a, [lat, lon], { t, esc, fmt: (n, d) => n.toLocaleString(document.documentElement.lang || 'en', { minimumFractionDigits: d, maximumFractionDigits: d }) }) : ''}`).join('')
           : `<p class="muted">${esc((cfg.noneKey && t(cfg.noneKey)) || cfg.none || 'Nothing mapped at this spot.')}</p>`;
-        if (cfg.reading) {
+        if (cfg.reading && state.layers.has(cfg.id)) {
           // A thin dashed line from the spot to each point the reading names (for sewage: the treatment
-          // plant), taken off with the spot. The point is drawn and named at the line's end, so the line
-          // never points at nothing when the layer itself is off; the line says what it is on hover.
+          // plant), taken off with the spot. Only drawn when the person has that layer switched on: on an
+          // ordinary drill a line to the sewage plant is noise, and the card already names the plant.
+          // The point is drawn and named at the line's end; the line says what it is on hover.
           for (const a of here) for (const p of a.points || []) {
             const name = cfg.pointName ? cfg.pointName(p, t) : p.name || '';
             const tip = `<b>${esc(name)}</b><br><small>${esc(t('reading.line', { layer: tn(cfg.name), area: a.label }))}</small>`;

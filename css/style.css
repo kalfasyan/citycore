@@ -200,7 +200,7 @@ body.drawer-open #layers { transform: none; visibility: visible; }
 
 /* ---------- welcome card ---------- */
 #welcome {
-  position: fixed; z-index: 800; left: 50%; bottom: 28px; width: min(620px, calc(100vw - 2 * var(--gap)));
+  position: fixed; z-index: 800; left: 50%; bottom: 28px; width: min(680px, calc(100vw - 2 * var(--gap)));
   display: flex; gap: 18px; padding: 18px 18px 18px 20px; transform: translateX(-50%);
   animation: popup .5s var(--ease-bounce) .3s both;
 }
@@ -218,10 +218,25 @@ body.has-core #welcome, body.welcome-hidden #welcome, body.has-ab #welcome, body
 .welcome-text h2 { margin: 0 0 4px; font-size: 26px; font-weight: 600; letter-spacing: -.02em; }
 .welcome-text p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: var(--muted); }
 .try { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.try > span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-right: 2px; }
+.try > span { white-space: nowrap; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-right: 2px; }
 .try button { padding: 8px 14px; border-radius: 999px; border: 0; background: var(--quiet); font-size: 13px; transition: background .2s; }
 .try button:hover { background: var(--accent-soft); color: var(--accent-strong); }
 #welcome .x { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; font-size: 18px; }
+/* Three ways in (search, layers, drill), then a few layers to switch on and places to drill. */
+.ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 12px; }
+.ways button { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; text-align: left; padding: 10px 12px; border: 0; border-radius: 16px; background: var(--accent-soft); color: var(--accent-strong); transition: transform .15s, filter .15s; }
+.ways button:hover { transform: translateY(-1px); filter: brightness(.97); }
+.ways button > span { grid-row: span 2; font-size: 22px; }
+.ways b { font-size: 14px; font-weight: 600; }
+.ways small { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.try.maps { margin-bottom: 8px; }
+.try button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.try button[aria-pressed="true"]::after { content: ' ✓'; }
+.welcome-text p.welcome-coffee { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+.welcome-coffee a, .core-coffee a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px; }
+.welcome-coffee a:hover, .core-coffee a:hover { color: var(--accent-strong); }
+.core-coffee { display: block; margin-top: 6px; line-height: 1.5; }
+.welcome-coffee a, .core-coffee a, #almanac .foot a[href*="buymeacoffee"] { white-space: nowrap; }
 
 /* ---------- core sample panel (js/core-panel.js) ---------- */
 #core {
@@ -436,13 +451,13 @@ dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(3px); }
 .dlg-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 20px 20px 12px 24px; position: sticky; top: 0; background: var(--glass-solid); z-index: 1; }
 .dlg-head h2 { margin: 2px 0 0; font-size: 26px; font-weight: 600; letter-spacing: -.02em; }
 #almanac-body { padding: 4px 24px 24px; font-size: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-#almanac-body article { padding: 16px 18px; border-radius: 22px; background: var(--row); border: 1px solid var(--line); transition: box-shadow .2s; }
+#almanac-body article { min-width: 0; overflow-wrap: anywhere; padding: 16px 18px; border-radius: 22px; background: var(--row); border: 1px solid var(--line); transition: box-shadow .2s; }
 #almanac-body article:hover { box-shadow: var(--shadow); }
 #almanac-body h3 { font-size: 16px; margin: 0 0 6px; line-height: 1.2; }
 #almanac-body h3 a { color: var(--ink); text-decoration: none; }
 #almanac-body h3 a:hover { color: var(--accent-strong); }
 #almanac-body p { margin: 4px 0; line-height: 1.45; }
-#almanac-body .tag { display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-size: 11px; font-weight: 700; }
+#almanac-body .tag { display: inline-block; max-width: 100%; overflow-wrap: anywhere; margin-top: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-size: 11px; font-weight: 700; }
 #almanac-body .foot { grid-column: 1 / -1; }
 
 /* ---------- small screens ---------- */
@@ -799,6 +814,14 @@ body.find-open #search-msg { display: none; }
   .try::-webkit-scrollbar { display: none; }
   .try button { flex: none; padding: 8px 12px; }
   #welcome .x { top: 8px; right: 8px; width: 34px; height: 34px; }
+  /* On a phone: the three ways as one row of short buttons, and no lead or layer row, to stay a strip. */
+  #welcome-lead, .try.maps { display: none; }
+  .ways { gap: 6px; margin-bottom: 10px; }
+  .ways button { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 8px 4px; border-radius: 14px; }
+  .ways button > span { grid-row: auto; font-size: 18px; }
+  .ways b { font-size: 12.5px; }
+  .ways small { display: none; }
+  .welcome-text p.welcome-coffee { display: none; } /* the strip stays short; the core sample and Sources still say it */
 
   /* Layers: a bottom sheet over the lower part of the map. Tap the map above it to close. */
   #layers {
@@ -832,7 +855,7 @@ body.find-open #search-msg { display: none; }
   }
   dialog#almanac[open], dialog#report[open], dialog#suggest[open], dialog#prefs[open] { animation: sheetup .35s var(--ease-bounce); }
   @keyframes sheetup { from { transform: translateY(60%); opacity: .4; } }
-  #almanac-body { padding: 4px 16px 20px; grid-template-columns: 1fr; }
+  #almanac-body { padding: 4px 16px 20px; grid-template-columns: minmax(0, 1fr); }
   .dlg-head { padding: 18px 16px 10px 20px; }
   .dlg-head h2 { font-size: 22px; }
   #report-form, #suggest-form, .report-done { padding: 0 18px 20px; }
