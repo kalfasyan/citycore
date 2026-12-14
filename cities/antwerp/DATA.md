@@ -1,0 +1,103 @@
+# Antwerp: data sources and checks
+
+Notes for `cities/antwerp/city.js`. One row per layer or source the city adds to the global core.
+Started 2026-12-14. Licence shorthand: **MLGH** is the Flemish *Modellicentie Gratis Hergebruik* (free reuse
+with attribution, compatible with CC BY 4.0).
+
+## City profile
+
+- `center`, `bounds`, `osmArea`, `geocoder.viewbox` and `tryHere` are still the scaffold's placeholders
+  (marked with new-city TODO comments in `city.js`): the lead fills them from OpenStreetMap.
+- Everything below was ported from `cities/leuven/city.js`: only publishers that cover all of Flanders or
+  all of Belgium. No endpoint, layer name or class was changed.
+
+## Regional layers
+
+**Check date.** Same Flanders-wide endpoint and layer as Leuven (checked there on the dates in the last
+column); not re-checked live from the Antwerp session yet (the shell has no access to the Flemish services).
+CORS for these services was checked in Leuven's session, not here. Nothing was looked at over Antwerp itself.
+
+| Layer id | Stratum | Publisher | Endpoint and layer | Licence | Checked (in Leuven) |
+|---|---|---|---|---|---|
+| Base map `grb` | base map | Digitaal Vlaanderen | `geo.api.vlaanderen.be/GRB/wmts`, `grb_bsk` | MLGH | 2026-11-28 |
+| Base map `ortho` | base map | Digitaal Vlaanderen | `geo.api.vlaanderen.be/OMWRGBMRVL/wmts`, `omwrgbmrvl` (PNG only) | MLGH | 2026-11-28 |
+| `airindex` | sky | IRCEL-CELINE | `geo.irceline.be/rioifdm/wms`, `belaqi` (hourly, JSON GetFeatureInfo, `GRAY_INDEX`) | CC BY 4.0 | 2026-12-11 |
+| `no2` | sky | IRCEL-CELINE | same, `no2_hmean` | CC BY 4.0 | 2026-12-11 |
+| `pm25` | sky | IRCEL-CELINE | same, `pm25_hmean` | CC BY 4.0 | 2026-12-11 |
+| `soot` | sky | IRCEL-CELINE | same, `bc_hmean` | CC BY 4.0 | 2026-12-11 |
+| `bbk` | surface | Digitaal Vlaanderen | `geo.api.vlaanderen.be/BodemgebruikBodembedekking/wms`, `BBK1_21` | MLGH | 2026-11-28 |
+| `dtm` | surface | Digitaal Vlaanderen (DHMV II) | `geo.api.vlaanderen.be/DHMV/wms`, `DHMVII_DTM_1m` | MLGH | 2026-11-28 |
+| `buildings` | surface | Digitaal Vlaanderen (GRB) | `geo.api.vlaanderen.be/GRB/wms`, `GRB_GBG`, from zoom 15 | MLGH | 2026-11-28 |
+| `flood` | water | VMM (Waterinfo) | `inspirepub.waterinfo.be/arcgis/services/informatieplicht/overstromingsgevoelige_gebieden_fluviaal/MapServer/WMSServer`, layer `0`, from zoom 15; click as `text/html` gives a `gridcode` | MLGH | 2026-11-28 |
+| `floodrain` | water | VMM (Waterinfo) | same folder, `overstromingsgevoelige_gebieden_pluviaal`, layer `0` | MLGH | 2026-11-28 |
+| `gwlevel` | water | DOV | `dov.vlaanderen.be/geoserver/wms`, `gw_varia:stand_freatisch` | MLGH | 2026-11-28 |
+| `gwvuln` | water | DOV | same, `gw_bescherming:gwkwb_kwbschaal` | MLGH | 2026-11-28 |
+| `soil` | underground | DOV | same, `bodemkaart:bodemtypes` | MLGH | 2026-11-28 |
+| `sewer` | underground | VMM (Rioolinventaris Vlaanderen, edition 3 July 2025) | `geo.api.vlaanderen.be/VMM/wms`, `Rioolstrng`, from zoom 15 | MLGH ("Bron: VMM") | 2026-12-09 |
+| `sewerpoints` | underground | VMM | same, `Rioolpunt`, from zoom 13 | MLGH | 2026-12-09 |
+| `sewerplants` | underground | VMM | same, `Rioolinsta` | MLGH | 2026-12-09 |
+| `sewerareas` | underground | VMM | Drawn by the app from the OGC API `geo.api.vlaanderen.be/Rioolinventaris/ogc/features/collections` (`Zuivergeb`, `Rioolinsta` with CQL2 `TYPEINSTAL='wzIn'`) through `lib/treatment-areas.js`; fallback WMS `Zuivergeb`. The code asks for the city's `CITY.bounds`, so it follows Antwerp's box once that is set. That API was down on 2026-12-11 in Leuven's session | MLGH | 2026-12-10 (down 2026-12-11) |
+| `forests` | outdoors | ANB, via Mercator | `mercator.vlaanderen.be/raadpleegdienstenmercatorpubliek/wms`, `am:am_patdat` | MLGH | 2026-11-28 |
+| `playzones` | outdoors | ANB, via Mercator | same, `lu:lu_natbos_toegang_anb` | MLGH | 2026-11-28 |
+| `zoning` | rules | Departement Omgeving (Mercator) | same, `lu:lu_gwp_gv` | MLGH | 2026-11-28 |
+| `plans` | rules | Departement Omgeving, DSI platform | same, `lu:lu_bpa_gv,lu:lu_gewrup_gv,lu:lu_prorup_gv,lu:lu_gemrup_gv` (also holds drafts; municipal RUPs only once uploaded by the municipality) | MLGH | 2026-12-07 |
+| `noise` | rules | Departement Omgeving (Mercator) | same, `hh:hh_weg_aan_lden_2021_c` | MLGH | 2026-11-28 |
+| `zone30` | rules | Agentschap Wegen en Verkeer | `opendata.apps.mow.vlaanderen.be/opendata-geoserver/awv/wms`, `Afgeleide_zones_zone30` | MLGH | not reachable from Leuven's session either; names from metadata.vlaanderen.be. Drawn only, not read on click |
+| `woonerf` | rules | Agentschap Wegen en Verkeer | same, `Afgeleide_zones_woonerf` | MLGH | same as above |
+| `bikestreet` | rules | Agentschap Wegen en Verkeer | same, `Afgeleide_zones_fietsstraten` | MLGH | same as above |
+| `heritage` | rules | Onroerend Erfgoed, via Mercator | same Mercator endpoint, `ps:ps_bes_monument` | MLGH | 2026-11-28 |
+
+## Public transport and heights
+
+- `TRANSIT`: Transitous (`api.transitous.org`, keyless, credit to transitous.org/sources) and iRail
+  (`api.irail.be`, NMBS/SNCB open data, at most 3 requests a second); trains ask iRail first. Same setup as
+  Leuven, checked there 2026-12-11. Not checked live for Antwerp.
+- `ROUTE_HEIGHTS`: Flemish LiDAR terrain model, `geo.api.vlaanderen.be/DHMV/wms`, `DHMVII_DTM_1m`
+  (answered in Leuven on 2026-12-07). Its `bounds` `[[50.64, 2.52], [51.51, 5.94]]` are from the DHMV WCS
+  capabilities and cover all of Flanders and Brussels, not just Leuven, so they include Antwerp and were kept.
+  Not tested with an Antwerp point: add one to `test/route-heights.test.js` once the service is reachable.
+- `HOSTS`: `geo.api.vlaanderen.be` allows 4 requests at a time, 40 ms apart, cached a day (many small
+  GetFeatureInfo calls for the climb of a route). The publisher states no limit.
+
+## Map keys (legends)
+
+The keys for `bbk`, `buildings`, `flood`, `floodrain`, `gwlevel`, `gwvuln`, `forests`, `playzones`, `noise` and
+`heritage` are the publishers' classes as read in Leuven's session (2026-11-28). Three were changed because
+they were built from what occurs in Leuven:
+
+- `soil`: Leuven's key lists only the soil classes found there (mostly loam). Antwerp is mostly sandy, so the
+  key was left out; the map key shows the explanation. Rebuild it from DOV's `GetLegendGraphic` when reachable.
+- `zoning`: same (only the gewestplan classes found in Leuven; Antwerp also has port areas). Left out for now.
+- `dtm`: Leuven's colour ramp was sampled at heights of 15 to 100 m; Antwerp lies mostly under 20 m. Only the
+  lead and a note remain, no ramp.
+- The sewer layers have no key (as in Leuven: the service's legend could not be read).
+
+## Searched, nothing usable
+
+| Stratum | Looked for | Where | Result | Date |
+|---|---|---|---|---|
+| Home | Home prices (Statbel) | not tried | `HOUSING = null`. Statbel prices work for any Belgian city with `scripts/fetch-housing.mjs`, but that needs network access (be.STAT and the VRBG outlines) | |
+
+## Not ported from Leuven (city-specific)
+
+- `leuven_parking`, `PARKING_ZONES`, the `parkingzones` overlay and its feed: the City of Leuven's own map.
+- EV charging map (`leuven_ev`, `FEEDS`, `cities/leuven/feeds/`): Leuven's own map; Antwerp uses OpenStreetMap.
+- Recycling (`ecowerf`, `RECYCLING_PARKS`, `PLACE_EXTRAS` additions and Leuven notes on glass, town hall, second hand, pharmacy,
+  bike rental): Leuven's waste authority and addresses. Only the generic defibrillator note is kept.
+- `buildingage` and `fin_cadastre`: the overlay reads `data/building-age/leuven.json`. `BUILDING_AGE = null`.
+- `buildingheights` and `overture_buildings`: the overlay reads saved footprints in `data/buildings/<id>/`
+  (`scripts/fetch-buildings.py`, needs network); `data/buildings/antwerp/` does not exist, and the city check
+  refuses the layer without it. Add both after running that script.
+- `HOUSING` and the sources `statbel`, `flanders` (rent page) and `police`: the Home stratum is Leuven's
+  (arrondissement rows, outlines, Leuven's city monitor). Possible later with `scripts/fetch-housing.mjs`.
+- `SEARCH_WORDS` (gasthuisberg, ku leuven, ecowerf...), `weatherFallback`, `worldcover`, `surpriseBounds`, `maxBounds`
+  and `osmArea.also`: Leuven's area and places.
+- The Leuven map key for soil and zoning, and the terrain colour ramp (see Map keys).
+- Translations of the Leuven-only names (parking zones, container parks, building age, buildings by height, moving buses, shared bikes `Velo, Blue-bike`). `nl` and `fr` entries for the ported names were copied from Leuven.
+
+## Local touches
+
+- `CITY.crs`: Lambert 72 and Lambert 2008, as in Leuven.
+- Glossary (Dutch to English for the Flemish services' answers) copied whole from Leuven; it is not specific to a city.
+- `LOOKUP`: Geopunt map (default), DOV viewer, Heritage inventory, all Flanders-wide.
+- Wording that named Leuven's rivers and woods in `explain` and in the terrain key was made general.
