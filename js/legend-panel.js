@@ -15,7 +15,7 @@ import { SUGGEST_LAYER } from './suggest.js';
 import { housingProvider } from './housing.js';
 
 
-export function initLegendPanel({ map, state, satLegend, removeItem, focusPoint, setFocus, activeItems, onMapHtml, reachTitle, isBooting, isPhone, hasReachArea, reachPalette }) {
+export function initLegendPanel({ map, state, satLegend, removeItem, focusPoint, setFocus, activeItems, onMapHtml, reachTitle, isBooting, isPhone, hasReachArea, reachPalette, onRender }) {
   // Sections never overlap: they stack in one scrolling panel, newest on top. On a phone only the
   // newest section starts open, so the key stays small; tap a title to open another.
   const legendOrder = [];
@@ -48,6 +48,7 @@ export function initLegendPanel({ map, state, satLegend, removeItem, focusPoint,
   }
 
   function renderLegends() {
+    onRender?.(); // every layer switched on or off redraws the key, so others can follow along here
     const sections = [];
     const sec = (id, title, body, sub = '') => {
       const open = legendOpen.get(id) ?? !isPhone();

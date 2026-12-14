@@ -53,6 +53,8 @@
   "welcome.title": "Toutes les données ouvertes d’ici, sur une carte.",
   "welcome.try": "Essayer un endroit",
   "welcome.close": "Masquer cette astuce",
+  "coffee.line": "Gratuit, sans pub, fait par une seule personne sur son temps libre.",
+  "coffee.link": "Offre-moi un café ☕",
   "welcome.lead": "{n} couches de données publiques, et chaque endroit de la carte te dit ce qu’elles montrent. Trois façons de commencer :",
   "welcome.way.search": "Chercher",
   "welcome.way.search.sub": "un banc, une adresse, une carte",

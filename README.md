@@ -15,6 +15,8 @@ the nearest toilet, playground and bus stop within a 15-minute walk.
 **Live in Leuven?** [Open the map](https://citycore.dev/), click your street, and see what it gets wrong.
 Free, in English, Dutch and French, no account, no tracking. [Tell us what's missing](https://github.com/kalfasyan/citycore/issues/60).
 
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/kalfasyan)
+
 <sub><b>A quick tour</b></sub><br>
 <img src="docs/media/citycore-demo.gif" alt="A quick tour of the Leuven map: the nearest toilets, a 15-minute walk, flood risk, traffic noise, the cityScore, and the map on a phone in English and Dutch" width="860">
 
@@ -127,7 +129,7 @@ Made by [Ioannis Kalfas](https://github.com/kalfasyan) with a lot of help from C
 many commits are written with it. The data sources, checks and tests are all in this repo, so you can verify
 every number yourself.
 
-Free and ad-free. If it's useful, [buy me a coffee ☕](https://buymeacoffee.com/kalfasyan).
+Free and ad-free, made in my spare time. If it's useful to you, [buy me a coffee ☕](https://buymeacoffee.com/kalfasyan).
 
 Code: MIT. Bundled: Leaflet (BSD-2), geotiff.js (MIT), proj4js (MIT). Data belongs to its publishers,
 under the licences listed in the app.

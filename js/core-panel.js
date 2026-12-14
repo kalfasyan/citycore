@@ -8,6 +8,7 @@ import { CITY, HOUSING, LOOKUP, lookupLink, OVERLAYS, SOURCES, STRATA, TRANSIT }
 import { placesReady, routesReady } from './data-layers.js';
 import { airQuality, API_URLS, elevation, weather } from './data.js';
 import { $, esc } from './dom.js';
+import { coffeeHtml, SITE } from './site.js';
 import { setDrawer } from './drawer.js';
 import { everydayCard, forgetCard } from './everyday.js';
 import { homeCards } from './home.js';
@@ -180,7 +181,7 @@ async function drill(lat, lon, { pan = false } = {}) {
     $('#core-place').textContent = n.title;
     $('#core-where').textContent = `${n.area ? `${n.area} · ` : ''}${lat.toFixed(5)}° N, ${lon.toFixed(5)}° E`;
   }).catch(() => {});
-  $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button><button type="button" class="flag flag-add" data-suggest>${esc(t('suggest.button'))}</button> <span class="core-lookup">🔎 Check by hand: ${[...new Map(Object.values(LOOKUP).map((l) => [l.text, l])).values()].map((l) => `<a target="_blank" rel="noopener" href="${esc(l.url(lat, lon))}">${esc(l.text)}</a>`).join(' · ')}</span>`;
+  $('#core-links').innerHTML = `<button type="button" class="flag" data-report-card>🚩 Something wrong here?</button><button type="button" class="flag flag-add" data-suggest>${esc(t('suggest.button'))}</button> <span class="core-lookup">🔎 Check by hand: ${[...new Map(Object.values(LOOKUP).map((l) => [l.text, l])).values()].map((l) => `<a target="_blank" rel="noopener" href="${esc(l.url(lat, lon))}">${esc(l.text)}</a>`).join(' · ')}</span>${SITE.donate ? `<span class="core-coffee">${coffeeHtml(t, esc)}</span>` : ''}`;
   $('#core-nav').innerHTML = STRATA.map((s) => `<button type="button" data-go="${s.id}" style="--c:var(--${s.id})">${ui(s.id).emoji} ${esc(t(s.id === 'nearby' ? 'stratum.nearby.tab' : `stratum.${s.id}`))}</button>`).join('');
   $('#strata').after($('#core-links')); // out of the way before the readings are replaced
   $('#strata').innerHTML = STRATA.map(section).join('');

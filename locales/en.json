@@ -53,6 +53,8 @@
   "welcome.title": "All the open data here, on one map.",
   "welcome.try": "Try a spot",
   "welcome.close": "Hide this tip",
+  "coffee.line": "Free, no ads, made by one person in spare time.",
+  "coffee.link": "Buy me a coffee ☕",
   "welcome.lead": "{n} map layers of public data, and every spot on the map can tell you what they say. Three ways in:",
   "welcome.way.search": "Search",
   "welcome.way.search.sub": "a bench, an address, a map",
