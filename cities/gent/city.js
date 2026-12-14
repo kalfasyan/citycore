@@ -110,6 +110,12 @@ export const SOURCES = {
     url: 'https://docs.irail.be/', via: 'Liveboard API (live, keyless, max 3 requests a second)',
     note: 'Departures of Belgian trains with live delays and platforms. Used when Transitous does not answer.',
   },
+  overture_buildings: {
+    title: 'Overture Maps buildings', publisher: 'Overture Maps Foundation (contains OpenStreetMap data)',
+    licence: 'ODbL 1.0', url: 'https://docs.overturemaps.org/attribution/',
+    via: 'Saved monthly in data/buildings/gent/ by scripts/fetch-buildings.py',
+    note: 'Footprints of every building, with the height or the number of floors where Overture or OpenStreetMap has one. Where neither is known the map says so.',
+  },
   gent_parking: {
     title: 'Parking tariff zones and resident zones in Gent', publisher: 'City of Ghent (Stad Gent, Mobiliteitsbedrijf)',
     licence: 'Open licence of the Stad Gent open data portal (checked on data.stad.gent by the keeper, 2026-12-14)',
@@ -464,6 +470,8 @@ export const OVERLAYS = [
     url: `${VL}/GRB/wms`, layer: 'GRB_GBG', opacity: 0.8, query: true, minZoom: 15, fields: ['LBLTYPE', 'OPPERVL', 'OPNDATUM'],
     explain: 'Building outlines from the official Flemish base map.' },
 
+  { id: 'buildingheights', group: 'surface', name: 'Buildings by height', kind: 'buildings', source: 'overture_buildings', minZoom: 15,
+    explain: 'Every building, coloured by how tall it is. Tap one for its height or number of floors; "not known" means nobody has recorded it.' },
   { id: 'flood', group: 'water', name: 'Flood-prone areas (rivers)', kind: 'wms', source: 'vmm', legend: KEYS.flood,
     url: `${WATERINFO}/overstromingsgevoelige_gebieden_fluviaal/MapServer/WMSServer`, layer: '0', opacity: 0.6, query: true,
     minZoom: 15, infoFormat: 'text/html', classes: FLOOD_CLASSES,
@@ -762,6 +770,7 @@ export const TRANSLATIONS = {
     'Protected monuments': 'Beschermde monumenten',
     'Flemish base map': 'Vlaamse basisKaart (GRB)',
     'Aerial photo (latest)': 'Luchtfoto (meest recente)',
+    'Buildings by height': 'Gebouwen naar hoogte',
     'Parking zones (paid, blue zone)': 'Parkeerzones (betalend, blauwe zone)',
     'Resident parking permit zones': 'Bewonerszones (bewonerskaart)',
     'Low-emission zone (LEZ)': 'Lage-emissiezone (LEZ)',
@@ -796,6 +805,7 @@ export const TRANSLATIONS = {
     'Protected monuments': 'Monuments classés',
     'Flemish base map': 'Carte de base flamande (GRB)',
     'Aerial photo (latest)': 'Photo aérienne (la plus récente)',
+    'Buildings by height': 'Bâtiments selon la hauteur',
     'Parking zones (paid, blue zone)': 'Zones de stationnement (payant, zone bleue)',
     'Resident parking permit zones': 'Zones de carte de riverain',
     'Low-emission zone (LEZ)': 'Zone de basses émissions (LEZ)',
