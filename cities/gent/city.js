@@ -110,6 +110,27 @@ export const SOURCES = {
     url: 'https://docs.irail.be/', via: 'Liveboard API (live, keyless, max 3 requests a second)',
     note: 'Departures of Belgian trains with live delays and platforms. Used when Transitous does not answer.',
   },
+  gent_parking: {
+    title: 'Parking tariff zones and resident zones in Gent', publisher: 'City of Ghent (Stad Gent, Mobiliteitsbedrijf)',
+    licence: 'Open licence of the Stad Gent open data portal (checked on data.stad.gent by the keeper, 2026-12-14)',
+    url: 'https://data.stad.gent/explore/dataset/parkeertariefzones-gent/information/',
+    via: 'Open Data Portaal Stad Gent (Opendatasoft), GeoJSON export, asked live; prices copied by hand from the street parking regulation and stad.gent (checked 2026-12-14)',
+    note: 'The red, orange, yellow and green paid zones and the blue (parking disc) zones, and the resident zones a resident permit is valid in. Signs on the street always win.',
+  },
+  gent_lez: {
+    title: 'Low-emission zone Gent (LEZ)', publisher: 'City of Ghent (Stad Gent)',
+    licence: 'Open licence of the Stad Gent open data portal (checked on data.stad.gent by the keeper, 2026-12-14)',
+    url: 'https://data.stad.gent/explore/dataset/lage-emissie-zone-gent/information/',
+    via: 'Open Data Portaal Stad Gent (Opendatasoft), GeoJSON export, asked live; admission rules copied by hand from stad.gent (checked 2026-12-14)',
+    note: 'The outline of the low-emission zone in the city centre, and which cars may enter it in 2026.',
+  },
+  gent_circulation: {
+    title: 'Circulation plan: sectors, pedestrian streets and car-free area', publisher: 'City of Ghent (Stad Gent)',
+    licence: 'Open licence of the Stad Gent open data portal (checked on data.stad.gent by the keeper, 2026-12-14)',
+    url: 'https://data.stad.gent/explore/dataset/sectoren-circulatieplan-gent/information/',
+    via: 'Open Data Portaal Stad Gent (Opendatasoft), GeoJSON export, asked live',
+    note: 'Since the 2017 circulation plan the centre inside the ring road is split into sectors; cars go from one sector to another only by way of the ring road. Also the car-free area and pedestrian streets.',
+  },
 };
 
 // ---------- 3. Regional map layers (optional) ----------
@@ -332,6 +353,94 @@ const ircelKey = (layer, lead) => ({
   imageAlt: 'The colour classes, from the publisher',
   note: 'The latest hour IRCEL-CELINE has published, usually one to two hours old. A model map, not a sensor on your street.',
 });
+// ---------- Stad Gent open data (Opendatasoft), asked live as GeoJSON ----------
+// The portal's KML export keeps its fields in <SimpleData>, which lib/kml.js does not read, so the
+// areas are asked live from the GeoJSON export instead (politeFetch, once per visit), like Leuven's
+// sewage treatment areas. Needs CORS on data.stad.gent (check in DATA.md).
+const ODS = 'https://data.stad.gent/api/explore/v2.1/catalog/datasets';
+const odsGeojson = (id) => `${ODS}/${id}/exports/geojson`;
+// GeoJSON rings are [lon, lat]; the app wants polygons as [outer, ...holes] with [lat, lon] points.
+export function geojsonPolygons(g) {
+  if (!g) return [];
+  const flip = (ring) => ring.map(([lon, lat]) => [lat, lon]);
+  if (g.type === 'Polygon') return [g.coordinates.map(flip)];
+  if (g.type === 'MultiPolygon') return g.coordinates.map((p) => p.map(flip));
+  if (g.type === 'GeometryCollection') return g.geometries.flatMap(geojsonPolygons);
+  return [];
+}
+// An overlay's loadAreas: every feature of a Stad Gent dataset, turned into an area by toArea(properties, polygons).
+const odsAreas = (id, toArea) => async ({ getJson }) => {
+  const fc = await getJson(odsGeojson(id));
+  return (fc.features || []).map((f) => toArea(f.properties || {}, geojsonPolygons(f.geometry))).filter((a) => a && a.polygons.length);
+};
+// The map pages of the portal, for LOOKUP. Opendatasoft's usual "?location=zoom,lat,lon" (not verified).
+const odsMap = (id) => (lat, lon) => `https://data.stad.gent/explore/dataset/${id}/map/?location=17,${lat},${lon}`;
+
+// Parking tariff zones from Stad Gent's open data (parkeertariefzones-gent). Field `zone` holds the
+// zone's Dutch name ("Rode zone", "Oranje zone", "Gele zone", "Groene zone", "Groene zone uitbreiding",
+// "Blauwe zone", "Blauwe zone speciaal": seen in third-party code, check against a live record).
+// Rules from stad.gent/nl/.../parkeertarieven-op-straat and prices from the street parking
+// regulation (Retributiereglement straatparkeren, amendments in force 1 April 2026), both checked
+// 2026-12-14. Prices are indexed every year on the first Wednesday of February: re-check then.
+const GENT_PARKING_PAGE = 'https://stad.gent/nl/mobiliteit-openbare-werken/parkeren/parkeren-op-straat/parkeertarieven-op-straat';
+const FREE_TICKET = (n) => `Twice a day ${n} minutes free: start a free session at the machine or in a parking app.`;
+const GENT_ZONES = {
+  red: { label: 'Paid parking: red zone (most expensive)', color: '#dc2626',
+    info: `Pay every day, Sundays and public holidays too, 9:00 to 23:00: about €4.60 an hour until 19:00 (at most 3 hours), about €2.20 an hour from 19:00 to 23:00. Free from 23:00 to 9:00. ${FREE_TICKET(20)}` },
+  orange: { label: 'Paid parking: orange zone', color: '#f97316',
+    info: `Pay every day, Sundays and public holidays too, 9:00 to 23:00: about €2.20 an hour until 19:00 (at most 5 hours), about €1.80 an hour from 19:00 to 23:00. Free from 23:00 to 9:00. ${FREE_TICKET(20)}` },
+  yellow: { label: 'Paid parking: yellow zone', color: '#eab308',
+    info: `Pay Monday to Saturday, 9:00 to 19:00: about €2.20 an hour, at most 5 hours. Free from 19:00 to 9:00 and on Sundays and public holidays. ${FREE_TICKET(20)}` },
+  green: { label: 'Paid parking: green zone (cheapest)', color: '#16a34a',
+    info: `Pay Monday to Saturday, 9:00 to 19:00: about €1.20 an hour, or a day ticket for €4.20. Free from 19:00 to 9:00 and on Sundays and public holidays. ${FREE_TICKET(30)}` },
+  blue: { label: 'Blue zone: parking disc, 2 hours at most', color: '#2563eb',
+    info: 'Free, but put a blue parking disc behind the windscreen: at most 2 hours between 9:00 and 18:00, unless a sign says otherwise. No limit from 18:00 to 9:00 and on Sundays and public holidays. Residents too, unless the sign says "uitgezonderd bewoners".' },
+  bluespecial: { label: 'Blue zone by day, residents in the evening', color: '#60a5fa',
+    info: 'The car park at Aldi/Dreamland in Brugse Poort: a blue zone (parking disc) by day; in the evening residents may park there.' },
+};
+const GENT_PARKING_KEY = ['red', 'orange', 'yellow', 'green', 'blue', 'bluespecial'];
+export function gentParkingZone(p, polygons) {
+  const z = `${p.zone || ''} ${p.subzone || ''}`;
+  const key = /\bblauwe?\s+zone\s+speciaal\b/i.test(z) ? 'bluespecial' : /\bblauwe?\b/i.test(z) ? 'blue'
+    : /\b(rode|rood)\b/i.test(z) ? 'red' : /\boranje\b/i.test(z) ? 'orange' : /\b(gele|geel)\b/i.test(z) ? 'yellow' : /\b(groene|groen)\b/i.test(z) ? 'green' : null;
+  if (!key) return { key: 'other', label: p.zone || 'Other parking zone', color: '#6b7280', polygons, info: 'See the city\'s parking page for the rules here.' };
+  const commercial = /commerc/i.test(z) ? ' In a shopping street: at most 3 hours.' : '';
+  return { key, ...GENT_ZONES[key], info: GENT_ZONES[key].info + commercial, polygons };
+}
+// Resident zones (bewonerszones-gent): the field names were NOT seen; this takes the first text field
+// that is not an id. Check one record and replace `name` with the real field.
+export function gentResidentZone(p, polygons) {
+  const [, name] = Object.entries(p).find(([k, v]) => typeof v === 'string' && v && !/^(geo_|url$|urid$|gentid$|globalid$|id$|objectid$)/i.test(k)) || [];
+  return { label: `Resident zone${name ? ` ${name}` : ''}`, color: '#7c3aed', polygons,
+    info: 'With a resident permit you may park anywhere in your own resident zone, not only in your own street, and not in other zones. First permit free, a second €300 a year (2026).' };
+}
+
+// Low-emission zone (lage-emissie-zone-gent: two polygons, no descriptive fields) and the circulation
+// plan (sectoren-circulatieplan-gent: `naam` and `zone`, where zone is "voetgangersstraat",
+// "voetgangersstraat (juni-september)", "autovrij gebied" or the sector's name). Rules from stad.gent,
+// checked 2026-12-14.
+const LEZ_INFO = 'In 2026: diesel cars Euro 5 or newer and petrol cars Euro 2 or newer drive in freely; diesel Euro 4 only after paying; older cars only with a LEZ day pass (at most 12 a year). Foreign cars must be registered, at the latest one day after entering. Check your car on stad.gent before you go.';
+export const gentLezArea = (p, polygons) => ({ key: 'lez', label: 'Low-emission zone (LEZ)', color: '#0d9488', polygons, info: LEZ_INFO });
+
+const SECTOR_COLORS = ['#2563eb', '#16a34a', '#d97706', '#db2777', '#0891b2', '#65a30d', '#9333ea'];
+const sectorColor = (name) => SECTOR_COLORS[[...String(name)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % SECTOR_COLORS.length];
+export function gentCirculationArea(p, polygons) {
+  const zone = String(p.zone ?? p.Zone ?? '').trim();
+  const name = String(p.naam ?? p.Naam ?? '').trim();
+  if (/^autovrij/i.test(zone)) {
+    return { key: 'carfree', label: `Car-free area${name ? ` (${name})` : ''}`, color: '#7c3aed', polygons,
+      info: 'No cars without a permit; cameras at the entries. A resident parking permit does not let you drive in.' };
+  }
+  if (/voetgangersstraat/i.test(zone)) {
+    const season = /juni|september/i.test(zone);
+    return { key: season ? 'pedestrian-summer' : 'pedestrian', label: `Pedestrian street${season ? ', June to September' : ''}${name ? ` (${name})` : ''}`,
+      color: season ? '#a78bfa' : '#6d28d9', dash: season, polygons, info: 'For people on foot; cars only where signs allow.' };
+  }
+  const sector = zone || name;
+  return { key: `sector:${sector}`, label: `Circulation sector${sector ? `: ${sector}` : ''}`, color: sectorColor(sector), polygons,
+    info: 'By car you cannot drive straight into another sector: go back out to the ring road (R40) and in again. On foot, by bike and by bus you can.' };
+}
+
 export const OVERLAYS = [
   { id: 'airindex', group: 'sky', air: true, name: 'Air quality map (index, hourly)', kind: 'wms', source: 'irceline', url: IRCEL, layer: 'belaqi', opacity: 0.6, query: true, infoFormat: 'application/json', value: { field: 'GRAY_INDEX', digits: 0, of: 'On the Belgian index from 1 (excellent) to 10 (horrible), for the last hour.' },
     legend: ircelKey('belaqi', 'The Belgian air quality index (BelAQI) for the last hour, from 1 (excellent) to 10 (horrible).'),
@@ -464,6 +573,33 @@ export const OVERLAYS = [
   { id: 'heritage', group: 'rules', name: 'Protected monuments', kind: 'wms', source: 'erfgoed', legend: KEYS.heritage,
     url: MERCATOR, layer: 'ps:ps_bes_monument', opacity: 0.8, query: true, radius: 25, fields: ['naam', 'type_naam', 'locatie', 'geld_start'],
     explain: 'Buildings and sites protected as heritage.' },
+  // Stad Gent's own open data (Opendatasoft), asked live in the visitor's browser.
+  { id: 'parkingzones', group: 'rules', name: 'Parking zones (paid, blue zone)', kind: 'areas', source: 'gent_parking',
+    loadAreas: odsAreas('parkeertariefzones-gent', gentParkingZone), opacity: 0.3, query: true,
+    none: 'Not in a paid or blue zone on the city\'s map: street parking here is free, unless signs say otherwise.',
+    legend: {
+      lead: 'Where you pay or need a parking disc to park on the street. Red is the most expensive, green the cheapest.',
+      items: GENT_PARKING_KEY.map((k) => ({ c: GENT_ZONES[k].color, label: GENT_ZONES[k].label })),
+      note: 'Prices of 1 April 2026, indexed every February. The city\'s map is for information only: the signs on the street always win.',
+    },
+    explain: 'From the city\'s open data on parking tariff zones; prices from the city\'s parking regulation. Signs on the street always win.' },
+  { id: 'residentzones', group: 'rules', name: 'Resident parking permit zones', kind: 'areas', source: 'gent_parking',
+    loadAreas: odsAreas('bewonerszones-gent', gentResidentZone), opacity: 0.15, query: true,
+    none: 'Not in a resident zone on the city\'s map.',
+    explain: 'The zone a resident parking permit is valid in. A permit lets you park in your own zone only.' },
+  { id: 'lez', group: 'rules', name: 'Low-emission zone (LEZ)', kind: 'areas', source: 'gent_lez',
+    loadAreas: odsAreas('lage-emissie-zone-gent', gentLezArea), opacity: 0.2, query: true,
+    none: 'Outside the low-emission zone: any car may drive here.',
+    legend: { lead: 'The city centre is a low-emission zone: older, more polluting cars may not enter without a pass.', items: [{ c: '#0d9488', label: 'Low-emission zone (LEZ)' }] },
+    explain: 'The outline of Gent\'s low-emission zone, from the city\'s open data. Admission rules from stad.gent (2026).' },
+  { id: 'circulation', group: 'rules', name: 'Circulation plan: sectors and car-free area', kind: 'areas', source: 'gent_circulation',
+    loadAreas: odsAreas('sectoren-circulatieplan-gent', gentCirculationArea), opacity: 0.25, query: true,
+    none: 'Outside the circulation plan\'s sectors.',
+    legend: {
+      lead: 'Since 2017 the centre is split into sectors. By car you go from one sector to another only by way of the ring road (R40).',
+      items: [{ c: '#7c3aed', label: 'Car-free area' }, { c: '#6d28d9', label: 'Pedestrian street' }, { c: '#a78bfa', kind: 'hatch', label: 'Pedestrian street, June to September' }, { c: '#2563eb', label: 'A sector (each has its own colour)' }],
+    },
+    explain: 'The sectors, car-free area and pedestrian streets of the 2017 circulation plan, from the city\'s open data.' },
 ];
 
 // ---------- 4. Local additions to the everyday places (optional) ----------
@@ -586,6 +722,9 @@ export const LOOKUP = {
   default: { text: 'Geopunt map', url: (lat, lon) => `https://www.geopunt.be/kaart?lat=${lat}&lon=${lon}&zoom=17` },
   dov: { text: 'DOV viewer', url: (lat, lon) => `https://www.dov.vlaanderen.be/portaal/?module=verkenner&pos=${lat},${lon}` },
   erfgoed: { text: 'Heritage inventory', url: (lat, lon) => `https://inventaris.onroerenderfgoed.be/erfgoedobjecten?bbox=${lon - 0.002},${lat - 0.0015},${lon + 0.002},${lat + 0.0015}` },
+  gent_parking: { text: "The city's parking zone map", url: odsMap('parkeertariefzones-gent') },
+  gent_lez: { text: 'Where is the LEZ (stad.gent)', url: () => 'https://stad.gent/nl/mobiliteit-openbare-werken/lage-emissiezone/waar-ligt-de-lage-emissiezone-precies' },
+  gent_circulation: { text: "The city's circulation plan map", url: odsMap('sectoren-circulatieplan-gent') },
 };
 
 // ---------- 8. Translating the names on the map (optional) ----------
@@ -623,6 +762,10 @@ export const TRANSLATIONS = {
     'Protected monuments': 'Beschermde monumenten',
     'Flemish base map': 'Vlaamse basisKaart (GRB)',
     'Aerial photo (latest)': 'Luchtfoto (meest recente)',
+    'Parking zones (paid, blue zone)': 'Parkeerzones (betalend, blauwe zone)',
+    'Resident parking permit zones': 'Bewonerszones (bewonerskaart)',
+    'Low-emission zone (LEZ)': 'Lage-emissiezone (LEZ)',
+    'Circulation plan: sectors and car-free area': 'Circulatieplan: sectoren en autovrij gebied',
   },
   fr: {
     // The city's own layers (section 3) and base maps
@@ -653,6 +796,10 @@ export const TRANSLATIONS = {
     'Protected monuments': 'Monuments classés',
     'Flemish base map': 'Carte de base flamande (GRB)',
     'Aerial photo (latest)': 'Photo aérienne (la plus récente)',
+    'Parking zones (paid, blue zone)': 'Zones de stationnement (payant, zone bleue)',
+    'Resident parking permit zones': 'Zones de carte de riverain',
+    'Low-emission zone (LEZ)': 'Zone de basses émissions (LEZ)',
+    'Circulation plan: sectors and car-free area': 'Plan de circulation : secteurs et zone sans voitures',
   },
 };
 

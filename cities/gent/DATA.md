@@ -130,21 +130,33 @@ where you looked, so the next person does not search again.
 - Land cover copy (`CITY.worldcover`): not made (its source host is not reachable from the work environment).
 
 
-## Gent's own data: found, not yet in the map
+## Gent's own data (Stad Gent open data portal)
 
-Researched 2026-12-14; full notes, field names and ready-to-paste code in [LOCAL-DATA.md](LOCAL-DATA.md).
-Stad Gent publishes parking tariff zones (blue zone included), resident zones, the low-emission zone and the
-circulation plan sectors on data.stad.gent (Opendatasoft). They are **left out** until a person checks two
-things in a browser, because the portal's robots.txt bars automated readers from its API and the licence box
-is drawn by JavaScript:
+Added 2026-12-14. Code and research notes in [LOCAL-DATA.md](LOCAL-DATA.md). Four `rules` layers of kind `areas`,
+asked live by the visitor's browser from the Opendatasoft GeoJSON export
+`https://data.stad.gent/api/explore/v2.1/catalog/datasets/<id>/exports/geojson` (once per visit, via `politeFetch`),
+because the portal's KML export keeps its fields in `<SimpleData>`, which `lib/kml.js` does not read, and its
+robots.txt asks bots not to fetch `/api/` on a schedule.
 
-1. the licence on each dataset's `/information/` page (two catalogues say Modellicentie Gratis Hergebruik, one
-   listing says no commercial use);
-2. whether its exports send `Access-Control-Allow-Origin` (one `fetch` in the browser console).
+| Layer id | Dataset | Fields used | Licence | CORS | Checked |
+|---|---|---|---|---|---|
+| parkingzones | `parkeertariefzones-gent` | `zone` (and `subzone`): "Rode/Oranje/Gele/Groene zone", "Blauwe zone", "Blauwe zone speciaal"; any other value is shown as the city names it | open licence of the portal, checked on data.stad.gent by the keeper 2026-12-14 | to be confirmed in a browser | fields from third-party copies of the export, not seen live |
+| residentzones | `bewonerszones-gent` | the first text field that is not an id (field names never seen) | same | same | not seen live |
+| lez | `lage-emissie-zone-gent` | none (two polygons) | same | same | not seen live |
+| circulation | `sectoren-circulatieplan-gent` | `naam`/`Naam`, `zone`/`Zone` (named in the publisher's description) | same | same | not seen live |
 
-The field names in LOCAL-DATA.md come from third-party copies and must be confirmed against the live answer.
-IVAGO's five recycling parks (addresses, hours, entry rules from ivago.be) wait for their OpenStreetMap
-positions and IVAGO's new fee rules from 1 January 2027.
+**To confirm (keeper, in a browser):** open `https://citycore.dev/?city=gent`, switch on each of the four layers and
+click a spot inside one. Areas drawn and a card naming the zone means CORS and fields work. "The publisher's service
+is down" on every try means no CORS. A parking zone shown with a raw Dutch name means the `zone` values differ
+from the copies: adjust `gentParkingZone()`.
+
+Words on the cards, copied by hand 2026-12-14: parking rules from
+stad.gent/nl/mobiliteit-openbare-werken/parkeren/parkeren-op-straat/parkeertarieven-op-straat; prices from the
+street parking regulation (Retributiereglement straatparkeren, amendments in force 1 April 2026; indexed every year
+on the first Wednesday of February, **re-check after 3 February 2027**); resident permits from stad.gent's permit
+page; LEZ admission rules from stad.gent's "Toelatingsvoorwaarden 2026" (the Flemish government decides on 2027 and
+later). IVAGO's five recycling parks are not in yet: they need their OpenStreetMap positions (from the `places` copy
+once it is saved) and IVAGO's new fees from 1 January 2027.
 
 ### Searched, nothing usable (Gent's own data)
 
