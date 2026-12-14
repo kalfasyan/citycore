@@ -8,7 +8,7 @@ import { $, esc } from './dom.js';
 import { setDrawer } from './drawer.js';
 import { housingProvider } from './housing.js';
 import { t } from './i18n.js';
-import { SITE } from './site.js';
+import { coffeeHtml, SITE } from './site.js';
 import { CHOICES as THEME_CHOICES, setThemeChoice, themeChoice } from './theme.js';
 
 // ---------- phones: quick searches, sheet sizes, popups clear of the header ----------
@@ -42,7 +42,7 @@ function buildAlmanac() {
       <span class="tag">${esc(s.licence)}</span> <span class="tag">${esc(s.via)}</span></article>`).join('') +
     `<p class="muted foot">Everything is fetched live from the publishers when you open the page or click the map, ${HOUSING ? `except the home prices, which are saved from ${esc(housingProvider(HOUSING).short)} into this site (${esc(HOUSING.prices)}) because ${esc(housingProvider(HOUSING).short)} has no live service for them` : 'except the files saved with the site, which the Sources list names'}. See <a href="${esc(SITE.cities)}${esc(CITY.id)}/DATA.md" target="_blank" rel="noopener">the city's data notes (DATA.md)</a> for every source, its licence and when it was checked.</p>` +
     `<p class="muted foot">No tracking, no cookies, no ads. <a href="privacy.html" target="_blank" rel="noopener">How we handle your data</a>.</p>` +
-    (SITE.donate ? `<p class="muted foot">Free and ad-free. If it helps you, you can <a href="${esc(SITE.donate)}" target="_blank" rel="noopener">buy me a coffee ☕</a>.</p>` : '');
+    (SITE.donate ? `<p class="muted foot">${coffeeHtml(t, esc)}</p>` : '');
 }
 // The theme button cycles Auto, Light, Dark. Its icon, label and toast say which one is on.
 const THEME_ICONS = {
