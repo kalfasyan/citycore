@@ -200,7 +200,7 @@ body.drawer-open #layers { transform: none; visibility: visible; }
 
 /* ---------- welcome card ---------- */
 #welcome {
-  position: fixed; z-index: 800; left: 50%; bottom: 28px; width: min(620px, calc(100vw - 2 * var(--gap)));
+  position: fixed; z-index: 800; left: 50%; bottom: 28px; width: min(680px, calc(100vw - 2 * var(--gap)));
   display: flex; gap: 18px; padding: 18px 18px 18px 20px; transform: translateX(-50%);
   animation: popup .5s var(--ease-bounce) .3s both;
 }
@@ -218,10 +218,18 @@ body.has-core #welcome, body.welcome-hidden #welcome, body.has-ab #welcome, body
 .welcome-text h2 { margin: 0 0 4px; font-size: 26px; font-weight: 600; letter-spacing: -.02em; }
 .welcome-text p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: var(--muted); }
 .try { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.try > span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-right: 2px; }
+.try > span { white-space: nowrap; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-right: 2px; }
 .try button { padding: 8px 14px; border-radius: 999px; border: 0; background: var(--quiet); font-size: 13px; transition: background .2s; }
 .try button:hover { background: var(--accent-soft); color: var(--accent-strong); }
 #welcome .x { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; font-size: 18px; }
+/* Three ways in (search, layers, drill), then a few layers to switch on and places to drill. */
+.ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 12px; }
+.ways button { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; text-align: left; padding: 10px 12px; border: 0; border-radius: 16px; background: var(--accent-soft); color: var(--accent-strong); transition: transform .15s, filter .15s; }
+.ways button:hover { transform: translateY(-1px); filter: brightness(.97); }
+.ways button > span { grid-row: span 2; font-size: 22px; }
+.ways b { font-size: 14px; font-weight: 600; }
+.ways small { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.try.maps { margin-bottom: 8px; }
 
 /* ---------- core sample panel (js/core-panel.js) ---------- */
 #core {
@@ -799,6 +807,13 @@ body.find-open #search-msg { display: none; }
   .try::-webkit-scrollbar { display: none; }
   .try button { flex: none; padding: 8px 12px; }
   #welcome .x { top: 8px; right: 8px; width: 34px; height: 34px; }
+  /* On a phone: the three ways as one row of short buttons, and no lead or layer row, to stay a strip. */
+  #welcome-lead, .try.maps { display: none; }
+  .ways { gap: 6px; margin-bottom: 10px; }
+  .ways button { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 8px 4px; border-radius: 14px; }
+  .ways button > span { grid-row: auto; font-size: 18px; }
+  .ways b { font-size: 12.5px; }
+  .ways small { display: none; }
 
   /* Layers: a bottom sheet over the lower part of the map. Tap the map above it to close. */
   #layers {
