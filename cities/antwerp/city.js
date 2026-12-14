@@ -35,6 +35,8 @@ export const CITY = {
     { name: '🏛️ MAS museum', lat: 51.2290, lon: 4.4048 }, // way 25364883
   ],
   surprise: '🎲 Somewhere in Antwerp…', // optional local joke for "Surprise me"
+  // The layers the welcome card offers to switch on: ones that show something at the city's zoom.
+  welcomeLayers: ['noise', 'heritage', 'soil', 'airindex'],
 };
 
 // ---------- 2. Local and regional publishers (optional) ----------
