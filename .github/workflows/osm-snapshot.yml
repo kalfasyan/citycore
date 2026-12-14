@@ -35,7 +35,9 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    # Several cities of about an hour each: each city's copies are committed as soon as they are done (below),
+    # so a run that is cut off or cancelled keeps what it finished. GitHub allows at most 360 minutes.
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,10 +48,21 @@ jobs:
           LAYERS: ${{ github.event.inputs.layers }}
           CITIES: ${{ github.event.inputs.cities }}
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Commit and push one city's copies at once, on top of main as it is by then.
+          save() {
+            git add "data/osm/$1"
+            git diff --cached --quiet && return 0
+            git commit -q -m "Refresh OpenStreetMap copies: $1 ($(date -u +%Y-%m-%d))"
+            for i in 1 2 3; do git pull -q --rebase && git push -q && return 0; sleep 10; done
+            return 1
+          }
           status=0
           for id in ${CITIES:-$(node scripts/list-cities.mjs --with-snapshots)}; do
             echo "::group::$id"
             CITYCORE_CITY=$id node scripts/fetch-osm.mjs $LAYERS || status=1
+            save "$id" || status=1
             echo "::endgroup::"
           done
           exit $status
@@ -63,6 +76,7 @@ jobs:
           for id in ${CITIES:-$(node scripts/list-cities.mjs)}; do
             CITYCORE_CITY=$id node scripts/fetch-feeds.mjs || true
           done
+      # What is left: the cities' own point maps (cities/<id>/feeds), and anything a city's own commit missed.
       - name: Commit the new copies
         if: ${{ !cancelled() }}
         run: |
@@ -73,6 +87,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Refresh OpenStreetMap copies ($(date -u +%Y-%m-%d))"
-          # A run takes about an hour, so main has often moved on: put the copies on top, as the Overture refresh does.
+          # A run takes hours, so main has often moved on: put the copies on top, as the Overture refresh does.
           for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 10; done
           exit 1
