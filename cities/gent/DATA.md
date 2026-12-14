@@ -93,11 +93,12 @@ Sewer inventory (VMM, edition 3 July 2025, scale 1:10 000, whole Flemish Region)
 MLGH with the credit line "Bron: VMM"
 ([Datavindplaats record](https://www.vlaanderen.be/datavindplaats/catalogus/rioolinventaris-vlaanderen-03-07-2025)).
 
+Buildings by height (`buildingheights`, kind `buildings`, source `overture_buildings`, ODbL 1.0): footprints saved
+in `data/buildings/gent/` by `scripts/fetch-buildings.py` (buildings-snapshot workflow, 2026-12-14, Overture release
+2026-11-18.0): 331,155 buildings, 92,859 with a height or number of floors. Also feeds the 3D view.
+
 Left out although Leuven has them:
 
-- `buildingheights` (Buildings by height): needs saved footprints in `data/buildings/gent/`
-  (`scripts/fetch-buildings.py`); the city check reports an error without `data/buildings/gent/index.json`.
-  Add it, with the `overture_buildings` source (ODbL 1.0), after running the script.
 - `buildingage`: no `data/building-age/gent.json` (`scripts/fetch-building-age.mjs`).
 - `parkingzones`, EV charging feed, EcoWerf recycling parks, `FEEDS`, `PLACE_EXTRAS.add`, `SEARCH_WORDS`:
   Leuven's own, from its city and waste authority. Gent's equivalents were not looked for.
