@@ -8,12 +8,14 @@ export const CITY = {
   country: 'BE',
   region: 'Gent', // where the regional layers apply, for messages (e.g. the region or country)
   center: [0.5, 0.5], zoom: 13, // TODO(new-city): [lat, lon] of the city centre
-  bounds: [[0, 0], [1, 1]], // TODO(new-city): [[south, west], [north, east]] around the municipality
+  // The saved outline (data/osm/gent/boundary.json, 2026-12-14) runs 50.980-51.189 N, 3.580-3.849 E
+  // (the municipality reaches north to the port); the box is that, rounded out.
+  bounds: [[50.97, 3.57], [51.20, 3.86]],
   // The boundary in OpenStreetMap. `relation` is exact; name + adminLevel is the fallback.
   osmArea: { name: 'Gent', adminLevel: 8 }, // TODO(new-city): check name and admin_level on the boundary relation (openstreetmap.org), add relation: <id>
   timezone: 'Europe/Brussels',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
-  geocoder: { countrycodes: 'be', viewbox: [0, 1, 1, 0] }, // TODO(new-city): same box as bounds: west, north, east, south
+  geocoder: { countrycodes: 'be', viewbox: [3.57, 51.20, 3.86, 50.97] },
   languages: ['en', 'nl', 'fr'],
   tryHere: [ // TODO(new-city): 3 to 5 well-known spots with coordinates (Nominatim)
     { name: '🏛️ Town hall', lat: 0.5, lon: 0.5 },
