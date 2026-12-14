@@ -185,9 +185,8 @@ const KEYS = {
   },
   dtm: {
     lead: 'How high the bare ground is above sea level, measured from a plane with a laser (1 m detail). Buildings and trees are left out.',
-    // Colours sampled from the service's own rendering at known heights (GetMap + GetFeatureInfo).
-    ramp: { colors: ['#c4f976', '#e0fd6b', '#edf159', '#f2d93d', '#f3bc21', '#dea515'], ticks: ['15 m', '25 m', '40 m', '60 m', '80 m', '100 m'] },
-    note: 'Green: low ground. Yellow and orange: higher ground (the colours run up to about 100 m). Click a spot for its exact height.',
+    items: [],
+    note: 'The colours stretch to fit the heights in view, so click a spot for its exact height.',
   },
   buildings: {
     lead: 'The outline of every building, from the official Flemish base map.',
@@ -370,7 +369,7 @@ export const OVERLAYS = [
   { id: 'gwvuln', group: 'water', name: 'Groundwater vulnerability', kind: 'wms', source: 'dov', legend: KEYS.gwvuln,
     url: DOV, layer: 'gw_bescherming:gwkwb_kwbschaal', opacity: 0.55, query: true, fields: ['kwetsbaarheidsschaal', 'watervoerende_laag', 'deklaag', 'dikte_onverzadigde_zone'],
     explain: 'How easily pollution at the surface can reach the first aquifer.' },
-  { id: 'soil', group: 'underground', name: 'Soil map', kind: 'wms', source: 'dov', legend: KEYS.soil,
+  { id: 'soil', group: 'underground', name: 'Soil map', kind: 'wms', source: 'dov',
     url: DOV, layer: 'bodemkaart:bodemtypes', opacity: 0.55, query: true, fields: ['Gegeneraliseerde_legende', 'Textuurklasse', 'Drainageklasse', 'Bodemtype'],
     explain: 'The Belgian soil map: what the soil is made of (sand, loam, clay) and how wet it usually is.' },
   // Sewer inventory (VMM, edition 3 July 2025). Layer names and fields from GetCapabilities and
@@ -421,7 +420,7 @@ export const OVERLAYS = [
     url: MERCATOR, layer: 'lu:lu_natbos_toegang_anb', opacity: 0.6, query: true, fields: ['naam', 'gebied', 'typegebied', 'toegang'],
     explain: 'Parts of public woods where you may leave the paths, and play zones where children may build huts and play freely.' },
 
-  { id: 'zoning', group: 'rules', name: 'Zoning: 1970s regional plan (gewestplan)', kind: 'wms', source: 'omgeving', legend: KEYS.zoning,
+  { id: 'zoning', group: 'rules', name: 'Zoning: 1970s regional plan (gewestplan)', kind: 'wms', source: 'omgeving',
     url: MERCATOR, layer: 'lu:lu_gwp_gv', opacity: 0.55, query: true, fields: ['svnaam', 'fasedatum'], supersededBy: 'plans',
     explain: 'The regional land-use plan from the 1970s (the "gewestplan"). Since 1999 it is replaced, area by area, by spatial implementation plans (RUPs), and before that by special plans (BPAs); it only still applies where no newer plan covers the spot. Not legally binding: for certainty, ask the city\'s planning department.' },
   // Newer zoning plans from DSI (Digitale Stedenbouwkundige Informatie, Departement Omgeving): the

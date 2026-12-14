@@ -67,9 +67,15 @@ Gent was not tried.
 | heritage | rules | Onroerend Erfgoed, via Mercator | same, `ps:ps_bes_monument` | `naam`, `type_naam`, `locatie`, `geld_start` | MLGH | yes at Leuven | same service and layer as Leuven, verified there on 2026-11-28; not yet re-checked at a point in Gent (no network from the work environment) |
 
 Map keys (`KEYS` in `city.js`): the classes and colours were read from each publisher's own legend on
-2026-11-28 for Leuven. The soil and zoning keys list only the classes that occur there; Gent can have
-others (a coastal-plain soil, for example), which the map still draws and a click names. Not checked
-against Gent. The sewer layers have no key (see `cities/leuven/DATA.md`: the legend could not be read).
+2026-11-28 for Leuven. Three keys were dropped or trimmed for Gent, as Antwerp did:
+
+- `soil`: Leuven's key lists only the soil classes found there (mostly loam); Gent has sandy and polder soils.
+  Left out; the map key shows the explanation. Rebuild it from DOV's `GetLegendGraphic` when reachable.
+- `zoning`: same (only the gewestplan classes found in Leuven; Gent also has a large port area). Left out.
+- `dtm`: Leuven's colour ramp was sampled at 15 to 100 m; Gent lies mostly under 20 m. Only the lead and a
+  note remain, no ramp.
+
+The sewer layers have no key (see `cities/leuven/DATA.md`: the legend could not be read).
 
 Also ported, not an overlay:
 
@@ -97,7 +103,7 @@ Left out although Leuven has them:
   Leuven's own, from its city and waste authority. Gent's equivalents were not looked for.
 - `HOUSING = null`: Statbel home prices can be added later by copying Leuven's `HOUSING` block and running
   `scripts/fetch-housing.mjs`.
-- `TRANSLATIONS`: left for later.
+- `TRANSLATIONS`: nl and fr names for every layer and base map, copied from Leuven's.
 
 ## Searched, nothing usable
 
@@ -106,7 +112,7 @@ where you looked, so the next person does not search again.
 
 | Stratum | Looked for | Where | Result | Date |
 |---|---|---|---|---|
-| | Nothing was searched for Gent: no network from the work environment. Only Flanders-wide layers were ported from Leuven | | | |
+| | Flanders-wide layers were ported from Leuven, not searched again. Gent's own data was searched on 2026-12-14: see the end of this file | | | |
 
 ## Local touches
 
@@ -119,7 +125,9 @@ where you looked, so the next person does not search again.
 - Lookup links (Flanders-wide viewers, keyed by source id): Geopunt map (default), DOV viewer (`dov`), Heritage
   inventory (`erfgoed`). Copied from Leuven; the address patterns were not re-opened.
 - `HOSTS`: one rule for `geo.api.vlaanderen.be`, as in Leuven.
-- OpenStreetMap snapshots, land cover copy and `TRANSLATIONS`: not made yet.
+- OpenStreetMap snapshots: saved 2026-12-14 in GitHub Actions (boundary, streets, routes, street network and every
+  shop kind); `places` and `access` failed (Overpass busy) and come with the next refresh after merging.
+- Land cover copy (`CITY.worldcover`): not made (its source host is not reachable from the work environment).
 
 
 ## Gent's own data: found, not yet in the map
