@@ -34,6 +34,7 @@ export const CITY = {
     { name: '🌳 Wilhelminapark', lat: 52.08417, lon: 5.13472 },
   ],
   surprise: '🚲 Cycling along the Oudegracht…', // ✏️ optional local joke for "Surprise me"
+  // welcomeLayers: ['noise', 'heritage'], // ✏️ optional: up to 5 layer ids the welcome card offers to switch on
   // Optional: weatherFallback: { text, href }, worldcover: { file, bounds }, surpriseBounds, searchRadius (m).
 };
 

@@ -215,6 +215,50 @@ $('#try').addEventListener('click', (e) => {
 });
 $('#welcome-close').addEventListener('click', () => document.body.classList.add('welcome-hidden'));
 
+// Three ways in: search, browse the layers, drill a spot. Clicking the map was the only one the card
+// named, so most visitors never found the layers. The count is the city's real number of layers.
+{
+  const n = OVERLAYS.length;
+  $('#welcome-lead').textContent = t('welcome.lead', { n });
+  $('#welcome-layers-sub').textContent = t('welcome.way.layers.sub', { n });
+}
+$('#welcome .ways').addEventListener('click', (e) => {
+  const way = e.target.closest('button[data-way]')?.dataset.way;
+  if (way === 'search') { $('#q').focus(); $('#q').select(); }
+  if (way === 'layers') {
+    if (isPhone()) document.body.classList.add('welcome-hidden'); // the sheet takes its place
+    setDrawer(true);
+  }
+  if (way === 'drill') {
+    const c = map.getCenter();
+    toast(t('welcome.drill_hint'));
+    drill(c.lat, c.lng);
+  }
+});
+// A few layers to switch on straight from the card: the city's own choice (CITY.welcomeLayers), else
+// its first layer in each group, in the order a visitor most often asks about. Layers that only draw
+// close in (minZoom) or are replaced by a newer one (supersededBy) would show nothing useful here.
+{
+  const GROUPS = ['water', 'rules', 'underground', 'surface', 'outdoors', 'sky'];
+  const SKIP = new Set(['worldcover', 'satellite']);
+  const picks = (CITY.welcomeLayers
+    ? CITY.welcomeLayers.map((id) => OVERLAYS.find((o) => o.id === id))
+    : GROUPS.map((g) => OVERLAYS.find((o) => o.group === g && o.query && !o.minZoom && !o.supersededBy && !SKIP.has(o.kind) && !SKIP.has(o.id))))
+    .filter(Boolean).slice(0, 5);
+  const row = $('#try-maps');
+  if (picks.length < 2) row.remove();
+  else {
+    row.insertAdjacentHTML('beforeend', picks.map((o) => `<button type="button" data-layer-on="${esc(o.id)}"><span aria-hidden="true">${ui(o.group).emoji || '🗺️'}</span> ${esc(tn(o.name))}</button>`).join(''));
+    row.addEventListener('click', (e) => {
+      const id = e.target.closest('button[data-layer-on]')?.dataset.layerOn;
+      const o = id && OVERLAYS.find((x) => x.id === id);
+      if (!o) return;
+      showLayer(id);
+      toast(t('welcome.layer_on', { layer: tn(o.name) }), 5000);
+    });
+  }
+}
+
 // ---------- boot ----------
 initShell();
 buildDrawer();
