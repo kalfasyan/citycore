@@ -78,6 +78,33 @@ they were built from what occurs in Leuven:
 |---|---|---|---|---|
 | Home | Home prices (Statbel) | not tried | `HOUSING = null`. Statbel prices work for any Belgian city with `scripts/fetch-housing.mjs`, but that needs network access (be.STAT and the VRBG outlines) | |
 
+## City of Antwerp layers: found, waiting for a live check
+
+Publisher: Stad Antwerpen, open geodata portal (ArcGIS 11.5 MapServers under
+`https://geodata.antwerpen.be/arcgissql/services/P_Portal/<service>/MapServer/WMSServer`).
+Licence: Gratis Open Data Licentie stad Antwerpen (based on Gratis Open Data Licentie Vlaanderen v1.0):
+reuse for any lawful purpose, commercial included, free of charge, credit "bron stad Antwerpen"
+(https://www.antwerpen.be/info/gratis-open-data-licentie, read 2026-12-14 through a web fetch).
+
+Layer names were read from each service's GetCapabilities on 2026-12-14 through a web fetch, not from the
+shell (no network there). In these services the WMS `<Name>` is the layer's index (`9`), not its ArcGIS REST
+id (`283`). Every service lists EPSG:3857 and the GetFeatureInfo formats `application/geo+json`,
+`text/plain` and `text/html`. **Not yet checked:** a GetFeatureInfo click (the fetch tool refuses URLs that long) and
+CORS. Under rule 5 these stay out of `city.js` until a click is checked live.
+
+| Planned id | Stratum | Service | WMS Name | Title | Useful fields |
+|---|---|---|---|---|---|
+| lez | rules | portal_publiek4 | 9 | lage-emissiezone | NAAM, DATUM |
+| paidparking | rules | portal_publiek3 | 14 | parkeertariefzone | TARIEFZONE, Starttarief_en, Uurregeling_en, Maximum_parkeerduur, Dagticket_en |
+| residentzones | rules | portal_publiek5 | 1 | bewonerskaartzones_gebruik | ZONENAAM, ZONENUMMER |
+| zone30city | rules | portal_publiek4 | 25 | Permanente zone 30 | NAAM, DISTRICT, STATUS |
+| recycling | outdoors / places | portal_publiek2 | 13 | recyclagepark_detail (polygons) | NAAM, Straat, Huisnummer, Postcode |
+| charging | places | portal_publiek5 | 7 | oplaadplaatsen (points) | Straatnaam, Exploitant, AC_DC, Publiek |
+| districts | surface | portal_publiek2 | 11 | district | districtnaam |
+
+Also seen and not planned for now: Dynamische zone 30 (publiek4, 24), flaneerzone (publiek8, 15),
+trees (publiek6, 10), schools (publiek4, 22 and 23), park and ride (publiek5, 10).
+
 ## Not ported from Leuven (city-specific)
 
 - `leuven_parking`, `PARKING_ZONES`, the `parkingzones` overlay and its feed: the City of Leuven's own map.
