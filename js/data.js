@@ -160,8 +160,11 @@ export async function livePlaces() {
   const out = Object.fromEntries(osmKinds.map((p) => [p.id, []]));
   const body = osmKinds.flatMap(placeSelectors).map((s) => `${s}(area.a);`).join('');
   // About 40 kinds of place in one query: in a large municipality (150 km² and more) it needs more than the
-  // default 90 s server time, like the street list (180 s); the client waits a little longer than the server.
-  const j = await overpass(`[out:json][timeout:180];${AREA}(${body});out center tags;`, 200000);
+  // default 90 s server time, like the street list (180 s), so the script that saves the copy
+  // (scripts/fetch-osm.mjs, in Node) gives it 180 s and waits a little longer. A visitor's browser only asks
+  // live when no copy is saved yet; it keeps the short wait, so the card says it failed instead of digging on.
+  const saving = !IN_BROWSER;
+  const j = await overpass(`[out:json][timeout:${saving ? 180 : 90}];${AREA}(${body});out center tags;`, saving ? 200000 : undefined);
   for (const el of j.elements || []) {
     const t = el.tags || {};
     const lat = el.lat ?? el.center?.lat;
@@ -226,9 +229,10 @@ export function pickTags(t) {
 export const loadBusinesses = (kind) => layered(kind.id, `biz.v1.${kind.id}`, DAY, () => liveBusinesses(kind));
 export async function liveBusinesses(kind) {
   const body = kind.osm.map((f) => `nwr${f}(area.a);`).join('');
-  // About 40 kinds of place in one query: in a large municipality (150 km² and more) it needs more than the
-  // default 90 s server time, like the street list (180 s); the client waits a little longer than the server.
-  const j = await overpass(`[out:json][timeout:180];${AREA}(${body});out center tags;`, 200000);
+  // One kind of business across the whole municipality: the saving script (Node) gives Overpass 180 s and
+  // waits a little longer, a visitor's browser (asking only when no copy is saved) keeps the short wait.
+  const saving = !IN_BROWSER;
+  const j = await overpass(`[out:json][timeout:${saving ? 180 : 90}];${AREA}(${body});out center tags;`, saving ? 200000 : undefined);
   const out = [];
   for (const el of j.elements || []) {
     const t = el.tags || {};
