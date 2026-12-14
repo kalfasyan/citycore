@@ -31,6 +31,17 @@ point in Gent. Check: GetCapabilities has the layer, GetMap draws over the city,
 known point, and whether the server sends `Access-Control-Allow-Origin`. Do this once with network access
 (`npm run check-city -- gent --live`) and replace the wording in the last column with the date.
 
+**Live check 2026-12-14** (`check-city -- gent --live`, run in GitHub Actions on the `city/gent` branch):
+every layer below was found in its service's GetCapabilities, except that the check cannot confirm `plans`:
+it looks for the four comma-joined names as one `<Name>`, which never matches (the same holds for Leuven's
+identical entry; a limit of `scripts/check-city.mjs`, not of the service). The check saw an
+`Access-Control-Allow-Origin` header on the Digitaal Vlaanderen, IRCEL and VMM services (`airindex`, `no2`,
+`pm25`, `soot`, `bbk`, `dtm`, `buildings`, `flood`, `floodrain`, `sewer`, `sewerpoints`, `sewerplants`) and
+none on Mercator (`zoning`, `plans`, `noise`, `heritage`, `forests`, `playzones`), DOV (`gwlevel`, `gwvuln`,
+`soil`) and AWV (`zone30`, `woonerf`, `bikestreet`). Those layers draw; whether their clicks can be read in
+the browser was confirmed for Leuven on the dates below and not again for Gent. GetFeatureInfo at a point in
+Gent was not tried.
+
 | Layer id | Stratum | Publisher | Endpoint and layer | INFO_FORMAT, fields | Licence | CORS | Verified |
 |---|---|---|---|---|---|---|---|
 | airindex, no2, pm25, soot | sky | IRCEL-CELINE (RIO-IFDM) | `geo.irceline.be/rioifdm/wms`, layers `belaqi`, `no2_hmean`, `pm25_hmean`, `bc_hmean` (hourly `time` dimension, default the latest hour) | `application/json`: one feature, value in `GRAY_INDEX` | CC BY 4.0 (github.com/irceline/open_data) | yes at Leuven (from the published site) | same service and layer as Leuven, verified there on 2026-12-11; not yet re-checked at a point in Gent (no network from the work environment) |
