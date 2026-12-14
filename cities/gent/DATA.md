@@ -4,18 +4,84 @@ Notes for `cities/gent/city.js`. One row per layer or source the city adds to th
 `npm run check-city -- gent` warns when a WMS layer in `OVERLAYS` is not mentioned here.
 Started 2026-12-14.
 
+Licence shorthand: **MLGH** is the Flemish *Modellicentie Gratis Hergebruik* (free reuse with attribution,
+compatible with CC BY 4.0).
+
 ## City profile
 
-- Profile filled in by hand (TODO(new-city): say where each value came from)
+- Region-wide values copied from `cities/leuven/city.js` (Gent is in Flanders, like Leuven): `region`, `crs`
+  (Belgian Lambert 72 and Lambert 2008), `languages` (en, nl, fr).
+- `weatherFallback` follows Leuven's pattern (`https://www.meteo.be/en/leuven`) as `https://www.meteo.be/en/gent`.
+  The KMI page was not checked live (no network from the work environment).
+- `maxBounds` is left out: Leuven's is the box of its own land cover copy, and Gent has none.
+- Not filled yet (marked as unfinished in `city.js`, another person fills them): centre, bounds, OpenStreetMap boundary (`osmArea`),
+  geocoder box and the `tryHere` spots.
 
 ## Regional layers
 
-Checked against the live servers: GetCapabilities has the layer, GetMap draws over the city,
-GetFeatureInfo answers at a known point, and whether the server sends `Access-Control-Allow-Origin`.
+Every row below is a Flanders-wide (or Belgium-wide) service that serves Gent with the same endpoint and
+layer name as Leuven. They were ported from `cities/leuven/city.js` without network access. Each was
+verified live only at a point in Leuven (on the date in the last column); none has been re-checked at a
+point in Gent. Check: GetCapabilities has the layer, GetMap draws over the city, GetFeatureInfo answers at a
+known point, and whether the server sends `Access-Control-Allow-Origin`. Do this once with network access
+(`npm run check-city -- gent --live`) and replace the wording in the last column with the date.
 
-| Layer id | Stratum | Publisher | Endpoint and layer | INFO_FORMAT, fields | Licence | CORS | Checked |
+| Layer id | Stratum | Publisher | Endpoint and layer | INFO_FORMAT, fields | Licence | CORS | Verified |
 |---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| airindex, no2, pm25, soot | sky | IRCEL-CELINE (RIO-IFDM) | `geo.irceline.be/rioifdm/wms`, layers `belaqi`, `no2_hmean`, `pm25_hmean`, `bc_hmean` (hourly `time` dimension, default the latest hour) | `application/json`: one feature, value in `GRAY_INDEX` | CC BY 4.0 (github.com/irceline/open_data) | yes at Leuven (from the published site) | same service and layer as Leuven, verified there on 2026-12-11; not yet re-checked at a point in Gent (no network from the work environment) |
+| bbk | surface | Digitaal Vlaanderen | `geo.api.vlaanderen.be/BodemgebruikBodembedekking/wms`, `BBK1_21` | `text/plain`, `text/html`: `LBLBODBED` | MLGH | yes at Leuven | same service and layer as Leuven, verified there on 2026-11-28; not yet re-checked at a point in Gent (no network from the work environment) |
+| dtm | surface | DHM Vlaanderen II | `geo.api.vlaanderen.be/DHMV/wms`, `DHMVII_DTM_1m` | `text/plain`, `text/html`: pixel value | MLGH | yes at Leuven | same service and layer as Leuven, verified there on 2026-11-28; not yet re-checked at a point in Gent (no network from the work environment) |
+| buildings | surface | GRB (Digitaal Vlaanderen) | `geo.api.vlaanderen.be/GRB/wms`, `GRB_GBG` (from zoom 15) | `LBLTYPE`, `OPPERVL`, `OPNDATUM` | MLGH | yes at Leuven | same service and layer as Leuven, verified there on 2026-11-28; not yet re-checked at a point in Gent (no network from the work environment) |
+| flood, floodrain | water | VMM (Waterinfo) | `inspirepub.waterinfo.be/arcgis/services/informatieplicht/overstromingsgevoelige_gebieden_fluviaal/MapServer/WMSServer` and `..._pluviaal/...`, layer `0`. Drawn only at 1:25 000 or closer (zoom 15) | `text/html` only (JSON refused): a `gridcode` 0 to 3, turned into words by the app | MLGH | yes at Leuven | same service and layer as Leuven, verified there on 2026-11-28; not yet re-checked at a point in Gent (no network from the work environment) |
+| gwlevel | water | DOV | `dov.vlaanderen.be/geoserver/wms`, `gw_varia:stand_freatisch` | `Relatief_percentiel`, `Trend`, `Datum` | MLGH | yes at Leuven | same service and layer as Leuven, verified there on 2026-11-28; not yet re-checked at a point in Gent (no network from the work environment) |
+| gwvuln | water | DOV | same, `gw_bescherming:gwkwb_kwbschaal` | `kwetsbaarheidsschaal`, `watervoerende_laag`, `deklaag`, `dikte_onverzadigde_zone` | MLGH | yes at Leuven | same service and layer as Leuven, verified there on 2026-11-28; not yet re-checked at a point in Gent (no network from the work environment) |
+| soil | underground | DOV | same, `bodemkaart:bodemtypes` | `Gegeneraliseerde_legende`, `Textuurklasse`, `Drainageklasse`, `Bodemtype` | MLGH | yes at Leuven | same service and layer as Leuven, verified there on 2026-11-28; not yet re-checked at a point in Gent (no network from the work environment) |
+| sewer | underground | VMM (Rioolinventaris Vlaanderen, edition 03/07/2025) | `geo.api.vlaanderen.be/VMM/wms`, `Rioolstrng`. Drawn only at 1:18 899 or closer (zoom 15) | `text/html`: `LBLWATER`, `LBLSTATUS`, `NAAMBEHEER`, `NAAMZVG`, `STRAATNM` | MLGH (credit "Bron: VMM") | not checked at Leuven either | same service and layer as Leuven, verified there on 2026-12-09; not yet re-checked at a point in Gent (no network from the work environment) |
+| sewerpoints | underground | VMM | same, `Rioolpunt`. Drawn at 1:47 247 or closer (zoom 13) | `text/html`: `LBLTYPE`, `LBLSTATUS`, `NAAMBEHEER`, `NAAMZVG` | MLGH | not checked at Leuven either | same service and layer as Leuven, verified there on 2026-12-09; not yet re-checked at a point in Gent (no network from the work environment) |
+| sewerplants | underground | VMM | same, `Rioolinsta`. No scale limit | `text/html`: `NAAMINSTAL`, `LBLTYPE`, `NAAMBEHEER`, `NAAMZVG` | MLGH | not checked at Leuven either | same service and layer as Leuven, verified there on 2026-12-09; not yet re-checked at a point in Gent (no network from the work environment) |
+| sewerareas | underground | VMM | Drawn by the app, not a WMS: OGC API Features at `geo.api.vlaanderen.be/Rioolinventaris/ogc/features/collections`, areas `Zuivergeb/items` (bbox), treatment plants `Rioolinsta/items` with the CQL2 filter `TYPEINSTAL='wzIn'` (read by `lib/treatment-areas.js`, which holds no city name). Fallback when that API is down: WMS `Zuivergeb` on `geo.api.vlaanderen.be/VMM/wms`, `text/html` (`NAAMZVG`, `CODEZVG`) | GeoJSON (CRS84); properties `NAAMZVG`, `CODEZVG`, `NAAMINSTAL`, `LBLTYPE`, `NAAMBEHEER` | MLGH ("Bron: VMM") | yes at Leuven (2026-12-10); the OGC API was down on 2026-12-11 | same service and layer as Leuven, verified there on 2026-12-10 (OGC API; the WMS fallback 2026-12-11); not yet re-checked at a point in Gent (no network from the work environment) |
+| forests | outdoors | Agentschap Natuur en Bos, via Mercator | `mercator.vlaanderen.be/raadpleegdienstenmercatorpubliek/wms`, `am:am_patdat` | `domeinnaam`, `regio`, `rechtenanb` | MLGH | yes at Leuven | same service and layer as Leuven, verified there on 2026-11-28; not yet re-checked at a point in Gent (no network from the work environment) |
+| playzones | outdoors | Agentschap Natuur en Bos, via Mercator | same, `lu:lu_natbos_toegang_anb` | `naam`, `gebied`, `typegebied`, `toegang` | MLGH | yes at Leuven | same service and layer as Leuven, verified there on 2026-11-28; not yet re-checked at a point in Gent (no network from the work environment) |
+| zoning | rules | Departement Omgeving (Mercator) | same, `lu:lu_gwp_gv` | `svnaam`, `fasedatum` | MLGH | yes at Leuven | same service and layer as Leuven, verified there on 2026-11-28; not yet re-checked at a point in Gent (no network from the work environment) |
+| plans | rules | Departement Omgeving, DSI platform | same, `lu:lu_bpa_gv,lu:lu_gewrup_gv,lu:lu_prorup_gv,lu:lu_gemrup_gv` (names from the DSI catalogue records, 2026-12-07). The RUP layers also hold plans still being drafted; municipal RUPs appear only once the municipality has uploaded them | `dossiertype`, `algplanid`, `naam`, `fase`, `svid`, `svnr`; phase codes ST, PV, SP, VV (drafts), DV, BG, NA | MLGH | yes at Leuven | same service and layer as Leuven, verified there on 2026-12-07 (layer names), 2026-12-08 (fields); not yet re-checked at a point in Gent (no network from the work environment) |
+| noise | rules | Departement Omgeving (Mercator) | same, `hh:hh_weg_aan_lden_2021_c` | `categorie` | MLGH | yes at Leuven | same service and layer as Leuven, verified there on 2026-11-28; not yet re-checked at a point in Gent (no network from the work environment) |
+| zone30 | rules | Agentschap Wegen en Verkeer | `opendata.apps.mow.vlaanderen.be/opendata-geoserver/awv/wms`, `Afgeleide_zones_zone30` | draw only (attribute names not checked) | MLGH | not checked (host unreachable from the test environment at Leuven) | same service and layer as Leuven; at Leuven only the request was checked in a headless browser, the host was unreachable; not yet checked live at a point in Gent (no network from the work environment) |
+| woonerf | rules | Agentschap Wegen en Verkeer | same, `Afgeleide_zones_woonerf` | draw only | MLGH | not checked | same as `Afgeleide_zones_zone30` above |
+| bikestreet | rules | Agentschap Wegen en Verkeer | same, `Afgeleide_zones_fietsstraten` | draw only | MLGH | not checked | same as `Afgeleide_zones_zone30` above |
+| heritage | rules | Onroerend Erfgoed, via Mercator | same, `ps:ps_bes_monument` | `naam`, `type_naam`, `locatie`, `geld_start` | MLGH | yes at Leuven | same service and layer as Leuven, verified there on 2026-11-28; not yet re-checked at a point in Gent (no network from the work environment) |
+
+Map keys (`KEYS` in `city.js`): the classes and colours were read from each publisher's own legend on
+2026-11-28 for Leuven. The soil and zoning keys list only the classes that occur there; Gent can have
+others (a coastal-plain soil, for example), which the map still draws and a click names. Not checked
+against Gent. The sewer layers have no key (see `cities/leuven/DATA.md`: the legend could not be read).
+
+Also ported, not an overlay:
+
+| Base map or service | Publisher | Endpoint and layer | Verified |
+|---|---|---|---|
+| Base map: GRB | Digitaal Vlaanderen | `geo.api.vlaanderen.be/GRB/wmts`, `grb_bsk` (tile matrix set `GoogleMapsVL`) | same service and layer as Leuven, verified there on 2026-11-28; not yet re-checked at a point in Gent (no network from the work environment) |
+| Base map: aerial photo | Digitaal Vlaanderen | `geo.api.vlaanderen.be/OMWRGBMRVL/wmts`, `omwrgbmrvl` (PNG only; JPEG is refused) | same service and layer as Leuven, verified there on 2026-11-28; not yet re-checked at a point in Gent (no network from the work environment) |
+| Heights along My routes (`ROUTE_HEIGHTS`) | Digitaal Vlaanderen (DHMV II) | `geo.api.vlaanderen.be/DHMV/wms`, `DHMVII_DTM_1m`, one GetFeatureInfo per point; covers Flanders and Brussels (bounds 50.64-51.51 N, 2.52-5.94 E, from the DHMV WCS capabilities). Request rule for the host in `HOSTS` (4 at a time, 40 ms apart, answers kept a day) | same service and layer as Leuven, verified there on 2026-12-07; not yet re-checked at a point in Gent (no network from the work environment) |
+
+Flood maps (`flood`, `floodrain`): the server draws only at 1:25 000 or closer, so the layers start at zoom 15;
+`gridcode` 0 none modelled, 1 small chance under climate change, 2 small chance, 3 medium chance
+(`FLOOD_CLASSES`), as Leuven's DATA.md records.
+
+Sewer inventory (VMM, edition 3 July 2025, scale 1:10 000, whole Flemish Region): licence in the metadata is
+MLGH with the credit line "Bron: VMM"
+([Datavindplaats record](https://www.vlaanderen.be/datavindplaats/catalogus/rioolinventaris-vlaanderen-03-07-2025)).
+
+Left out although Leuven has them:
+
+- `buildingheights` (Buildings by height): needs saved footprints in `data/buildings/gent/`
+  (`scripts/fetch-buildings.py`); the city check reports an error without `data/buildings/gent/index.json`.
+  Add it, with the `overture_buildings` source (ODbL 1.0), after running the script.
+- `buildingage`: no `data/building-age/gent.json` (`scripts/fetch-building-age.mjs`).
+- `parkingzones`, EV charging feed, EcoWerf recycling parks, `FEEDS`, `PLACE_EXTRAS.add`, `SEARCH_WORDS`:
+  Leuven's own, from its city and waste authority. Gent's equivalents were not looked for.
+- `HOUSING = null`: Statbel home prices can be added later by copying Leuven's `HOUSING` block and running
+  `scripts/fetch-housing.mjs`.
+- `TRANSLATIONS`: left for later.
 
 ## Searched, nothing usable
 
@@ -24,8 +90,17 @@ where you looked, so the next person does not search again.
 
 | Stratum | Looked for | Where | Result | Date |
 |---|---|---|---|---|
-| | | | | |
+| | Nothing was searched for Gent: no network from the work environment. Only Flanders-wide layers were ported from Leuven | | | |
 
 ## Local touches
 
-Transit providers, place extras, feeds, lookup links, and where each came from.
+- Transit: `TRANSIT` follows Leuven: `transitous` first, `irail` as the Belgian train provider, `trains` asking
+  iRail first. [transitous.org/sources](https://transitous.org/sources/) lists De Lijn and NMBS/SNCB, as
+  Leuven's DATA.md states (De Lijn there listed as CC BY 4.0); not checked for Gent. iRail
+  (`api.irail.be`, NMBS/SNCB open data via iRail): liveboard read at Leuven on 2026-11-29; the station boards and journeys
+  on 2026-12-11. Not checked at Gent (no network).
+- Place extras: the defibrillator note points to 112 (from the scaffold).
+- Lookup links (Flanders-wide viewers, keyed by source id): Geopunt map (default), DOV viewer (`dov`), Heritage
+  inventory (`erfgoed`). Copied from Leuven; the address patterns were not re-opened.
+- `HOSTS`: one rule for `geo.api.vlaanderen.be`, as in Leuven.
+- OpenStreetMap snapshots, land cover copy and `TRANSLATIONS`: not made yet.
