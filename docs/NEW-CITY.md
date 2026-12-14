@@ -31,6 +31,7 @@ Without internet the file is still written, with `TODO(new-city)` marks on what 
 | `timezone` | The [IANA name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), e.g. `Europe/Lisbon` |
 | `geocoder` | Country code(s) and the same box as `west, north, east, south` |
 | `tryHere` | 3 to 5 places everyone knows, with coordinates |
+| `welcomeLayers` | Optional: up to 5 layer ids the welcome card offers to switch on. Pick ones that show something at the city's zoom; without it the card picks one per group |
 
 Check it any time; every problem comes with its fix:
 
