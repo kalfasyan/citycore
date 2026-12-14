@@ -274,10 +274,11 @@ async function drill(lat, lon, { pan = false } = {}) {
         const body = here.length
           ? here.map((a) => `<p><i class="sw sw-fill" style="--c:${esc(a.color)};--c2:${esc(a.color)};--s:rgba(0,0,0,.25);--o:0.6" aria-hidden="true"></i> <b>${esc(a.label)}</b>${a.info ? `<br>${esc(a.info)}` : ''}</p>${cfg.reading ? cfg.reading(a, [lat, lon], { t, esc, fmt: (n, d) => n.toLocaleString(document.documentElement.lang || 'en', { minimumFractionDigits: d, maximumFractionDigits: d }) }) : ''}`).join('')
           : `<p class="muted">${esc((cfg.noneKey && t(cfg.noneKey)) || cfg.none || 'Nothing mapped at this spot.')}</p>`;
-        if (cfg.reading) {
+        if (cfg.reading && state.layers.has(cfg.id)) {
           // A thin dashed line from the spot to each point the reading names (for sewage: the treatment
-          // plant), taken off with the spot. The point is drawn and named at the line's end, so the line
-          // never points at nothing when the layer itself is off; the line says what it is on hover.
+          // plant), taken off with the spot. Only drawn when the person has that layer switched on: on an
+          // ordinary drill a line to the sewage plant is noise, and the card already names the plant.
+          // The point is drawn and named at the line's end; the line says what it is on hover.
           for (const a of here) for (const p of a.points || []) {
             const name = cfg.pointName ? cfg.pointName(p, t) : p.name || '';
             const tip = `<b>${esc(name)}</b><br><small>${esc(t('reading.line', { layer: tn(cfg.name), area: a.label }))}</small>`;
