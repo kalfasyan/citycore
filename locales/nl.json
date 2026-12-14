@@ -243,6 +243,8 @@
   "air.advice.very_poor": "Vermijd vandaag beter zware inspanning buiten. Gevoelige mensen: blijf meer binnen.",
   "air.advice.extremely_poor": "Vermijd zware inspanning buiten. Gevoelige mensen: blijf binnen.",
   "air.main": "Grootste oorzaak: {name}.",
+  "air.none": "Het luchtkwaliteitsmodel heeft nog geen waarde voor dit uur.",
+  "air.late": "Laatste waarde van het model, van {time}.",
   "air.pm2_5.name": "Fijnstof (PM2.5)",
   "air.pm2_5.what": "Kleinste stofdeeltjes, dringen diep in de longen. Verkeer, houtkachels.",
   "air.pm10.name": "Grof stof (PM10)",

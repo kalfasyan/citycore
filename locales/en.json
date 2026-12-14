@@ -243,6 +243,8 @@
   "air.advice.very_poor": "Better to avoid hard exercise outside today. Sensitive people: stay inside more.",
   "air.advice.extremely_poor": "Avoid hard exercise outside. Sensitive people: stay indoors.",
   "air.main": "Main cause: {name}.",
+  "air.none": "The air quality model has no reading for this hour yet.",
+  "air.late": "Latest reading the model has, from {time}.",
   "air.pm2_5.name": "Fine dust (PM2.5)",
   "air.pm2_5.what": "Smallest dust, deep into the lungs. Traffic, wood stoves.",
   "air.pm10.name": "Coarse dust (PM10)",

@@ -29,7 +29,7 @@ test('the chip: temperature, weather, air band and what deserves a warning', () 
   const s = skySummary(hours([0, 0, 0, 0, 0]), { current: { european_aqi: 33 } });
   assert.equal(s.temp, 7);
   assert.equal(s.emoji, '☁️');
-  assert.deepEqual(s.air, { level: 'fair', face: '🙂', value: 33 });
+  assert.deepEqual({ level: s.air.level, face: s.air.face, value: s.air.value, late: s.air.late }, { level: 'fair', face: '🙂', value: 33, late: false });
   assert.equal(s.alert, null);
   assert.equal(skySummary(hours([0, 0.3, 0]), null).alert, 'rain');
   assert.equal(skySummary(hours([0, 0.3, 0]), { current: { european_aqi: 85 } }).alert, 'air', 'poor air wins over rain');
