@@ -40,7 +40,7 @@ export function barPosition(value, limits) {
 
 // One row per pollutant present in the Open-Meteo `current` object, in the order of POLLUTANTS.
 export function rate(current) {
-  return POLLUTANTS.filter((p) => Number.isFinite(current?.[p.key])).map((p) => {
+  return POLLUTANTS.filter((p) => Number.isFinite(current?.[p.key]) && current[p.key] >= 0).map((p) => {
     const value = current[p.key];
     const index = current[`european_aqi_${p.key}`];
     const [x, limits] = Number.isFinite(index) ? [index, INDEX_LIMITS] : [value, p.limits];
@@ -52,4 +52,29 @@ export function rate(current) {
 // The pollutant that sets the overall level (the worst one), or null when none is known.
 export function worst(rows) {
   return rows.reduce((w, r) => (!w || r.level > w.level || (r.level === w.level && r.pos > w.pos) ? r : w), null);
+}
+
+// Open-Meteo sends `null` when the model has no value for an hour, and an index of 0 is not a real
+// reading either (it would mean no dust and no gas at all). Shown as is, both read as "Good · index 0".
+const real = (v) => Number.isFinite(v) && v > 0;
+
+/**
+ * The air reading to show, from an Open-Meteo air-quality answer: `current` when it holds a real index,
+ * else the latest past hour in `hourly` that does. Returns { values, time, late } where `values` is
+ * shaped like `current` (european_aqi, pm2_5, ...), `time` is that hour (ISO, local), and `late` is true
+ * when it is an earlier hour than now. Null when there is no real index at all.
+ */
+export function latestAir(j) {
+  const c = j?.current;
+  if (real(c?.european_aqi)) return { values: c, time: c.time ?? null, late: false };
+  const h = j?.hourly;
+  const times = h?.time || [];
+  const now = c?.time;
+  for (let i = times.length - 1; i >= 0; i--) {
+    if (now && times[i] > now) continue; // the next hour is a forecast, not a reading
+    if (!real(h.european_aqi?.[i])) continue;
+    const values = Object.fromEntries(Object.keys(h).filter((k) => k !== 'time').map((k) => [k, h[k][i]]));
+    return { values, time: times[i], late: true };
+  }
+  return null;
 }

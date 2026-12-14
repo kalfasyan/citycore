@@ -243,6 +243,8 @@
   "air.advice.very_poor": "Mieux vaut éviter l’effort intense dehors aujourd’hui. Personnes sensibles : reste plutôt à l’intérieur.",
   "air.advice.extremely_poor": "Évite l’effort intense dehors. Personnes sensibles : reste à l’intérieur.",
   "air.main": "Principal responsable : {name}.",
+  "air.none": "Le modèle de qualité de l’air n’a pas encore de valeur pour cette heure.",
+  "air.late": "Dernière valeur du modèle, de {time}.",
   "air.pm2_5.name": "Poussières fines (PM2.5)",
   "air.pm2_5.what": "Poussières les plus fines, qui pénètrent au fond des poumons. Trafic, poêles à bois.",
   "air.pm10.name": "Poussières grossières (PM10)",

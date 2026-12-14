@@ -91,11 +91,12 @@ export function initSkyChip({ drill, showLayer, isBooting }) {
       <p class="sky-rain" data-state="${esc(s.rain.state)}">${esc(rainWords(s.rain))}</p>
       ${close}${far}${radar ? `<p class="sky-chart-note muted">${esc(t('sky.chart.radar'))}</p>` : ''}</div>`
       : `<p class="muted">${esc(t('sky.weather.failed'))}</p>`;
-    let air = `<p class="muted">${esc(t('sky.air.failed'))}</p>`;
+    let air = `<p class="muted">${esc(t(cur.a ? 'air.none' : 'sky.air.failed'))}</p>`;
     if (s.air) {
-      const rows = rateAir(cur.a.current);
+      const rows = rateAir(s.air.values);
       const main = worstAir(rows);
       air = `<div class="sky-sec"><p class="sky-air" data-level="${esc(s.air.level)}">${s.air.face} <b>${esc(t(`air.level.${s.air.level}`))}</b> <small class="muted">· ${esc(t('air.index'))} ${s.air.value}</small></p>
+        ${s.air.late ? `<p class="muted">${esc(t('air.late', { time: String(s.air.time).slice(11, 16) }))}</p>` : ''}
         <p class="sky-advice">${esc(t(`air.advice.${s.air.level}`))}${main && main.level > 0 ? ` ${esc(t('air.main', { name: t(`air.${main.key}.name`) }))}` : ''}</p>
         <ul class="sky-pol">${rows.map((r) => `<li data-level="${esc(r.levelId)}"><span>${esc(t(`air.${r.key}.name`))}</span><i style="--pos:${r.pos}%"></i><b>${Math.round(r.value)}</b></li>`).join('')}</ul></div>`;
     }

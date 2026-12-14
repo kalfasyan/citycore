@@ -1,7 +1,7 @@
 // The core sample panel: drilling a spot (a card per reading, filled in as each service answers), the
 // strata sections and their jump chips, the panel head that folds on scroll, and closing it.
 
-import { rate as rateAir, worst as worstAir } from './air.js';
+import { latestAir, rate as rateAir, worst as worstAir } from './air.js';
 import { isPhone, L, map, state, toast, ui, writeHash } from './app.js';
 import { AQI, checkHtml, niceDate, plansBeyondDraft, propsHtml, WMO, wmoEmoji } from './card-format.js';
 import { CITY, HOUSING, LOOKUP, lookupLink, OVERLAYS, SOURCES, STRATA, TRANSIT } from './config.js';
@@ -220,12 +220,15 @@ async function drill(lat, lon, { pan = false } = {}) {
   const aq = card('sky', 'air', 'Air quality', 'openmeteo', [{ text: 'raw model values', href: API_URLS.air(lat, lon) }, { text: 'IRCEL measurements', href: 'https://www.irceline.be/en' }]);
   airQuality(lat, lon).then((j) => {
     if (!alive()) return;
-    const c = j.current;
+    const got = latestAir(j);
+    if (!got) { aq.fail(t('air.none'), { href: 'https://www.irceline.be/en', text: 'IRCEL-CELINE' }); return; }
+    const c = got.values;
     const [, level, face] = AQI.find(([max]) => c.european_aqi <= max) || [];
     const pos = Math.min(100, Math.max(0, c.european_aqi));
     const rows = rateAir(c);
     const main = worstAir(rows);
     aq.set(`<p class="big">${face} ${esc(t(`air.level.${level}`))} <small>· ${esc(t('air.index'))} ${Math.round(c.european_aqi)}</small></p>
+      ${got.late ? `<p class="muted">${esc(t('air.late', { time: String(got.time).slice(11, 16) }))}</p>` : ''}
       <div class="gauge" aria-hidden="true"><b style="left:${pos}%"></b><span style="left:0">${esc(t('air.level.good'))}</span><span style="right:0">${esc(t('air.level.very_poor'))}</span></div>
       <p class="aq-sum">${esc(t(`air.advice.${level}`))}${main && main.level > 0 ? ` ${esc(t('air.main', { name: t(`air.${main.key}.name`) }))}` : ''}</p>
       <ul class="aq-list">${rows.map(aqRow).join('')}</ul>
