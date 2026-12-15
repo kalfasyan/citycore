@@ -154,6 +154,8 @@ function withCityPlaces(list, extras = {}) {
   return out;
 }
 export const PLACES = withCityPlaces(GLOBAL_PLACES, city.PLACE_EXTRAS);
+/** The place kinds a given city shows, from its PLACE_EXTRAS (lib/validate-city.js checks any city, not only this one). */
+export const placesFor = (extras) => withCityPlaces(GLOBAL_PLACES, extras);
 /** Ids of the global overlays, which a city must not reuse. */
 export const GLOBAL_OVERLAY_IDS = [...GLOBAL_OVERLAYS, VEHICLES].map((o) => o.id);
 /** The shared overlays a given city shows (the land cover layer only where the city has its own copy). */

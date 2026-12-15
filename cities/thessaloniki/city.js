@@ -21,7 +21,7 @@ export const CITY = {
   // Our own copy of ESA WorldCover for this area (scripts/clip-worldcover.py). Leave out to skip it.
   worldcover: { file: 'data/worldcover-thessaloniki.tif', bounds: [[40.48, 22.79], [40.76, 23.1]] },
   geocoder: { countrycodes: 'gr', viewbox: [22.89, 40.66, 23, 40.58] }, // west, north, east, south
-  languages: ['en'], // add 'el' once locales/el.json exists (AGENTS.md step 6)
+  languages: ['en', 'el'], // interface languages (locales/<code>.json); the first is the default
   tryHere: [ // picked from OpenStreetMap; swap in better-known spots if you know them
     { name: '🗼 White Tower', lat: 40.62633, lon: 22.94838 },
     { name: '🏛️ Aristotelous Square', lat: 40.63234, lon: 22.94091 },
@@ -153,7 +153,68 @@ export const LOOKUP = {
 // kinds use, so visitors switching language do not see an English map. Keyed by the exact English
 // name; anything left out falls back to English. check-city lists the names still missing.
 // See cities/leuven/city.js for a worked example.
-export const TRANSLATIONS = {}; // { nl: { 'Flood-prone areas': 'Overstromingsgevoelige gebieden' } }
+export const TRANSLATIONS = {
+  el: {
+    // The city's own layers (section 3)
+    'Zoning (general town plan)': 'Χρήσεις γης (Γενικό Πολεοδομικό Σχέδιο)',
+    'Listed buildings (Ministry of Culture)': 'Διατηρητέα κτίρια (Υπουργείο Πολιτισμού)',
+    'Listed buildings (Ministry of Macedonia and Thrace)': 'Διατηρητέα κτίρια (Υπουργείο Μακεδονίας-Θράκης)',
+    'Historic and archaeological sites': 'Ιστορικοί και αρχαιολογικοί χώροι',
+    'Bike lanes': 'Ποδηλατόδρομοι',
+    'Controlled parking streets': 'Δρόμοι ελεγχόμενης στάθμευσης',
+    'Parking places on the street': 'Θέσεις στάθμευσης στον δρόμο',
+    // The global layers every city gets
+    'Rain radar (last 2 hours)': 'Ραντάρ βροχής (τελευταίες 2 ώρες)',
+    'Land cover (satellite, 10 m)': 'Κάλυψη γης (δορυφόρος, 10 μ.)',
+    'Latest satellite image': 'Πιο πρόσφατη δορυφορική εικόνα',
+    'Buses and trains, moving': 'Λεωφορεία και τρένα, σε κίνηση',
+    // Base maps (js/config.js)
+    'Light': 'Ανοιχτόχρωμος',
+    // Everyday places (the global kinds in js/config.js)
+    'Dog parks': 'Πάρκα σκύλων',
+    'Playgrounds': 'Παιδικές χαρές',
+    'Parks': 'Πάρκα',
+    'Drinking fountains': 'Βρύσες πόσιμου νερού',
+    'Public toilets': 'Δημόσιες τουαλέτες',
+    'Litter bins': 'Κάδοι απορριμμάτων',
+    'Glass bottle banks': 'Κάδοι ανακύκλωσης γυαλιού',
+    'Clothes and shoe containers': 'Κάδοι ρούχων και παπουτσιών',
+    'All recycling points': 'Όλα τα σημεία ανακύκλωσης',
+    'Benches': 'Παγκάκια',
+    'Picnic tables': 'Τραπέζια πικνίκ',
+    'Outdoor fitness': 'Υπαίθρια γυμναστήρια',
+    'Viewpoints': 'Σημεία θέας',
+    'Bike repair stations': 'Σταθμοί επισκευής ποδηλάτων',
+    'Bike parking': 'Στάθμευση ποδηλάτων',
+    'Shared bikes': 'Κοινόχρηστα ποδήλατα',
+    'EV charging points': 'Σημεία φόρτισης ηλεκτρικών οχημάτων',
+    'Shared cars': 'Κοινόχρηστα αυτοκίνητα',
+    'Bus stops': 'Στάσεις λεωφορείων',
+    'Train stations': 'Σιδηροδρομικοί σταθμοί',
+    'Metro stations': 'Σταθμοί μετρό',
+    'Libraries': 'Βιβλιοθήκες',
+    'Free book and give-away boxes': 'Ανταλλακτικές βιβλιοθήκες και κουτιά χαρίσματος',
+    'Second-hand shops and repair cafés': 'Μεταχειρισμένα και repair café',
+    'Neighbourhood and community centres': 'Κέντρα γειτονιάς και πολιτιστικά κέντρα',
+    'Pharmacies': 'Φαρμακεία',
+    'Supermarkets': 'Σούπερ μάρκετ',
+    'Hospitals': 'Νοσοκομεία',
+    'Schools': 'Σχολεία',
+    'Nurseries and childcare': 'Παιδικοί σταθμοί',
+    'Sports centres, pools and pitches': 'Αθλητικά κέντρα, πισίνες και γήπεδα',
+    'Post offices and parcel points': 'Ταχυδρομεία και σημεία παραλαβής δεμάτων',
+    'Town hall and service centres': 'Δημαρχείο και ΚΕΠ',
+    'Police stations': 'Αστυνομικά τμήματα',
+    'Fire stations': 'Πυροσβεστικοί σταθμοί',
+    'Defibrillators (AED)': 'Απινιδωτές (AED)',
+    // Routes and trails (js/config.js)
+    'Signposted walks': 'Σηματοδοτημένες πεζοπορικές διαδρομές',
+    'Signposted cycle routes': 'Σηματοδοτημένες ποδηλατικές διαδρομές',
+    'Mountain bike trails': 'Διαδρομές ορεινής ποδηλασίας',
+    'Cycle junction network': 'Δίκτυο ποδηλατικών κόμβων',
+    'Walking junction network': 'Δίκτυο πεζοπορικών κόμβων',
+  },
+};
 
 // ---------- 9. Local names in the search box (optional) ----------
 // Names people use for places that only make sense in this city, keyed by the kind they belong to
