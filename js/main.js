@@ -15,10 +15,11 @@ import { closeCore, drill, focusPoint, initCorePanel } from './core-panel.js';
 import { initDataLayers, places, placesReady, routes, routesReady } from './data-layers.js';
 import { $, esc } from './dom.js';
 import { buildDrawer, initDrawer, setDrawer } from './drawer.js';
-import { initEveryday } from './everyday.js';
+import { getGraph, initEveryday } from './everyday.js';
 import { initFind } from './find.js';
 import { initQuickZoom, singleTap } from './gestures.js';
 import { initI18n, t, tn } from './i18n.js';
+import { knownSpot, surpriseSpot } from '../lib/surprise.js';
 import { initLegendPanel } from './legend-panel.js';
 import { initLocate } from './locate.js';
 import { initLoops } from './loops.js';
@@ -201,12 +202,14 @@ find = initFind({
 });
 // ---------- surprise me: drill a random spot ----------
 const SURPRISE = ['🎲 Rolling the dice…', '🎯 Throwing a dart at the map…', '🪂 Parachuting in…', '🐿️ Following a squirrel…', ...(CITY.surprise ? [CITY.surprise] : [])];
-$('#btn-surprise').addEventListener('click', () => {
-  const [[s, w], [n, e]] = CITY.surpriseBounds || CITY.bounds;
-  const lat = s + Math.random() * (n - s);
-  const lon = w + Math.random() * (e - w);
+// Only spots on a walking street or path (lib/surprise.js), never in the sea or a river. Without the
+// street graph: one of the city's known spots, else the centre.
+$('#btn-surprise').addEventListener('click', async () => {
   toast(SURPRISE[Math.floor(Math.random() * SURPRISE.length)]);
-  drill(lat, lon, { pan: true });
+  const g = await getGraph();
+  const spot = surpriseSpot(CITY.surpriseBounds || CITY.bounds, { snap: g && ((la, lo, m) => g.snap(la, lo, 'walk', m)) })
+    || knownSpot(TRY) || { lat: CITY.center[0], lon: CITY.center[1] };
+  drill(spot.lat, spot.lon, { pan: true });
 });
 // ---------- welcome card ----------
 $('#try').insertAdjacentHTML('beforeend', TRY.map((t, i) => `<button type="button" data-i="${i}">${esc(t.name)}</button>`).join(''));
