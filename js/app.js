@@ -5,6 +5,7 @@
 import { BASEMAPS, CITY, SOURCES } from './config.js';
 import { $, esc } from './dom.js';
 import { prefsHash, readPrefsHash } from './everyday.js';
+import { watchMoves } from './reveal.js';
 import { formatHash, parseHash } from './url-state.js';
 
 const L = window.L;
@@ -23,6 +24,7 @@ function writeHash() {
 const pad = ([[s, w], [n, e]], m) => [[s - m, w - m], [n + m, e + m]];
 const map = L.map('map', { zoomControl: false, minZoom: 11, maxBounds: CITY.maxBounds || pad(CITY.bounds, 0.25) })
   .setView(CITY.center, CITY.zoom);
+watchMoves(map); // js/reveal.js: way lines wait for the camera to settle before they draw
 L.control.zoom({ position: 'bottomleft' }).addTo(map);
 L.control.scale({ position: 'bottomleft', imperial: false }).addTo(map);
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');

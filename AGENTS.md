@@ -242,6 +242,7 @@ js/clear-map.js:         What is on the map, Clear and Undo.
 js/shell.js:             Header size, Almanac, theme button, Escape key.
 js/report-ui.js:         The report and suggest-an-edit buttons in popups and cards.
 js/boundary.js:          The city limits line.
+js/reveal.js:            Way lines (walks, streets, routes, the walkshed) wait for the map to stop moving, then trace themselves.
 js/dom.js:               esc() and $(): the small helpers every module shares.
 lib/geo.js:              The one home of distance, bearing, line length, point-in-ring and box tests. lib/polyline.js is the one decoder.
 js/businesses.js:        Every kind of shop, food and service: section, OSM tags, Overture categories, search words.

@@ -13,6 +13,7 @@ import { CITY, ROUTING } from './config.js';
 import { politeFetch } from './net.js';
 import { t } from './i18n.js';
 import { esc } from './dom.js';
+import { afterMove, trace } from './reveal.js';
 import { r5 } from '../lib/geo.js';
 import { VARIANTS, suggestQuery, tripsFrom, mergeOptions, labelOptions, editPoints, apart } from '../lib/route-suggest.js';
 import { profileSvg, gradeLevel } from '../lib/climb.js';
@@ -27,7 +28,7 @@ const ROUTE_URL = ROUTING.isochrone.replace(/isochrone$/, 'route');
 
 let ctx = null; // { map, pace(mode), save(route), plan(draft), closeOthers(), toast }
 let el = null;
-const st = { a: null, b: null, aName: '', bName: '', mode: 'bike', want: 'a', options: [], sel: 0, seq: 0, busy: false, failed: false, layer: null, pins: null };
+const st = { a: null, b: null, aName: '', bName: '', mode: 'bike', want: 'a', options: [], sel: 0, seq: 0, waiting: false, busy: false, failed: false, layer: null, pins: null };
 
 export function initSuggest(c) {
   ctx = c;
@@ -53,6 +54,7 @@ export function closeSuggest() {
   document.body.classList.remove('has-ab');
   ctx.map.removeLayer(st.layer); ctx.map.removeLayer(st.pins);
   st.seq++; // anything still running is no longer wanted
+  st.waiting = false;
 }
 
 /** main.js (through js/myroutes.js) asks this on every map tap: true means it set A or B. */
@@ -130,7 +132,7 @@ async function run() {
   if (!st.a || !st.b) { paint(); return; }
   if (apart(st.a, st.b) < 30) { ctx.toast(t('ab.same_spot'), 4000); return; }
   const my = ++st.seq;
-  st.options = []; st.sel = 0; st.busy = true; st.failed = false;
+  st.options = []; st.sel = 0; st.busy = true; st.failed = false; st.waiting = false;
   paint(); drawMap();
   const raw = [];
   for (const v of VARIANTS[st.mode]) {
@@ -144,8 +146,8 @@ async function run() {
     // matches one can still be called the quietest.
     trips.forEach((tr, k) => raw.push({ line: tr.line, variants: [k > 0 ? 'alt' : v] }));
     st.options = mergeOptions(raw).slice(0, 5).map((o, i) => ({ ...o, color: COLORS[i % COLORS.length], climb: st.options.find((x) => x.line === o.line)?.climb || null }));
-    paint(); drawMap();
-    if (raw.length === trips.length && trips.length) fitAll();
+    paint();
+    if (raw.length === trips.length && trips.length) { fitAll(); revealMap(); } else drawMap();
   }
   st.busy = false;
   if (!st.options.length) { st.failed = true; paint(); return; }
@@ -220,7 +222,19 @@ function drawPins() {
     m.on('dragend', () => { const ll = m.getLatLng(); setPoint(which, [r5(ll.lat), r5(ll.lng)], ''); });
   }
 }
+// The first routes appear once the map has flown to them; the chosen one traces itself (js/reveal.js).
+function revealMap() {
+  const my = st.seq;
+  st.layer.clearLayers();
+  st.waiting = true;
+  afterMove(ctx.map, () => {
+    if (my !== st.seq) return;
+    st.waiting = false;
+    trace(drawMap());
+  });
+}
 function drawMap() {
+  if (st.waiting) return [];
   st.layer.clearLayers();
   const opts = st.options;
   // The others first, quieter; the chosen one on top.
@@ -231,10 +245,11 @@ function drawMap() {
     L.polyline(o.line, { color: o.color, weight: 18, opacity: 0, bubblingMouseEvents: false }).addTo(st.layer).on('click', () => { st.sel = i; paint(); drawMap(); });
   });
   const o = opts[st.sel];
-  if (o) {
-    L.polyline(o.line, { color: '#fff', weight: 10, opacity: 0.95, interactive: false }).addTo(st.layer);
-    L.polyline(o.line, { color: o.color, weight: 6, opacity: 1, interactive: false }).addTo(st.layer);
-  }
+  if (!o) return [];
+  return [
+    L.polyline(o.line, { color: '#fff', weight: 10, opacity: 0.95, interactive: false }).addTo(st.layer),
+    L.polyline(o.line, { color: o.color, weight: 6, opacity: 1, interactive: false }).addTo(st.layer),
+  ];
 }
 function fitAll() {
   const pts = [...st.options.flatMap((o) => o.line), st.a, st.b].filter(Boolean);
