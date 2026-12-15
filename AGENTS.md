@@ -171,7 +171,8 @@ cp locales/en.json locales/<lc>.json   # skip if it exists; translate the values
 npm run i18n                           # lists missing keys
 ```
 
-Then add `'<lc>'` to `CITY.languages` (English stays first), and its native name to
+Then add `'<lc>'` to `CITY.languages` (English stays first unless the human asks for the local language as the
+default: the first one is what the site opens in), and its native name to
 `LANGUAGE_NAMES` in `js/i18n.js` if it is not there.
 
 Also translate the names on the map: the layers, base maps and place kinds the city file names.

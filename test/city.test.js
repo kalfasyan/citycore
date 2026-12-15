@@ -13,7 +13,7 @@ test('the city profile has what the core needs', () => {
   const [[s, w], [n, e]] = CITY.bounds;
   assert.ok(s < n && w < e, 'bounds are [[south, west], [north, east]]');
   assert.ok(CITY.center[0] > s && CITY.center[0] < n && CITY.center[1] > w && CITY.center[1] < e, 'center inside bounds');
-  assert.equal(CITY.languages[0], 'en');
+  assert.ok(CITY.languages.includes('en'), 'English is offered: it is the fallback for every locale');
 });
 
 test('every layer, base map and place names a known source and stratum', () => {

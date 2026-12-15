@@ -30,7 +30,8 @@ export const CITY = {
   // Our own copy of ESA WorldCover for this area (scripts/clip-worldcover.py). Leave out to skip it.
   worldcover: { file: 'data/worldcover-thessaloniki.tif', bounds: [[40.48, 22.79], [40.76, 23.1]] },
   geocoder: { countrycodes: 'gr', viewbox: [22.89, 40.66, 23, 40.55] }, // west, north, east, south
-  languages: ['en', 'el'], // interface languages (locales/<code>.json); the first is the default
+  // Interface languages (locales/<code>.json); the first is the default. Greek first: most visitors are locals.
+  languages: ['el', 'en'],
   tryHere: [ // picked from OpenStreetMap; swap in better-known spots if you know them
     { name: '🗼 White Tower', lat: 40.62633, lon: 22.94838 },
     { name: '🏛️ Aristotelous Square', lat: 40.63234, lon: 22.94091 },
@@ -229,4 +230,13 @@ export const TRANSLATIONS = {
 // Names people use for places that only make sense in this city, keyed by the kind they belong to
 // (a place kind such as hospital, a search-only kind such as university or museum, or a layer id).
 // Plain words for kinds of place ("toilet", "bin") are shared and need nothing here.
-export const SEARCH_WORDS = {}; // { hospital: ['wilhelmina'], university: ['uu'] }
+export const SEARCH_WORDS = {
+  // The city's own layers (section 3), in the Greek people search with; asking for one turns it on.
+  zoning: ['χρήσεις γης', 'γενικό πολεοδομικό σχέδιο', 'ΓΠΣ', 'πολεοδομία'],
+  monuments: ['διατηρητέα', 'διατηρητέο', 'διατηρητέο κτίριο', 'μνημείο', 'μνημεία', 'listed building'],
+  listed: ['διατηρητέα ΥΜΑΘ', 'Υπουργείο Μακεδονίας Θράκης'],
+  historicsites: ['αρχαιολογικός χώρος', 'αρχαιολογικοί χώροι', 'ιστορικός τόπος', 'αρχαία', 'archaeological site'],
+  bikelanes: ['ποδηλατόδρομος', 'ποδηλατόδρομοι', 'ποδηλατολωρίδα', 'bike lane', 'cycle lane'],
+  parkingzones: ['ελεγχόμενη στάθμευση', 'στάθμευση', 'πάρκινγκ', 'θέσεις στάθμευσης', 'paid parking'],
+  parkingspots: ['θέση στάθμευσης', 'θέσεις στάθμευσης στον δρόμο', 'θέσεις ΑΜΕΑ', 'parking space'],
+};

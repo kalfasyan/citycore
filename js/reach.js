@@ -36,7 +36,7 @@ function travelLabel(d) {
   const { profile } = state.reach;
   if (profile.id === 'dist') return metres(d);
   const mins = Math.max(1, Math.round(d / (profile.kmh * 1000 / 60)));
-  return `${metres(d)} · ${mins} min ${profile.id === 'walk' ? 'walk' : profile.label}`;
+  return `${metres(d)} · ${t(`travel.${profile.id}`, { n: mins })}`;
 }
 // What the map knows about the reach of the current spot. Walking and cycling use the street graph
 // saved with the site (lib/walkshed.js): one search per spot and mode, every street coloured by the
