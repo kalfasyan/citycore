@@ -43,7 +43,12 @@ export const CITY = {
     { name: '🚆 Gent-Sint-Pieters station square', lat: 51.03646, lon: 3.71104 }, // Koningin Maria Hendrikaplein, way/8563680
     { name: '🎓 Sint-Pietersplein', lat: 51.04247, lon: 3.72635 }, // way/173720257
   ],
-  surprise: '🎲 Somewhere in Gent…', // optional local joke for "Surprise me"
+  // "Surprise me" drills a random spot in this box: the five starting spots above (OpenStreetMap), widened
+  // by about 500 m (51.036-51.057 N, 3.711-3.726 E became the box below), so it lands in the busy middle.
+  surpriseBounds: [[51.032, 3.704], [51.062, 3.733]],
+  surprise: '🍻 Wandering home from the Vrijdagmarkt…',
+  // The layers the welcome card offers to switch on (as in Leuven and Antwerp).
+  welcomeLayers: ['noise', 'heritage', 'soil', 'airindex'],
 };
 
 // ---------- 2. Local and regional publishers (optional) ----------
@@ -116,6 +121,11 @@ export const SOURCES = {
     licence: 'ODbL 1.0', url: 'https://docs.overturemaps.org/attribution/',
     via: 'Saved monthly in data/buildings/gent/ by scripts/fetch-buildings.py',
     note: 'Footprints of every building, with the height or the number of floors where Overture or OpenStreetMap has one. Where neither is known the map says so.',
+  },
+  ivago: {
+    title: 'Recycling parks in Gent', publisher: 'IVAGO (waste company of Gent and Destelbergen)', licence: 'Public information, linked to its source',
+    url: 'https://www.ivago.be/nl/particulier/recyclageparken', via: 'Addresses, opening hours and who may enter, copied by hand from ivago.be (checked 2026-12-14); positions are the parks\' OpenStreetMap features',
+    note: 'The five recycling parks in Gent. Fees change on 1 January 2027 (new city regulation), so the popup gives them in general words and links to IVAGO.',
   },
   gent_parking: {
     title: 'Parking tariff zones and resident zones in Gent', publisher: 'City of Ghent (Stad Gent, Mobiliteitsbedrijf)',
@@ -614,8 +624,30 @@ export const OVERLAYS = [
 // ---------- 4. Local additions to the everyday places (optional) ----------
 // add:   kinds only this city has, kept by hand: { after, id, name, icon, color, source, points: [{ name, lat, lon, tags }] }
 // patch: local notes and links on global kinds: { pharmacy: { note, link: { text, href } } }
+// Gent's five recycling parks ("recyclageparken"), run by IVAGO, kept by hand from ivago.be (checked
+// 2026-12-14). OpenStreetMap tags many street containers like a park, so the parks are listed here; the
+// positions are their OpenStreetMap features (saved copy data/osm/gent/places.json, 2026-12-14).
+const IVAGO_PARK = {
+  'open': 'Tue to Sat 09:30 to 17:30, last entry 17:10 (closed Mon and public holidays; 24 and 31 December and days above 30 °C: closes at 16:10)',
+  'takes': 'all sorted household waste in a free zone, and in a weighing zone that is paid per kilo on your IVAGO account',
+  'not taken': 'rubbish bags (restafval) and food and garden waste (GFT)',
+  'fee': 'the rules and prices change on 1 January 2027 (new city regulation): see IVAGO\'s page',
+  'who': 'residents of Gent and Destelbergen with their eID; others and businesses need a recycling park card',
+};
+export const RECYCLING_PARKS = [
+  { name: 'Recycling park Gaardeniersweg', address: 'Gaardeniersweg 21, 9000 Gent', lat: 51.0725402, lon: 3.7169145, osm: 'way/238668698', page: 'gent-gaardeniersweg', extra: { 'not taken here': 'cellular concrete' } },
+  { name: 'Recycling park Proeftuinstraat', address: 'Proeftuinstraat 43, 9000 Gent', lat: 51.0205622, lon: 3.7421117, osm: 'way/126053852', page: 'gent-proeftuinstraat', extra: { 'also': 'cellular concrete and heating oil tanks' } },
+  { name: 'Recycling park Drongen', address: 'Koninginnelaan 1Z, 9031 Drongen', lat: 51.0537908, lon: 3.6685319, osm: 'way/369146065', page: 'drongen-koninginnelaan', extra: { 'also': 'cellular concrete' } },
+  { name: 'Recycling park Oostakker', address: 'Lourdesstraat, 9041 Oostakker', lat: 51.0769128, lon: 3.7595116, osm: 'way/251260092', page: 'oostakker-lourdesstraat', extra: { 'not taken here': 'cellular concrete' } },
+  { name: 'Recycling park Gentbrugge', address: 'Jan Samijnstraat, 9050 Gentbrugge', lat: 51.042657, lon: 3.7508216, osm: 'way/126662196', page: 'gentbrugge-jan-samijnstraat', extra: { 'not taken here': 'cellular concrete, roofing and asbestos' } },
+].map(({ address, page, extra, ...p }) => ({ ...p, tags: { address, ...IVAGO_PARK, ...extra },
+  link: { text: 'This park at IVAGO', href: `https://www.ivago.be/nl/particulier/afval/wegbrengen/${page}` } }));
+
 export const PLACE_EXTRAS = {
-  add: [],
+  add: [
+    { after: 'waste_basket', id: 'recycling_park', name: 'Container parks (recycling parks)', icon: '🏗️', color: '#166534', source: 'ivago', points: RECYCLING_PARKS,
+      note: 'Bulky waste can also be picked up at home: book it with IVAGO.', link: { text: 'IVAGO recycling parks', href: 'https://www.ivago.be/nl/particulier/recyclageparken' } },
+  ],
   patch: {
     defibrillator: { note: 'In an emergency call 112 first.' },
   },
@@ -773,6 +805,7 @@ export const TRANSLATIONS = {
     'Flemish base map': 'Vlaamse basisKaart (GRB)',
     'Aerial photo (latest)': 'Luchtfoto (meest recente)',
     'Buildings by height': 'Gebouwen naar hoogte',
+    'Container parks (recycling parks)': 'Containerparken (recyclageparken)',
     'Parking zones (paid, blue zone)': 'Parkeerzones (betalend, blauwe zone)',
     'Resident parking permit zones': 'Bewonerszones (bewonerskaart)',
     'Low-emission zone (LEZ)': 'Lage-emissiezone (LEZ)',
@@ -808,6 +841,7 @@ export const TRANSLATIONS = {
     'Flemish base map': 'Carte de base flamande (GRB)',
     'Aerial photo (latest)': 'Photo aérienne (la plus récente)',
     'Buildings by height': 'Bâtiments selon la hauteur',
+    'Container parks (recycling parks)': 'Parcs à conteneurs (parcs de recyclage)',
     'Parking zones (paid, blue zone)': 'Zones de stationnement (payant, zone bleue)',
     'Resident parking permit zones': 'Zones de carte de riverain',
     'Low-emission zone (LEZ)': 'Zone de basses émissions (LEZ)',
@@ -819,4 +853,11 @@ export const TRANSLATIONS = {
 // Names people use for places that only make sense in this city, keyed by the kind they belong to
 // (a place kind such as hospital, a search-only kind such as university or museum, or a layer id).
 // Plain words for kinds of place ("toilet", "bin") are shared and need nothing here.
-export const SEARCH_WORDS = {}; // { hospital: ['wilhelmina'], university: ['uu'] }
+export const SEARCH_WORDS = {
+  hospital: ['uz gent', 'az sint-lucas', 'az jan palfijn', 'maria middelares'],
+  university: ['ugent', 'universiteit gent', 'hogent', 'arteveldehogeschool'],
+  museum: ['smak', 's.m.a.k.', 'msk', 'stam', 'design museum gent'],
+  tourist_info: ['visit gent'],
+  recycling_park: ['ivago', 'containerpark', 'recyclagepark'],
+  forests: ['bourgoyen', 'ossemeersen', 'gentbos'],
+}; // { hospital: ['wilhelmina'], university: ['uu'] }
