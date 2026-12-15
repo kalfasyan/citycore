@@ -19,13 +19,30 @@ $('#quick').addEventListener('click', (e) => {
   $('#search').requestSubmit();
 });
 
+// On a desktop the header is one row. When it does not fit (a narrow window, a long city name or
+// longer labels in another language), drop the labels first (.compact), then put the buttons on a
+// second line (.wrap), so the language switcher and the theme button never fall off the right edge.
+// Measured each time from the full row, so the result does not depend on the previous one.
+function fitHeader(phone) {
+  const top = $('#top');
+  top.classList.remove('compact', 'wrap');
+  if (phone) return false;
+  const overflows = () => top.scrollWidth > top.clientWidth + 1;
+  if (!overflows()) return false;
+  top.classList.add('compact');
+  if (!overflows()) return false;
+  top.classList.add('wrap');
+  return true;
+}
+
 // Keep a few sizes in CSS variables: the header's height (it wraps differently on each phone)
 // and the welcome card's, so the map controls sit above it; and keep popups clear of both.
 function syncLayout() {
   const root = document.documentElement.style;
   const phone = isPhone();
+  const wrapped = fitHeader(phone);
   const top = Math.ceil($('#top').getBoundingClientRect().bottom);
-  if (phone) root.setProperty('--top', `${top}px`); else root.removeProperty('--top');
+  if (phone || wrapped) root.setProperty('--top', `${top}px`); else root.removeProperty('--top');
   $('#q').placeholder = t(phone ? 'search.placeholder.phone' : 'search.placeholder');
   const w = $('#welcome');
   root.setProperty('--welcome-h', `${w.offsetHeight ? w.offsetHeight + 8 : 0}px`);
@@ -73,7 +90,8 @@ document.addEventListener('keydown', (e) => {
 function initShell() {
   if (window.ResizeObserver) {
     const ro = new ResizeObserver(syncLayout);
-    for (const el of [$('#top'), $('#welcome'), $('#core')]) ro.observe(el);
+    // The nav too: the weather chip and the language switcher are added to it later.
+    for (const el of [$('#top'), $('#top > nav'), $('#welcome'), $('#core')]) ro.observe(el);
   }
   addEventListener('resize', syncLayout);
   syncLayout();
