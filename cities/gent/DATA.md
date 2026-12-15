@@ -105,8 +105,10 @@ Left out although Leuven has them:
 
 - EV charging feed (`FEEDS`): Stad Gent's `laadpalen-gent` needs `lib/kml.js` to read `<SimpleData>` (see
   LOCAL-DATA.md); OpenStreetMap's charging points are shown instead.
-- `HOUSING = null`: Statbel home prices need `scripts/fetch-housing.mjs` run by hand (be.STAT is behind bot
-  protection, so it is not run from GitHub Actions). See "Home prices" at the end of this file.
+- Home prices (`HOUSING`, provider `statbel`): configured like Leuven's for the Gent arrondissement (be.STAT rows
+  Vlaams Gewest > Provincie Oost-Vlaanderen > Arrondissement Gent; outlines VRBG2025 RefgemG10, NIS codes 44xxx).
+  The figures are saved by running `CITYCORE_CITY=gent node scripts/fetch-housing.mjs` by hand (be.STAT is behind
+  bot protection, so it is not run from GitHub Actions). The be.STAT row names were not seen for Gent.
 - `TRANSLATIONS`: nl and fr names for every layer and base map, copied from Leuven's.
 
 ## Searched, nothing usable
