@@ -97,13 +97,16 @@ Buildings by height (`buildingheights`, kind `buildings`, source `overture_build
 in `data/buildings/gent/` by `scripts/fetch-buildings.py` (buildings-snapshot workflow, 2026-12-14, Overture release
 2026-11-18.0): 331,155 buildings, 92,859 with a height or number of floors. Also feeds the 3D view.
 
+Building age (`buildingage`, kind `areas`, source `fin_cadastre`): `data/building-age/gent.json`, saved
+2026-12-15 by the building-age workflow (`scripts/fetch-building-age.mjs`): land register figures of 1 January 2026
+(FPS Finance, CC BY 4.0) for the 254 statistical sectors inside Gent (121,001 homes), sector outlines from Statbel.
+
 Left out although Leuven has them:
 
-- `buildingage`: no `data/building-age/gent.json` (`scripts/fetch-building-age.mjs`).
-- `parkingzones`, EV charging feed, EcoWerf recycling parks, `FEEDS`, `PLACE_EXTRAS.add`, `SEARCH_WORDS`:
-  Leuven's own, from its city and waste authority. Gent's equivalents were not looked for.
-- `HOUSING = null`: Statbel home prices can be added later by copying Leuven's `HOUSING` block and running
-  `scripts/fetch-housing.mjs`.
+- EV charging feed (`FEEDS`): Stad Gent's `laadpalen-gent` needs `lib/kml.js` to read `<SimpleData>` (see
+  LOCAL-DATA.md); OpenStreetMap's charging points are shown instead.
+- `HOUSING = null`: Statbel home prices need `scripts/fetch-housing.mjs` run by hand (be.STAT is behind bot
+  protection, so it is not run from GitHub Actions). See "Home prices" at the end of this file.
 - `TRANSLATIONS`: nl and fr names for every layer and base map, copied from Leuven's.
 
 ## Searched, nothing usable
@@ -123,11 +126,22 @@ where you looked, so the next person does not search again.
   (`api.irail.be`, NMBS/SNCB open data via iRail): liveboard read at Leuven on 2026-11-29; the station boards and journeys
   on 2026-12-11. Not checked at Gent (no network).
 - Place extras: the defibrillator note points to 112 (from the scaffold).
+- Recycling parks (`PLACE_EXTRAS.add`, kind `recycling_park`, source `ivago`): IVAGO's five parks in Gent
+  (Gaardeniersweg, Proeftuinstraat, Drongen, Oostakker, Gentbrugge). Addresses, hours, entry rules and what each
+  park does not take, copied by hand from each park's page on ivago.be (2026-12-14). Positions are the parks'
+  OpenStreetMap features (`way/...` ids in `city.js`), from the saved `places` copy of 2026-12-14. Fees are given in
+  general words with a link, because a new city regulation changes them on 1 January 2027: **write them in after
+  that date.** Destelbergen's park (outside Gent, open to Gent residents) is left out.
+- `SEARCH_WORDS`: local names people type (UZ Gent and the other hospitals, UGent, HOGENT, Artevelde, S.M.A.K.,
+  MSK, STAM, Design Museum Gent, Visit Gent, IVAGO, Bourgoyen-Ossemeersen, Gentbos). General knowledge, no source.
+- `surpriseBounds`: the box around the five `tryHere` spots (OpenStreetMap), widened by about 500 m.
+- `welcomeLayers`: noise, heritage, soil, building age, air quality (as Leuven).
 - Lookup links (Flanders-wide viewers, keyed by source id): Geopunt map (default), DOV viewer (`dov`), Heritage
   inventory (`erfgoed`). Copied from Leuven; the address patterns were not re-opened.
 - `HOSTS`: one rule for `geo.api.vlaanderen.be`, as in Leuven.
-- OpenStreetMap snapshots: saved 2026-12-14 in GitHub Actions (boundary, streets, routes, street network and every
-  shop kind); `places` and `access` failed (Overpass busy) and come with the next refresh after merging.
+- OpenStreetMap snapshots: all layers saved 2026-12-14 in GitHub Actions. `access.json` (the cityScore grid) is
+  9.4 MB because the municipality is large (156 km², with the port); `check-city` warns about it.
+- Overture places: `data/overture/gent/places.json`, saved 2026-12-15 by the Overture snapshot workflow.
 - Land cover copy (`CITY.worldcover`): not made (its source host is not reachable from the work environment).
 
 
@@ -156,8 +170,7 @@ stad.gent/nl/mobiliteit-openbare-werken/parkeren/parkeren-op-straat/parkeertarie
 street parking regulation (Retributiereglement straatparkeren, amendments in force 1 April 2026; indexed every year
 on the first Wednesday of February, **re-check after 3 February 2027**); resident permits from stad.gent's permit
 page; LEZ admission rules from stad.gent's "Toelatingsvoorwaarden 2026" (the Flemish government decides on 2027 and
-later). IVAGO's five recycling parks are not in yet: they need their OpenStreetMap positions (from the `places` copy
-once it is saved) and IVAGO's new fees from 1 January 2027.
+later). IVAGO's recycling parks: see Local touches.
 
 ### Searched, nothing usable (Gent's own data)
 

@@ -104,6 +104,12 @@ export const SOURCES = {
     url: 'https://docs.irail.be/', via: 'Liveboard API (live, keyless, max 3 requests a second)',
     note: 'Departures of Belgian trains with live delays and platforms. Used when Transitous does not answer.',
   },
+  overture_buildings: {
+    title: 'Overture Maps buildings', publisher: 'Overture Maps Foundation (contains OpenStreetMap data)',
+    licence: 'ODbL 1.0', url: 'https://docs.overturemaps.org/attribution/',
+    via: 'Saved monthly in data/buildings/antwerp/ by scripts/fetch-buildings.py',
+    note: 'Footprints of every building, with the height or the number of floors where Overture or OpenStreetMap has one. Where neither is known the map says so.',
+  },
   // City of Antwerp's own open geodata (cities/antwerp/DATA.md, "City of Antwerp layers").
   antwerpen: {
     title: 'Open geodata of the City of Antwerp', publisher: 'Stad Antwerpen',
@@ -314,6 +320,8 @@ export const OVERLAYS = [
   { id: 'buildings', group: 'surface', name: 'Buildings', kind: 'wms', source: 'dv', legend: KEYS.buildings,
     url: `${VL}/GRB/wms`, layer: 'GRB_GBG', opacity: 0.8, query: true, minZoom: 15, fields: ['LBLTYPE', 'OPPERVL', 'OPNDATUM'],
     explain: 'Building outlines from the official Flemish base map.' },
+  { id: 'buildingheights', group: 'surface', name: 'Buildings by height', kind: 'buildings', source: 'overture_buildings', minZoom: 15,
+    explain: 'Every building, coloured by how tall it is. Tap one for its height or number of floors; "not known" means nobody has recorded it.' },
   { id: 'flood', group: 'water', name: 'Flood-prone areas (rivers)', kind: 'wms', source: 'vmm', legend: KEYS.flood,
     url: `${WATERINFO}/overstromingsgevoelige_gebieden_fluviaal/MapServer/WMSServer`, layer: '0', opacity: 0.6, query: true,
     minZoom: 15, infoFormat: 'text/html', classes: FLOOD_CLASSES,
@@ -590,6 +598,7 @@ export const TRANSLATIONS = {
     'Home zones (woonerf, walking pace)': 'Woonerven (op staptempo)',
     'Bike streets (fietsstraat)': 'Fietsstraten',
     'Protected monuments': 'Beschermde monumenten',
+    'Buildings by height': 'Gebouwen naar hoogte',
     'Low-emission zone (LEZ)': 'Lage-emissiezone (LEZ)',
     'Street parking: fares and time limits': 'Parkeren op straat: tarieven en parkeerduur',
     'Resident parking permit zones': 'Bewonerszones (bewonerskaart)',
@@ -669,6 +678,7 @@ export const TRANSLATIONS = {
     'Home zones (woonerf, walking pace)': 'Zones résidentielles (woonerf, au pas)',
     'Bike streets (fietsstraat)': 'Rues cyclistes (fietsstraat)',
     'Protected monuments': 'Monuments classés',
+    'Buildings by height': 'Bâtiments selon la hauteur',
     'Low-emission zone (LEZ)': 'Zone de basses émissions (LEZ)',
     'Street parking: fares and time limits': 'Stationnement en voirie : tarifs et durée',
     'Resident parking permit zones': 'Zones de carte de riverain',
