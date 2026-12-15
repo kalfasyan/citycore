@@ -13,6 +13,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // Shared code: everything that is not a city folder, data, docs, tests, translations or vendored code.
+// js/city-aliases.js is skipped: npm run brand writes it from the cities' own CITY.aliases.
+const GENERATED = new Set(['js/city-aliases.js']);
 const SCAN = ['js', 'lib', 'cli', 'scripts', 'css', 'index.html', 'review.html', 'privacy.html', '.github/workflows'];
 const EXTS = new Set(['.js', '.mjs', '.html', '.css', '.py', '.yml']);
 
@@ -51,7 +53,7 @@ async function count() {
   const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.map(escRe).join('|')})(?![\\p{L}\\p{N}])`, 'giu');
   const found = {};
   for (const f of SCAN.flatMap(files)) {
-    if (!EXTS.has(extname(f))) continue;
+    if (!EXTS.has(extname(f)) || GENERATED.has(f.split('\\').join('/'))) continue;
     const n = (readFileSync(join(ROOT, f), 'utf8').match(re) || []).length;
     if (n) found[relative(ROOT, join(ROOT, f)).split('\\').join('/')] = n;
   }

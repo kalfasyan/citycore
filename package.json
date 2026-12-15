@@ -15,6 +15,7 @@
     "lib/",
     "cli/",
     "js/businesses.js",
+    "js/city-aliases.js",
     "js/city.js",
     "js/config.js",
     "js/data.js",

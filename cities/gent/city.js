@@ -12,6 +12,7 @@ import { loadTreatmentAreas, plantName, readingHtml, PLANT_SVG } from '../../lib
 export const CITY = {
   id: 'gent',
   name: 'Gent',
+  aliases: ['ghent', 'gand'],
   country: 'BE',
   region: 'Flanders', // where the regional layers apply, for messages (e.g. the region or country)
   // Map start: the Korenmarkt (OSM way/38882643, from the saved street copy data/osm/gent/streets.json, 2026-12-14).

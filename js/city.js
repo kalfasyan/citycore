@@ -5,8 +5,12 @@
 //   3. CITYCORE_CITY=<id> in the environment  Node: scripts, tests, CLI (e.g. CITYCORE_CITY=utrecht npm test)
 //   4. DEFAULT_CITY below                    what the site's front page shows
 //
-// <id> is a folder name under cities/. To add a city: `npm run new-city -- <id> ...` (see AGENTS.md).
+// <id> is a folder name under cities/, or another name the city declares in CITY.aliases (listed in
+// js/city-aliases.js, written by npm run brand): any of the four above may give one, and it opens that
+// city. To add a city: `npm run new-city -- <id> ...` (see AGENTS.md).
 // Everything else imports the city through js/config.js, never from here or from cities/ directly.
+
+import { CITY_ALIASES } from './city-aliases.js';
 
 export const DEFAULT_CITY = 'leuven';
 
@@ -18,9 +22,10 @@ const VALID_ID = /^(_template|[a-z0-9][a-z0-9-]*)$/;
 export function pickCityId({ url = globalThis.location?.href, env = globalThis.process?.env, page = globalThis.document?.querySelector?.('meta[name="citycore-city"]')?.content } = {}) {
   let fromUrl = null;
   try { fromUrl = url ? new URL(url).searchParams.get('city') : null; } catch { /* not a URL */ }
-  const id = (fromUrl || page || env?.CITYCORE_CITY || DEFAULT_CITY).trim();
+  const raw = (fromUrl?.toLowerCase() || page || env?.CITYCORE_CITY || DEFAULT_CITY).trim();
+  const id = Object.hasOwn(CITY_ALIASES, raw) ? CITY_ALIASES[raw] : raw;
   if (!VALID_ID.test(id)) {
-    throw new Error(`CityCore: "${id}" is not a valid city id. Use the folder name under cities/: lowercase letters, digits and dashes (e.g. "porto" or "san-sebastian").`);
+    throw new Error(`CityCore: "${raw}" is not a valid city id. Use the folder name under cities/: lowercase letters, digits and dashes (e.g. "porto" or "san-sebastian").`);
   }
   return id;
 }

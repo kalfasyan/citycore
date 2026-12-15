@@ -192,6 +192,7 @@ Only with a source you can name. Each is described next to its export in `cities
 | `PLACE_EXTRAS.add` | places OpenStreetMap lacks, kept by hand with a `source` and a check date |
 | `FEEDS` | the city publishes its own point map (KML); see docs/NEW-CITY.md "Local touches" |
 | `TRANSIT` | keep `['transitous']` if [transitous.org/sources](https://transitous.org/sources/) lists the city's operators; `[]` if nothing covers it. Never a keyed API |
+| `CITY.aliases` | other names people type for the city, in lowercase id form (`['antwerpen', 'anvers']`): each opens the city (`?city=antwerpen`) and gets its own address, `<site>/antwerpen/`, whose page names the real city's address as canonical. `npm run brand` writes `<alias>/index.html` and `js/city-aliases.js`; `check-city` rejects a name that is another city's id or alias, or a top-level folder or file of the repo |
 | `CITY.worldcover` | 10 m land cover: run the command `check-city` prints (needs Python + rasterio) |
 | `SEARCH_WORDS` | local names for places ("gasthuisberg" for the hospital), keyed by kind id |
 | `CITY.crs` | the map grids people give x/y in (library and CLI): `[{ id, epsg, def }]`; `def` from epsg.io unless built in (UTM, Belgian Lambert) |
@@ -202,7 +203,7 @@ Only with a source you can name. Each is described next to its export in `cities
 ### Step 8. Finish
 
 ```sh
-npm run brand                          # writes <id>/index.html: the city's own address, <site>/<id>/
+npm run brand                          # writes <id>/index.html: the city's own address, <site>/<id>/ (and <alias>/index.html for each CITY.aliases)
 npm run check                          # all tests + translations + every city
 CITYCORE_CITY=<id> npm test
 npm run smoke -- <id>
@@ -214,7 +215,7 @@ npm run smoke -- <id>
 - [ ] `npm run check` and `CITYCORE_CITY=<id> npm test` pass
 - [ ] `npm run smoke -- <id>` says `pass`
 - [ ] `cities/<id>/DATA.md` lists each layer with endpoint, licence and check date, and what was searched without result
-- [ ] the commit holds only `cities/<id>/`, `<id>/index.html`, `data/osm/<id>/`, new `locales/*.json`, and `data/worldcover-<id>.tif` if made
+- [ ] the commit holds only `cities/<id>/`, `<id>/index.html` (and `<alias>/index.html`, `js/city-aliases.js` if it has aliases), `data/osm/<id>/`, new `locales/*.json`, and `data/worldcover-<id>.tif` if made
 
 Report to the human: the preview link `…/?city=<id>` (after merging, the city's own address `…/<id>/`), the strata filled, the strata searched without
 result, and anything you could not verify (for example, no network).
@@ -226,7 +227,8 @@ cities/<id>/city.js:     Everything about one city. The ONLY place a city is nam
 cities/<id>/DATA.md:     The city's sources: endpoint, licence, check date; what was searched without result.
 cities/<id>/feeds/:      The city's own point maps (FEEDS), saved by scripts/fetch-feeds.mjs.
 cities/_template/:       What new-city copies. Runs as-is (Utrecht, global sources only): ?city=_template.
-js/city.js:              Picks the city: ?city=<id>, then CITYCORE_CITY=<id>, then DEFAULT_CITY.
+js/city.js:              Picks the city: ?city=<id>, then CITYCORE_CITY=<id>, then DEFAULT_CITY. An alias (CITY.aliases) opens its city.
+js/city-aliases.js:      { alias: id }, written by npm run brand from CITY.aliases. Do not edit.
 js/config.js:            Global core (works anywhere) merged with the city. All code imports from here.
 js/main.js:              Wires the app together (about 200 lines). The parts it creates:
 js/app.js:               What every part shares: the map, the state in the URL, base maps, toast, isPhone. Imports no other part.

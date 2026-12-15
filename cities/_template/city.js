@@ -11,6 +11,9 @@
 export const CITY = {
   id: 'utrecht', // ✏️ lowercase, no spaces: used for browser storage keys
   name: 'Utrecht', // ✏️ as people write it
+  // Optional: other names people type for the city, in lowercase id form (letters, digits, dashes).
+  // Each opens this city (?city=<name>) and gets its own address, <site>/<name>/ (npm run brand).
+  // aliases: ['utrecht-nl'],
   country: 'NL', // ✏️ ISO 3166-1 alpha-2
   region: 'the Netherlands', // ✏️ where the regional layers below apply, for messages
   center: [52.0907, 5.1214], zoom: 13, // ✏️ start view: [lat, lon] and Leaflet zoom

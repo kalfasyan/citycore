@@ -7,6 +7,7 @@ import { loadTreatmentAreas, plantName, readingHtml, PLANT_SVG } from '../../lib
 export const CITY = {
   id: 'antwerp',
   name: 'Antwerp',
+  aliases: ['antwerpen', 'anvers'],
   country: 'BE',
   region: 'Flanders', // where the regional layers apply, for messages (e.g. the region or country)
   // Centre: the admin_centre node of the boundary relation (node 1765433658). The box holds the whole

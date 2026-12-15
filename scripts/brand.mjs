@@ -16,10 +16,15 @@
 // address of its own: SITE/<id>/. GitHub Pages only serves files, so the address needs a real
 // file. Each is index.html with that city's name, a <base href="../"> (the page's files stay at the
 // root, shared), <meta name="citycore-city"> (js/city.js reads it) and its own canonical address.
+// A city may list other names, CITY.aliases (['antwerpen', 'anvers']). Each gets the same page at
+// <alias>/index.html (the real id in the meta, the real city's address as canonical, so search engines
+// see one page) and js/city-aliases.js, which js/city.js reads to open the city for ?city=<alias>.
+// --check covers both, and lists alias folders that no city declares any more (delete them).
 // After adding a city: npm run brand (test/brand.test.js fails until the page exists).
 import { readdirSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { ALIAS_ID, pageFolders } from '../lib/city-pages.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FILE = join(ROOT, 'index.html');
@@ -71,6 +76,28 @@ export function cityPage(html, id, cityName, en) {
 export const pageCities = () => readdirSync(join(ROOT, 'cities'), { withFileTypes: true })
   .filter((d) => d.isDirectory() && d.name !== '_template' && existsSync(join(ROOT, 'cities', d.name, 'city.js'))).map((d) => d.name).sort();
 
+/** js/city-aliases.js: { alias: id }, sorted by alias. */
+export function aliasesModule(map) {
+  const body = Object.keys(map).sort().map((a) => `${a}: '${map[a]}'`).join(', ');
+  return `// Written by npm run brand from CITY.aliases in cities/*/city.js. Do not edit.\nexport const CITY_ALIASES = { ${body} };\n`.replace('{  }', '{}');
+}
+
+/** { alias: id } from the cities' CITY.aliases. Throws on a name that npm run check-city would also reject. */
+export function collectAliases(cities) {
+  const map = {};
+  for (const [id, list] of Object.entries(cities)) {
+    for (const a of list ?? []) {
+      if (typeof a !== 'string' || !ALIAS_ID.test(a)) throw new Error(`cities/${id}/city.js: alias ${JSON.stringify(a)} is not a lowercase id.\nFix: npm run check-city -- ${id}`);
+      if (Object.hasOwn(map, a) || Object.hasOwn(cities, a)) throw new Error(`cities/${id}/city.js: alias "${a}" is already taken (by ${Object.hasOwn(map, a) ? `an alias of ${map[a]}` : 'a city'}).\nFix: npm run check-city -- ${id}`);
+      map[a] = id;
+    }
+  }
+  return map;
+}
+
+/** Top-level page folders that no city or alias declares any more. */
+export const stalePages = (root, ids, aliases) => pageFolders(root).filter((f) => !ids.includes(f) && !Object.hasOwn(aliases, f));
+
 async function main() {
   const { DEFAULT_CITY } = await import(pathToFileURL(join(ROOT, 'js', 'city.js')).href);
   const { CITY } = await import(pathToFileURL(join(ROOT, 'cities', DEFAULT_CITY, 'city.js')).href);
@@ -86,20 +113,39 @@ async function main() {
   } else if (next === html) console.log(`index.html already names ${CITY.name}.`);
   else { writeFileSync(FILE, next); console.log(`index.html now names ${CITY.name} (DEFAULT_CITY ${DEFAULT_CITY}).`); }
 
-  // One page per city.
-  let stale = 0;
-  for (const id of pageCities()) {
+  // One page per city, and one per alias (the same page: it shows the real city).
+  const check = process.argv.includes('--check');
+  const ids = pageCities();
+  const cities = {};
+  const names = {};
+  for (const id of ids) {
     const { CITY: C } = await import(pathToFileURL(join(ROOT, 'cities', id, 'city.js')).href);
-    const file = join(ROOT, id, 'index.html');
-    const page = cityPage(next, id, C.name, en);
-    const old = existsSync(file) ? readFileSync(file, 'utf8') : null;
-    if (old === page) continue;
-    if (process.argv.includes('--check')) { console.error(`${id}/index.html is ${old === null ? 'missing' : 'out of date'}.\nFix: npm run brand`); stale++; continue; }
-    mkdirSync(join(ROOT, id), { recursive: true });
-    writeFileSync(file, page);
-    console.log(`${id}/index.html written (${C.name}).`);
+    cities[id] = C.aliases;
+    names[id] = C.name;
   }
-  if (stale) process.exit(1);
+  const aliases = collectAliases(cities);
+  let stale = 0;
+  const put = (dir, text, what) => {
+    const file = join(ROOT, dir, 'index.html');
+    const old = existsSync(file) ? readFileSync(file, 'utf8') : null;
+    if (old === text) return;
+    if (check) { console.error(`${dir}/index.html is ${old === null ? 'missing' : 'out of date'}.\nFix: npm run brand`); stale++; return; }
+    mkdirSync(join(ROOT, dir), { recursive: true });
+    writeFileSync(file, text);
+    console.log(`${dir}/index.html written (${what}).`);
+  };
+  for (const id of ids) put(id, cityPage(next, id, names[id], en), names[id]);
+  for (const [alias, id] of Object.entries(aliases)) put(alias, cityPage(next, id, names[id], en), `alias of ${id}`);
+
+  const modFile = join(ROOT, 'js', 'city-aliases.js');
+  const mod = aliasesModule(aliases);
+  if ((existsSync(modFile) ? readFileSync(modFile, 'utf8') : null) !== mod) {
+    if (check) { console.error('js/city-aliases.js does not match CITY.aliases in cities/*/city.js.\nFix: npm run brand'); stale++; } else { writeFileSync(modFile, mod); console.log('js/city-aliases.js written.'); }
+  }
+
+  const gone = stalePages(ROOT, ids, aliases);
+  for (const f of gone) console.error(`${f}/ is a city page that no city or alias declares any more.\nFix: delete it (git rm -r ${f})`);
+  if (stale || (check && gone.length)) process.exit(1);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
