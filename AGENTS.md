@@ -194,6 +194,7 @@ Only with a source you can name. Each is described next to its export in `cities
 | `FEEDS` | the city publishes its own point map (KML); see docs/NEW-CITY.md "Local touches" |
 | `TRANSIT` | keep `['transitous']` if [transitous.org/sources](https://transitous.org/sources/) lists the city's operators; `[]` if nothing covers it. Never a keyed API |
 | `CITY.aliases` | other names people type for the city, in lowercase id form (`['antwerpen', 'anvers']`): each opens the city (`?city=antwerpen`) and gets its own address, `<site>/antwerpen/`, whose page names the real city's address as canonical. `npm run brand` writes `<alias>/index.html` and `js/city-aliases.js`; `check-city` rejects a name that is another city's id or alias, or a top-level folder or file of the repo |
+| `CITY.stopWords` | only when a language in `CITY.languages` has no list in `js/stopwords.js` (today: en, nl, fr, el, de, es, it, pt): `{ hu: { search: 'a az egy hol van', name: 'a az es kft zrt' } }`, the little words the search box ignores and the legal forms that don't tell two place names apart. `check-city` warns when a language has neither |
 | `CITY.worldcover` | 10 m land cover: run the command `check-city` prints (needs Python + rasterio) |
 | `SEARCH_WORDS` | local names for places ("gasthuisberg" for the hospital), keyed by kind id |
 | `CITY.crs` | the map grids people give x/y in (library and CLI): `[{ id, epsg, def }]`; `def` from epsg.io unless built in (UTM, Belgian Lambert) |

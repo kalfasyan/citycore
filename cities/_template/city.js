@@ -31,6 +31,7 @@ export const CITY = {
   // ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'nl', viewbox: [5.0, 52.14, 5.2, 52.03] }, // ✏️ west, north, east, south
   languages: ['en', 'nl'], // ✏️ interface languages; each needs locales/<code>.json
+  // stopWords: { hu: { search: 'a az egy hol van', name: 'a az es kft zrt' } }, // only for a language js/stopwords.js lacks
   tryHere: [ // ✏️ 3 to 5 well-known spots for the welcome card
     { name: '⛪ Dom Tower', lat: 52.09075, lon: 5.12133 },
     { name: '🚆 Utrecht Centraal', lat: 52.08897, lon: 5.11023 },
