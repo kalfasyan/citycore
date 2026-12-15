@@ -458,6 +458,8 @@ export const PLACE_EXTRAS = {
   add: [],
   patch: {
     defibrillator: { note: 'In an emergency call 112 first.' },
+    // Antwerp's underground stations are premetro: trams in tunnels, run by De Lijn (OpenStreetMap: station=subway, tram=yes).
+    metro: { name: 'Premetro stations', note: 'Underground tram stop (premetro), served by De Lijn trams.' },
   },
 };
 
@@ -629,6 +631,7 @@ export const TRANSLATIONS = {
     'Shared cars': 'Deelauto\'s',
     'Bus stops': 'Bushaltes',
     'Train stations': 'Treinstations',
+    'Premetro stations': 'Premetrostations',
     'Libraries': 'Bibliotheken',
     'Free book and give-away boxes': 'Boeken- en weggeefkastjes',
     'Second-hand shops and repair cafés': 'Kringwinkels en repaircafés',
@@ -709,6 +712,7 @@ export const TRANSLATIONS = {
     'Shared cars': 'Voitures partagées',
     'Bus stops': 'Arrêts de bus',
     'Train stations': 'Gares',
+    'Premetro stations': 'Stations de prémétro',
     'Libraries': 'Bibliothèques',
     'Free book and give-away boxes': 'Boîtes à livres et à dons',
     'Second-hand shops and repair cafés': 'Magasins de seconde main et repair cafés',

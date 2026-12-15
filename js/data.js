@@ -140,7 +140,7 @@ export const isRecyclingPark = (t, pt) => t.amenity === 'recycling' && PARKS.som
 export async function loadPlaces() {
   const out = Object.fromEntries(PLACES.map((p) => [p.id, bundledPoints(p)]));
   let osm;
-  try { osm = await layered('places', 'places.v8', DAY, livePlaces); } catch { return { ...out, failed: true }; }
+  try { osm = await layered('places', 'places.v9', DAY, livePlaces); } catch { return { ...out, failed: true }; }
   // Kinds the city keeps itself (`points`) are not mixed with OpenStreetMap, even when an older
   // saved copy or browser cache still has them. Hand-kept extras (`extraPoints`) are: once
   // OpenStreetMap has the same element, the OSM copy wins and the extra is not shown twice.

@@ -61,6 +61,7 @@ const WORDS = {
   fire_station: ['fire station', 'fire brigade', 'firefighters', 'brandweer', 'brandweerkazerne'],
   bus_stop: ['bus stop', 'bus', 'busstop', 'bus station', 'de lijn', 'bushalte', 'halte', 'public transport', 'arret de bus'],
   station: ['train station', 'train', 'railway station', 'station', 'rail', 'nmbs', 'sncb', 'treinstation', 'gare'],
+  metro: ['metro', 'metro station', 'subway', 'underground', 'tube', 'premetro', 'metrostation', 'métro'],
   library: ['library', 'books', 'book', 'bibliotheek', 'bib', 'bibliotheque'],
   defibrillator: ['defibrillator', 'aed', 'defib', 'heart attack', 'cardiac', 'defibrillatie', 'hartstilstand', 'defibrillateur'],
   walk_routes: ['walking route', 'walk', 'walking', 'hiking route', 'hike', 'hiking', 'trail', 'footpath route', 'wandelroute', 'wandelen'],

@@ -25,6 +25,27 @@ test('glass banks and clothes containers are told apart', () => {
   assert.equal(placeSelectors(kind('glass')).length, 2);
 });
 
+test('metro and premetro stations are not train stations', () => {
+  // Tags as OpenStreetMap has them (checked 2026-12-15): Thessaloniki's railway station, one of its metro
+  // stations and one of Antwerp's premetro stations.
+  const train = { railway: 'station', public_transport: 'station', train: 'yes' };
+  const metro = { railway: 'station', public_transport: 'station', station: 'subway', subway: 'yes' };
+  const premetro = { railway: 'station', public_transport: 'station', station: 'subway', tram: 'yes' };
+  const lightRail = { railway: 'station', station: 'light_rail' };
+  assert.ok(matchesPlace(train, kind('station')) && !matchesPlace(train, kind('metro')));
+  for (const t of [metro, premetro, lightRail]) assert.ok(matchesPlace(t, kind('metro')) && !matchesPlace(t, kind('station')));
+});
+
+test('no saved copy files a metro station under train stations', async () => {
+  const { readFile, readdir } = await import('node:fs/promises');
+  const root = new URL('../data/osm/', import.meta.url);
+  for (const id of await readdir(root)) {
+    const snap = JSON.parse(await readFile(new URL(`${id}/places.json`, root), 'utf8'));
+    const bad = (snap.data.station || []).filter((p) => /metro|de lijn/i.test(`${p.tags?.operator} ${p.tags?.network}`));
+    assert.deepEqual(bad.map((p) => p.name), [], `${id}: metro stations filed as train stations`);
+  }
+});
+
 test('what a recycling point takes, in plain words', () => {
   assert.deepEqual(recyclingTakes({ 'recycling:glass': 'yes', 'recycling:glass_bottles': 'yes', 'recycling:clothes': 'yes', 'recycling:paper': 'no' }), ['glass bottles and jars', 'clothes']);
   assert.equal(pickTags({ amenity: 'recycling' }).takes, 'not recorded on OpenStreetMap');
