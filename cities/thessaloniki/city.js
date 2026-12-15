@@ -7,11 +7,20 @@ export const CITY = {
   name: 'Thessaloniki',
   aliases: ['thessalonique', 'salonika'],
   country: 'GR',
-  region: 'the Municipality of Thessaloniki, Greece', // where the regional layers apply, for messages (e.g. the region or country)
+  region: 'the Municipalities of Thessaloniki and Kalamaria, Greece', // where the regional layers apply, for messages (e.g. the region or country)
   center: [40.6264, 22.9483], zoom: 14, // start view: [lat, lon] and Leaflet zoom
-  bounds: [[40.58, 22.89], [40.66, 23]], // [[south, west], [north, east]] around the municipality
+  // [[south, west], [north, east]] around both municipalities. Kalamaria (with Nea Krini on its seafront)
+  // runs 40.560-40.593 N, 22.935-22.976 E (Nominatim, relation 2348442, read 2026-12-15).
+  bounds: [[40.55, 22.89], [40.66, 23]],
   // The boundary in OpenStreetMap. `relation` is exact; name + adminLevel is the fallback.
-  osmArea: { name: 'Δήμος Θεσσαλονίκης', adminLevel: 7, relation: 1770680 },
+  // `also`: Kalamaria, a separate municipality that locals count as part of the city; it holds Krini (Nea Krini).
+  osmArea: {
+    name: 'Δήμος Θεσσαλονίκης', adminLevel: 7, relation: 1770680,
+    also: [
+      // openstreetmap.org/relation/2348442: name Δήμος Καλαμαριάς, admin_level 7 (checked 2026-12-15).
+      { name: 'Δήμος Καλαμαριάς', adminLevel: 7, relation: 2348442 },
+    ],
+  },
   timezone: 'Europe/Athens',
   // The Greek national grid (GGRS87 / ΕΓΣΑ87), the x/y that Greek plans, permits and the land register use.
   // Definition from https://epsg.io/2100.proj4 (read 2026-12-08).
@@ -20,14 +29,14 @@ export const CITY = {
   ],
   // Our own copy of ESA WorldCover for this area (scripts/clip-worldcover.py). Leave out to skip it.
   worldcover: { file: 'data/worldcover-thessaloniki.tif', bounds: [[40.48, 22.79], [40.76, 23.1]] },
-  geocoder: { countrycodes: 'gr', viewbox: [22.89, 40.66, 23, 40.58] }, // west, north, east, south
+  geocoder: { countrycodes: 'gr', viewbox: [22.89, 40.66, 23, 40.55] }, // west, north, east, south
   languages: ['en', 'el'], // interface languages (locales/<code>.json); the first is the default
   tryHere: [ // picked from OpenStreetMap; swap in better-known spots if you know them
     { name: '🗼 White Tower', lat: 40.62633, lon: 22.94838 },
     { name: '🏛️ Aristotelous Square', lat: 40.63234, lon: 22.94091 },
     { name: '⛪ Rotunda and Arch of Galerius', lat: 40.63331, lon: 22.95291 },
     { name: '🏰 Heptapyrgion (Ano Poli)', lat: 40.64422, lon: 22.96204 },
-    { name: '🚆 New Railway Station', lat: 40.64511, lon: 22.92919 },
+    { name: '🚇 Nea Krini metro, Kalamaria', lat: 40.57194, lon: 22.96141 },
   ],
   surprise: '🎲 Somewhere in Thessaloniki…', // optional local joke for "Surprise me"
 };
