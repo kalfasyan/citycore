@@ -73,12 +73,24 @@ export function parseHours(oh) {
   return r?.any ? r.week : null;
 }
 
-// true, false, or null when we cannot tell. `now` is a Date in the visitor's (Belgian) time.
-export function openNow(oh, now = new Date()) {
+const DAY_INDEX = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+
+// The weekday (Monday = 0) and minutes since midnight of `now` on the city's clock. Opening hours
+// are local time, so a visitor in another time zone must not see them shifted. Without a time zone,
+// the device's own clock.
+export function clockIn(now, timeZone) {
+  if (!timeZone) return { day: (now.getDay() + 6) % 7, min: now.getHours() * 60 + now.getMinutes() };
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(now).map((x) => [x.type, x.value]));
+  return { day: DAY_INDEX[p.weekday], min: +p.hour * 60 + +p.minute };
+}
+
+// true, false, or null when we cannot tell. `timeZone` is the city's (CITY.timezone): the hours are
+// read on its clock, wherever the visitor is.
+export function openNow(oh, now = new Date(), timeZone) {
   const week = parseHours(oh);
   if (!week) return null;
-  const day = (now.getDay() + 6) % 7; // Monday = 0
-  const min = now.getHours() * 60 + now.getMinutes();
+  const { day, min } = clockIn(now, timeZone);
   if (week[day].some(([a, b]) => min >= a && min < b)) return true;
   // Yesterday's late hours that run past midnight.
   const prev = (day + 6) % 7;

@@ -121,3 +121,31 @@ test('home prices need a provider that covers the city\'s country (js/housing.js
     for (const e of [/HOUSING\.prices: missing/, /HOUSING\.areas: missing/, /HOUSING\.types\.flats: needs/, /HOUSING\.colors/, /HOUSING\.rent\.source: "nope"/, /HOUSING\.rent\.text: missing/]) assert.match(bad, e);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test('a language without little words to ignore is flagged; a city can give its own', async () => {
+  const { mkdirSync, writeFileSync, readFileSync, rmSync } = await import('node:fs');
+  const root = mkdtempSync(join(tmpdir(), 'citycore-'));
+  const template = readFileSync(new URL('../cities/_template/city.js', import.meta.url), 'utf8');
+  const make = (id, langs, stopWords) => {
+    mkdirSync(join(root, id), { recursive: true });
+    const line = stopWords === undefined ? '' : `  stopWords: ${JSON.stringify(stopWords)},\n`;
+    writeFileSync(join(root, id, 'city.js'), template.replace("id: 'utrecht'", `id: '${id}'`)
+      .replace("languages: ['en', 'nl'],", `languages: ${JSON.stringify(langs)},`).replace("  name: 'Utrecht',", `${line}  name: 'Utrecht',`));
+  };
+  const check = async (id) => (await validateCity(id, { citiesDir: root })).issues
+    .filter((i) => i.where.startsWith('CITY.stopWords') || /little words/.test(i.problem)).map((i) => `${i.level} ${i.where} ${i.problem}`).join('\n');
+  try {
+    make('zz-sw1', ['en', 'nl']);
+    assert.equal(await check('zz-sw1'), '');
+    make('zz-sw2', ['en', 'hu']);
+    assert.match(await check('zz-sw2'), /warn CITY.languages the search box has no little words to ignore in 'hu'/);
+    make('zz-sw3', ['en', 'hu'], { hu: { search: 'a az egy hol', name: ['kft', 'zrt'] } });
+    assert.equal(await check('zz-sw3'), '');
+    make('zz-sw4', ['en', 'nl'], { fi: { search: 'missa' } });
+    assert.match(await check('zz-sw4'), /warn CITY.stopWords.fi 'fi' is not in CITY.languages/);
+    make('zz-sw5', ['en', 'nl'], 'nope');
+    assert.match(await check('zz-sw5'), /error CITY.stopWords is not an object/);
+    make('zz-sw6', ['en', 'nl'], { nl: { search: 3 } });
+    assert.match(await check('zz-sw6'), /error CITY.stopWords.nl is not \{ search, name \}/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
