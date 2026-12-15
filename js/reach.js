@@ -10,6 +10,7 @@ import { $, esc } from './dom.js';
 import { getGraph, refreshEveryday, SCORE_LAYER, travelChanged } from './everyday.js';
 import { t } from './i18n.js';
 import { loopsTravelChanged } from './loops.js';
+import { afterMove } from './reveal.js';
 import { isDark, onThemeChange } from './theme.js';
 import { bands, DEFAULT_PALETTE, frontOrder, layerStep, PALETTES, strataColor, walkshed } from '../lib/walkshed.js';
 
@@ -131,7 +132,12 @@ const SpreadLayer = L.Layer.extend({
     m.getPanes().overlayPane.appendChild(this._canvas);
     this._project();
     m.on('zoomend viewreset', this._project, this);
-    this._raf = requestAnimationFrame(this._tick.bind(this));
+    // Spread only once the map has settled on the spot (a fly to a new spot is still under way).
+    afterMove(m, () => {
+      if (this._map !== m || this._raf) return;
+      this._project();
+      this._raf = requestAnimationFrame(this._tick.bind(this));
+    });
   },
   onRemove(m) {
     cancelAnimationFrame(this._raf); this._raf = 0;

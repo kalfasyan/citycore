@@ -13,6 +13,7 @@ import { politeFetch } from './net.js';
 import { clock, tripName } from './transit-card.js';
 import { doorToDoor, legRoute, MODES } from './transit.js';
 import { duration } from './journeys.js';
+import { afterMove, trace } from './reveal.js';
 
 const ICON = { bus: '🚌', tram: '🚋', train: '🚆', metro: '🚇', any: '🚏' };
 const delayHtml = (d) => (d > 0 ? ` <small class="tx-late">+${d}′</small>` : '');
@@ -145,7 +146,7 @@ export function initGetThere({ L, map, trips, getPoint, myFix, sawFix }) {
       const foot = `<p class="tr-foot muted">${src ? esc(t('board.via', { source: src })) : ''} · <a href="${esc(ans.check)}" target="_blank" rel="noopener">${esc(t('transit.raw'))} ↗</a></p>`;
       if (!list.length) {
         render(`<p class="muted">${esc(t(cur.q.mode === 'any' ? 'gt.none' : 'gt.none.mode', { mode: t(`gt.mode.${cur.q.mode}`).toLowerCase() }))}</p>${cur.q.mode !== 'any' ? `<p><button type="button" class="pill" data-mode-any>🚏 ${esc(t('gt.try.any'))}</button></p>` : ''}${foot}`);
-        drawn.clearLayers();
+        drawn.clearLayers(); drawSeq++;
         return;
       }
       render(`${ans.earlier ? `<p class="tr-pager"><button type="button" class="pill" data-page="earlier">↑ ${esc(t('trains.earlier'))}</button></p>` : ''}
@@ -158,28 +159,36 @@ export function initGetThere({ L, map, trips, getPoint, myFix, sawFix }) {
   }
 
   // The chosen way on the map: walks dotted, rides in their colour, the start and the door marked.
+  // With `fit`, the map flies to it first and the lines draw once it is there (js/reveal.js).
+  let drawSeq = 0;
   function choose(i, fit = true) {
     const j = cur.ans?.journeys[i];
     if (!j) return;
     cur.chosen = i;
     drawn.clearLayers();
-    for (const l of j.legs) {
-      if (l.path.length < 2) continue;
-      if (l.walk) L.polyline(l.path, { className: 'gt-line-walk', weight: 4, dashArray: '1 8', lineCap: 'round', interactive: false }).addTo(drawn);
-      else {
-        L.polyline(l.path, { className: 'trip-casing', weight: 9, interactive: false }).addTo(drawn);
-        L.polyline(l.path, { color: l.color || '#2563eb', weight: 5, opacity: 1, interactive: false }).bindTooltip(`${MODES[l.mode] || ''} ${esc(l.line)}`).addTo(drawn);
-        for (const c of [l.from, l.to]) L.circleMarker([c.lat, c.lon], { radius: 5, weight: 2.5, color: l.color || '#2563eb', fillColor: '#fff', fillOpacity: 1 }).bindTooltip(esc(c.name)).addTo(drawn);
-      }
-    }
-    const mark = (p, html, cls) => L.marker([p.lat, p.lon], { keyboard: false, interactive: false, icon: L.divIcon({ className: `gt-pin ${cls}`, html, iconSize: [30, 30], iconAnchor: [15, 28] }) }).addTo(drawn);
-    mark(cur.from, '<span>📍</span>', 'gt-start');
-    mark(cur.to, '<span>🏁</span>', 'gt-end');
+    const my = ++drawSeq;
     panel.querySelectorAll('.tr-item').forEach((li, k) => li.classList.toggle('gt-chosen', k === i));
     if (fit) {
       const pts = j.legs.flatMap((l) => l.path);
       if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.15), { paddingTopLeft: [20, 90], paddingBottomRight: [panel.offsetWidth + 30, 20], maxZoom: 17 });
     }
+    afterMove(map, () => {
+      if (my !== drawSeq) return;
+      const lines = [];
+      for (const l of j.legs) {
+        if (l.path.length < 2) continue;
+        if (l.walk) lines.push(L.polyline(l.path, { className: 'gt-line-walk', weight: 4, dashArray: '1 8', lineCap: 'round', interactive: false }).addTo(drawn));
+        else {
+          lines.push(L.polyline(l.path, { className: 'trip-casing', weight: 9, interactive: false }).addTo(drawn));
+          lines.push(L.polyline(l.path, { color: l.color || '#2563eb', weight: 5, opacity: 1, interactive: false }).bindTooltip(`${MODES[l.mode] || ''} ${esc(l.line)}`).addTo(drawn));
+          for (const c of [l.from, l.to]) L.circleMarker([c.lat, c.lon], { radius: 5, weight: 2.5, color: l.color || '#2563eb', fillColor: '#fff', fillOpacity: 1 }).bindTooltip(esc(c.name)).addTo(drawn);
+        }
+      }
+      const mark = (p, html, cls) => L.marker([p.lat, p.lon], { keyboard: false, interactive: false, icon: L.divIcon({ className: `gt-pin ${cls}`, html, iconSize: [30, 30], iconAnchor: [15, 28] }) }).addTo(drawn);
+      mark(cur.from, '<span>📍</span>', 'gt-start');
+      mark(cur.to, '<span>🏁</span>', 'gt-end');
+      trace(lines);
+    });
   }
 
   panel.addEventListener('click', (e) => {
@@ -231,7 +240,7 @@ export function initGetThere({ L, map, trips, getPoint, myFix, sawFix }) {
     seq++;
     picking = false;
     panel.hidden = true;
-    drawn.clearLayers();
+    drawn.clearLayers(); drawSeq++;
     document.body.classList.remove('gt-open');
   }
 

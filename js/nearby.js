@@ -9,6 +9,7 @@ import { distance, loadShape } from './data.js';
 import { $, esc } from './dom.js';
 import { t, tn } from './i18n.js';
 import { inReach, reach, reachMetres, reachNoteHtml, reachTitle, travelLabel } from './reach.js';
+import { afterMove, trace } from './reveal.js';
 
 let renderLegends;
 
@@ -130,18 +131,25 @@ function highlight(key) {
   const at = [best.lat, best.lon];
   const from = state.point && [state.point.lat, state.point.lon];
   const style = { color, interactive: false };
-  if (t.lines) {
-    // The whole route, with a white edge so it stands out from the base map and other layers.
-    L.polyline(t.lines, { ...style, color: '#fff', weight: 9, opacity: 0.9 }).addTo(hl.layer);
-    L.polyline(t.lines, { ...style, weight: 5, opacity: 1 }).addTo(hl.layer);
-  }
-  // Along streets and paths when the street graph knows the way (js/everyday.js), else a straight dashed line.
-  const path = t.path?.();
-  if (path?.length > 1) {
-    const line = from ? [from, ...path, at] : path;
-    L.polyline(line, { ...style, color: '#fff', weight: 7, opacity: 0.85 }).addTo(hl.layer);
-    L.polyline(line, { ...style, weight: 4, opacity: 0.95, lineCap: 'round' }).addTo(hl.layer);
-  } else if (from) L.polyline([from, at], { ...style, weight: 3, opacity: 0.9, dashArray: '2 8', lineCap: 'round' }).addTo(hl.layer);
+  // The way there is drawn once the map has flown to show it, then traces itself from the spot.
+  const drawWay = () => {
+    if (my !== hl.seq) return;
+    const drawn = [];
+    const add = (l) => { drawn.push(l.addTo(hl.layer)); };
+    if (t.lines) {
+      // The whole route, with a white edge so it stands out from the base map and other layers.
+      add(L.polyline(t.lines, { ...style, color: '#fff', weight: 9, opacity: 0.9 }));
+      add(L.polyline(t.lines, { ...style, weight: 5, opacity: 1 }));
+    }
+    // Along streets and paths when the street graph knows the way (js/everyday.js), else a straight dashed line.
+    const path = t.path?.();
+    if (path?.length > 1) {
+      const line = from ? [from, ...path, at] : path;
+      add(L.polyline(line, { ...style, color: '#fff', weight: 7, opacity: 0.85 }));
+      add(L.polyline(line, { ...style, weight: 4, opacity: 0.95, lineCap: 'round' }));
+    } else if (from) add(L.polyline([from, at], { ...style, weight: 3, opacity: 0.9, dashArray: '2 8', lineCap: 'round' }));
+    trace(drawn);
+  };
   const title = `${t.kind}${best.name ? ` · ${best.name}` : ''}`;
   const pin = L.marker(at, {
     zIndexOffset: 2000, keyboard: false,
@@ -154,6 +162,7 @@ function highlight(key) {
   const pts = from ? [from, at] : [at];
   if (from && distance(state.point, best) > 1500) fitClear(L.latLngBounds([at]).pad(0.002)); // far away: go to the place
   else fitClear(L.latLngBounds(pts).pad(0.15));
+  afterMove(map, drawWay);
   if (!t.osm || t.lines) return;
   loadShape(t.osm).then((shapes) => {
     if (my !== hl.seq || !shapes.length) return;

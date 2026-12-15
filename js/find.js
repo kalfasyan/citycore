@@ -18,6 +18,7 @@ import { streetIndex, matchStreets, hasNumber, shortPlace } from './streets.js';
 import { politeFetch } from './net.js';
 import { t, tn } from './i18n.js';
 import { $, esc } from './dom.js';
+import { afterMove, trace } from './reveal.js';
 
 // A place only customers may use (OpenStreetMap access=customers, such as a café's toilet) says so.
 const accessNote = (p) => (p.tags?.access === 'customers' ? ` · ${esc(t('find.customers_only'))}` : '');
@@ -263,20 +264,30 @@ export function initFind(ctx) {
     ctx.changed?.();
     document.body.classList.add('welcome-hidden');
     const lines = (st.lines || []).filter((l) => l.length > 1);
-    for (const l of lines) L.polyline(l, { color: '#fff', weight: 9, opacity: 0.9, interactive: false }).addTo(found);
-    for (const l of lines) {
-      L.polyline(l, { color: '#ea580c', weight: 5, opacity: 0.95 })
-        .bindTooltip(esc(st.name) + (st.area ? ` · ${esc(st.area)}` : ''), { sticky: true }).addTo(found);
-    }
+    // The street is drawn once the map has flown to it, then traces itself (js/reveal.js).
+    const my = seq;
+    const drawStreet = () => {
+      if (my !== seq) return;
+      const drawn = lines.map((l) => L.polyline(l, { color: '#fff', weight: 9, opacity: 0.9, interactive: false }).addTo(found));
+      for (const l of lines) {
+        drawn.push(L.polyline(l, { color: '#ea580c', weight: 5, opacity: 0.95 })
+          .bindTooltip(esc(st.name) + (st.area ? ` · ${esc(st.area)}` : ''), { sticky: true }).addTo(found));
+      }
+      trace(drawn);
+    };
     ctx.drill(st.lat, st.lon, { pan: !lines.length });
-    if (askFor) return askDone();
+    if (askFor) { drawStreet(); return askDone(); }
     if (lines.length) {
       const phone = matchMedia('(max-width: 760px)').matches;
       const top = $('#top').getBoundingClientRect().bottom + 30;
       const core = $('#core');
       const right = core && !phone ? core.offsetWidth + 40 : 50;
       const bottom = core && phone ? core.offsetHeight + 30 : 50;
-      setTimeout(() => map.flyToBounds(lines.flat(), { paddingTopLeft: [50, top], paddingBottomRight: [right, bottom], maxZoom: 18, duration: 0.8 }), 50);
+      setTimeout(() => {
+        if (my !== seq) return;
+        map.flyToBounds(lines.flat(), { paddingTopLeft: [50, top], paddingBottomRight: [right, bottom], maxZoom: 18, duration: 0.8 });
+        afterMove(map, drawStreet);
+      }, 50);
     }
   }
 
