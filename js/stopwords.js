@@ -17,6 +17,9 @@ const SEARCH = {
     'public one ones good best',
   nl: 'de het een dichtstbijzijnde waar is',
   fr: 'le la les un une',
+  // Folded, as the search box compares them: no accents, final sigma as σ (js/text.js).
+  el: 'ο η το οι τα ενα ενασ μια στο στη στην στον στα στισ στουσ σε απο για κοντα κοντινο κοντινη κοντινοτερο ' +
+    'κοντινοτερη πλησιεστερο πλησιεστερη πλησιεστερα που ειναι υπαρχει υπαρχουν βρεσ βρειτε θελω ψαχνω εδω μου',
 };
 
 const NAME = {
@@ -24,6 +27,7 @@ const NAME = {
   en: 'the and',
   nl: 'de het den t en van bv bvba nv vzw',
   fr: 'la le les l et du des srl sa',
+  el: 'ο η το οι τα του τησ των και αε οε εε επε ικε',
 };
 
 // The words of a name, lowercased and without accents, in any script: "Den Haag" -> ['den', 'haag'].
