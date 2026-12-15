@@ -99,6 +99,12 @@ they were built from what occurs in Leuven:
 |---|---|---|---|---|
 | Home | Home prices (Statbel) | not tried | `HOUSING = null`. Statbel prices work for any Belgian city with `scripts/fetch-housing.mjs`, but that needs network access (be.STAT and the VRBG outlines) | |
 
+## Buildings by height
+
+Buildings by height (`buildingheights`, kind `buildings`, source `overture_buildings`, ODbL 1.0): footprints saved
+in `data/buildings/antwerp/` by `scripts/fetch-buildings.py` (buildings-snapshot workflow, 2026-12-15, Overture release
+2026-11-18.0): 356,927 buildings, 72,410 with a height or number of floors. Also feeds the 3D view.
+
 ## City of Antwerp layers
 
 Publisher: Stad Antwerpen, open geodata portal (ArcGIS 11.5 MapServers under
@@ -134,9 +140,6 @@ Found and left out for now:
 - Recycling (`ecowerf`, `RECYCLING_PARKS`, `PLACE_EXTRAS` additions and Leuven notes on glass, town hall, second hand, pharmacy,
   bike rental): Leuven's waste authority and addresses. Only the generic defibrillator note is kept.
 - `buildingage` and `fin_cadastre`: the overlay reads `data/building-age/leuven.json`. `BUILDING_AGE = null`.
-- `buildingheights` and `overture_buildings`: the overlay reads saved footprints in `data/buildings/<id>/`
-  (`scripts/fetch-buildings.py`, needs network); `data/buildings/antwerp/` does not exist, and the city check
-  refuses the layer without it. Add both after running that script.
 - `HOUSING` and the sources `statbel`, `flanders` (rent page) and `police`: the Home stratum is Leuven's
   (arrondissement rows, outlines, Leuven's city monitor). Possible later with `scripts/fetch-housing.mjs`.
 - `SEARCH_WORDS` (gasthuisberg, ku leuven, ecowerf...), `weatherFallback`, `worldcover`, `surpriseBounds`, `maxBounds`
@@ -157,3 +160,7 @@ Overpass did not answer from this session's shell on 2026-12-14 (connections acc
 to `new-city`). The copies in `data/osm/antwerp/` are made by the repository's own workflow
 (`osm-snapshot.yml`, run by hand on the `city/antwerp` branch with `cities=antwerp`), which commits them to the
 branch. Until they are there, `check-city` warns that they are missing and the map asks Overpass live.
+
+They landed on 2026-12-14. `check-city` warns that `access.json` (the saved grid of the everyday-access score map, `js/everyday.js`) is 12.4 MB. The bounds
+already hug the municipality, which reaches 26 km north through the port to Zandvliet and Berendrecht, so
+tighter bounds would cut off districts. The file is fetched only when the score map is used, not on page load.
