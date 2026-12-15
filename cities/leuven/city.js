@@ -15,6 +15,7 @@ import { loadTreatmentAreas, plantName, readingHtml, PLANT_SVG } from '../../lib
 export const CITY = {
   id: 'leuven',
   name: 'Leuven',
+  aliases: ['louvain'],
   country: 'BE',
   region: 'Flanders',
   // Map start view and the box the map covers (south-west, north-east). Search, "Surprise me",

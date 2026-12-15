@@ -5,6 +5,7 @@
 export const CITY = {
   id: 'thessaloniki',
   name: 'Thessaloniki',
+  aliases: ['thessalonique', 'salonika'],
   country: 'GR',
   region: 'the Municipality of Thessaloniki, Greece', // where the regional layers apply, for messages (e.g. the region or country)
   center: [40.6264, 22.9483], zoom: 14, // start view: [lat, lon] and Leaflet zoom
