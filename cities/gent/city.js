@@ -5,6 +5,7 @@
 // VMM, IRCEL-CELINE, AWV) are the same services and layer names for every Flemish city. They were
 // verified against the live servers for another Flemish city, not yet at a point in Gent: see DATA.md.
 
+import { buildingAgeAreas, buildingAgeLegend } from '../../lib/building-age.js';
 import { loadTreatmentAreas, plantName, readingHtml, PLANT_SVG } from '../../lib/treatment-areas.js';
 
 // ---------- 1. Who and where (required) ----------
@@ -643,7 +644,8 @@ export const TRANSIT = { providers: ['transitous', 'irail'], trains: ['irail', '
 export const HOUSING = null;
 // When homes were built, per neighbourhood: needs data/building-age/gent.json, which does not exist
 // (scripts/fetch-building-age.mjs). null until it is made.
-export const BUILDING_AGE = null;
+// When the homes in each neighbourhood were built (layer 'buildingage'), saved by scripts/fetch-building-age.mjs.
+export const BUILDING_AGE = { file: 'data/building-age/gent.json' };
 
 // Heights along My routes (lib/route-heights.js, js/heights.js): the Flemish LiDAR terrain model,
 // bare ground at 1 m, one GetFeatureInfo per point. Same service and layer for all of Flanders and
