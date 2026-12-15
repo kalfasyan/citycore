@@ -97,9 +97,12 @@ Buildings by height (`buildingheights`, kind `buildings`, source `overture_build
 in `data/buildings/gent/` by `scripts/fetch-buildings.py` (buildings-snapshot workflow, 2026-12-14, Overture release
 2026-11-18.0): 331,155 buildings, 92,859 with a height or number of floors. Also feeds the 3D view.
 
+Building age (`buildingage`, kind `areas`, source `fin_cadastre`): `data/building-age/gent.json`, saved
+2026-12-15 by the building-age workflow (`scripts/fetch-building-age.mjs`): land register figures of 1 January 2026
+(FPS Finance, CC BY 4.0) for the 254 statistical sectors inside Gent (121,001 homes), sector outlines from Statbel.
+
 Left out although Leuven has them:
 
-- `buildingage`: no `data/building-age/gent.json` (`scripts/fetch-building-age.mjs`).
 - EV charging feed (`FEEDS`): Stad Gent's `laadpalen-gent` needs `lib/kml.js` to read `<SimpleData>` (see
   LOCAL-DATA.md); OpenStreetMap's charging points are shown instead.
 - `HOUSING = null`: Statbel home prices need `scripts/fetch-housing.mjs` run by hand (be.STAT is behind bot
@@ -132,7 +135,7 @@ where you looked, so the next person does not search again.
 - `SEARCH_WORDS`: local names people type (UZ Gent and the other hospitals, UGent, HOGENT, Artevelde, S.M.A.K.,
   MSK, STAM, Design Museum Gent, Visit Gent, IVAGO, Bourgoyen-Ossemeersen, Gentbos). General knowledge, no source.
 - `surpriseBounds`: the box around the five `tryHere` spots (OpenStreetMap), widened by about 500 m.
-- `welcomeLayers`: noise, heritage, soil, air quality (as Antwerp).
+- `welcomeLayers`: noise, heritage, soil, building age, air quality (as Leuven).
 - Lookup links (Flanders-wide viewers, keyed by source id): Geopunt map (default), DOV viewer (`dov`), Heritage
   inventory (`erfgoed`). Copied from Leuven; the address patterns were not re-opened.
 - `HOSTS`: one rule for `geo.api.vlaanderen.be`, as in Leuven.
