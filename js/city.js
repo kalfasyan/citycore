@@ -42,6 +42,35 @@ try {
 }
 
 export const CITY = mod.CITY;
+
+// The city's id, then the ids it had before (CITY.formerIds, e.g. after a rename). What visitors saved
+// in their browser under a former id moves to the current one here, before any other module reads it,
+// and the shared database is asked for rows kept under every one of these ids (cityFilter).
+export const CITY_IDS = [CITY_ID, ...(Array.isArray(CITY?.formerIds) ? CITY.formerIds : [])];
+/** PostgREST filter on the `city` column for this city and its former ids: "eq.<id>" or "in.(<id>,<old id>)". */
+export const cityFilter = () => (CITY_IDS.length === 1 ? `eq.${encodeURIComponent(CITY_ID)}` : `in.(${CITY_IDS.map(encodeURIComponent).join(',')})`);
+
+/** Moves localStorage keys "<old>.x" and "<old>+x" to "<id>.x", "<id>+x"; a key already there wins. */
+export function adoptFormerKeys(store, id, formerIds) {
+  if (!store) return 0;
+  let moved = 0;
+  for (const old of formerIds) {
+    const keys = [];
+    for (let i = 0; i < store.length; i++) {
+      const k = store.key(i);
+      if (k && (k.startsWith(`${old}.`) || k.startsWith(`${old}+`))) keys.push(k);
+    }
+    for (const k of keys) {
+      const to = id + k.slice(old.length);
+      if (store.getItem(to) == null) store.setItem(to, store.getItem(k));
+      store.removeItem(k);
+      moved++;
+    }
+  }
+  return moved;
+}
+try { adoptFormerKeys(globalThis.localStorage, CITY_ID, CITY_IDS.slice(1)); } catch { /* storage blocked or full: nothing moved */ }
+
 export const SOURCES = mod.SOURCES;
 export const BASEMAPS = mod.BASEMAPS;
 export const HOSTS = mod.HOSTS;

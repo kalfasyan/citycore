@@ -13,6 +13,8 @@
 import * as city from './city.js';
 
 export const CITY = city.CITY;
+/** The city's id and its former ids (CITY.formerIds); cityFilter() filters the shared database on them. */
+export const { CITY_IDS, cityFilter } = city;
 
 const GLOBAL_SOURCES = {
   osm: {

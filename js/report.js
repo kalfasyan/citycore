@@ -18,7 +18,7 @@
 // Every report carries an `item` key naming the exact thing it is about (a bin, a route, one card
 // at one spot), so several reports on the same thing add up like votes.
 import { politeFetch } from './net.js';
-import { CITY } from './config.js';
+import { CITY, cityFilter } from './config.js';
 import { $, esc } from './dom.js';
 import { SITE } from './site.js';
 
@@ -78,8 +78,10 @@ function remember(item) {
 export const countsReady = (async () => {
   if (SB) {
     try {
-      const r = await sb(`report_counts?select=item,reports,comments&city=eq.${encodeURIComponent(CITY.id)}`);
-      if (r.ok) for (const row of await r.json()) { counts.set(row.item, row.reports); nComments.set(row.item, row.comments); }
+      const r = await sb(`report_counts?select=item,reports,comments&city=${cityFilter()}`);
+      if (r.ok) for (const row of await r.json()) { // one row per item and id: a former id's counts add up
+        counts.set(row.item, (counts.get(row.item) || 0) + row.reports); nComments.set(row.item, (nComments.get(row.item) || 0) + row.comments);
+      }
     } catch { /* counts are a nice-to-have */ }
     return counts;
   }
@@ -109,7 +111,7 @@ export function votesHtml(item) {
 
 // What others wrote about an item (newest first). Only with Supabase.
 async function loadComments(item) {
-  const r = await sb(`report_comments?select=created_at,kind,details&city=eq.${encodeURIComponent(CITY.id)}&item=eq.${encodeURIComponent(item)}&order=created_at.desc&limit=20`, { cache: 'no-store' });
+  const r = await sb(`report_comments?select=created_at,kind,details&city=${cityFilter()}&item=eq.${encodeURIComponent(item)}&order=created_at.desc&limit=20`, { cache: 'no-store' });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }
