@@ -6,6 +6,7 @@
 // VMM, IRCEL-CELINE, AWV) are the same services and layer names for every Flemish city. Each was checked
 // again against the live service, at a point in Bruges, on 2026-12-16: see DATA.md.
 
+import { buildingAgeAreas, buildingAgeLegend } from '../../lib/building-age.js';
 import { loadTreatmentAreas, plantName, readingHtml, PLANT_SVG } from '../../lib/treatment-areas.js';
 
 // ---------- 1. Who and where (required) ----------
@@ -350,10 +351,9 @@ const ircelKey = (layer, lead) => ({
   imageAlt: 'The colour classes, from the publisher',
   note: 'The latest hour IRCEL-CELINE has published, usually one to two hours old. A model map, not a sensor on your street.',
 });
-// When homes were built, per neighbourhood (Belgium only, from the land register): needs
-// data/building-age/bruges.json (scripts/fetch-building-age.mjs, after the OpenStreetMap copy has the
-// boundary). null until it is made; the "Building age" layer comes with it.
-export const BUILDING_AGE = null;
+// When homes were built, per neighbourhood (Belgium only, from the land register), made by
+// scripts/fetch-building-age.mjs (the building-age workflow, yearly).
+export const BUILDING_AGE = { file: 'data/building-age/bruges.json' };
 
 export const OVERLAYS = [
   { id: 'airindex', group: 'sky', air: true, name: 'Air quality map (index, hourly)', kind: 'wms', source: 'irceline', url: IRCEL, layer: 'belaqi', opacity: 0.6, query: true, infoFormat: 'application/json', value: { field: 'GRAY_INDEX', digits: 0, of: 'On the Belgian index from 1 (excellent) to 10 (horrible), for the last hour.' },
@@ -377,6 +377,18 @@ export const OVERLAYS = [
   { id: 'buildings', group: 'surface', name: 'Buildings', kind: 'wms', source: 'dv', legend: KEYS.buildings,
     url: `${VL}/GRB/wms`, layer: 'GRB_GBG', opacity: 0.8, query: true, minZoom: 15, fields: ['LBLTYPE', 'OPPERVL', 'OPNDATUM'],
     explain: 'Building outlines from the official Flemish base map.' },
+
+  { id: 'buildingheights', group: 'surface', name: 'Buildings by height', kind: 'buildings', source: 'overture_buildings', minZoom: 15,
+    explain: 'Every building, coloured by how tall it is. Tap one for its height or number of floors; "not known" means nobody has recorded it.' },
+  { id: 'buildingage', group: 'surface', name: 'Building age (by neighbourhood)', kind: 'areas', source: 'fin_cadastre',
+    areasUrl: BUILDING_AGE.file, toAreas: buildingAgeAreas, opacity: 0.45, query: true,
+    none: 'Outside the neighbourhoods we have building ages for.',
+    legend: {
+      lead: 'When the typical (middle) home in each neighbourhood was built: houses and apartments, from the land register.',
+      items: buildingAgeLegend(),
+      note: 'Per neighbourhood, not per building: the construction year of a single building is not public in Belgium.',
+    },
+    explain: 'From the land register (FPS Finance), per neighbourhood. The year of a single building is not public.' },
 
 
   { id: 'flood', group: 'water', name: 'Flood-prone areas (rivers)', kind: 'wms', source: 'vmm', legend: KEYS.flood,
@@ -625,6 +637,8 @@ export const TRANSLATIONS = {
     'Land cover 1 m (Flanders)': 'Bodembedekking 1 m (Vlaanderen)',
     'Terrain height (1 m LiDAR)': 'Hoogte van het terrein (1 m LiDAR)',
     'Buildings': 'Gebouwen',
+    'Buildings by height': 'Gebouwen naar hoogte',
+    'Building age (by neighbourhood)': 'Bouwjaar (per buurt)',
     'Flood-prone areas (rivers)': 'Overstromingsgevoelige gebieden (rivieren)',
     'Flood-prone areas (heavy rain)': 'Overstromingsgevoelige gebieden (hevige regen)',
     'Groundwater vs normal for the season': 'Grondwater vergeleken met normaal voor het seizoen',
@@ -699,6 +713,8 @@ export const TRANSLATIONS = {
     'Land cover 1 m (Flanders)': 'Occupation du sol 1 m (Flandre)',
     'Terrain height (1 m LiDAR)': 'Altitude du terrain (LiDAR 1 m)',
     'Buildings': 'Bâtiments',
+    'Buildings by height': 'Bâtiments selon la hauteur',
+    'Building age (by neighbourhood)': 'Ancienneté des bâtiments (par quartier)',
     'Flood-prone areas (rivers)': 'Zones inondables (rivières)',
     'Flood-prone areas (heavy rain)': 'Zones inondables (fortes pluies)',
     'Groundwater vs normal for the season': 'Eaux souterraines comparées à la normale de la saison',
