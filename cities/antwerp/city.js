@@ -2,6 +2,7 @@
 // cities/_template/city.js. Fill in the rest step by step with AGENTS.md; check with `npm run check-city -- antwerp`.
 
 import { loadTreatmentAreas, plantName, readingHtml, PLANT_SVG } from '../../lib/treatment-areas.js';
+import { buildingAgeAreas, buildingAgeLegend } from '../../lib/building-age.js';
 
 // ---------- 1. Who and where (required) ----------
 export const CITY = {
@@ -43,6 +44,13 @@ export const CITY = {
 // ---------- 2. Local and regional publishers (optional) ----------
 // Flanders-wide and Belgium-wide publishers, ported from cities/leuven/city.js (same endpoints and layers).
 export const SOURCES = {
+  fin_cadastre: {
+    title: 'Characteristics of the cadastral parcels: condition of the building', publisher: 'FPS Finance (land register) and Statbel',
+    licence: 'CC BY 4.0 (FPS Finance); Statbel open data licence (sector outlines)',
+    url: 'https://publish.geo.be/geonetwork/srv/api/records/857b351e-51ca-11eb-a86d-3448ed25ad7c',
+    via: 'Saved once a year in data/building-age/ by scripts/fetch-building-age.mjs',
+    note: 'How many homes in each neighbourhood (statistical sector) were built in each period, from the land register; sector outlines from Statbel. The year of a single building is not public.',
+  },
   dv: {
     title: 'Digital Flanders map services (Digitaal Vlaanderen)', publisher: 'Digital Flanders agency (Flemish government)',
     licence: 'Free reuse with attribution (Modellicentie Gratis Hergebruik)',
@@ -298,6 +306,9 @@ const ircelKey = (layer, lead) => ({
   imageAlt: 'The colour classes, from the publisher',
   note: 'The latest hour IRCEL-CELINE has published, usually one to two hours old. A model map, not a sensor on your street.',
 });
+// When the homes in each neighbourhood were built (layer 'buildingage'), saved by scripts/fetch-building-age.mjs.
+export const BUILDING_AGE = { file: 'data/building-age/antwerp.json' };
+
 export const OVERLAYS = [
   { id: 'airindex', group: 'sky', air: true, name: 'Air quality map (index, hourly)', kind: 'wms', source: 'irceline', url: IRCEL, layer: 'belaqi', opacity: 0.6, query: true, infoFormat: 'application/json', value: { field: 'GRAY_INDEX', digits: 0, of: 'On the Belgian index from 1 (excellent) to 10 (horrible), for the last hour.' },
     legend: ircelKey('belaqi', 'The Belgian air quality index (BelAQI) for the last hour, from 1 (excellent) to 10 (horrible).'),
@@ -322,6 +333,15 @@ export const OVERLAYS = [
     explain: 'Building outlines from the official Flemish base map.' },
   { id: 'buildingheights', group: 'surface', name: 'Buildings by height', kind: 'buildings', source: 'overture_buildings', minZoom: 15,
     explain: 'Every building, coloured by how tall it is. Tap one for its height or number of floors; "not known" means nobody has recorded it.' },
+  { id: 'buildingage', group: 'surface', name: 'Building age (by neighbourhood)', kind: 'areas', source: 'fin_cadastre',
+    areasUrl: BUILDING_AGE.file, toAreas: buildingAgeAreas, opacity: 0.45, query: true,
+    none: 'Outside the neighbourhoods we have building ages for.',
+    legend: {
+      lead: 'When the typical (middle) home in each neighbourhood was built: houses and apartments, from the land register.',
+      items: buildingAgeLegend(),
+      note: 'Per neighbourhood, not per building: the construction year of a single building is not public in Belgium.',
+    },
+    explain: 'From the land register (FPS Finance), per neighbourhood. The year of a single building is not public.' },
   { id: 'flood', group: 'water', name: 'Flood-prone areas (rivers)', kind: 'wms', source: 'vmm', legend: KEYS.flood,
     url: `${WATERINFO}/overstromingsgevoelige_gebieden_fluviaal/MapServer/WMSServer`, layer: '0', opacity: 0.6, query: true,
     minZoom: 15, infoFormat: 'text/html', classes: FLOOD_CLASSES,
@@ -482,7 +502,6 @@ export const TRANSIT = { providers: ['transitous', 'irail'], trains: ['irail', '
 // null hides the Home stratum. Statbel (provider in js/housing.js) works for any Belgian city, but needs
 // scripts/fetch-housing.mjs with network access: see DATA.md.
 export const HOUSING = null;
-export const BUILDING_AGE = null; // Leuven's saved land-register figures cover Leuven only
 
 // ---------- 6. Translating what the local services answer ----------
 // A small Dutch to English glossary for attribute names and values the Flemish services return (copied from Leuven).
@@ -653,6 +672,9 @@ export const TRANSLATIONS = {
     'Mountain bike trails': 'Mountainbikeroutes',
     'Cycle junction network': 'Fietsknooppuntennetwerk',
     'Walking junction network': 'Wandelknooppuntennetwerk',
+    // Shared map features (places, live layers), as in Leuven
+    'Buses and trains, moving': 'Bussen en treinen, rijdend',
+    'Building age (by neighbourhood)': 'Bouwjaar (per buurt)',
   },
   fr: {
     // The city's own layers (section 3) and base maps
@@ -734,9 +756,18 @@ export const TRANSLATIONS = {
     'Mountain bike trails': 'Sentiers VTT',
     'Cycle junction network': 'Réseau de nœuds cyclables',
     'Walking junction network': 'Réseau de nœuds de promenade',
+    // Shared map features (places, live layers), as in Leuven
+    'Buses and trains, moving': 'Bus et trains, en mouvement',
+    'Building age (by neighbourhood)': 'Ancienneté des bâtiments (par quartier)',
   },
 };
 
 // ---------- 9. Local names in the search box (optional) ----------
 // Leuven's search words (gasthuisberg, ecowerf...) are Leuven-only and are not ported.
-export const SEARCH_WORDS = {};
+export const SEARCH_WORDS = {
+  hospital: ['zna', 'gza', 'stuivenberg', 'sint-augustinus', 'sint-erasmus'],
+  university: ['uantwerpen', 'universiteit antwerpen', 'karel de grote', 'kdg', 'ap hogeschool'],
+  museum: ['mas', 'm hka', 'kmska', 'rubenshuis', 'plantin-moretus', 'middelheimmuseum'],
+  tourist_info: ['visit antwerpen'],
+  recycling_park: ['recyclagepark', 'containerpark'],
+};

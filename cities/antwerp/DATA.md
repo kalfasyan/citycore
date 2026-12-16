@@ -105,6 +105,13 @@ Buildings by height (`buildingheights`, kind `buildings`, source `overture_build
 in `data/buildings/antwerp/` by `scripts/fetch-buildings.py` (buildings-snapshot workflow, 2026-12-15, Overture release
 2026-11-18.0): 356,927 buildings, 72,410 with a height or number of floors. Also feeds the 3D view.
 
+## Building age
+
+Building age (`buildingage`, kind `areas`, source `fin_cadastre`): `data/building-age/antwerp.json`, written by the
+building-age workflow (`scripts/fetch-building-age.mjs`, land register figures of FPS Finance, CC BY 4.0, sector
+outlines from Statbel), as for Leuven and Gent. Added 2026-12-16; until the workflow has run on this branch the layer
+says "not saved yet". This session could not reach Statbel or FPS Finance, so the figures were not checked here.
+
 ## City of Antwerp layers
 
 Publisher: Stad Antwerpen, open geodata portal (ArcGIS 11.5 MapServers under
@@ -139,13 +146,17 @@ Found and left out for now:
 - EV charging map (`leuven_ev`, `FEEDS`, `cities/leuven/feeds/`): Leuven's own map; Antwerp uses OpenStreetMap.
 - Recycling (`ecowerf`, `RECYCLING_PARKS`, `PLACE_EXTRAS` additions and Leuven notes on glass, town hall, second hand, pharmacy,
   bike rental): Leuven's waste authority and addresses. Only the generic defibrillator note is kept.
-- `buildingage` and `fin_cadastre`: the overlay reads `data/building-age/leuven.json`. `BUILDING_AGE = null`.
 - `HOUSING` and the sources `statbel`, `flanders` (rent page) and `police`: the Home stratum is Leuven's
   (arrondissement rows, outlines, Leuven's city monitor). Possible later with `scripts/fetch-housing.mjs`.
-- `SEARCH_WORDS` (gasthuisberg, ku leuven, ecowerf...), `weatherFallback`, `worldcover`, `surpriseBounds`, `maxBounds`
-  and `osmArea.also`: Leuven's area and places.
+- Leuven's `SEARCH_WORDS` (gasthuisberg, ku leuven, ecowerf...), `weatherFallback`, `surpriseBounds`, `maxBounds`
+  and `osmArea.also`: Leuven's area and places. Antwerp has its own `SEARCH_WORDS` (2026-12-16): hospitals (ZNA, GZA,
+  Stuivenberg, Sint-Augustinus, Sint-Erasmus), universities (UAntwerpen, Karel de Grote, AP), museums (MAS, M HKA, KMSKA,
+  Rubenshuis, Plantin-Moretus, Middelheimmuseum), Visit Antwerpen and recycling parks; the place names are in the saved
+  OpenStreetMap copy.
+- `worldcover` (10 m land cover): not made yet. `scripts/clip-worldcover.py --bounds 51.04 4.11 51.48 4.61 --out
+  data/worldcover-antwerp.tif`; this session could not reach the ESA bucket.
 - The Leuven map key for soil and zoning, and the terrain colour ramp (see Map keys).
-- Translations of the Leuven-only names (parking zones, container parks, building age, buildings by height, moving buses, shared bikes `Velo, Blue-bike`). `nl` and `fr` entries for the ported names were copied from Leuven.
+- Translations of the Leuven-only names (parking zones, container parks, shared bikes `Velo, Blue-bike`). Building age and moving buses were added on 2026-12-16. `nl` and `fr` entries for the ported names were copied from Leuven.
 
 ## Local touches
 

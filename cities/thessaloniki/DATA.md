@@ -80,3 +80,7 @@ Transit providers, place extras, feeds, lookup links, and where each came from.
   Sparse in OpenStreetMap for this city on that day: public toilets (11), defibrillators (4), picnic tables (6),
   bike parking (58), town hall (1); none at all for bike repair stations, shared cars and free book boxes.
 - Land cover: data/worldcover-thessaloniki.tif, cut with scripts/clip-worldcover.py --bounds 40.48 22.79 40.76 23.1.
+
+## Welcome card (2026-12-16)
+
+`welcomeLayers`: monuments, zoning, bike lanes, parking zones, from the layers above.
