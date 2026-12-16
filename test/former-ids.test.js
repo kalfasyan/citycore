@@ -38,4 +38,5 @@ test('browser keys under a former id move to the new id; a key already there win
 
 test('a city\'s Dutch and French names open it', () => {
   for (const raw of ['ghent', 'gent', 'gand']) assert.equal(pickCityId({ url: `https://citycore.dev/?city=${raw}`, env: {} }), 'ghent');
+  for (const raw of ['bruges', 'brugge']) assert.equal(pickCityId({ url: `https://citycore.dev/?city=${raw}`, env: {} }), 'bruges');
 });

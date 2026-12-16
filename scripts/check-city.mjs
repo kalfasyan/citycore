@@ -85,7 +85,9 @@ async function liveChecks(id) {
     }
     const c = caps.get(o.url);
     if (!c.ok) { add('error', at, `GetCapabilities failed: ${c.error || `HTTP ${c.status}`}`, 'check the url (no ?SERVICE=... in it); the service may have moved'); continue; }
-    if (o.layer && !c.xml.includes(`<Name>${o.layer}</Name>`) && !c.xml.includes(`:${o.layer}</Name>`)) add('error', at, `layer "${o.layer}" is not in GetCapabilities`, 'copy the exact <Name> of the layer from GetCapabilities');
+    // A WMS request may draw several layers at once ('a,b,c'): each must be in GetCapabilities.
+    const missing = o.layer ? String(o.layer).split(',').map((l) => l.trim()).filter((l) => l && !c.xml.includes(`<Name>${l}</Name>`) && !c.xml.includes(`:${l}</Name>`)) : [];
+    if (missing.length) add('error', at, `layer "${missing.join(',')}" is not in GetCapabilities`, 'copy the exact <Name> of the layer from GetCapabilities');
     if (o.query && !c.cors) add('warn', at, 'the service sends no Access-Control-Allow-Origin header: the layer draws but clicks cannot be read in the browser', 'keep it; the card links to LOOKUP instead. Note this in DATA.md');
     console.log(`  live: ${o.id} capabilities ${c.ok ? 'ok' : 'FAILED'}${c.cors ? ', CORS ok' : ', no CORS'}`);
   }
