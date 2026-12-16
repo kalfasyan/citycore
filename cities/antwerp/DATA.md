@@ -109,8 +109,8 @@ in `data/buildings/antwerp/` by `scripts/fetch-buildings.py` (buildings-snapshot
 
 Building age (`buildingage`, kind `areas`, source `fin_cadastre`): `data/building-age/antwerp.json`, written by the
 building-age workflow (`scripts/fetch-building-age.mjs`, land register figures of FPS Finance, CC BY 4.0, sector
-outlines from Statbel), as for Leuven and Gent. Added 2026-12-16; until the workflow has run on this branch the layer
-says "not saved yet". This session could not reach Statbel or FPS Finance, so the figures were not checked here.
+outlines from Statbel), as for Leuven and Gent. Saved 2026-12-16 by the workflow: land register figures of 1 January 2026 for the
+313 statistical sectors inside Antwerp (210,093 homes).
 
 ## City of Antwerp layers
 

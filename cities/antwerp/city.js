@@ -38,7 +38,7 @@ export const CITY = {
   ],
   surprise: '🎲 Somewhere in Antwerp…', // optional local joke for "Surprise me"
   // The layers the welcome card offers to switch on: ones that show something at the city's zoom.
-  welcomeLayers: ['noise', 'heritage', 'soil', 'airindex'],
+  welcomeLayers: ['noise', 'heritage', 'soil', 'buildingage', 'airindex'],
 };
 
 // ---------- 2. Local and regional publishers (optional) ----------
