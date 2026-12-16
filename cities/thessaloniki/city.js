@@ -32,6 +32,8 @@ export const CITY = {
   geocoder: { countrycodes: 'gr', viewbox: [22.89, 40.66, 23, 40.55] }, // west, north, east, south
   // Interface languages (locales/<code>.json); the first is the default. Greek first: most visitors are locals.
   languages: ['el', 'en'],
+  // Layers the welcome card offers to switch on (ids from OVERLAYS below).
+  welcomeLayers: ['monuments', 'zoning', 'bikelanes', 'parkingzones'],
   tryHere: [ // picked from OpenStreetMap; swap in better-known spots if you know them
     { name: '🗼 White Tower', lat: 40.62633, lon: 22.94838 },
     { name: '🏛️ Aristotelous Square', lat: 40.63234, lon: 22.94091 },

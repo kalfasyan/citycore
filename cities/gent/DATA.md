@@ -182,3 +182,10 @@ later). IVAGO's recycling parks: see Local touches.
 | nearby (EV) | `laadpalen-gent` as a city feed | data.stad.gent | exists, but needs a shared change (lib/kml.js does not read Opendatasoft's SimpleData fields) and the portal's robots.txt bars bots from export paths; global OSM charging kind kept | 2026-12-14 |
 | nearby (EV) | Flemish MOW `laadpunten_public` (MGH v1.0, verified in its metadata) | geoserver.gis.cloud.mow.vlaanderen.be WMS/WFS/KML | service did not answer the checker (client_error); not verified | 2026-12-14 |
 | surface/outdoors/rules | A Stad Gent WMS/WFS or geoportal (trees, green, bike parking) | stad.gent map pages, web search for ArcGIS/GeoServer hosts | none found; park and bike-parking datasets exist on data.stad.gent but OSM already covers them | 2026-12-14 |
+
+## Translations (2026-12-16)
+
+The `nl` and `fr` names of the map features every city shares (everyday places, signposted routes, the live layers)
+were missing, so they showed in English; they were copied from Leuven's `TRANSLATIONS`. `worldcover` (10 m land cover) is
+still to make: `scripts/clip-worldcover.py --bounds 50.87 3.47 51.3 3.96 --out data/worldcover-gent.tif` (this session
+could not reach the ESA bucket).
