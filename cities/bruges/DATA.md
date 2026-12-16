@@ -69,12 +69,17 @@ Source links not reachable from the work environment on 2026-12-16 (its network 
 says nothing about the links): `omgeving`, `anb`, `awv`, `irail`, `overture_buildings`, `fin_cadastre`. They are
 the same links Ghent and Leuven use, and the weekly live check in GitHub Actions covers them.
 
-Left out for now, to come once the data files exist:
+Saved data, made in GitHub Actions on 2026-12-16:
 
-- Buildings by height (`buildingheights`) and the 3D view: need `data/buildings/bruges/`, made by the
-  buildings-snapshot workflow for cities with OpenStreetMap copies.
-- Building age (`buildingage`, `BUILDING_AGE`): needs `data/building-age/bruges.json`, made by
-  `scripts/fetch-building-age.mjs` once `data/osm/bruges/boundary.json` exists.
+- OpenStreetMap copies (`data/osm/bruges/`, 57 files): OSM snapshot workflow, `cities: bruges`. The first try
+  failed for every layer with an error from the Overpass server's own database ("open64 ... /opt/osm/db"); the
+  second try worked. From now on the weekly refresh includes Bruges.
+  `check-city` warns that `access.json` is 8.5 MB (Ghent's is about the same size). The municipality is large
+  because it includes the port of Zeebrugge, and the bounds follow the municipality, so this file stays.
+- Buildings by height (`buildingheights`): `data/buildings/bruges/`, saved buildings workflow (Overture).
+- Overture places: `data/overture/bruges/places.json`, Overture places workflow.
+- Building age (`buildingage`, `BUILDING_AGE`): `data/building-age/bruges.json`, land register figures of
+  1 January 2026 for 133 statistical sectors, building-age workflow.
 - `HOUSING = null`: Statbel home prices need `scripts/fetch-housing.mjs` run by hand (see Leuven).
 
 ## Searched, nothing usable
@@ -100,7 +105,4 @@ an open licence (after 16 February 2027, when the new rules are in force).
 - `TRANSLATIONS`: nl and fr names for every layer and base map, copied from Ghent.
 - `SEARCH_WORDS`: local names people type (AZ Sint-Jan, AZ Sint-Lucas, College of Europe, Howest, VIVES, KU Leuven
   Bruges campus, Groeninge and Gruuthuse museums, Sint-Janshospitaal, Historium, Visit Bruges, Tillegembos, Beisbroek). General knowledge, no source.
-- OpenStreetMap snapshots (`data/osm/bruges/`): not made. Overpass is not reachable from the work environment;
-  run `CITYCORE_CITY=bruges npm run fetch-osm` (or the OSM snapshot workflow with `cities: bruges`). Until then the
-  map asks Overpass live and loads more slowly; `check-city` warns about it.
 - Land cover copy (`CITY.worldcover`): not made.
