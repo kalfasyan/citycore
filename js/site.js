@@ -7,6 +7,8 @@ const REPO = 'kalfasyan/citycore';
 
 export const SITE = {
   repo: REPO,
+  /** Where the map is published. Links to the map from outside it (the MCP server's answers) start here. */
+  url: 'https://citycore.dev/',
   /** Base of links into docs/ ("See docs/API.md"). */
   docs: `https://github.com/${REPO}/blob/main/docs/`,
   /** Base of links into cities/ (each city's DATA.md: `${SITE.cities}<id>/DATA.md`). */
@@ -19,8 +21,10 @@ export const SITE = {
   /** The satellite picture browser the "Look from space" button opens (js/satellite.js). */
   vresto: 'https://vresto-yannis20.vercel.app/',
   /** Optional features, each kept in its own files so it can be switched off here or removed (see each file's header).
-   *  strata3d: the 3D button on the core sample (js/strata3d.js). */
-  features: { strata3d: true },
+   *  strata3d: the 3D button on the core sample (js/strata3d.js).
+   *  chat: "Ask the map", a chat bubble that answers with a model the visitor brings: Mistral with their own
+   *        key, or one running on their own computer (js/chat.js, docs/CHAT.md). */
+  features: { strata3d: true, chat: true },
   /** A donation link in the About dialog. null hides the line. */
   donate: 'https://buymeacoffee.com/kalfasyan',
 };
