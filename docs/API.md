@@ -123,6 +123,11 @@ Options for `query(where, options)`:
 | `gwlevel` | water | Groundwater wells within 400 m vs normal for the season | DOV | yes |
 | `gwvuln` | water | Groundwater vulnerability | DOV | yes |
 | `soil` | underground | Soil map (texture, drainage) | DOV | yes |
+| `shrinkswell` | underground | How much the soil can shrink and swell (class 1 to 5) | DOV, Departement Omgeving | yes |
+| `raininfil` | water | Where rain soaks into the ground (Doorgrondkaart: type and score) | DOV, Departement Omgeving | yes |
+| `ghg` | water | Average highest groundwater level, m below ground (model) | DOV, VMM | yes |
+| `glg` | water | Average lowest groundwater level, m below ground (model) | DOV, VMM | yes |
+| `heatcond` | underground | Ground heat conductivity down to 100 m, W/m·K | DOV | yes |
 | `forests` | outdoors | Public forests and nature reserves | ANB | yes |
 | `playzones` | outdoors | Free-roam and play zones in woods | ANB | yes |
 | `zoning` | rules | Zoning: the 1970s regional plan (Gewestplan). Replaced in many places by newer plans: check `plans` too | Departement Omgeving | yes |

@@ -74,6 +74,8 @@ async function overlayLayer(cfg) {
       layer = L.tileLayer.wms(cfg.url, {
         layers: res.name, format: 'image/png', transparent: true, version: '1.3.0', opacity: cfg.opacity,
         maxZoom: 21, minZoom: cfg.minZoom || 0, attribution: esc(SOURCES[cfg.source].publisher),
+        // A publisher that stops drawing below a scale: past this zoom, its last drawn tiles are enlarged.
+        ...(cfg.maxNativeZoom ? { maxNativeZoom: cfg.maxNativeZoom } : {}),
       });
     }
   }

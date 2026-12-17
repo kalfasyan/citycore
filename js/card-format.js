@@ -85,7 +85,10 @@ export function propsHtml(feats, cfg) {
   // One number per spot (a raster layer's pixel): `value` = { field, unit, digits, of } words it,
   // e.g. "26.4 µg/m³", or "4 on a scale of 1 to 10" with `of`.
   if (cfg.value) {
-    const v = Number(feats[0]?.[cfg.value.field]);
+    // An empty pixel (null or '') is "no data here", not zero.
+    const raw = feats[0]?.[cfg.value.field];
+    if (feats.length && (raw === null || raw === '')) return '<p class="muted">Nothing mapped at this spot.</p>';
+    const v = Number(raw);
     if (Number.isFinite(v)) {
       const n = v.toLocaleString(globalThis.document?.documentElement?.lang || 'en', { maximumFractionDigits: cfg.value.digits ?? 1 });
       return `<p class="big">${esc(n)}${cfg.value.unit ? ` <small>${esc(cfg.value.unit)}</small>` : ''}</p>${cfg.value.of ? `<p class="muted">${esc(cfg.value.of)}</p>` : ''}`;
