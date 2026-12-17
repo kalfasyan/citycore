@@ -34,6 +34,11 @@ map with `?ask`. The first time, it asks which model to use.
    `mistral-small-latest`, which is cheap and good at using tools).
 3. Read the notice and accept it. Ask away.
 
+Mistral's free tier is enough to try it, with low limits. When the chat says you've reached them, upgrade
+your Mistral plan to Scale (pay as you go) at [admin.mistral.ai](https://admin.mistral.ai/plateforme/limits):
+the limits belong to your Mistral workspace, so the same key keeps working and nothing changes in the chat.
+Use a key made in the Mistral console; a key from Vibe's own plan settings runs on the Vibe budget instead.
+
 The key stays in your browser, for the open tab only, unless you tick *Remember the key on this device*.
 It is only ever sent to Mistral, in the `Authorization` header. *Forget my key* removes it.
 
@@ -78,6 +83,7 @@ computer or network. Allow it, or the chat cannot reach the server.
 |---|---|
 | Could not reach `http://localhost:...` | Is the server running? Is `OLLAMA_ORIGINS` (or the server's CORS setting) set to the map's address, and was the server restarted? Did you allow the browser's prompt? |
 | Could not reach Mistral | Check your connection. If it keeps failing on every network, your browser is refusing the request: see [For keepers](#for-keepers). |
+| You've reached your Mistral plan's limits | Mistral's free tier has low limits. Wait, or upgrade your plan to Scale (pay as you go) at [admin.mistral.ai](https://admin.mistral.ai/plateforme/limits); the same key keeps working. Use a key made in the console, not a Vibe plan key. |
 | The key was refused | Check the key in the settings; make sure your Mistral plan is active. |
 | The model could not be used | Pick another model with **List models**. |
 | Answers are vague or wrong | Use a bigger model, or one marked as able to use tools. Small models (under about 7B) often fail to call tools. |

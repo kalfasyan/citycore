@@ -1006,5 +1006,6 @@
   "chat.err_auth_local": "Votre serveur demande une clé, ou l'a refusée. Ajoutez-la dans les réglages.",
   "chat.err_rate": "Trop de questions à la fois. Attendez un instant et réessayez.",
   "chat.err_model": "Le modèle n'a pas pu être utilisé : {detail}",
-  "chat.err_other": "Un problème est survenu : {detail}"
+  "chat.err_other": "Un problème est survenu : {detail}",
+  "chat.err_rate_mistral": "Vous avez atteint les limites de votre offre Mistral. Patientez un instant et réessayez, ou augmentez-les en passant à une offre supérieure ({url}). Votre clé reste la même."
 }

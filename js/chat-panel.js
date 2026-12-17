@@ -258,7 +258,7 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
       answer(out);
     } catch (err) {
       status.remove();
-      if (err?.code !== 'aborted') add('error', `<p>${esc(explain(err, cfg.provider))}</p>${['auth', 'model'].includes(err?.code) ? `<button type="button" class="chat-small" data-act="settings">${esc(t('chat.settings'))}</button>` : ''}`);
+      if (err?.code !== 'aborted') add('error', `${renderAnswer(explain(err, cfg.provider))}${['auth', 'model'].includes(err?.code) ? `<button type="button" class="chat-small" data-act="settings">${esc(t('chat.settings'))}</button>` : ''}`);
     } finally { running = null; busy(false); input.focus(); }
   });
 
@@ -313,7 +313,8 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
         : t('chat.err_unreachable_local', { url: settings.get().local.baseUrl, origin: location.origin });
     }
     if (code === 'auth') return t(provider === 'mistral' ? 'chat.err_auth' : 'chat.err_auth_local');
-    if (code === 'rate') return t('chat.err_rate');
+    // Mistral's free tier has low limits: say how to get more, and that the key stays the same.
+    if (code === 'rate') return provider === 'mistral' ? t('chat.err_rate_mistral', { url: PROVIDERS.mistral.limitsUrl }) : t('chat.err_rate');
     if (code === 'model') return t('chat.err_model', { detail: err.message });
     return t('chat.err_other', { detail: err?.message || String(err) });
   }

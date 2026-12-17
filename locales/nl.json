@@ -1006,5 +1006,6 @@
   "chat.err_auth_local": "Je server vraagt een sleutel, of weigerde ze. Voeg ze toe in de instellingen.",
   "chat.err_rate": "Te veel vragen tegelijk. Wacht even en probeer opnieuw.",
   "chat.err_model": "Het model kon niet gebruikt worden: {detail}",
-  "chat.err_other": "Er ging iets mis: {detail}"
+  "chat.err_other": "Er ging iets mis: {detail}",
+  "chat.err_rate_mistral": "Je hebt de limieten van je Mistral-abonnement bereikt. Wacht even en probeer opnieuw, of verhoog ze door je abonnement te upgraden ({url}). Je sleutel blijft dezelfde."
 }

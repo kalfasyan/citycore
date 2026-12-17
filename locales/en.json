@@ -1006,5 +1006,6 @@
   "chat.err_auth_local": "Your server asks for a key, or refused it. Add it in the settings.",
   "chat.err_rate": "Too many questions at once. Wait a moment and try again.",
   "chat.err_model": "The model could not be used: {detail}",
-  "chat.err_other": "Something went wrong: {detail}"
+  "chat.err_other": "Something went wrong: {detail}",
+  "chat.err_rate_mistral": "You've reached your Mistral plan's limits. Wait a moment and try again, or raise them by upgrading your plan ({url}). Your key stays the same."
 }
