@@ -309,7 +309,7 @@ async function drill(lat, lon, { pan = false } = {}) {
       const info = await featureInfo(cfg.url, res.name, lat, lon, cfg.radius || 15, cfg.infoFormat ? [].concat(cfg.infoFormat) : undefined);
       if (!alive()) return;
       if (info.error) return c.fail(`Live lookup ${info.error}.`, { ...lookupLink(cfg.source, lat, lon), text: 'Look it up by hand' });
-      if (!info.features.length) { c.set(`<p class="muted">${cfg.radius ? `Nothing within about ${cfg.radius} m.` : 'Nothing mapped at this spot.'}</p>`); return info; }
+      if (!info.features.length) { c.set(`<p class="muted">${cfg.radius && !cfg.radiusForScale ? `Nothing within about ${cfg.radius} m.` : 'Nothing mapped at this spot.'}</p>`); return info; }
       const body = propsHtml(info.features, cfg) + (cfg.explain ? `<p class="explain">${esc(cfg.explain)}</p>` : '');
       c.set(body);
       const newer = cfg.supersededBy && OVERLAYS.find((o) => o.id === cfg.supersededBy);

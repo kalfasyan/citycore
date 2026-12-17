@@ -92,7 +92,7 @@ export const SOURCES = {
   dov: {
     title: 'Flemish subsurface database (DOV)', publisher: 'Flemish government (DOV partners)',
     licence: 'Free reuse with attribution', url: 'https://www.dov.vlaanderen.be/',
-    via: 'WMS (live)', note: 'Soil map, groundwater level indicator, groundwater vulnerability.',
+    via: 'WMS (live)', note: 'Soil map, groundwater level indicator, groundwater vulnerability, shrink-swell sensitivity, rain infiltration (Doorgrondkaart), average highest and lowest groundwater levels (GxG, by VMM) and ground heat conductivity.',
   },
   vmm_sewer: {
     title: 'Sewer inventory Flanders (Rioolinventaris Vlaanderen)', publisher: 'Flanders Environment Agency (VMM)',
@@ -187,6 +187,42 @@ export const HOSTS = {
 // kind: 'fill' (default), 'hatch' (diagonal lines over the fill), 'grid' (thin squares), 'dots', 'cross',
 // 'line', 'dash' (dotted line), 'up' / 'down' / 'diamond' / 'dot' (point symbols), 'outline'.
 const KEYS = {
+  // DOV layers added 2026-12-17 (see DATA.md). Colours from the service's own GetLegendGraphic.
+  shrinkswell: {
+    lead: 'How much the ground in the top 5 m can shrink when it dries out and swell when it gets wet again. This movement can crack walls and foundations.',
+    items: [
+      { c: '#D7191C', label: 'Very high', nl: 'Zeer hoog' },
+      { c: '#FDAE42', label: 'High', nl: 'Hoog' },
+      { c: '#FFFF63', label: 'Moderate', nl: 'Matig' },
+      { c: '#7CC127', label: 'Low', nl: 'Laag' },
+      { c: '#12682C', label: 'Very low', nl: 'Zeer laag' },
+    ],
+    note: 'A first indication from a geological model, not a survey of one plot: before building, a soil test on the plot is still needed. Tree roots and a dry summer make shrinking worse. The publisher draws this map only when zoomed out, so up close it looks blurry.',
+  },
+  raininfil: {
+    lead: 'Where rain can soak into the ground and be stored, and where it stays at the surface, based on the height of the land, the soil and the layers below.',
+    items: [
+      { c: '#FFBD00', label: 'Orange: higher ground, rain soaks in easily into a thick water-bearing layer', nl: 'Oranje gronden' },
+      { c: '#F0F0F0', label: 'White: slopes, rain soaks in moderately', nl: 'Witte gronden' },
+      { c: '#4D7FB8', label: 'Blue: lower ground, rain soaks in with difficulty and stays on top longer', nl: 'Blauwe gronden' },
+    ],
+    note: 'Darker blue or orange means more so. Orange ground suits infiltration (a rain garden, a soakaway); on blue ground, plan for water staying on top. A model: check on the spot. The publisher draws it only when zoomed out a little, so up close it looks blurry.',
+  },
+  ghg: {
+    lead: 'How close the groundwater usually comes to the surface in the wettest part of the year (late winter), in metres below the ground.',
+    ramp: { colors: ['#DEF5E5', '#B4E2D7', '#60BCBA', '#54A0AF', '#3D6998', '#263B55', '#0B0405'], ticks: ['0 m', '1 m', '2 m', '3 m', '5 m', '10 m', '20 m'] },
+    note: 'Light: water close below the surface, so wet cellars and soggy gardens are more likely. Dark: deep. A model from more than 5,000 wells measured from 2010 to 2024, at 10 m detail: a guide, not exact for one plot.',
+  },
+  glg: {
+    lead: 'How deep the groundwater usually sinks in the driest part of the year (late summer), in metres below the ground.',
+    ramp: { colors: ['#DEF5E5', '#B4E2D7', '#60BCBA', '#54A0AF', '#3D6998', '#263B55', '#0B0405'], ticks: ['0 m', '1 m', '2 m', '3 m', '5 m', '10 m', '20 m'] },
+    note: 'Light: water stays close below the surface even in summer. Dark: deep. A model from more than 5,000 wells measured from 2010 to 2024, at 10 m detail: a guide, not exact for one plot.',
+  },
+  heatcond: {
+    lead: 'How well the ground down to 100 m (or to the bedrock) carries heat: what matters for a heat pump with boreholes in the ground.',
+    ramp: { colors: ['#FFFFFF', '#000000'], ticks: ['1.6 W/m·K', '3.0 W/m·K'] },
+    note: 'Darker conducts heat better, so the same heat pump needs shorter boreholes. Averages over squares of 100 m by 100 m (Robeyn and Hoes, 2011).',
+  },
   bbk: {
     lead: 'What covers the ground, square metre by square metre (2021).',
     items: [
@@ -408,6 +444,28 @@ export const OVERLAYS = [
   { id: 'soil', group: 'underground', name: 'Soil map', kind: 'wms', source: 'dov',
     url: DOV, layer: 'bodemkaart:bodemtypes', opacity: 0.55, query: true, fields: ['Gegeneraliseerde_legende', 'Textuurklasse', 'Drainageklasse', 'Bodemtype'],
     explain: 'The Belgian soil map: what the soil is made of (sand, loam, clay) and how wet it usually is.' },
+  // DOV layers added 2026-12-17. The first two are only drawn and answered by the publisher when zoomed
+  // out (1:5 000 and 1:10 000 or wider): radius 150 asks at about 1:10 600, maxNativeZoom 15 enlarges
+  // the last tiles drawn. All five checked in GetCapabilities and GetFeatureInfo (see DATA.md).
+  { id: 'shrinkswell', group: 'underground', name: 'Soil that shrinks and swells', kind: 'wms', source: 'dov', legend: KEYS.shrinkswell,
+    url: DOV, layer: 'plastische_gronden:krimp_zwel', opacity: 0.55, query: true, radius: 150, radiusForScale: true, maxNativeZoom: 15,
+    classes: { field: 'Categorie_gevoeligheid', values: { '-9999': 'Not mapped here', 0: 'Not classified', 1: 'Very low', 2: 'Low', 3: 'Moderate', 4: 'High', 5: 'Very high' } },
+    explain: 'How much the ground can shrink in dry spells and swell when wet again, which can crack walls. A first indication: a soil test on the plot is needed before building.' },
+  { id: 'raininfil', group: 'water', name: 'Where rain soaks into the ground', kind: 'wms', source: 'dov', legend: KEYS.raininfil,
+    url: DOV, layer: 'klimaat:klimaat_doorgrondkaart', opacity: 0.6, query: true, radius: 150, radiusForScale: true, maxNativeZoom: 16, fields: ['type', 'score'],
+    explain: 'Orange ground lets rain soak in and stores it underground; on blue ground rain stays at the surface longer. The score runs from 5 (bluest) to 30 (most orange).' },
+  { id: 'ghg', group: 'water', name: 'Groundwater depth, wettest season (GHG)', kind: 'wms', source: 'dov', legend: KEYS.ghg,
+    url: DOV, layer: 'gxg:ghg_mmv_main', opacity: 0.6, query: true,
+    value: { field: 'GHG-waarde_m-mv', unit: 'm below ground', digits: 1, of: 'Average highest groundwater level, usually reached in late winter. A model estimate: it can be off by a metre or more.' },
+    explain: 'How close the groundwater comes to the surface in a wet season. Under about 1 m, wet cellars and waterlogged gardens are more likely.' },
+  { id: 'glg', group: 'water', name: 'Groundwater depth, driest season (GLG)', kind: 'wms', source: 'dov', legend: KEYS.glg,
+    url: DOV, layer: 'gxg:glg_mmv_main', opacity: 0.6, query: true,
+    value: { field: 'GLG-waarde_m-mv', unit: 'm below ground', digits: 1, of: 'Average lowest groundwater level, usually reached in late summer. A model estimate: it can be off by a metre or more.' },
+    explain: 'How deep the groundwater sinks in a dry season: what trees, gardens and wells have to reach.' },
+  { id: 'heatcond', group: 'underground', name: 'Ground heat conductivity (for heat pumps)', kind: 'wms', source: 'dov', legend: KEYS.heatcond,
+    url: DOV, layer: 'geothermie:geothermie_lambda', opacity: 0.5, query: true,
+    value: { field: 'Lambda_W_per_mK', unit: 'W/m·K', digits: 2, of: 'Average over the top 100 m. In Flanders it runs from about 1.6 to 3.0; higher is better for a heat pump with boreholes.' },
+    explain: 'How well the ground carries heat, which sets how long the boreholes of a ground-source heat pump must be.' },
   // Sewer inventory (VMM, edition 3 July 2025). Layer names and fields from GetCapabilities and
   // GetFeatureInfo, checked 2026-12-09 (see DATA.md). The service's own legend images could not be read
   // from the test environment, so these layers have no hand-made key: the map key shows the explanation.
@@ -547,6 +605,9 @@ export const ROUTE_HEIGHTS = {
 // ---------- 6. Glossary (optional) ----------
 // Translates words that the Flemish map services answer in Dutch: { 'woongebied': 'residential area' }. Keys are lowercase.
 export const GLOSSARY = {
+  // DOV layers added 2026-12-17: rain infiltration (Doorgrondkaart) and shrink-swell
+  'blauwe gronden': 'blue: rain soaks in with difficulty', 'witte gronden': 'white: rain soaks in moderately', 'oranje gronden': 'orange: rain soaks in easily',
+  score: 'score (5 to 30)', 'categorie gevoeligheid': 'sensitivity class',
   bestemming: 'designated use', omschrijving: 'description', naam: 'name', type: 'type', klasse: 'class',
   woongebied: 'residential area', woongebieden: 'residential areas', industriegebied: 'industrial area',
   agrarisch: 'agricultural', 'agrarisch gebied': 'agricultural area', natuurgebied: 'nature area', bosgebied: 'forest area',
@@ -644,6 +705,11 @@ export const TRANSLATIONS = {
     'Groundwater vs normal for the season': 'Grondwater vergeleken met normaal voor het seizoen',
     'Groundwater vulnerability': 'Kwetsbaarheid van het grondwater',
     'Soil map': 'Bodemkaart',
+    'Soil that shrinks and swells': 'Krimp- en zwelgevoelige bodem',
+    'Where rain soaks into the ground': 'Doorgrondkaart: waar regenwater in de bodem dringt',
+    'Groundwater depth, wettest season (GHG)': 'Gemiddeld hoogste grondwaterstand (GHG)',
+    'Groundwater depth, driest season (GLG)': 'Gemiddeld laagste grondwaterstand (GLG)',
+    'Ground heat conductivity (for heat pumps)': 'Thermische geleidbaarheid van de ondergrond (voor warmtepompen)',
     'Sewer pipes': 'Rioolleidingen',
     'Sewer key points': 'Rioolpunten',
     'Sewer installations': 'Rioolinstallaties',
@@ -720,6 +786,11 @@ export const TRANSLATIONS = {
     'Groundwater vs normal for the season': 'Eaux souterraines comparées à la normale de la saison',
     'Groundwater vulnerability': 'Vulnérabilité des eaux souterraines',
     'Soil map': 'Carte des sols',
+    'Soil that shrinks and swells': 'Sols sujets au retrait-gonflement',
+    'Where rain soaks into the ground': "Où la pluie s'infiltre dans le sol",
+    'Groundwater depth, wettest season (GHG)': 'Profondeur de la nappe, saison la plus humide (GHG)',
+    'Groundwater depth, driest season (GLG)': 'Profondeur de la nappe, saison la plus sèche (GLG)',
+    'Ground heat conductivity (for heat pumps)': 'Conductivité thermique du sous-sol (pour pompes à chaleur)',
     'Sewer pipes': 'Conduites d\'égout',
     'Sewer key points': 'Points clés des égouts',
     'Sewer installations': 'Installations d\'égouttage',

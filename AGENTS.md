@@ -325,6 +325,7 @@ docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, API, REPORTS, PLA
 | `smoke`: many `outside request failed` warnings | no internet in your sandbox | expected; run with `--offline` to check the app itself |
 | A layer draws but its card says to look it up by hand | the service sends no CORS header | expected; keep the layer, add a `LOOKUP` link, note "CORS: no" in `DATA.md` |
 | A layer draws nothing | wrong layer name, no EPSG:3857, or the service only draws when zoomed in | check GetCapabilities; set `minZoom` on the overlay for scale-limited services |
+| A layer goes blank up close and clicks find nothing, but it draws when zoomed out | the service has a `MinScaleDenominator` in GetCapabilities (draws only at 1:N or wider) | set `maxNativeZoom` to the last zoom it draws (it is then enlarged), and `radius` so the click box reaches that scale (half-width ≈ N × 0.00028 × 50 m) with `radiusForScale: true`, so the card still says "at this spot" |
 | `fetch-osm`: `attempt N failed` / `too busy` | Overpass is overloaded | wait; it retries 3 times. Run later for the failed layer only |
 | `fetch-osm`: `empty answer; no file written` | the boundary does not match (`osmArea`) | `npm run check-city -- <id> --live` |
 | `i18n` lists missing keys | a locale lacks keys added to `en.json` | add them (English text is fine as a placeholder) |

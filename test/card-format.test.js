@@ -22,6 +22,13 @@ test('terrain height is shown in metres', () => {
   assert.match(propsHtml([{ 'Pixel Value': '29.04' }], { id: 'dtm' }), /29\.0 m/);
 });
 
+test('a raster value left empty reads as no data, not zero', () => {
+  const cfg = { id: 'x', value: { field: 'v', unit: 'm' } };
+  assert.match(propsHtml([{ v: null }], cfg), /Nothing mapped at this spot/);
+  assert.match(propsHtml([{ v: '' }], cfg), /Nothing mapped at this spot/);
+  assert.match(propsHtml([{ v: 0 }], cfg), />0 <small>m/);
+});
+
 test('coded classes show the worst class', () => {
   const cfg = { id: 'x', classes: { field: 'c', values: { 1: 'low', 3: 'high' } } };
   assert.match(propsHtml([{ c: 1 }, { c: 3 }], cfg), /high/);
