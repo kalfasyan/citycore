@@ -399,11 +399,11 @@ export const OVERLAYS = [
   // out (1:5 000 and 1:10 000 or wider): radius 150 asks at about 1:10 600, maxNativeZoom 15 enlarges
   // the last tiles drawn. All five checked in GetCapabilities and GetFeatureInfo (see DATA.md).
   { id: 'shrinkswell', group: 'underground', name: 'Soil that shrinks and swells', kind: 'wms', source: 'dov', legend: KEYS.shrinkswell,
-    url: DOV, layer: 'plastische_gronden:krimp_zwel', opacity: 0.55, query: true, radius: 150, maxNativeZoom: 15,
+    url: DOV, layer: 'plastische_gronden:krimp_zwel', opacity: 0.55, query: true, radius: 150, radiusForScale: true, maxNativeZoom: 15,
     classes: { field: 'Categorie_gevoeligheid', values: { '-9999': 'Not mapped here', 0: 'Not classified', 1: 'Very low', 2: 'Low', 3: 'Moderate', 4: 'High', 5: 'Very high' } },
     explain: 'How much the ground can shrink in dry spells and swell when wet again, which can crack walls. A first indication: a soil test on the plot is needed before building.' },
   { id: 'raininfil', group: 'water', name: 'Where rain soaks into the ground', kind: 'wms', source: 'dov', legend: KEYS.raininfil,
-    url: DOV, layer: 'klimaat:klimaat_doorgrondkaart', opacity: 0.6, query: true, radius: 150, maxNativeZoom: 16, fields: ['type', 'score'],
+    url: DOV, layer: 'klimaat:klimaat_doorgrondkaart', opacity: 0.6, query: true, radius: 150, radiusForScale: true, maxNativeZoom: 16, fields: ['type', 'score'],
     explain: 'Orange ground lets rain soak in and stores it underground; on blue ground rain stays at the surface longer. The score runs from 5 (bluest) to 30 (most orange).' },
   { id: 'ghg', group: 'water', name: 'Groundwater depth, wettest season (GHG)', kind: 'wms', source: 'dov', legend: KEYS.ghg,
     url: DOV, layer: 'gxg:ghg_mmv_main', opacity: 0.6, query: true,

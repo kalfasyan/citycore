@@ -182,8 +182,8 @@ Five more layers from the DOV service (`https://www.dov.vlaanderen.be/geoserver/
 (each dataset's metadata record in the DOV GeoNetwork says "Modellicentie voor gratis hergebruik"). Checked live
 on 2026-12-17: the exact name in GetCapabilities, `EPSG:3857` listed, a GetMap tile drawn, GetFeatureInfo as
 `application/json` at the city centre (51.2211 N, 4.3997 E) using the radius each layer uses, and `Access-Control-Allow-Origin: *` on the answer.
-DOV sends that header only when the request carries an `Origin` (browsers always do); `check-city --live` sends
-none, so it reports "no CORS" for every DOV layer, the older ones too. With `Origin: https://citycore.dev` all five answer `*`.
+DOV sends that header only when the request carries an `Origin`, as browsers always do; `check-city --live` now
+sends one too (`Origin: https://citycore.dev`) and reports "CORS ok" for all DOV layers.
 
 | id | group | Endpoint and layer | Fields | Answer at the centre | Metadata (licence) |
 |---|---|---|---|---|---|

@@ -47,8 +47,10 @@ async function liveChecks(id) {
   const C = mod.CITY;
   const issues = [];
   const add = (level, where, problem, fix) => issues.push({ level, where, problem, fix });
+  // Ask like a browser on the published site: some services (DOV's GeoServer) send
+  // Access-Control-Allow-Origin only when the request carries an Origin.
   const get = async (url, ms = 30000) => {
-    try { return await politeFetch(url, { cache: 'no-store' }, ms); } catch (e) { return { ok: false, status: 0, error: e.message, headers: new Headers(), text: async () => '' }; }
+    try { return await politeFetch(url, { cache: 'no-store', headers: { Origin: 'https://citycore.dev' } }, ms); } catch (e) { return { ok: false, status: 0, error: e.message, headers: new Headers(), text: async () => '' }; }
   };
 
   // 1. The OSM boundary: exactly one relation per area (osmArea and each of osmArea.also), with the expected tags.
