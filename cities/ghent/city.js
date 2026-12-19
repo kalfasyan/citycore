@@ -766,9 +766,8 @@ export const FEEDS = [];
 export const TRANSIT = { providers: ['transitous', 'irail'], trains: ['irail', 'transitous'], radius: 400 };
 
 // ---------- 5. Home prices (optional) ----------
-// null hides the Home stratum. Statbel (the Belgian provider in js/housing.js) can be added later:
-// copy the HOUSING block of cities/leuven/city.js, adapt its rows and outlines, then run
-// `CITYCORE_CITY=ghent node scripts/fetch-housing.mjs` to save the prices.
+// From Statbel (the Belgian provider in js/housing.js), like Leuven's. Refresh the prices about once a quarter
+// with `CITYCORE_CITY=ghent node scripts/fetch-housing.mjs`. null hides the Home stratum.
 const BESTAT = 'https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=';
 const HOME_LINKS = {
   huurschatter: 'https://www.huurschatter.be',
