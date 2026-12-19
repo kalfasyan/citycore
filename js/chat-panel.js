@@ -4,6 +4,8 @@
 
 import { cityTools, systemPrompt, makeClient, runAgent, PROVIDERS, ChatError } from '../lib/chat/index.js';
 import { chatSettings } from '../lib/chat/settings.js';
+import { modelRows, sortRows, matches, SORTS } from '../lib/chat/models.js';
+import { SOURCE, CHECKED } from '../lib/chat/mistral-models.js';
 import { renderAnswer } from '../lib/chat/render.js';
 import { t, lang } from './i18n.js';
 import { esc } from './dom.js';
@@ -150,26 +152,74 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
       <p class="chat-error" role="alert" hidden></p>
       <button type="submit" class="chat-primary">${esc(t('chat.save'))}</button>`;
     syncProvider();
+    for (const p of ['mistral', 'local']) drawModels(p, s[p].model);
     // With a key already there, the list fills itself; a local server waits for the button, because
     // asking it can make the browser show a permission question.
     if (provider === 'mistral' && settings.key('mistral') && !listed.mistral.length) loadModels('mistral');
   }
+  // The model list: a search, an order, and one row per model with what helps to choose (lib/chat/models.js).
   function modelField(p, value) {
-    return `<label>${esc(t('chat.model'))}<span class="chat-row">
-      <select name="${p}_model">${modelOptions(p, value)}</select>
-      <button type="button" class="chat-small" data-load="${p}">${esc(t('chat.model_load'))}</button></span></label>
+    const n = `chat-models-${p}`;
+    return `<div class="chat-models" data-models="${p}" role="group" aria-labelledby="${n}">
+      <div class="chat-row"><b id="${n}">${esc(t('chat.model'))}</b>
+        <button type="button" class="chat-small" data-load="${p}">${esc(t('chat.model_load'))}</button></div>
+      <div class="chat-row chat-find">
+        <input type="search" data-search="${p}" placeholder="${esc(t('chat.model_search'))}" aria-label="${esc(t('chat.model_search'))}" autocomplete="off" spellcheck="false">
+        ${p === 'mistral' ? `<select data-sort="${p}" aria-label="${esc(t('chat.model_sort'))}">${SORTS.map((x) => `<option value="${x}">${esc(t(`chat.sort_${x}`))}</option>`).join('')}</select>` : ''}
+      </div>
+      <div class="chat-list">${modelList(p, value)}</div>
+      <p class="chat-note"><span data-count="${p}" role="status"></span>
+        ${p === 'mistral' ? `${esc(t('chat.model_source', { date: new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }).format(new Date(`${CHECKED}T12:00:00`)) }))} <a href="${SOURCE}" target="_blank" rel="noopener">${esc(t('chat.model_compare'))}</a>` : ''}</p>
       <label data-other="${p}" hidden>${esc(t('chat.model_name'))}
-        <input name="${p}_other" spellcheck="false" autocomplete="off" placeholder="${esc(PROVIDERS[p].defaultModel || 'qwen3')}"></label>`;
+        <input name="${p}_other" spellcheck="false" autocomplete="off" placeholder="${esc(PROVIDERS[p].defaultModel || 'qwen3')}"></label>
+    </div>`;
   }
-  /** Every listed model, the chosen one even when it is not listed, and a way to type another name. */
-  function modelOptions(p, value) {
-    const models = listed[p];
-    const own = value && !models.some((m) => m.id === value) ? [{ id: value, tools: null }] : [];
-    return `${value ? '' : `<option value="">${esc(t('chat.model_pick'))}</option>`}${[...own, ...models].map((m) => `<option value="${esc(m.id)}"${m.id === value ? ' selected' : ''}>${esc(m.id)}${m.tools === false ? ` (${esc(t('chat.model_notools'))})` : ''}</option>`).join('')}
-      <option value="${OTHER}">${esc(t('chat.model_other'))}</option>`;
+  const rowsOf = (p, chosen) => modelRows(p, listed[p], { chosen, start: PROVIDERS[p].defaultModel });
+  function modelList(p, value) {
+    const radio = (id, html) => `<label class="chat-model" data-id="${esc(id)}"><input type="radio" name="${p}_model" value="${esc(id)}"${id === value ? ' checked' : ''}><span>${html}</span></label>`;
+    return sortRows(rowsOf(p, value)).map((r) => radio(r.id, modelHtml(p, r))).join('') + radio(OTHER, `<b>${esc(t('chat.model_other'))}</b>`);
   }
-  const modelValue = (p) => (field(`${p}_model`).value === OTHER ? field(`${p}_other`).value.trim() : field(`${p}_model`).value);
-  function syncOther(p) { setup.querySelector(`[data-other="${p}"]`).hidden = field(`${p}_model`).value !== OTHER; }
+  const usd = (n) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', maximumFractionDigits: n && n < 0.1 ? 3 : 2 }).format(n);
+  const billions = (n) => `${new Intl.NumberFormat(lang, { maximumFractionDigits: n < 10 ? 1 : 0 }).format(n)}B`;
+  function modelHtml(p, r) {
+    const tag = (text, kind = '') => `<i class="chat-tag ${kind}">${esc(text)}</i>`;
+    const meter = (key, v) => (v == null ? '' : `<span class="chat-meter" role="img" aria-label="${esc(`${t(key)}: ${Math.round(v * 100)}%`)}">${esc(t(key))} <i style="--v:${Math.round(v * 100)}%"></i></span>`);
+    const tags = [r.start && tag(t('chat.model_start'), 'chat-good'), r.special && tag(t('chat.model_special')),
+      r.leaves && tag(t('chat.model_leaves', { date: new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }).format(new Date(r.leaves)) }), 'chat-late'),
+      r.tools === false && tag(t('chat.model_notools'), 'chat-late')].filter(Boolean).join(' ');
+    const size = r.size == null ? r.sizeText : r.active && r.active < r.size ? t('chat.model_active', { size: billions(r.size), active: billions(r.active) }) : billions(r.size);
+    const facts = [
+      r.usd && `<span title="${esc(t('chat.model_price', { input: usd(r.usd[0]), output: usd(r.usd[1]) }))}">${esc(t('chat.model_cost', { price: usd(r.cost) }))}</span>`,
+      meter('chat.sort_speed', r.speed), meter('chat.sort_quality', r.quality),
+      size && `<span>${esc(t('chat.model_size', { size }))}</span>`,
+    ].filter(Boolean).join('');
+    return `<b>${esc(r.name)}</b> ${tags}${r.name === r.id ? '' : `<small>${esc(r.id)}</small>`}
+      ${facts ? `<span class="chat-facts">${facts}</span>` : p === 'mistral' ? `<small>${esc(t('chat.model_unknown'))}</small>` : ''}`;
+  }
+  /** Hide what does not match and put the rest in order; the chosen row stays chosen, even when hidden. */
+  function arrangeModels(p) {
+    const box = setup.querySelector(`[data-models="${p}"]`); const list = box.querySelector('.chat-list');
+    const text = box.querySelector('[data-search]').value;
+    const els = new Map([...list.children].map((x) => [x.dataset.id, x]));
+    const rows = sortRows(rowsOf(p, modelChosen[p]), box.querySelector('[data-sort]')?.value);
+    let n = 0;
+    for (const r of rows) {
+      const e = els.get(r.id); if (!e) continue;
+      e.hidden = !matches(r, text); if (!e.hidden) n++;
+      list.append(e);
+    }
+    list.append(els.get(OTHER)); // always there, also when nothing matches
+    box.querySelector('[data-count]').textContent = rows.length > 1 ? t('chat.model_count', { n, total: rows.length }) : '';
+  }
+  const modelChosen = { mistral: '', local: '' }; // the id the list was drawn for
+  function drawModels(p, value) {
+    modelChosen[p] = value;
+    setup.querySelector(`[data-models="${p}"] .chat-list`).innerHTML = modelList(p, value);
+    syncOther(p); arrangeModels(p);
+  }
+  const picked = (p) => setup.querySelector(`input[name="${p}_model"]:checked`)?.value || '';
+  const modelValue = (p) => (picked(p) === OTHER ? field(`${p}_other`).value.trim() : picked(p));
+  function syncOther(p) { setup.querySelector(`[data-other="${p}"]`).hidden = picked(p) !== OTHER; }
   async function loadModels(p) {
     const load = setup.querySelector(`[data-load="${p}"]`);
     setupError(''); load.disabled = true; load.textContent = '…';
@@ -179,11 +229,11 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
       listed[p] = models;
       const usable = models.filter((m) => m.tools !== false);
       if (!usable.length) setupError(t(models.length ? 'chat.model_none_tools' : 'chat.model_none'));
-      if (field(`${p}_model`).value === OTHER) return; // typing a name: leave it
+      if (picked(p) === OTHER) return; // typing a name: leave it
       // A model chosen earlier stays; one the local server no longer has makes way for one it has.
       const now = modelValue(p);
       const keep = now && (p === 'mistral' || !usable.length || models.some((m) => m.id === now));
-      field(`${p}_model`).innerHTML = modelOptions(p, keep ? now : usable[0]?.id || '');
+      drawModels(p, keep ? now : usable[0]?.id || '');
     } catch (err) { if (load.isConnected) setupError(explain(err, p)); } finally { load.disabled = false; load.textContent = t('chat.model_load'); }
   }
   const field = (name) => setup.elements[name];
@@ -196,13 +246,20 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
   setup.addEventListener('change', (e) => {
     if (e.target.name === 'provider') { syncProvider(); setupError(''); }
     if (e.target.name === 'mistral_key' && e.target.value.trim()) loadModels('mistral');
-    for (const p of ['mistral', 'local']) if (e.target.name === `${p}_model`) { syncOther(p); if (e.target.value === OTHER) field(`${p}_other`).focus(); }
+    for (const p of ['mistral', 'local']) if (e.target.name === `${p}_model`) {
+      syncOther(p);
+      if (e.target.value === OTHER) { const o = field(`${p}_other`); o.value ||= setup.querySelector(`[data-search="${p}"]`).value.trim(); o.focus(); }
+    }
+    if (e.target.dataset.sort) arrangeModels(e.target.dataset.sort);
     if (e.target.name === 'preset') {
       const p = PROVIDERS.local.presets.find((x) => x.id === e.target.value);
       if (p) field('base').value = p.baseUrl;
       setup.querySelector('[data-help]').href = (p || PROVIDERS.local.presets[0]).help;
     }
   });
+  setup.addEventListener('input', (e) => { if (e.target.dataset.search) arrangeModels(e.target.dataset.search); });
+  // Enter in the search looks, it does not save the form.
+  setup.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.search) e.preventDefault(); });
   setup.addEventListener('click', (e) => {
     if (e.target.closest('[data-act="forget"]')) { settings.forgetKey('mistral'); field('mistral_key').value = ''; listed.mistral = []; e.target.remove(); return; }
     const load = e.target.closest('[data-load]');
@@ -329,9 +386,14 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
     const layers = [...new Set(actions.filter((a) => a.type === 'layers').flatMap((a) => a.ids))];
     return [...(focus ? [{ type: 'focus', lat: focus.lat, lon: focus.lon }] : []), ...(layers.length ? [{ type: 'layers', ids: layers }] : [])];
   }
+  // Each answer takes the place of the one before: the layers the chat switched on go off again, or they
+  // would pile up. Layers the visitor switched on are not touched.
+  const chatLayers = new Set();
   function applyActions(acts) {
+    const wanted = new Set(acts.filter((a) => a.type === 'layers').flatMap((a) => a.ids));
+    for (const id of chatLayers) if (!wanted.has(id)) { showLayer(id, false); chatLayers.delete(id); }
     for (const a of acts) {
-      if (a.type === 'layers') a.ids.forEach((id) => showLayer(id));
+      if (a.type === 'layers') a.ids.forEach((id) => { if (showLayer(id)) chatLayers.add(id); });
       if (a.type === 'focus') drill(a.lat, a.lon, { pan: true });
     }
   }

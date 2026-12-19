@@ -1,7 +1,7 @@
 // The saved OpenStreetMap copies for one spot (lib/saved.js): when they may answer, and what they say.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { circleInside, savedPlaces, nearestStreet } from '../lib/saved.js';
+import { circleInside, savedPlaces, nearestStreet, similarStreets } from '../lib/saved.js';
 
 // A square city of about 2.2 km (north-south) by 1.4 km, its boundary in two unstitched lines.
 const boundary = [[[50, 4], [50.02, 4], [50.02, 4.02]], [[50.02, 4.02], [50, 4.02], [50, 4]]];
@@ -39,4 +39,13 @@ test('the nearest street skips signs mapped as streets, and stops at the limit',
   assert.equal(await nearestStreet(CENTRE, 100, read), 'Mill Street');
   assert.equal(await nearestStreet(CENTRE, 20, read), null);
   assert.equal(await nearestStreet(CENTRE, 100, async () => null), null);
+});
+
+test('a street written with a slip is still found, something else is not', async () => {
+  const streets = async () => ({ data: [{ name: 'Jan Pietersstraat', area: 'North', lat: 1, lon: 2 }, { name: 'Jan Peetersstraat', area: 'South', lat: 3, lon: 4 }, { name: 'Markt', lat: 5, lon: 6 }] });
+  const r = await similarStreets('jan pieterstraat 67', 3, streets);
+  assert.deepEqual(r[0], { name: 'Jan Pietersstraat', area: 'North', lat: 1, lon: 2, number: '67', off: 1 });
+  assert.equal(r[1].name, 'Jan Peetersstraat');
+  assert.deepEqual(await similarStreets('Railway Museum', 3, streets), []);
+  assert.deepEqual(await similarStreets('Mart 3', 3, streets), [], 'too short to guess');
 });
