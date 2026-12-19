@@ -131,6 +131,22 @@ export const SOURCES = {
     via: 'Saved once a year in data/building-age/ by scripts/fetch-building-age.mjs',
     note: 'How many homes in each neighbourhood (statistical sector) were built in each period, from the land register; sector outlines from Statbel. The year of a single building is not public.',
   },
+  statbel: {
+    title: 'Real estate sales per municipality (be.STAT)', publisher: 'Statbel (Statistics Belgium)',
+    licence: 'Open data, credit Statbel', url: 'https://bestat.statbel.fgov.be/bestat/',
+    via: 'be.STAT tables, saved in data/housing/ghent.json',
+    note: 'Quarterly median sale prices of houses and apartments per municipality, from registered deeds of sale. Refreshed with scripts/fetch-housing.mjs.',
+  },
+  flanders: {
+    title: 'Renting a home (vlaanderen.be)', publisher: 'Flemish government', licence: 'Information page',
+    url: 'https://www.vlaanderen.be/de-huurprijs', via: 'Link only',
+    note: 'Rules on rents in Flanders and the Huurschatter rent estimator it links to. No rent figures are shown on the map.',
+  },
+  police: {
+    title: 'Police crime statistics', publisher: 'Federal Police (Belgium)', licence: 'Public statistics',
+    url: 'https://www.politie.be/statistieken/nl/criminaliteit', via: 'Link only',
+    note: 'Registered crime per municipality, by type of offence and year. Not published below the municipality, so the map shows no crime figures.',
+  },
   ivago: {
     title: 'Recycling parks in Ghent', publisher: 'IVAGO (waste company of Ghent and Destelbergen)', licence: 'Public information, linked to its source',
     url: 'https://www.ivago.be/nl/particulier/recyclageparken', via: 'Addresses, opening hours and who may enter, copied by hand from ivago.be (checked 2026-12-14); positions are the parks\' OpenStreetMap features',
@@ -753,7 +769,62 @@ export const TRANSIT = { providers: ['transitous', 'irail'], trains: ['irail', '
 // null hides the Home stratum. Statbel (the Belgian provider in js/housing.js) can be added later:
 // copy the HOUSING block of cities/leuven/city.js, adapt its rows and outlines, then run
 // `CITYCORE_CITY=ghent node scripts/fetch-housing.mjs` to save the prices.
-export const HOUSING = null;
+const BESTAT = 'https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=';
+const HOME_LINKS = {
+  huurschatter: 'https://www.huurschatter.be',
+  rentRules: 'https://www.vlaanderen.be/de-huurprijs',
+  police: 'https://www.politie.be/statistieken/nl/criminaliteit',
+};
+const homeLink = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+export const HOUSING = {
+  provider: 'statbel', // js/housing.js
+  prices: 'data/housing/ghent.json',
+  areas: 'data/housing/ghent-areas.geojson',
+  types: {
+    houses: { short: 'Terraced or semi-detached house', name: 'Houses with 2 or 3 façades (terraced and semi-detached)', icon: '🏘️', url: `${BESTAT}ebb1c75a-bad0-4794-b5da-698c5c950103` },
+    detached: { short: 'Detached house', name: 'Houses with 4 or more façades (detached)', icon: '🏡', url: `${BESTAT}fa9b51ee-1887-43a7-8954-96a5c73425b5` },
+    apartments: { short: 'Apartment', name: 'Apartments', icon: '🏢', url: `${BESTAT}cdca21fd-2a16-44d8-ba60-7cd8f160defc` },
+  },
+  colors: ['#fef3c7', '#be123c'],
+  // A spot outside every area in `areas`.
+  outside: 'This spot is outside the Ghent arrondissement, which is all this map has prices for.',
+  // Wider areas shown next to each price, by their name in `prices`.
+  compare: [{ label: 'Arrondissement', area: 'Arrondissement Gent' }, { label: 'Flanders', area: 'Vlaams Gewest' }],
+  // Places that share one published figure, by area name: Gent's deelgemeenten (merged in 1977).
+  mergedAreas: { Gent: 'the centre, Afsnee, Drongen, Gentbrugge, Ledeberg, Mariakerke, Oostakker, Sint-Amandsberg, Sint-Denijs-Westrem, Wondelgem, Zwijnaarde, Desteldonk, Mendonk and Sint-Kruis-Winkel' },
+  // The Renting and Safety cards: { source, links, text: [paragraphs, HTML], explain }; null hides one.
+  rent: {
+    source: 'flanders',
+    links: [{ text: 'Huurschatter', href: HOME_LINKS.huurschatter }, { text: 'Rent rules (vlaanderen.be)', href: HOME_LINKS.rentRules }],
+    text: [
+      'This map shows no rent figures for Ghent: we found no official source of typical rents per neighbourhood to show, so we show none rather than guess.',
+      `For a specific home, try the ${homeLink(HOME_LINKS.huurschatter, 'Huurschatter')} rent estimator, which the Flemish government's ${homeLink(HOME_LINKS.rentRules, 'page on rents')} links to.`,
+    ],
+    explain: 'Rent ads (Immoweb and others) show asking rents for new leases, which are often higher than what sitting tenants pay.',
+  },
+  safety: {
+    source: 'police',
+    links: [{ text: 'Police crime statistics', href: HOME_LINKS.police }],
+    text: [
+      'The Federal Police publish registered crime <b>per municipality</b>, not per street or neighbourhood, so this map cannot say whether one part of Ghent is safer than another.',
+      `For Ghent as a whole, see the ${homeLink(HOME_LINKS.police, 'police crime statistics')} (by type of offence and year).`,
+    ],
+    explain: 'Registered crime counts reports, not risk: a city with a busy station, nightlife, many students and visitors records more offences than its residents alone would suggest.',
+  },
+  // How scripts/fetch-housing.mjs reads be.STAT for this city: the rows to open, in order, down to
+  // the city's arrondissement; the rows the opened table also shows that are not about it; and the
+  // municipality outlines, from the Flemish reference boundaries generalised to 1:10 000 (VRBG2025,
+  // Digitaal Vlaanderen), the Gent arrondissement's municipalities (NIS codes 44xxx).
+  statbel: {
+    open: ['Vlaams Gewest', 'Provincie Oost-Vlaanderen', 'Arrondissement Gent'],
+    skip: /^(Provincie (?!Oost-Vlaanderen)|Arrondissement (?!Gent)|Brussels|Waals)/,
+    outlines: {
+      url: 'https://geo.api.vlaanderen.be/VRBG2025/wfs?service=WFS&version=2.0.0&request=GetFeature'
+        + '&typeNames=VRBG2025:RefgemG10&outputFormat=application/json&srsName=EPSG:4326&cql_filter=' + encodeURIComponent("NISCODE LIKE '44%'"),
+      nis: 'NISCODE', name: 'NAAM',
+    },
+  },
+};
 // When homes were built, per neighbourhood: needs data/building-age/ghent.json, which does not exist
 // (scripts/fetch-building-age.mjs). null until it is made.
 
