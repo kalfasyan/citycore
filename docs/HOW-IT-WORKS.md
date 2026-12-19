@@ -59,7 +59,10 @@ The map calls public services straight from the visitor's browser, so every visi
 rule: **follow each source's published limits and terms; where none are published, be mild.**
 All requests go through `politeFetch()` in [`js/net.js`](../js/net.js), which paces each host,
 retries `429` and `5xx` answers at most twice (honouring `Retry-After`, otherwise waiting 2 s and then 4 s),
-and caches answers. Larger datasets are also cached in `localStorage`.
+and caches answers. Larger datasets are also cached in `localStorage`. A host that times out twice in a
+row with no answer in between is left alone for a minute: the other requests to it fail at once, as a
+timeout, instead of each waiting its own 12 s in the queue (Mercator, down on 19 Dec 2026, kept six cards
+drilling for over a minute). A click lookup that times out is not asked again in another format either.
 
 ### Saved copies of OpenStreetMap layers
 
