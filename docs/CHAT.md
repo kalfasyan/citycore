@@ -30,13 +30,17 @@ map with `?ask`. The first time, it asks which model to use.
 ### With Mistral
 
 1. Make a key at [console.mistral.ai](https://console.mistral.ai/api-keys).
-2. In the chat's set-up, pick **Mistral**, paste the key, and press **List models** (or keep
-   `mistral-small-latest`, which is cheap and good at using tools).
-3. Read the notice and accept it. Ask away.
+2. Give your Mistral account API use: at [admin.mistral.ai](https://admin.mistral.ai/) open **Billing**, add
+   credits, and turn on pay-as-you-go under **Subscription**. Mistral's Free mode
+   [includes no API use](https://docs.mistral.ai/admin/billing-usage/usage-limits), so a key alone is not enough.
+   A plan with a monthly API allowance works too.
+3. In the chat's set-up, pick **Mistral** and paste the key. The list fills with every model your account
+   offers that can use tools; `mistral-small-latest` is a good, cheap start. **Another model…** lets you type
+   a name that is not listed.
+4. Read the notice and accept it. Ask away.
 
-Mistral's free tier is enough to try it, with low limits. When the chat says you've reached them, upgrade
-your Mistral plan to Scale (pay as you go) at [admin.mistral.ai](https://admin.mistral.ai/plateforme/limits):
-the limits belong to your Mistral workspace, so the same key keeps working and nothing changes in the chat.
+When the chat says you've reached your plan's limits, see and raise them at
+[admin.mistral.ai](https://admin.mistral.ai/plateforme/limits): the limits belong to your Mistral workspace, so the same key keeps working and nothing changes in the chat.
 Use a key made in the Mistral console; a key from Vibe's own plan settings runs on the Vibe budget instead.
 
 The key stays in your browser, for the open tab only, unless you tick *Remember the key on this device*.
@@ -83,7 +87,9 @@ computer or network. Allow it, or the chat cannot reach the server.
 |---|---|
 | Could not reach `http://localhost:...` | Is the server running? Is `OLLAMA_ORIGINS` (or the server's CORS setting) set to the map's address, and was the server restarted? Did you allow the browser's prompt? |
 | Could not reach Mistral | Check your connection. If it keeps failing on every network, your browser is refusing the request: see [For keepers](#for-keepers). |
-| You've reached your Mistral plan's limits | Mistral's free tier has low limits. Wait, or upgrade your plan to Scale (pay as you go) at [admin.mistral.ai](https://admin.mistral.ai/plateforme/limits); the same key keeps working. Use a key made in the console, not a Vibe plan key. |
+| You've reached your Mistral plan's limits | Wait a moment, or raise your limits at [admin.mistral.ai](https://admin.mistral.ai/plateforme/limits); the same key keeps working. Use a key made in the console, not a Vibe plan key. |
+| Your Mistral account does not include API use yet (Mistral: "You need a subscription to access this API") | Add credits and turn on pay-as-you-go at [admin.mistral.ai](https://admin.mistral.ai/), under Billing. The same key then works. |
+| It takes long | The seconds next to "Thinking…" count from your question. Each question takes two or more calls to the model, so try a smaller or faster one in the settings. |
 | The key was refused | Check the key in the settings; make sure your Mistral plan is active. |
 | The model could not be used | Pick another model with **List models**. |
 | Answers are vague or wrong | Use a bigger model, or one marked as able to use tools. Small models (under about 7B) often fail to call tools. |
@@ -95,7 +101,7 @@ The tools are the same for every city, built on [the library](API.md):
 | Tool | What it does |
 |---|---|
 | `data_at` | What datasets say at one address or spot: soil, floods, zoning, noise, heritage, terrain, land cover, groundwater, weather, ... |
-| `nearest_places` | The nearest everyday places of some kinds around an address |
+| `nearest_places` | The nearest everyday places of some kinds around an address, shown on the map. Read from the weekly OpenStreetMap copy (live near the city's edge); private places are left out, unnamed ones get the nearest street |
 | `show_on_map` | Switches on map layers for the whole city (and/or puts a pin) |
 | `list_datasets` | What the map knows, so the model can pick the right dataset |
 | `find_address` | An address to coordinates (the other tools take an address directly) |

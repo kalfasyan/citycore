@@ -4,9 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { createTools, compactResult, inCity } from '../lib/chat/tools.js';
-import { runAgent, parseArgs, trimHistory } from '../lib/chat/agent.js';
-import { makeClient, ChatError, PROVIDERS } from '../lib/chat/providers.js';
+import { createTools, compactResult, compactKinds, inCity } from '../lib/chat/tools.js';
+import { runAgent, parseArgs, trimHistory, MAX_TOOL_CHARS } from '../lib/chat/agent.js';
+import { makeClient, ChatError, PROVIDERS, contentText } from '../lib/chat/providers.js';
 import { chatSettings, CONSENT_VERSION } from '../lib/chat/settings.js';
 import { renderAnswer } from '../lib/chat/render.js';
 import { systemPrompt } from '../lib/chat/prompt.js';
@@ -114,6 +114,26 @@ test('nearest_places: counts and the closest few, radius kept in bounds', async 
   assert.deepEqual(content.kinds.playground.nearest[0], { name: 'Park', distance_m: 120, lat: 50.50123, lon: 4.5 });
 });
 
+test('nearest_places: shown on the map, private ones left out, unnamed ones near a street', async () => {
+  const api = fakeApi(); api.nearestStreet = async () => 'Mill Street';
+  const { content, actions } = await makeTools(api).run('nearest_places', { address: 'a', kinds: ['playground'] });
+  assert.deepEqual(actions.at(-1), { type: 'layers', ids: ['playground'] });
+  assert.match(content.map, /\|playground$/);
+  assert.equal(content.kinds.playground.nearest[0].near_street, undefined, 'a name is enough');
+  assert.equal(content.kinds.playground.nearest[1].near_street, 'Mill Street');
+  const item = (access, distance_m) => ({ name: '', distance_m, lat: 1, lon: 2, tags: access ? { access } : {} });
+  const k = compactKinds({ p: { name: 'P', count: 5, items: [item('private', 1), item('no', 2), item('customers', 3), item('yes', 4), item(null, 5)] } }).p;
+  assert.equal(k.count, 3); assert.equal(k.private_left_out, 2);
+  assert.deepEqual(k.nearest.map((i) => [i.distance_m, i.access]), [[3, 'customers'], [4, undefined], [5, undefined]]);
+});
+
+test('list_datasets fits in one tool answer, so the layers and places are not cut off', async () => {
+  const { cityTools } = await import('../lib/chat/index.js');
+  const { content } = await cityTools().run('list_datasets', {});
+  assert.ok(JSON.stringify(content).length < MAX_TOOL_CHARS, `${JSON.stringify(content).length} characters`);
+  assert.ok(content.map_layers.length && content.place_kinds.length);
+});
+
 test('show_on_map: layers for the whole city, and nothing invented', async () => {
   const tools = makeTools();
   const r = await tools.run('show_on_map', { layers: ['noise', 'lava'] });
@@ -211,10 +231,13 @@ test('Mistral: the key goes only in the Authorization header, and only tool-capa
       { id: 'mistral-small-latest', capabilities: { completion_chat: true, function_calling: true } },
       { id: 'codestral-embed', capabilities: { completion_chat: false, function_calling: false } },
       { id: 'old', capabilities: { completion_chat: true, function_calling: true }, deprecation: '2025-01-01' },
+      { id: 'leaving', capabilities: { completion_chat: true, function_calling: true }, deprecation: '2999-01-01' },
+      { id: 'mistral-large-latest', capabilities: { completion_chat: true, function_calling: true }, deprecation: null },
+      { id: 'mistral-large-latest', capabilities: { completion_chat: true, function_calling: true } },
     ] }
     : { choices: [{ message: { role: 'assistant', content: 'hi' } }] }));
   const c = makeClient({ provider: 'mistral', apiKey: 'sk-1', model: 'mistral-small-latest', fetch });
-  assert.deepEqual(await c.listModels(), [{ id: 'mistral-small-latest', tools: true }]);
+  assert.deepEqual((await c.listModels()).map((m) => m.id), ['leaving', 'mistral-large-latest', 'mistral-small-latest'], 'every usable model once; retired ones left out');
   const msg = await c.chat({ messages: [{ role: 'user', content: 'x' }], tools: [{ type: 'function', function: { name: 'f' } }] });
   assert.equal(msg.content, 'hi');
   const post = fetch.calls[1];
@@ -249,11 +272,43 @@ test('failures come back with a code the interface can explain', async () => {
   };
   assert.equal(await codeOf(() => new TypeError('Failed to fetch')), 'unreachable');
   assert.equal(await codeOf(() => ({ status: 401, body: { message: 'Unauthorized' } })), 'auth');
+  assert.equal(await codeOf(() => ({ status: 402, body: { message: 'You need a subscription to access this API.' } })), 'billing');
   assert.equal(await codeOf(() => ({ status: 429, body: {} })), 'rate');
   assert.equal(await codeOf(() => ({ status: 404, body: { error: { message: 'model "x" not found' } } })), 'model');
   assert.equal(await codeOf(() => ({ status: 500, body: {} })), 'server');
   assert.equal(await codeOf(() => ({ choices: [] })), 'bad_answer');
   assert.equal(await codeOf(() => ({}), { model: '' }), 'model');
+});
+
+/** A server that streams these events, cut into small pieces of bytes. */
+const streamFetch = (events, { end = '' } = {}) => async () => {
+  const bytes = new TextEncoder().encode(events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('') + end);
+  let i = 0;
+  const body = new ReadableStream({ pull(c) { if (i >= bytes.length) c.close(); else { c.enqueue(bytes.slice(i, i + 7)); i += 7; } } });
+  return new Response(body, { headers: { 'content-type': 'text/event-stream; charset=utf-8' } });
+};
+const delta = (d, finish_reason = null) => ({ choices: [{ delta: d, finish_reason }] });
+const streamed = (fetch, onText = () => {}) => makeClient({ provider: 'local', model: 'm', fetch }).chat({ messages: [], onText });
+
+test('a streamed answer arrives piece by piece and ends up whole', async () => {
+  const seen = [];
+  const msg = await streamed(streamFetch([delta({ role: 'assistant', content: '' }), delta({ content: 'Één ' }), delta({ content: [{ type: 'thinking', thinking: [] }, { type: 'text', text: 'loam' }] }), delta({}, 'stop')], { end: 'data: [DONE]\n\n' }), (t) => seen.push(t));
+  assert.deepEqual(seen, ['Één ', 'Één loam']);
+  assert.deepEqual(msg, { role: 'assistant', content: 'Één loam' });
+  assert.equal(contentText([{ type: 'thinking', thinking: 'x' }, { type: 'text', text: 'a' }]), 'a', 'reasoning is not shown');
+  assert.equal(contentText(null), '');
+});
+
+test('streamed tool calls: in pieces, whole, or all numbered 0', async () => {
+  const pieces = await streamed(streamFetch([delta({ tool_calls: [{ index: 0, id: 'a', function: { name: 'data_at', arguments: '{"x"' } }] }), delta({ tool_calls: [{ index: 0, function: { arguments: ':1}' } }] }, 'tool_calls')]));
+  assert.deepEqual(pieces.tool_calls, [{ id: 'a', type: 'function', function: { name: 'data_at', arguments: '{"x":1}' } }]);
+  const zero = await streamed(streamFetch([delta({ tool_calls: [{ index: 0, id: 'a', function: { name: 'f', arguments: '{}' } }, { index: 0, id: 'b', function: { name: 'g', arguments: '{}' } }] }, 'tool_calls')]));
+  assert.deepEqual(zero.tool_calls.map((c) => c.function.name), ['f', 'g']);
+});
+
+test('a stream that stops halfway or reports an error is a failure, not an answer', async () => {
+  await assert.rejects(streamed(streamFetch([delta({ content: 'The soil is' })])), (e) => e.code === 'server' && /cut off/.test(e.message));
+  await assert.rejects(streamed(streamFetch([{ error: { message: 'overloaded' } }])), (e) => e.code === 'server' && e.message === 'overloaded');
 });
 
 // ---------- settings ----------

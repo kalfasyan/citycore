@@ -17,6 +17,9 @@ const ICON = {
   pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>',
 };
 
+/** The entry of the model list that lets the visitor type a name. */
+const OTHER = '__other__';
+
 /** A place name from the city's "try here" list without its emoji and note: "🏛️ Main square (centre)" -> "Main square". */
 const plainName = (s) => String(s || '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s*\(.*\)\s*$/, '').trim();
 
@@ -26,6 +29,7 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
   const spot = plainName(city.tryHere?.[0]?.name) || city.name;
   const privacyHref = `privacy.html#${lang === 'nl' ? 'chat-nl' : 'chat'}`;
   let history = []; let running = null; let view = 'chat';
+  const listed = { mistral: [], local: [] }; // the models each server said it has, while the page is open
 
   const el = document.createElement('section');
   el.id = 'chat'; el.className = 'chat'; el.hidden = true;
@@ -146,12 +150,41 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
       <p class="chat-error" role="alert" hidden></p>
       <button type="submit" class="chat-primary">${esc(t('chat.save'))}</button>`;
     syncProvider();
+    // With a key already there, the list fills itself; a local server waits for the button, because
+    // asking it can make the browser show a permission question.
+    if (provider === 'mistral' && settings.key('mistral') && !listed.mistral.length) loadModels('mistral');
   }
   function modelField(p, value) {
     return `<label>${esc(t('chat.model'))}<span class="chat-row">
-      <input name="${p}_model" list="chat-models-${p}" spellcheck="false" value="${esc(value)}" placeholder="${esc(PROVIDERS[p].defaultModel || 'qwen3')}">
-      <button type="button" class="chat-small" data-load="${p}">${esc(t('chat.model_load'))}</button></span>
-      <datalist id="chat-models-${p}"></datalist></label>`;
+      <select name="${p}_model">${modelOptions(p, value)}</select>
+      <button type="button" class="chat-small" data-load="${p}">${esc(t('chat.model_load'))}</button></span></label>
+      <label data-other="${p}" hidden>${esc(t('chat.model_name'))}
+        <input name="${p}_other" spellcheck="false" autocomplete="off" placeholder="${esc(PROVIDERS[p].defaultModel || 'qwen3')}"></label>`;
+  }
+  /** Every listed model, the chosen one even when it is not listed, and a way to type another name. */
+  function modelOptions(p, value) {
+    const models = listed[p];
+    const own = value && !models.some((m) => m.id === value) ? [{ id: value, tools: null }] : [];
+    return `${value ? '' : `<option value="">${esc(t('chat.model_pick'))}</option>`}${[...own, ...models].map((m) => `<option value="${esc(m.id)}"${m.id === value ? ' selected' : ''}>${esc(m.id)}${m.tools === false ? ` (${esc(t('chat.model_notools'))})` : ''}</option>`).join('')}
+      <option value="${OTHER}">${esc(t('chat.model_other'))}</option>`;
+  }
+  const modelValue = (p) => (field(`${p}_model`).value === OTHER ? field(`${p}_other`).value.trim() : field(`${p}_model`).value);
+  function syncOther(p) { setup.querySelector(`[data-other="${p}"]`).hidden = field(`${p}_model`).value !== OTHER; }
+  async function loadModels(p) {
+    const load = setup.querySelector(`[data-load="${p}"]`);
+    setupError(''); load.disabled = true; load.textContent = '…';
+    try {
+      const models = await clientFor(p, { model: 'x' }).listModels();
+      if (!load.isConnected) return; // the form was drawn again meanwhile
+      listed[p] = models;
+      const usable = models.filter((m) => m.tools !== false);
+      if (!usable.length) setupError(t(models.length ? 'chat.model_none_tools' : 'chat.model_none'));
+      if (field(`${p}_model`).value === OTHER) return; // typing a name: leave it
+      // A model chosen earlier stays; one the local server no longer has makes way for one it has.
+      const now = modelValue(p);
+      const keep = now && (p === 'mistral' || !usable.length || models.some((m) => m.id === now));
+      field(`${p}_model`).innerHTML = modelOptions(p, keep ? now : usable[0]?.id || '');
+    } catch (err) { if (load.isConnected) setupError(explain(err, p)); } finally { load.disabled = false; load.textContent = t('chat.model_load'); }
   }
   const field = (name) => setup.elements[name];
   const chosen = () => setup.querySelector('input[name="provider"]:checked')?.value;
@@ -162,28 +195,19 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
 
   setup.addEventListener('change', (e) => {
     if (e.target.name === 'provider') { syncProvider(); setupError(''); }
+    if (e.target.name === 'mistral_key' && e.target.value.trim()) loadModels('mistral');
+    for (const p of ['mistral', 'local']) if (e.target.name === `${p}_model`) { syncOther(p); if (e.target.value === OTHER) field(`${p}_other`).focus(); }
     if (e.target.name === 'preset') {
       const p = PROVIDERS.local.presets.find((x) => x.id === e.target.value);
       if (p) field('base').value = p.baseUrl;
       setup.querySelector('[data-help]').href = (p || PROVIDERS.local.presets[0]).help;
     }
   });
-  setup.addEventListener('click', async (e) => {
-    if (e.target.closest('[data-act="forget"]')) { settings.forgetKey('mistral'); field('mistral_key').value = ''; e.target.remove(); return; }
+  setup.addEventListener('click', (e) => {
+    if (e.target.closest('[data-act="forget"]')) { settings.forgetKey('mistral'); field('mistral_key').value = ''; listed.mistral = []; e.target.remove(); return; }
     const load = e.target.closest('[data-load]');
     if (!load) return;
-    const p = load.dataset.load;
-    setupError(''); load.disabled = true; load.textContent = '…';
-    try {
-      const models = await clientFor(p, { model: 'x' }).listModels();
-      const list = setup.querySelector(`#chat-models-${p}`);
-      list.innerHTML = models.map((m) => `<option value="${esc(m.id)}">${m.tools === false ? esc(t('chat.model_notools')) : ''}</option>`).join('');
-      const usable = models.filter((m) => m.tools !== false);
-      const box = field(`${p}_model`);
-      if (!usable.length) setupError(t(models.length ? 'chat.model_none_tools' : 'chat.model_none'));
-      else if (!box.value || !models.some((m) => m.id === box.value)) box.value = usable[0].id;
-      box.focus();
-    } catch (err) { setupError(explain(err, p)); } finally { load.disabled = false; load.textContent = t('chat.model_load'); }
+    loadModels(load.dataset.load);
   });
   setup.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -194,9 +218,9 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
       const key = field('mistral_key').value.trim();
       if (!key) { setupError(t('chat.err_need_key')); field('mistral_key').focus(); return; }
       settings.setKey('mistral', key, remember);
-      settings.set({ provider: p, mistral: { model: field('mistral_model').value.trim() || PROVIDERS.mistral.defaultModel } });
+      settings.set({ provider: p, mistral: { model: modelValue('mistral') || PROVIDERS.mistral.defaultModel } });
     } else {
-      const model = field('local_model').value.trim();
+      const model = modelValue('local');
       if (!model) { setupError(t('chat.err_need_model')); field('local_model').focus(); return; }
       settings.setKey('local', field('local_key').value.trim(), remember);
       settings.set({ provider: p, local: { preset: field('preset').value, baseUrl: field('base').value.trim() || PROVIDERS.local.baseUrl, model } });
@@ -244,22 +268,37 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
     input.value = ''; grow();
     log.querySelector('.chat-welcome')?.remove();
     add('user', `<p>${esc(question)}</p>`);
-    const status = add('status', `<span class="chat-dots" aria-hidden="true"></span><span>${esc(t('chat.working'))}</span>`);
+    const status = add('status', `<span class="chat-dots" aria-hidden="true"></span><span>${esc(t('chat.working'))}</span><span class="chat-secs" aria-hidden="true"></span>`);
+    // Seconds since the question, so a slow model does not look like a broken one.
+    const asked = Date.now();
+    const clock = setInterval(() => { status.querySelector('.chat-secs').textContent = t('chat.seconds', { n: Math.round((Date.now() - asked) / 1000) }); }, 1000);
+    let live = null; // the answer while it is being written; replaced by the finished one
     running = new AbortController();
     busy(true);
     try {
       const out = await runAgent({
         client: makeClient(cfg), tools, question, history, signal: running.signal,
         system: systemPrompt({ city, language: lang }),
-        onStep: (s) => { status.querySelector('span:last-child').textContent = stepText(s); scroll(); },
+        onStep: (s) => {
+          if (s.type === 'text') {
+            // Read out once, when finished: not again for every word.
+            if (!live) { live = add('bot', ''); live.setAttribute('aria-live', 'off'); status.hidden = true; }
+            const follow = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+            live.innerHTML = renderAnswer(s.text);
+            if (follow) scroll();
+            return;
+          }
+          if (s.type === 'tool') { live?.remove(); live = null; status.hidden = false; }
+          status.querySelector('span:nth-child(2)').textContent = stepText(s); scroll();
+        },
       });
       history = out.history;
-      status.remove();
+      status.remove(); live?.remove();
       answer(out);
     } catch (err) {
-      status.remove();
+      status.remove(); live?.remove();
       if (err?.code !== 'aborted') add('error', `${renderAnswer(explain(err, cfg.provider))}${['auth', 'model'].includes(err?.code) ? `<button type="button" class="chat-small" data-act="settings">${esc(t('chat.settings'))}</button>` : ''}`);
-    } finally { running = null; busy(false); input.focus(); }
+    } finally { clearInterval(clock); running = null; busy(false); input.focus(); }
   });
 
   function busy(on) {
@@ -313,7 +352,8 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
         : t('chat.err_unreachable_local', { url: settings.get().local.baseUrl, origin: location.origin });
     }
     if (code === 'auth') return t(provider === 'mistral' ? 'chat.err_auth' : 'chat.err_auth_local');
-    // Mistral's free tier has low limits: say how to get more, and that the key stays the same.
+    if (code === 'billing' && provider === 'mistral') return t('chat.err_billing_mistral', { url: PROVIDERS.mistral.billingUrl });
+    // A Mistral plan has limits: say how to get more, and that the key stays the same.
     if (code === 'rate') return provider === 'mistral' ? t('chat.err_rate_mistral', { url: PROVIDERS.mistral.limitsUrl }) : t('chat.err_rate');
     if (code === 'model') return t('chat.err_model', { detail: err.message });
     return t('chat.err_other', { detail: err?.message || String(err) });

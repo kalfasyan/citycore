@@ -31,7 +31,7 @@
 
 .chat-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .chat-log, .chat-setup, .chat-consent { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px; overscroll-behavior: contain; }
-.chat-log[hidden], .chat-setup[hidden], .chat-consent[hidden], .chat-ask[hidden], .chat-fields[hidden] { display: none; }
+.chat-log[hidden], .chat-setup[hidden], .chat-consent[hidden], .chat-ask[hidden], .chat-fields[hidden], .chat-fields label[hidden] { display: none; }
 
 /* Messages */
 .chat-msg { max-width: 92%; margin: 0 0 10px; padding: 9px 13px; border-radius: 16px; overflow-wrap: anywhere; }
@@ -43,7 +43,9 @@
 .chat-status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13.5px; padding-left: 4px; }
 .chat-error { background: var(--danger-soft); color: var(--danger-ink); }
 .chat-error[hidden] { display: none; }
-.chat-dots { width: 22px; height: 6px; background: radial-gradient(circle 3px, currentColor 95%, transparent) 0 50% / 8px 6px repeat-x; animation: chat-dots 1s steps(3) infinite; }
+.chat-status[hidden] { display: none; }
+.chat-secs { margin-left: auto; font-variant-numeric: tabular-nums; }
+.chat-dots { flex: none; width: 22px; height: 6px; background: radial-gradient(circle 3px, currentColor 95%, transparent) 0 50% / 8px 6px repeat-x; animation: chat-dots 1s steps(3) infinite; }
 @keyframes chat-dots { from { width: 6px; } to { width: 30px; } }
 @media (prefers-reduced-motion: reduce) { .chat-dots { animation: none; } }
 .chat-go { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; }
@@ -88,7 +90,7 @@
 .chat-fields details { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
 .chat-fields summary { cursor: pointer; margin-bottom: 6px; }
 .chat-row { display: flex; gap: 8px; align-items: center; }
-.chat-row input { flex: 1; }
+.chat-row input, .chat-row select { flex: 1; min-width: 0; }
 .chat-small { padding: 7px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--quiet); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .chat-small:hover { background: var(--quiet-hover); }
 .chat-row .chat-small { margin-top: 4px; }
