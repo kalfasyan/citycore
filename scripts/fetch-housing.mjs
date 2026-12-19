@@ -1,7 +1,7 @@
 // The Statbel provider (js/housing.js): refreshes a city's home prices from Statbel's be.STAT
 // tables (the same tables anyone can open in a browser), and the outlines of the areas they cover.
 //
-//   CITYCORE_CITY=<id> node scripts/fetch-housing.mjs        (needs Playwright: npm i -g playwright)
+//   CITYCORE_CITY=<id> node scripts/fetch-housing.mjs        (needs Playwright here: npm i --no-save playwright && npx playwright install --with-deps chromium)
 //
 // Everything about the city comes from its HOUSING: the tables (types[].url and .name), the rows to
 // open and to skip (statbel.open, statbel.skip), the outlines (statbel.outlines) and where to save
@@ -20,7 +20,11 @@ if (!HOUSING || housingProviderId(HOUSING) !== 'statbel' || !HOUSING.statbel) {
 }
 const { open: OPEN, skip: SKIP, outlines: OUTLINES } = HOUSING.statbel;
 
-const { chromium } = createRequire(import.meta.url)('playwright');
+let chromium;
+try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch {
+  console.error('Playwright is not installed in this repo. Run: npm i --no-save playwright && npx playwright install --with-deps chromium');
+  process.exit(1);
+}
 
 const PAUSE = 4000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
