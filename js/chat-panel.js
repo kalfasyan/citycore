@@ -2,7 +2,7 @@
 // for Mistral, the conversation, and the map following the answers. Everything that does not need the
 // page lives in lib/chat/; this file only draws and wires.
 
-import { cityTools, mapActions, systemPrompt, makeClient, runAgent, PROVIDERS, ChatError } from '../lib/chat/index.js';
+import { cityTools, mapActions, systemPrompt, makeClient, runAgent, onThisComputer, PROVIDERS, ChatError } from '../lib/chat/index.js';
 import { chatSettings } from '../lib/chat/settings.js';
 import { modelRows, sortRows, matches, SORTS } from '../lib/chat/models.js';
 import { SOURCE, CHECKED } from '../lib/chat/mistral-models.js';
@@ -24,6 +24,9 @@ const OTHER = '__other__';
 
 /** A place name from the city's "try here" list without its emoji and note: "🏛️ Main square (centre)" -> "Main square". */
 const plainName = (s) => String(s || '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s*\(.*\)\s*$/, '').trim();
+
+/** "https://models.example.org/v1" -> "models.example.org"; as typed when it is no address. */
+const hostOf = (url) => { try { return new URL(url).host || url; } catch { return url; } };
 
 export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
   const settings = chatSettings({ local: safeStore('localStorage'), session: safeStore('sessionStorage') });
@@ -89,7 +92,7 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
   el.querySelector('.chat-head').addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'close') toggle(false);
-    if (act === 'settings') show(view === 'setup' && settings.client() ? 'chat' : 'setup');
+    if (act === 'settings') { if (view === 'setup') start(); else show('setup'); } // start(): never past the notice
     if (act === 'new') { running?.abort(); history = []; log.replaceChildren(); start(); }
   });
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); toggle(false); button?.focus(); } });
@@ -98,7 +101,7 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
   function drawWelcome() {
     const examples = [t('chat.example_soil', { spot }), t('chat.example_flood', { spot }), t('chat.example_places', { spot }), t('chat.example_city', { city: city.name })];
     const c = settings.client();
-    const who = c ? (c.provider === 'mistral' ? `Mistral · ${c.model}` : `${t('chat.provider_local')} · ${c.model}`) : '';
+    const who = c ? (c.provider === 'mistral' ? `Mistral · ${c.model}` : `${settings.leaves('local') ? hostOf(c.baseUrl) : t('chat.provider_local')} · ${c.model}`) : '';
     log.insertAdjacentHTML('beforeend', `
       <div class="chat-welcome">
         <p>${esc(t('chat.intro'))}</p>
@@ -146,12 +149,12 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
         <details><summary>${esc(t('chat.local_key'))}</summary>
           <label>${esc(t('chat.key'))}<input name="local_key" type="password" autocomplete="off" spellcheck="false" value="${esc(settings.key('local'))}"></label></details>
         ${modelField('local', s.local.model)}
-        <p class="chat-note">${esc(t('chat.local_help', { origin: location.origin }))}
+        <p class="chat-note"><span data-local-help></span>
           <a href="${esc(presets.find((p) => p.id === preset)?.help || presets[0].help)}" target="_blank" rel="noopener" data-help>${esc(t('chat.help'))}</a></p>
       </div>
       <p class="chat-error" role="alert" hidden></p>
       <button type="submit" class="chat-primary">${esc(t('chat.save'))}</button>`;
-    syncProvider();
+    syncProvider(); syncHelp();
     for (const p of ['mistral', 'local']) drawModels(p, s[p].model);
     // With a key already there, the list fills itself; a local server waits for the button, because
     // asking it can make the browser show a permission question.
@@ -223,24 +226,37 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
   async function loadModels(p) {
     const load = setup.querySelector(`[data-load="${p}"]`);
     setupError(''); load.disabled = true; load.textContent = '…';
+    const at = typed(); // the server being asked: the form may name another one by the time it answers
+    const moved = () => !load.isConnected || (p === 'local' && typed().url !== at.url);
     try {
       const models = await clientFor(p, { model: 'x' }).listModels();
-      if (!load.isConnected) return; // the form was drawn again meanwhile
+      if (moved()) return;
       listed[p] = models;
       const usable = models.filter((m) => m.tools !== false);
-      if (!usable.length) setupError(t(models.length ? 'chat.model_none_tools' : 'chat.model_none'));
+      if (!usable.length) setupError(models.length ? t('chat.model_none_tools') : `${t('chat.model_none')} ${t(p === 'local' && at.preset === 'ollama' ? 'chat.model_none_ollama' : 'chat.model_none_other')}`);
       if (picked(p) === OTHER) return; // typing a name: leave it
       // A model chosen earlier stays; one the local server no longer has makes way for one it has.
       const now = modelValue(p);
       const keep = now && (p === 'mistral' || !usable.length || models.some((m) => m.id === now));
       drawModels(p, keep ? now : usable[0]?.id || '');
-    } catch (err) { if (load.isConnected) setupError(explain(err, p)); } finally { load.disabled = false; load.textContent = t('chat.model_load'); }
+    } catch (err) { if (!moved()) setupError(explain(err, p, at)); } finally { load.disabled = false; load.textContent = t('chat.model_load'); }
   }
   const field = (name) => setup.elements[name];
   const chosen = () => setup.querySelector('input[name="provider"]:checked')?.value;
   function syncProvider() {
     for (const f of setup.querySelectorAll('.chat-fields')) f.hidden = f.dataset.for !== chosen();
   }
+  /** The local server as the form has it now, saved or not. */
+  const typed = () => ({ url: field('base').value.trim() || PROVIDERS.local.baseUrl, preset: field('preset').value });
+  /** What to do to make this server answer: each kind needs something else. */
+  function serverHelp({ url, preset }) {
+    const here = onThisComputer(url);
+    const known = here && PROVIDERS.local.presets.some((x) => x.id === preset);
+    return [t(`chat.help_${known ? preset : 'custom'}`, { origin: location.origin }), here && t('chat.local_allow')].filter(Boolean).join(' ');
+  }
+  function syncHelp() { setup.querySelector('[data-local-help]').textContent = serverHelp(typed()); }
+  /** Another server: its models and what went wrong at the last one no longer apply. */
+  function serverChanged() { setupError(''); listed.local = []; drawModels('local', ''); syncHelp(); }
   const setupError = (msg) => { const p = setup.querySelector('.chat-error'); p.hidden = !msg; p.textContent = msg || ''; };
 
   setup.addEventListener('change', (e) => {
@@ -255,7 +271,9 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
       const p = PROVIDERS.local.presets.find((x) => x.id === e.target.value);
       if (p) field('base').value = p.baseUrl;
       setup.querySelector('[data-help]').href = (p || PROVIDERS.local.presets[0]).help;
+      serverChanged();
     }
+    if (e.target.name === 'base') serverChanged();
   });
   setup.addEventListener('input', (e) => { if (e.target.dataset.search) arrangeModels(e.target.dataset.search); });
   // Enter in the search looks, it does not save the form.
@@ -295,15 +313,17 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
     });
   }
 
-  // ---------- privacy notice (Mistral) ----------
+  // ---------- privacy notice (Mistral, or a server that is not this computer) ----------
   function drawConsent() {
+    const s = settings.get();
+    const own = s.provider === 'local';
     consent.innerHTML = `
       <h3>${esc(t('chat.consent_title'))}</h3>
-      <p>${esc(t('chat.consent_body'))}</p>
-      <p><a href="${PROVIDERS.mistral.privacyUrl}" target="_blank" rel="noopener">${esc(t('chat.consent_link'))}</a> ·
+      <p>${esc(own ? t('chat.consent_body_server', { host: hostOf(s.local.baseUrl) }) : t('chat.consent_body'))}</p>
+      <p>${own ? '' : `<a href="${PROVIDERS.mistral.privacyUrl}" target="_blank" rel="noopener">${esc(t('chat.consent_link'))}</a> ·`}
          <a href="${privacyHref}" target="_blank" rel="noopener">${esc(t('chat.privacy'))}</a></p>
       <div class="chat-row"><button type="button" class="chat-primary" data-ok>${esc(t('chat.consent_ok'))}</button>
-        <button type="button" class="chat-link" data-back>${esc(t('chat.consent_back'))}</button></div>`;
+        <button type="button" class="chat-link" data-back>${esc(t(own ? 'chat.consent_back_server' : 'chat.consent_back'))}</button></div>`;
   }
   consent.addEventListener('click', (e) => {
     if (e.target.closest('[data-ok]')) { settings.consent(settings.get().provider); start(); }
@@ -401,11 +421,12 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
   }
 
   /** A failure in words the visitor can act on. */
-  function explain(err, provider) {
+  /** @param at  the local server that was asked ({ url, preset }); the saved one unless the form is asking */
+  function explain(err, provider, at = { url: settings.get().local.baseUrl, preset: settings.get().local.preset }) {
     const code = err instanceof ChatError ? err.code : 'other';
     if (code === 'unreachable') {
       return provider === 'mistral' ? t('chat.err_unreachable_mistral')
-        : t('chat.err_unreachable_local', { url: settings.get().local.baseUrl, origin: location.origin });
+        : `${t('chat.err_unreachable_local', { url: at.url })} ${serverHelp(at)}`;
     }
     if (code === 'auth') return t(provider === 'mistral' ? 'chat.err_auth' : 'chat.err_auth_local');
     if (code === 'billing' && provider === 'mistral') return t('chat.err_billing_mistral', { url: PROVIDERS.mistral.billingUrl });

@@ -73,10 +73,11 @@ and choose one. Models that cannot use tools are marked; they will not work well
 Server **LM Studio** (`http://localhost:1234/v1`).
 
 **llama.cpp**: `llama-server -m model.gguf --jinja` (tools need `--jinja`). Server **llama.cpp**
-(`http://localhost:8080/v1`).
+(`http://localhost:8080/v1`; change the port if you started it with another `--port`).
 
 **Anything else** (vLLM, LocalAI, Jan, LiteLLM, ...): choose **Another address** and type its base URL,
 ending in `/v1`. If it asks for a key, open *Does your server ask for a key?*.
+When the address is not on your own computer, your questions go to whoever runs that server: the chat says so first.
 
 Chrome, and other browsers in time, ask once whether the site may connect to devices on your own
 computer or network. Allow it, or the chat cannot reach the server.
@@ -85,7 +86,7 @@ computer or network. Allow it, or the chat cannot reach the server.
 
 | The chat says | Do this |
 |---|---|
-| Could not reach `http://localhost:...` | Is the server running? Is `OLLAMA_ORIGINS` (or the server's CORS setting) set to the map's address, and was the server restarted? Did you allow the browser's prompt? |
+| Could not reach `http://localhost:...` | Is the server running, and on that port? Is `OLLAMA_ORIGINS` (or the server's CORS setting) set to the map's address, and was the server restarted? Did you allow the browser's prompt? |
 | Could not reach Mistral | Check your connection. If it keeps failing on every network, your browser is refusing the request: see [For keepers](#for-keepers). |
 | You've reached your Mistral plan's limits | Wait a moment, or raise your limits at [admin.mistral.ai](https://admin.mistral.ai/plateforme/limits); the same key keeps working. Use a key made in the console, not a Vibe plan key. |
 | Your Mistral account does not include API use yet (Mistral: "You need a subscription to access this API") | Add credits and turn on pay-as-you-go at [admin.mistral.ai](https://admin.mistral.ai/), under Billing. The same key then works. |
@@ -171,7 +172,7 @@ cli/citycore-mcp.js   the MCP server
   with the date they were read. Refresh them with `node scripts/fetch-chat-models.mjs`. The cost per 1,000 questions is an
   estimate for a usual question (`USUAL_QUESTION` in `lib/chat/models.js`). A model that is not in the file is listed without numbers.
 - **Another local server**: add a preset to `PROVIDERS.local.presets` in `lib/chat/providers.js`, and its
-  `chat.preset_<id>` text to every locale.
+  `chat.preset_<id>` and `chat.help_<id>` texts to every locale.
 - **Another tool**: add it to `createTools()` in `lib/chat/tools.js` (description, JSON schema, `run`
   returning `{ content, actions }`), a `chat.tool_<name>` progress text, and a test. Both the chat and the
   MCP server get it.
@@ -180,6 +181,6 @@ cli/citycore-mcp.js   the MCP server
   forwards `POST /v1/chat/completions` and `GET /v1/models` to `https://api.mistral.ai`, with the
   visitor's `Authorization` header, adds `Access-Control-Allow-Origin` for your site only, and stores and
   logs nothing. That is a server you run and must describe in `privacy.html`; the default needs none.
-- **Privacy**: the notice text is `chat.consent_body` in the locales and the "Ask the map" sections of
+- **Privacy**: the notice texts are `chat.consent_body` (Mistral) and `chat.consent_body_server` (a server elsewhere) in the locales and the "Ask the map" sections of
   `privacy.html`. If you change what is sent where, change both and bump `CONSENT_VERSION` in
   `lib/chat/settings.js` so everyone sees the notice again.

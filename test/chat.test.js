@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createTools, mapActions, compactResult, compactKinds, inCity } from '../lib/chat/tools.js';
 import { runAgent, parseArgs, trimHistory, MAX_TOOL_CHARS } from '../lib/chat/agent.js';
-import { makeClient, ChatError, PROVIDERS, contentText } from '../lib/chat/providers.js';
+import { makeClient, onThisComputer, ChatError, PROVIDERS, contentText } from '../lib/chat/providers.js';
 import { chatSettings, CONSENT_VERSION } from '../lib/chat/settings.js';
 import { modelRows, sortRows, matches, costPer1000 } from '../lib/chat/models.js';
 import { MISTRAL_MODELS } from '../lib/chat/mistral-models.js';
@@ -162,7 +162,9 @@ test('the map shows the layers of a small question, not of a report about everyt
   // Many kinds in one lookup: no layers, and none in the link an agent gets either.
   const tools = createTools({ api: fakeApi(), city: CITYX, placeKinds: ['playground', 'bus_stop', 'toilets'].map((id) => ({ id, name: id })), mapUrl: ({ layers }) => `map:${layers.join(',')}` });
   const r = await tools.run('nearest_places', { address: 'a', kinds: ['playground', 'bus_stop', 'toilets'] });
-  assert.deepEqual(r.actions.map((a) => a.type), ['focus']);
+  assert.deepEqual(mapActions(r.actions).map((a) => a.type), ['focus']);
+  const soil = await makeTools().run('data_at', { address: 'a', datasets: ['soil'] });
+  assert.deepEqual(mapActions([...r.actions, ...soil.actions]).map((a) => a.type), ['focus'], 'one more small lookup does not change that');
   assert.equal(r.content.map, 'map:');
 });
 
@@ -466,9 +468,31 @@ test('settings: the privacy notice is asked once per version, and only for remot
   assert.equal(s.consented('mistral'), true);
   s.set({ provider: 'local', local: { model: 'qwen3' } });
   assert.equal(s.client().baseUrl, 'http://localhost:11434/v1');
+  s.set({ local: { baseUrl: 'http://127.0.0.1:8087/v1' } });
+  assert.equal(s.consented('local'), true, 'another port is still this computer');
+  s.set({ local: { baseUrl: 'https://models.example.org/v1' } });
+  assert.equal(s.leaves('local'), true);
+  assert.equal(s.consented('local'), false, 'a "local" server elsewhere gets the notice too');
+  s.consent('local');
+  assert.equal(s.consented('local'), true);
+  s.set({ local: { baseUrl: 'https://other.example.org/v1' } });
+  assert.equal(s.consented('local'), false, 'a yes is for one server');
   const broken = fakeStore(); broken.setItem('citycore.chat.v1', '{not json');
   assert.equal(chatSettings({ local: broken }).get().provider, null, 'a broken save is ignored');
   assert.equal(chatSettings({}).client(), null, 'no storage at all still works');
+});
+
+test('only this computer counts as this computer', () => {
+  for (const u of ['http://localhost:11434/v1', 'http://127.0.0.1:8087/v1', 'http://[::1]:8080/v1', 'http://LOCALHOST:1/v1', 'http://ai.localhost/v1']) assert.equal(onThisComputer(u), true, u);
+  for (const u of ['https://api.example.org/v1', 'http://192.168.1.20:8080/v1', 'http://localhost.example.org/v1', 'http://127.0.0.1.example.org/v1', 'http://localhost@example.org/v1', 'localhost:8080/v1', '', undefined]) assert.equal(onThisComputer(u), false, String(u));
+});
+
+test('every local server has its own name and help in every language', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const l of ['en', 'nl', 'fr', 'el']) {
+    const texts = JSON.parse(await readFile(new URL(`../locales/${l}.json`, import.meta.url), 'utf8'));
+    for (const p of PROVIDERS.local.presets) for (const k of ['preset', 'help']) assert.ok(texts[`chat.${k}_${p.id}`], `${l}: chat.${k}_${p.id}`);
+  }
 });
 
 // ---------- answer HTML and prompt ----------
