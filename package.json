@@ -9,12 +9,14 @@
     "./coords": "./lib/coords.js"
   },
   "bin": {
-    "citycore": "cli/citycore.js"
+    "citycore": "cli/citycore.js",
+    "citycore-mcp": "cli/citycore-mcp.js"
   },
   "files": [
     "lib/",
     "cli/",
     "js/businesses.js",
+    "js/city-aliases.js",
     "js/city.js",
     "js/config.js",
     "js/data.js",

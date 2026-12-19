@@ -206,3 +206,35 @@ while the layer is on. The classes and colours come from each publisher, checked
 
 Layers the publisher draws only when zoomed in (flood maps and buildings, from zoom 15) show a
 "zoom in" note with a button in their legend, and a short notice when switched on from further out.
+
+## DOV layers added 2026-12-17
+
+Five more layers from the DOV service (`https://www.dov.vlaanderen.be/geoserver/wms`), all under the MLGH
+(each dataset's metadata record in the DOV GeoNetwork says "Modellicentie voor gratis hergebruik"). Checked live
+on 2026-12-17: the exact name in GetCapabilities, `EPSG:3857` listed, a GetMap tile drawn, GetFeatureInfo as
+`application/json` at the city centre (50.8798 N, 4.7005 E) using the radius each layer uses, and `Access-Control-Allow-Origin: *` on the answer.
+DOV sends that header only when the request carries an `Origin`, as browsers always do; `check-city --live` now
+sends one too (`Origin: https://citycore.dev`) and reports "CORS ok" for all DOV layers.
+
+| id | group | Endpoint and layer | Fields | Answer at the centre | Metadata (licence) |
+|---|---|---|---|---|---|
+| `shrinkswell` | underground | DOV, `plastische_gronden:krimp_zwel` | `Categorie_gevoeligheid` (1 to 5; 0 not classified, -9999 outside the map) | 3 (moderate) | [12e8bedc](https://www.dov.vlaanderen.be/geonetwork#/metadata/12e8bedc-821d-44b2-8dab-0baf59791e6e) (Departement Omgeving, 2024) |
+| `raininfil` | water | DOV, `klimaat:klimaat_doorgrondkaart` | `type`, `score` (5 to 30) | Witte gronden, score 18 | [f93d5b98](https://www.dov.vlaanderen.be/geonetwork#/metadata/f93d5b98-532c-440a-b783-d27d166a9a5a) (Departement Omgeving, Joris et al. 2025) |
+| `ghg` | water | DOV, `gxg:ghg_mmv_main` | `GHG-waarde_m-mv` (m below ground) | 2.3 m | [d091f3de](https://www.dov.vlaanderen.be/geonetwork#/metadata/d091f3de-0b4f-4113-863d-d2722c9b6e21) (VMM, 2025) |
+| `glg` | water | DOV, `gxg:glg_mmv_main` | `GLG-waarde_m-mv` (m below ground) | 4.2 m | same record as `ghg` |
+| `heatcond` | underground | DOV, `geothermie:geothermie_lambda` | `Lambda_W_per_mK` | 2.02 W/m·K | [a263e7b4](https://www.dov.vlaanderen.be/geonetwork#/metadata/a263e7b4-5790-490b-9753-f4093145f2f3) (asks to cite Robeyn and Hoes, 2011; done in the legend) |
+
+**Scale limits.** `krimp_zwel` has `MinScaleDenominator` 9999 and `klimaat_doorgrondkaart` 4999 in GetCapabilities:
+the service draws and answers them only when zoomed out that far. A 30 m click box (the default) gets an empty
+answer, so both ask with `radius: 150` (about 1:10 600; the answer is still for the clicked point). On the map,
+`maxNativeZoom` (15 and 16) enlarges the last tiles drawn: a GetMap tile at zoom 15 is fully drawn, at zoom 16 empty.
+
+**Outside the maps.** `gxg` answers an empty value outside Flanders (checked in Brussels); the card says
+"Nothing mapped at this spot" (`js/card-format.js`) instead of 0 m. `krimp_zwel` answers -9999 there, shown as
+"Not mapped here". The legends' colours are the service's own (GetLegendGraphic as JSON).
+
+**Looked at, not added:** `grondverschuivingen:grndversch_gevoeligh` (landslide sensitivity: nothing drawn around the
+four Flemish cities), `gw_bescherming:beschermingszones` (drinking-water protection zones: only on Leuven's edge),
+`ovam:antropogene_radonrisicozones` (a handful of polluted sites across Flanders; not checked inside each city), `quartair:quartair_200k` (works, same scale
+limit as above; left for a later round), `pfas:no_regret_huidig` (works; PFAS zones are a sensitive, changing topic and
+are run by another agency, so left for the keeper to decide), `dsm:*_2026_*` (new soil models, work; left for later).

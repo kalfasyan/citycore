@@ -7,6 +7,7 @@
 // the publisher's language in `nl`, so people can match what they see in the official viewers.
 
 import { CITY } from './config.js';
+import { t } from './i18n.js';
 import { esc } from './dom.js';
 import { strataColor } from '../lib/walkshed.js';
 import { isDark } from './theme.js';
@@ -50,12 +51,12 @@ export const LEGENDS = {
 export function mapSymbols(reach) {
   return [
     ...(reach ? [
-      { kind: 'pin', label: 'The spot you picked' },
-      ...(reach.area === 'streets' ? [{ kind: 'line', c: `linear-gradient(90deg,${[0, 1, 2, 3].map((i) => `${strataColor(i, 4, isDark(), reach.palette)} ${i * 25}% ${(i + 1) * 25}%`).join(',')})`, label: `${reach.title}: streets in layers of time, strongest nearest` }] : []),
-      ...(reach.area && reach.area !== 'streets' ? [{ kind: 'fill', c: '#8b5cf6', o: 0.25, s: '#8b5cf6', label: `${reach.title}, following the streets` }] : []),
-      { kind: 'ring', c: '#8b5cf6', label: `${reach.title}, as the crow flies` },
+      { kind: 'pin', label: t('key.spot') },
+      ...(reach.area === 'streets' ? [{ kind: 'line', c: `linear-gradient(90deg,${[0, 1, 2, 3].map((i) => `${strataColor(i, 4, isDark(), reach.palette)} ${i * 25}% ${(i + 1) * 25}%`).join(',')})`, label: t('key.reach_streets', { reach: reach.title }) }] : []),
+      ...(reach.area && reach.area !== 'streets' ? [{ kind: 'fill', c: '#8b5cf6', o: 0.25, s: '#8b5cf6', label: t('key.reach_area', { reach: reach.title }) }] : []),
+      { kind: 'ring', c: '#8b5cf6', label: t('key.reach_ring', { reach: reach.title }) },
     ] : []),
-    { kind: 'dash', c: '#6D4AFF', label: `${CITY.name} city limits` },
+    { kind: 'dash', c: '#6D4AFF', label: t('key.limits', { city: CITY.name }) },
   ];
 }
 

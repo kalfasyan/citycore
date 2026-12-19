@@ -114,26 +114,29 @@ export function vehiclesLayer(cfg, { L, map }) {
     if (now - fetchedAt > FETCH_MS) load();
   }
 
-  // The train stations in view, each with its board. Markers are kept across moves (only the ones that
-  // come into or leave the view change), so a station's open popup survives a pan.
+  // The train and metro stations in view, each with its board. Markers are kept across moves (only the
+  // ones that come into or leave the view change), so a station's open popup survives a pan.
   const stationMarkers = new Map(); // key -> marker
+  const STATION_KINDS = [{ id: 'station', rail: true, emoji: '🚉' }, { id: 'metro', rail: false, emoji: '🚇' }];
   async function drawStations() {
     const places = await placesReady;
     if (!on) return;
-    const list = map.getZoom() >= STATION_ZOOM && places?.station ? places.station : [];
-    const kind = PLACES.find((p) => p.id === 'station');
+    const near = map.getZoom() >= STATION_ZOOM;
     const b = map.getBounds().pad(0.2);
     const want = new Set();
-    for (const pt of list) {
-      if (!b.contains([pt.lat, pt.lon])) continue;
-      const key = pt.osm || `${pt.lat},${pt.lon}`;
-      want.add(key);
-      if (stationMarkers.has(key)) continue;
-      const name = pt.name || tn(kind?.name || 'Train station');
-      stationMarkers.set(key, L.marker([pt.lat, pt.lon], {
-        zIndexOffset: 1500, title: name,
-        icon: L.divIcon({ className: 'veh-station', iconSize: [28, 28], iconAnchor: [14, 14], html: '<span aria-hidden="true">🚉</span>' }),
-      }).bindPopup(() => `<b>${esc(name)}</b>${boardHtml({ lat: pt.lat, lon: pt.lon, name, rail: true })}`, { className: 'sb-popup' }).addTo(stationLayer));
+    for (const { id, rail, emoji } of STATION_KINDS) {
+      const kind = PLACES.find((p) => p.id === id);
+      for (const pt of (near && places?.[id]) || []) {
+        if (!b.contains([pt.lat, pt.lon])) continue;
+        const key = pt.osm || `${pt.lat},${pt.lon}`;
+        want.add(key);
+        if (stationMarkers.has(key)) continue;
+        const name = pt.name || tn(kind?.name || 'Train stations');
+        stationMarkers.set(key, L.marker([pt.lat, pt.lon], {
+          zIndexOffset: 1500, title: name,
+          icon: L.divIcon({ className: 'veh-station', iconSize: [28, 28], iconAnchor: [14, 14], html: `<span aria-hidden="true">${emoji}</span>` }),
+        }).bindPopup(() => `<b>${esc(name)}</b>${boardHtml({ lat: pt.lat, lon: pt.lon, name, rail })}`, { className: 'sb-popup' }).addTo(stationLayer));
+      }
     }
     for (const [key, m] of stationMarkers) {
       if (want.has(key) || m.isPopupOpen()) continue;

@@ -171,7 +171,8 @@ cp locales/en.json locales/<lc>.json   # skip if it exists; translate the values
 npm run i18n                           # lists missing keys
 ```
 
-Then add `'<lc>'` to `CITY.languages` (English stays first), and its native name to
+Then add `'<lc>'` to `CITY.languages` (English stays first unless the human asks for the local language as the
+default: the first one is what the site opens in), and its native name to
 `LANGUAGE_NAMES` in `js/i18n.js` if it is not there.
 
 Also translate the names on the map: the layers, base maps and place kinds the city file names.
@@ -192,6 +193,9 @@ Only with a source you can name. Each is described next to its export in `cities
 | `PLACE_EXTRAS.add` | places OpenStreetMap lacks, kept by hand with a `source` and a check date |
 | `FEEDS` | the city publishes its own point map (KML); see docs/NEW-CITY.md "Local touches" |
 | `TRANSIT` | keep `['transitous']` if [transitous.org/sources](https://transitous.org/sources/) lists the city's operators; `[]` if nothing covers it. Never a keyed API |
+| `CITY.aliases` | other names people type for the city, in lowercase id form (`['antwerpen', 'anvers']`): each opens the city (`?city=antwerpen`) and gets its own address, `<site>/antwerpen/`, whose page names the real city's address as canonical. `npm run brand` writes `<alias>/index.html` and `js/city-aliases.js`; `check-city` rejects a name that is another city's id or alias, or a top-level folder or file of the repo |
+| `CITY.formerIds` | only after renaming a city's id (its folder): the old ids, e.g. `['gent']` for `ghent`. Visitors' saved routes, settings and reports kept under the old id carry over; keep the old id in `CITY.aliases` too so old links still open the city |
+| `CITY.stopWords` | only when a language in `CITY.languages` has no list in `js/stopwords.js` (today: en, nl, fr, el, de, es, it, pt): `{ hu: { search: 'a az egy hol van', name: 'a az es kft zrt' } }`, the little words the search box ignores and the legal forms that don't tell two place names apart. `check-city` warns when a language has neither |
 | `CITY.worldcover` | 10 m land cover: run the command `check-city` prints (needs Python + rasterio) |
 | `SEARCH_WORDS` | local names for places ("gasthuisberg" for the hospital), keyed by kind id |
 | `CITY.crs` | the map grids people give x/y in (library and CLI): `[{ id, epsg, def }]`; `def` from epsg.io unless built in (UTM, Belgian Lambert) |
@@ -202,7 +206,7 @@ Only with a source you can name. Each is described next to its export in `cities
 ### Step 8. Finish
 
 ```sh
-npm run brand                          # writes <id>/index.html: the city's own address, <site>/<id>/
+npm run brand                          # writes <id>/index.html: the city's own address, <site>/<id>/ (and <alias>/index.html for each CITY.aliases)
 npm run check                          # all tests + translations + every city
 CITYCORE_CITY=<id> npm test
 npm run smoke -- <id>
@@ -214,7 +218,7 @@ npm run smoke -- <id>
 - [ ] `npm run check` and `CITYCORE_CITY=<id> npm test` pass
 - [ ] `npm run smoke -- <id>` says `pass`
 - [ ] `cities/<id>/DATA.md` lists each layer with endpoint, licence and check date, and what was searched without result
-- [ ] the commit holds only `cities/<id>/`, `<id>/index.html`, `data/osm/<id>/`, new `locales/*.json`, and `data/worldcover-<id>.tif` if made
+- [ ] the commit holds only `cities/<id>/`, `<id>/index.html` (and `<alias>/index.html`, `js/city-aliases.js` if it has aliases), `data/osm/<id>/`, new `locales/*.json`, and `data/worldcover-<id>.tif` if made
 
 Report to the human: the preview link `…/?city=<id>` (after merging, the city's own address `…/<id>/`), the strata filled, the strata searched without
 result, and anything you could not verify (for example, no network).
@@ -226,7 +230,8 @@ cities/<id>/city.js:     Everything about one city. The ONLY place a city is nam
 cities/<id>/DATA.md:     The city's sources: endpoint, licence, check date; what was searched without result.
 cities/<id>/feeds/:      The city's own point maps (FEEDS), saved by scripts/fetch-feeds.mjs.
 cities/_template/:       What new-city copies. Runs as-is (Utrecht, global sources only): ?city=_template.
-js/city.js:              Picks the city: ?city=<id>, then CITYCORE_CITY=<id>, then DEFAULT_CITY.
+js/city.js:              Picks the city: ?city=<id>, then CITYCORE_CITY=<id>, then DEFAULT_CITY. An alias (CITY.aliases) opens its city.
+js/city-aliases.js:      { alias: id }, written by npm run brand from CITY.aliases. Do not edit.
 js/config.js:            Global core (works anywhere) merged with the city. All code imports from here.
 js/main.js:              Wires the app together (about 200 lines). The parts it creates:
 js/app.js:               What every part shares: the map, the state in the URL, base maps, toast, isPhone. Imports no other part.
@@ -240,8 +245,10 @@ js/clear-map.js:         What is on the map, Clear and Undo.
 js/shell.js:             Header size, Almanac, theme button, Escape key.
 js/report-ui.js:         The report and suggest-an-edit buttons in popups and cards.
 js/boundary.js:          The city limits line.
+js/reveal.js:            Way lines (walks, streets, routes, the walkshed) wait for the map to stop moving, then trace themselves.
 js/dom.js:               esc() and $(): the small helpers every module shares.
 lib/geo.js:              The one home of distance, bearing, line length, point-in-ring and box tests. lib/polyline.js is the one decoder.
+lib/saved.js:            The weekly OpenStreetMap copies for questions about one spot (query option `saved`): places, the nearest street.
 js/businesses.js:        Every kind of shop, food and service: section, OSM tags, Overture categories, search words.
                          The one list the map, the add/edit form and the Overture matching share.
 js/data.js:              Overpass (OSM), Open-Meteo, Valhalla, RainViewer.
@@ -265,6 +272,10 @@ js/housing.js:           Home price providers: countries covered, script, and th
 js/strata3d.js:          Optional: the 3D button on the core sample and "View in 3D" on the map (off with SITE.features.strata3d); its
                          header says how to remove it. The view is js/strata3d-view.js (plain WebGL, loaded on first press), its
                          controls js/orbit.js (turn, move, zoom, first-time hint), styles css/strata3d.css, pure parts lib/strata3d.js.
+js/chat.js:              Optional: "Ask the map", a chat bubble answering with a model the visitor brings (Mistral with their key, or a
+                         local server such as Ollama); off with SITE.features.chat; its header says how to remove it. The panel is
+                         js/chat-panel.js, styles css/chat.css, everything without a browser in lib/chat/ (tools, prompt, providers,
+                         loop, settings), the same tools for agents in cli/citycore-mcp.js (MCP over stdio). Guide: docs/CHAT.md.
 js/buildings-layer.js:   "Buildings by height" (overlay kind 'buildings'): saved footprints coloured by height on a canvas, from zoom 15,
                          key in js/buildings-key.js. Works with the 3D view off or removed.
 lib/buildings.js:        Saved buildings with no browser: cells for a box, decoding, the height rule, height classes and colours.
@@ -301,7 +312,7 @@ test/:                   npm test (node --test, no dependencies, no network).
 js/suggest.js:           "Add a missing place" form and the approved-places layer (docs/PLACES.md).
 js/unverified.js:        Unverified Overture places drawn next to OSM places of the same kind (docs/PLACES.md).
 review.html, js/review.js: The keeper's page for approving visitors' places.
-docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, API, REPORTS, PLACES, RELEASING. Each city's sources: cities/<id>/DATA.md.
+docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, API, CHAT, REPORTS, PLACES, RELEASING. Each city's sources: cities/<id>/DATA.md.
 ```
 
 ## 4. Troubleshooting
@@ -319,6 +330,7 @@ docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, API, REPORTS, PLA
 | `smoke`: many `outside request failed` warnings | no internet in your sandbox | expected; run with `--offline` to check the app itself |
 | A layer draws but its card says to look it up by hand | the service sends no CORS header | expected; keep the layer, add a `LOOKUP` link, note "CORS: no" in `DATA.md` |
 | A layer draws nothing | wrong layer name, no EPSG:3857, or the service only draws when zoomed in | check GetCapabilities; set `minZoom` on the overlay for scale-limited services |
+| A layer goes blank up close and clicks find nothing, but it draws when zoomed out | the service has a `MinScaleDenominator` in GetCapabilities (draws only at 1:N or wider) | set `maxNativeZoom` to the last zoom it draws (it is then enlarged), and `radius` so the click box reaches that scale (half-width ≈ N × 0.00028 × 50 m) with `radiusForScale: true`, so the card still says "at this spot" |
 | `fetch-osm`: `attempt N failed` / `too busy` | Overpass is overloaded | wait; it retries 3 times. Run later for the failed layer only |
 | `fetch-osm`: `empty answer; no file written` | the boundary does not match (`osmArea`) | `npm run check-city -- <id> --live` |
 | `i18n` lists missing keys | a locale lacks keys added to `en.json` | add them (English text is fine as a placeholder) |

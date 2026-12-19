@@ -41,8 +41,8 @@ function placePopup(p, pt) {
   const shownTags = { ...tags };
   for (const k of ['opening_hours', 'website']) { if (ed[k]) shownTags[k] = ed[k]; else delete shownTags[k]; }
   const source = p.source ? SOURCES[p.source].publisher : 'OpenStreetMap';
-  // Train stations and bus stops carry their next departures and arrivals (js/station-board.js).
-  const board = p.id === 'station' || p.id === 'bus_stop' ? boardHtml({ lat: pt.lat, lon: pt.lon, name, rail: p.id === 'station' }) : '';
+  // Train and metro stations and bus stops carry their next departures and arrivals (js/station-board.js).
+  const board = ['station', 'metro', 'bus_stop'].includes(p.id) ? boardHtml({ lat: pt.lat, lon: pt.lon, name, rail: p.id === 'station' }) : '';
   return `<b>${esc(ed.name)}</b>${placeFacts(p, { ...pt, tags: shownTags })}${board}${editNoteHtml(ed)}${reportBtn({
     item: pt.osm ? `${p.id}:${pt.osm}` : `${p.id}@${pt.lat.toFixed(5)},${pt.lon.toFixed(5)}`, layer: p.name, source, shown: `${p.icon} ${name} here`, lat: pt.lat, lon: pt.lon, ...placeCheck(p, pt),
     edit: target && { target, lat: pt.lat, lon: pt.lon, source, was: { name, category: p.id, opening_hours: tags.opening_hours, website: tags.website } },

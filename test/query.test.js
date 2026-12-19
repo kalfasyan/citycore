@@ -77,7 +77,7 @@ test('a failing source is reported, not thrown', LEUVEN_ONLY, async () => {
 
 test('groups expand and unknown names are rejected', LEUVEN_ONLY, async () => {
   const { resolveDatasets } = await import('../lib/index.js');
-  assert.deepEqual(resolveDatasets('water'), ['flood', 'floodrain', 'gwlevel', 'gwvuln']);
+  assert.deepEqual(resolveDatasets('water'), ['flood', 'floodrain', 'gwlevel', 'gwvuln', 'raininfil', 'ghg', 'glg']);
   assert.throws(() => resolveDatasets('nope'), /Unknown dataset/);
 });
 

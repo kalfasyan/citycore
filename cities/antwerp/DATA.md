@@ -99,6 +99,19 @@ they were built from what occurs in Leuven:
 |---|---|---|---|---|
 | Home | Home prices (Statbel) | not tried | `HOUSING = null`. Statbel prices work for any Belgian city with `scripts/fetch-housing.mjs`, but that needs network access (be.STAT and the VRBG outlines) | |
 
+## Buildings by height
+
+Buildings by height (`buildingheights`, kind `buildings`, source `overture_buildings`, ODbL 1.0): footprints saved
+in `data/buildings/antwerp/` by `scripts/fetch-buildings.py` (buildings-snapshot workflow, 2026-12-15, Overture release
+2026-11-18.0): 356,927 buildings, 72,410 with a height or number of floors. Also feeds the 3D view.
+
+## Building age
+
+Building age (`buildingage`, kind `areas`, source `fin_cadastre`): `data/building-age/antwerp.json`, written by the
+building-age workflow (`scripts/fetch-building-age.mjs`, land register figures of FPS Finance, CC BY 4.0, sector
+outlines from Statbel), as for Leuven and Gent. Saved 2026-12-16 by the workflow: land register figures of 1 January 2026 for the
+313 statistical sectors inside Antwerp (210,093 homes).
+
 ## City of Antwerp layers
 
 Publisher: Stad Antwerpen, open geodata portal (ArcGIS 11.5 MapServers under
@@ -133,16 +146,17 @@ Found and left out for now:
 - EV charging map (`leuven_ev`, `FEEDS`, `cities/leuven/feeds/`): Leuven's own map; Antwerp uses OpenStreetMap.
 - Recycling (`ecowerf`, `RECYCLING_PARKS`, `PLACE_EXTRAS` additions and Leuven notes on glass, town hall, second hand, pharmacy,
   bike rental): Leuven's waste authority and addresses. Only the generic defibrillator note is kept.
-- `buildingage` and `fin_cadastre`: the overlay reads `data/building-age/leuven.json`. `BUILDING_AGE = null`.
-- `buildingheights` and `overture_buildings`: the overlay reads saved footprints in `data/buildings/<id>/`
-  (`scripts/fetch-buildings.py`, needs network); `data/buildings/antwerp/` does not exist, and the city check
-  refuses the layer without it. Add both after running that script.
 - `HOUSING` and the sources `statbel`, `flanders` (rent page) and `police`: the Home stratum is Leuven's
   (arrondissement rows, outlines, Leuven's city monitor). Possible later with `scripts/fetch-housing.mjs`.
-- `SEARCH_WORDS` (gasthuisberg, ku leuven, ecowerf...), `weatherFallback`, `worldcover`, `surpriseBounds`, `maxBounds`
-  and `osmArea.also`: Leuven's area and places.
+- Leuven's `SEARCH_WORDS` (gasthuisberg, ku leuven, ecowerf...), `weatherFallback`, `surpriseBounds`, `maxBounds`
+  and `osmArea.also`: Leuven's area and places. Antwerp has its own `SEARCH_WORDS` (2026-12-16): hospitals (ZNA, GZA,
+  Stuivenberg, Sint-Augustinus, Sint-Erasmus), universities (UAntwerpen, Karel de Grote, AP), museums (MAS, M HKA, KMSKA,
+  Rubenshuis, Plantin-Moretus, Middelheimmuseum), Visit Antwerpen and recycling parks; the place names are in the saved
+  OpenStreetMap copy.
+- `worldcover` (10 m land cover): not made yet. `scripts/clip-worldcover.py --bounds 51.04 4.11 51.48 4.61 --out
+  data/worldcover-antwerp.tif`; this session could not reach the ESA bucket.
 - The Leuven map key for soil and zoning, and the terrain colour ramp (see Map keys).
-- Translations of the Leuven-only names (parking zones, container parks, building age, buildings by height, moving buses, shared bikes `Velo, Blue-bike`). `nl` and `fr` entries for the ported names were copied from Leuven.
+- Translations of the Leuven-only names (parking zones, container parks, shared bikes `Velo, Blue-bike`). Building age and moving buses were added on 2026-12-16. `nl` and `fr` entries for the ported names were copied from Leuven.
 
 ## Local touches
 
@@ -157,3 +171,39 @@ Overpass did not answer from this session's shell on 2026-12-14 (connections acc
 to `new-city`). The copies in `data/osm/antwerp/` are made by the repository's own workflow
 (`osm-snapshot.yml`, run by hand on the `city/antwerp` branch with `cities=antwerp`), which commits them to the
 branch. Until they are there, `check-city` warns that they are missing and the map asks Overpass live.
+
+They landed on 2026-12-14. `check-city` warns that `access.json` (the saved grid of the everyday-access score map, `js/everyday.js`) is 12.4 MB. The bounds
+already hug the municipality, which reaches 26 km north through the port to Zandvliet and Berendrecht, so
+tighter bounds would cut off districts. The file is fetched only when the score map is used, not on page load.
+
+## DOV layers added 2026-12-17
+
+Five more layers from the DOV service (`https://www.dov.vlaanderen.be/geoserver/wms`), all under the MLGH
+(each dataset's metadata record in the DOV GeoNetwork says "Modellicentie voor gratis hergebruik"). Checked live
+on 2026-12-17: the exact name in GetCapabilities, `EPSG:3857` listed, a GetMap tile drawn, GetFeatureInfo as
+`application/json` at the city centre (51.2211 N, 4.3997 E) using the radius each layer uses, and `Access-Control-Allow-Origin: *` on the answer.
+DOV sends that header only when the request carries an `Origin`, as browsers always do; `check-city --live` now
+sends one too (`Origin: https://citycore.dev`) and reports "CORS ok" for all DOV layers.
+
+| id | group | Endpoint and layer | Fields | Answer at the centre | Metadata (licence) |
+|---|---|---|---|---|---|
+| `shrinkswell` | underground | DOV, `plastische_gronden:krimp_zwel` | `Categorie_gevoeligheid` (1 to 5; 0 not classified, -9999 outside the map) | 4 (high) | [12e8bedc](https://www.dov.vlaanderen.be/geonetwork#/metadata/12e8bedc-821d-44b2-8dab-0baf59791e6e) (Departement Omgeving, 2024) |
+| `raininfil` | water | DOV, `klimaat:klimaat_doorgrondkaart` | `type`, `score` (5 to 30) | Oranje gronden, score 26 | [f93d5b98](https://www.dov.vlaanderen.be/geonetwork#/metadata/f93d5b98-532c-440a-b783-d27d166a9a5a) (Departement Omgeving, Joris et al. 2025) |
+| `ghg` | water | DOV, `gxg:ghg_mmv_main` | `GHG-waarde_m-mv` (m below ground) | 3.0 m | [d091f3de](https://www.dov.vlaanderen.be/geonetwork#/metadata/d091f3de-0b4f-4113-863d-d2722c9b6e21) (VMM, 2025) |
+| `glg` | water | DOV, `gxg:glg_mmv_main` | `GLG-waarde_m-mv` (m below ground) | 4.2 m | same record as `ghg` |
+| `heatcond` | underground | DOV, `geothermie:geothermie_lambda` | `Lambda_W_per_mK` | 2.19 W/m·K | [a263e7b4](https://www.dov.vlaanderen.be/geonetwork#/metadata/a263e7b4-5790-490b-9753-f4093145f2f3) (asks to cite Robeyn and Hoes, 2011; done in the legend) |
+
+**Scale limits.** `krimp_zwel` has `MinScaleDenominator` 9999 and `klimaat_doorgrondkaart` 4999 in GetCapabilities:
+the service draws and answers them only when zoomed out that far. A 30 m click box (the default) gets an empty
+answer, so both ask with `radius: 150` (about 1:10 600; the answer is still for the clicked point). On the map,
+`maxNativeZoom` (15 and 16) enlarges the last tiles drawn: a GetMap tile at zoom 15 is fully drawn, at zoom 16 empty.
+
+**Outside the maps.** `gxg` answers an empty value outside Flanders (checked in Brussels); the card says
+"Nothing mapped at this spot" (`js/card-format.js`) instead of 0 m. `krimp_zwel` answers -9999 there, shown as
+"Not mapped here". The legends' colours are the service's own (GetLegendGraphic as JSON).
+
+**Looked at, not added:** `grondverschuivingen:grndversch_gevoeligh` (landslide sensitivity: nothing drawn around the
+four Flemish cities), `gw_bescherming:beschermingszones` (drinking-water protection zones: only on Leuven's edge),
+`ovam:antropogene_radonrisicozones` (a handful of polluted sites across Flanders; not checked inside each city), `quartair:quartair_200k` (works, same scale
+limit as above; left for a later round), `pfas:no_regret_huidig` (works; PFAS zones are a sensitive, changing topic and
+are run by another agency, so left for the keeper to decide), `dsm:*_2026_*` (new soil models, work; left for later).

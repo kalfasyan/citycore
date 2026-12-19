@@ -7,6 +7,19 @@ Started 2026-12-08.
 ## City profile
 
 - Boundary: OpenStreetMap relation 1770680 (Δήμος Θεσσαλονίκης, admin_level 7), looked up in Nominatim.
+- Kalamaria, added 2026-12-15: OpenStreetMap relation 2348442 (Δήμος Καλαμαριάς, admin_level 7), in `osmArea.also`.
+  Kalamaria is its own municipality, but people in Thessaloniki count it as part of the city. Krini (Nea Krini,
+  the seafront neighbourhood) lies inside it: Nominatim places Nea Krini's streets and metro station in
+  Kalamaria Municipality. Name, admin_level and id read from openstreetmap.org/api/0.6/relation/2348442 and
+  Nominatim on 2026-12-15 (through a browser; Overpass was not reachable from the build environment).
+  Kalamaria's box is 40.560-40.593 N, 22.935-22.976 E, so `bounds` and the geocoder box now start at 40.55 N.
+  Every OpenStreetMap layer, the outline, the street list and the walking graph (which "Surprise me" snaps to)
+  are fetched inside both boundaries; the weekly refresh, which also runs when `cities/` changes on main,
+  rebuilds `data/osm/thessaloniki/`. The Overture places and buildings copies follow `bounds` on their next run.
+  The municipal SDI layers below are the Municipality of Thessaloniki's own and stop at its border: they show
+  nothing over Kalamaria. No equivalent open service from the Municipality of Kalamaria was searched yet.
+- `tryHere`: Nea Krini metro station (OpenStreetMap node 5337486504, read in Nominatim 2026-12-15) replaces the
+  New Railway Station, to keep five spots.
 - Centre, bounds and the five `tryHere` spots: coordinates read from Nominatim / OpenStreetMap (Overpass, maps.mail.ru mirror).
 - Map grid: EPSG:2100 (GGRS87 / ΕΓΣΑ87); proj4 definition copied from https://epsg.io/2100.proj4.
 - Emergency number 112 (EU-wide) in the defibrillator note.
@@ -67,3 +80,7 @@ Transit providers, place extras, feeds, lookup links, and where each came from.
   Sparse in OpenStreetMap for this city on that day: public toilets (11), defibrillators (4), picnic tables (6),
   bike parking (58), town hall (1); none at all for bike repair stations, shared cars and free book boxes.
 - Land cover: data/worldcover-thessaloniki.tif, cut with scripts/clip-worldcover.py --bounds 40.48 22.79 40.76 23.1.
+
+## Welcome card (2026-12-16)
+
+`welcomeLayers`: monuments, zoning, bike lanes, parking zones, from the layers above.

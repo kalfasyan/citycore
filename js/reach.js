@@ -10,6 +10,7 @@ import { $, esc } from './dom.js';
 import { getGraph, refreshEveryday, SCORE_LAYER, travelChanged } from './everyday.js';
 import { t } from './i18n.js';
 import { loopsTravelChanged } from './loops.js';
+import { afterMove } from './reveal.js';
 import { isDark, onThemeChange } from './theme.js';
 import { bands, DEFAULT_PALETTE, frontOrder, layerStep, PALETTES, strataColor, walkshed } from '../lib/walkshed.js';
 
@@ -27,15 +28,16 @@ function reachMetres() {
 }
 function reachTitle() {
   const { profile, value } = state.reach;
-  if (profile.id === 'dist') return `Within ${metres(value)}`;
-  if (profile.id === 'walk') return `Within a ${value}-minute walk`;
-  return `Within ${value} minutes ${profile.label}`;
+  if (profile.id === 'dist') return t('reach.title.dist', { d: metres(value) });
+  return t(`reach.title.${profile.id}`, { n: value });
 }
+// "on foot", "by bike": how the visitor travels, in the interface language.
+const how = (profile) => t(`reach.how.${profile.id}`);
 function travelLabel(d) {
   const { profile } = state.reach;
   if (profile.id === 'dist') return metres(d);
   const mins = Math.max(1, Math.round(d / (profile.kmh * 1000 / 60)));
-  return `${metres(d)} · ${mins} min ${profile.id === 'walk' ? 'walk' : profile.label}`;
+  return `${metres(d)} · ${t(`travel.${profile.id}`, { n: mins })}`;
 }
 // What the map knows about the reach of the current spot. Walking and cycling use the street graph
 // saved with the site (lib/walkshed.js): one search per spot and mode, every street coloured by the
@@ -131,7 +133,12 @@ const SpreadLayer = L.Layer.extend({
     m.getPanes().overlayPane.appendChild(this._canvas);
     this._project();
     m.on('zoomend viewreset', this._project, this);
-    this._raf = requestAnimationFrame(this._tick.bind(this));
+    // Spread only once the map has settled on the spot (a fly to a new spot is still under way).
+    afterMove(m, () => {
+      if (this._map !== m || this._raf) return;
+      this._project();
+      this._raf = requestAnimationFrame(this._tick.bind(this));
+    });
   },
   onRemove(m) {
     cancelAnimationFrame(this._raf); this._raf = 0;
@@ -310,9 +317,9 @@ function reachControlsHtml() {
   const steps = profile.id === 'dist' ? TRAVEL_METRES : TRAVEL_MINUTES;
   const idx = Math.max(0, steps.indexOf(value));
   // Folded into one line by default, so what is near comes first; the header already says how far.
-  return `<details class="reach"${reachOpen ? ' open' : ''}><summary><span class="reach-now"><span aria-hidden="true">${profile.icon}</span> ${esc(profile.name)} · <b>${profile.id === 'dist' ? metres(value) : `${value} min`}</b></span><span class="reach-change">${esc(t('reach.change'))}</span></summary>
+  return `<details class="reach"${reachOpen ? ' open' : ''}><summary><span class="reach-now"><span aria-hidden="true">${profile.icon}</span> ${esc(t(`reach.name.${profile.id}`))} · <b>${profile.id === 'dist' ? metres(value) : `${value} min`}</b></span><span class="reach-change">${esc(t('reach.change'))}</span></summary>
     <div role="group" aria-label="${esc(t('reach.aria'))}">
-    <div class="reach-modes">${TRAVEL.map((t) => `<button type="button" data-mode="${t.id}" aria-pressed="${t.id === profile.id}" title="${esc(t.name)}${t.hint ? ` (${esc(t.hint)})` : ''}"><span aria-hidden="true">${t.icon}</span> ${esc(t.name)}</button>`).join('')}</div>
+    <div class="reach-modes">${TRAVEL.map((m) => `<button type="button" data-mode="${m.id}" aria-pressed="${m.id === profile.id}" title="${esc(t(`reach.name.${m.id}`))}${m.hint ? ` (${esc(t(`reach.hint.${m.id}`))})` : ''}"><span aria-hidden="true">${m.icon}</span> ${esc(t(`reach.name.${m.id}`))}</button>`).join('')}</div>
     <label class="reach-range"><span class="reach-what">${profile.id === 'dist' ? 'Radius' : 'Time'}</span>
       <input type="range" min="0" max="${steps.length - 1}" step="1" value="${idx}" aria-valuetext="${esc(reachTitle())}">
       <output>${profile.id === 'dist' ? metres(value) : `${value} min`}</output></label>
@@ -324,19 +331,20 @@ let reachOpen = false;
 document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.reach')) reachOpen = e.target.open; }, true);
 function reachNoteHtml() {
   const { profile } = state.reach;
-  const r = `about ${metres(reachMetres())}`;
-  if (profile.id === 'dist') return `📏 A plain circle of ${metres(reachMetres())} around the spot.`;
+  const d = metres(reachMetres());
+  if (profile.id === 'dist') return `📏 ${esc(t('reach.note.circle', { d }))}`;
   const p = state.point;
   if (usingShed()) {
     const osm = `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (<a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">fix the map</a>)`;
-    return `⛏️ ${esc(t('reach.streets_note', { how: profile.label, kmh: profile.kmh, step: layerStep(state.reach.value) }))}${profile.id === 'wheel' ? ` ${esc(t('reach.wheel_note'))}` : ''}
+    return `⛏️ ${esc(t('reach.streets_note', { how: how(profile), kmh: profile.kmh, step: layerStep(state.reach.value) }))}${profile.id === 'wheel' ? ` ${esc(t('reach.wheel_note'))}` : ''}
       ${coreColumnHtml()}
       <small>${esc(t('reach.streets_source'))} ${osm}</small>`;
   }
   const src = `<a href="${esc(SOURCES.valhalla.url)}" target="_blank" rel="noopener">Valhalla by FOSSGIS</a> on <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> data (<a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">fix the map</a>) · <a href="${esc(isochroneUrl(p.lat, p.lon, profile, state.reach.value))}" target="_blank" rel="noopener">raw answer ↗</a>`;
-  if (reach.status === 'streets') return `🛣️ The shaded area follows real streets and paths ${esc(profile.label)} (${profile.kmh} km/h). The faint circle is the straight-line ${r}.<br><small>${src}</small>`;
-  if (reach.status === 'loading') return `⏳ Working out which streets you can reach… Meanwhile the dotted circle shows a straight-line estimate (${r} at ${profile.kmh} km/h).`;
-  return `⚠️ The route service did not answer, so this is a <b>straight-line estimate</b>: ${r} at ${profile.kmh} km/h. Real streets usually reach less far.`;
+  const v = { how: how(profile), kmh: profile.kmh, d };
+  if (reach.status === 'streets') return `🛣️ ${esc(t('reach.note.area', v))}<br><small>${src}</small>`;
+  if (reach.status === 'loading') return `⏳ ${esc(t('reach.note.loading', v))}`;
+  return `⚠️ ${esc(t('reach.note.failed', v))}`;
 }
 function syncReachControls() {
   const box = $('#st-nearby .reach');

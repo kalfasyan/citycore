@@ -4,20 +4,22 @@
 // suggests them while typing. Anything else, or an address with a house number, goes to Nominatim.
 //
 // Matching is a local word list, no AI and no network: each kind of place has the words people
-// use for it (English, some Dutch and French), plus the city's own names for local places
+// use for it (English, some Dutch, French and Greek), plus the names the city translates them to
+// (TRANSLATIONS), plus the city's own names for local places
 // (SEARCH_WORDS in cities/<id>/city.js, such as a hospital's nickname). Kinds from PLACES in config.js reuse the places the
 // map already loaded; the EXTRA kinds below are asked from Overpass only when someone searches
 // for them, one query at a time, and kept for a day. Suggestions while typing are local too
 // (Nominatim forbids autocomplete), so the address search still runs only on Enter.
-import { PLACES, ROUTES, OVERLAYS, CITY, SEARCH_WORDS } from './config.js';
+import { PLACES, ROUTES, OVERLAYS, CITY, SEARCH_WORDS, TRANSLATIONS } from './config.js';
 import { parseTripQuery } from '../lib/trip-query.js';
 import { searchStopWords } from './stopwords.js';
 import { foldText } from './text.js';
 import { loadNear, placeSelectors, bundledPoints, distance, loadStreets } from './data.js';
 import { streetIndex, matchStreets, hasNumber, shortPlace } from './streets.js';
 import { politeFetch } from './net.js';
-import { t, tn } from './i18n.js';
+import { t, tn, lang } from './i18n.js';
 import { $, esc } from './dom.js';
+import { afterMove, trace } from './reveal.js';
 
 // A place only customers may use (OpenStreetMap access=customers, such as a café's toilet) says so.
 const accessNote = (p) => (p.tags?.access === 'customers' ? ` · ${esc(t('find.customers_only'))}` : '');
@@ -27,45 +29,46 @@ const one = (s) => s.replace(/(ch|sh)es$/, '$1').replace(/ies$/, 'y').replace(/(
 
 // Words for the kinds the map already has (PLACES and ROUTES ids).
 const WORDS = {
-  dog_park: ['dog park', 'dog area', 'dog run', 'dog field', 'off leash', 'off lead', 'dog playground', 'place to walk my dog', 'hondenweide', 'losloopweide', 'hondenlosloopweide', 'hondenzone', 'hondenpark'],
-  playground: ['playground', 'play area', 'play ground', 'swing', 'slide', 'sandpit', 'sandbox', 'climbing frame', 'kids play', 'children play', 'speeltuin', 'speelplein', 'speelplaats', 'aire de jeux'],
-  park: ['park', 'green space', 'greenery', 'garden', 'public garden', 'stadspark', 'parc'],
-  drinking_water: ['drinking water', 'drinking fountain', 'water fountain', 'water tap', 'water point', 'tap water', 'fill my bottle', 'refill', 'water', 'drink', 'drinkwater', 'drinkfontein', 'waterpunt', 'kraantjeswater'],
-  toilets: ['toilet', 'public toilet', 'wc', 'loo', 'restroom', 'rest room', 'bathroom', 'washroom', 'lavatory', 'pee', 'urinal', 'plaszuil', 'toiletten', 'openbaar toilet', 'sanitair', 'toilettes'],
-  waste_basket: ['litter bin', 'bin', 'trash', 'trash can', 'trash bin', 'garbage', 'garbage can', 'garbage bin', 'rubbish', 'rubbish bin', 'waste bin', 'waste basket', 'wastebasket', 'dustbin', 'litter', 'dog poo bin', 'poop bag', 'vuilbak', 'vuilnisbak', 'afvalbak', 'afvalbakje', 'vuilbakje', 'poubelle'],
-  recycling: ['recycling', 'recycle', 'recycling bin', 'recycling point', 'batteries', 'battery', 'cooking oil', 'sorteerstraat', 'recyclagepunt'],
+  dog_park: ['dog park', 'dog area', 'dog run', 'dog field', 'off leash', 'off lead', 'dog playground', 'place to walk my dog', 'hondenweide', 'losloopweide', 'hondenlosloopweide', 'hondenzone', 'hondenpark', 'πάρκο σκύλων', 'πάρκο για σκύλους', 'χώρος σκύλων', 'σκύλος', 'σκυλιά'],
+  playground: ['playground', 'play area', 'play ground', 'swing', 'slide', 'sandpit', 'sandbox', 'climbing frame', 'kids play', 'children play', 'speeltuin', 'speelplein', 'speelplaats', 'aire de jeux', 'παιδική χαρά', 'παιδικές χαρές', 'κούνια', 'τσουλήθρα'],
+  park: ['park', 'green space', 'greenery', 'garden', 'public garden', 'stadspark', 'parc', 'πάρκο', 'πάρκα', 'πράσινο', 'κήπος', 'άλσος'],
+  drinking_water: ['drinking water', 'drinking fountain', 'water fountain', 'water tap', 'water point', 'tap water', 'fill my bottle', 'refill', 'water', 'drink', 'drinkwater', 'drinkfontein', 'waterpunt', 'kraantjeswater', 'βρύση', 'βρύσες', 'πόσιμο νερό', 'νερό', 'νερό βρύσης', 'κρήνη'],
+  toilets: ['toilet', 'public toilet', 'wc', 'loo', 'restroom', 'rest room', 'bathroom', 'washroom', 'lavatory', 'pee', 'urinal', 'plaszuil', 'toiletten', 'openbaar toilet', 'sanitair', 'toilettes', 'τουαλέτα', 'τουαλέτες', 'δημόσια τουαλέτα', 'δημόσιες τουαλέτες', 'wc', 'αποχωρητήριο', 'μπάνιο'],
+  waste_basket: ['litter bin', 'bin', 'trash', 'trash can', 'trash bin', 'garbage', 'garbage can', 'garbage bin', 'rubbish', 'rubbish bin', 'waste bin', 'waste basket', 'wastebasket', 'dustbin', 'litter', 'dog poo bin', 'poop bag', 'vuilbak', 'vuilnisbak', 'afvalbak', 'afvalbakje', 'vuilbakje', 'poubelle', 'κάδος', 'κάδοι', 'κάδος απορριμμάτων', 'καλάθι απορριμμάτων', 'σκουπίδια', 'σκουπιδοτενεκές'],
+  recycling: ['recycling', 'recycle', 'recycling bin', 'recycling point', 'batteries', 'battery', 'cooking oil', 'sorteerstraat', 'recyclagepunt', 'ανακύκλωση', 'μπλε κάδος', 'κάδος ανακύκλωσης', 'μπαταρίες'],
   recycling_park: ['container park', 'containerpark', 'recycling park', 'recyclagepark', 'recycling centre', 'recycling center', 'dump', 'waste disposal', 'bulky waste', 'grofvuil', 'electronics recycling', 'old furniture', 'mattress', 'paint', 'chemical waste', 'garden waste', 'rubble', 'puin', 'snoeihout', 'parc a conteneurs', 'dechetterie'],
-  glass: ['glass', 'bottle bank', 'glass container', 'glass bin', 'glass recycling', 'bottles', 'jars', 'empty bottles', 'glasbol', 'glascontainer', 'glasbak', 'bulle a verre'],
-  clothes: ['clothes container', 'textile container', 'old clothes', 'clothes', 'donate clothes', 'shoes', 'textiles', 'kledingcontainer', 'textielcontainer', 'kleding', 'oude kleren', 'kledij'],
-  car_sharing: ['car sharing', 'shared car', 'cambio', 'getaround', 'poppy', 'partago', 'degage', 'autodelen', 'deelauto', 'deelwagen'],
-  bike_rental: ['bike rental', 'bicycle rental', 'rent a bike', 'shared bike', 'bike share', 'blue bike', 'blue-bike', 'velo', 'fietsverhuur', 'deelfiets'],
-  charging: ['ev charging', 'charging station', 'charging point', 'charger', 'electric car', 'laadpaal', 'laadpunt', 'oplaadpunt'],
-  book_exchange: ['book exchange', 'free books', 'little free library', 'book box', 'bookcase', 'public bookcase', 'give box', 'give away box', 'free stuff', 'minibieb', 'boekenruilkast', 'boekenkast', 'weggeefkast', 'ruilkast'],
-  second_hand: ['second hand', 'second-hand', 'secondhand', 'thrift shop', 'thrift store', 'charity shop', 'kringwinkel', 'de kringwinkel', 'tweedehands', 'vintage', 'repair cafe', 'repair café', 'herstel', 'herstelcafe'],
-  community_centre: ['community centre', 'community center', 'neighbourhood centre', 'neighborhood center', 'buurtcentrum', 'buurthuis', 'dienstencentrum', 'ontmoetingscentrum', 'wijkcentrum', 'centre communautaire'],
-  pharmacy: ['pharmacy', 'chemist', 'drugstore', 'medicine', 'apotheek', 'apotheek van wacht', 'pharmacy on duty', 'pharmacie'],
-  bench: ['bench', 'seat', 'sit down', 'place to sit', 'somewhere to sit', 'sitting', 'zitbank', 'bankje', 'zitbankje', 'banc'],
-  picnic_table: ['picnic table', 'picnic', 'picnic spot', 'picknicktafel', 'picknick'],
-  fitness_station: ['outdoor fitness', 'outdoor gym', 'fitness', 'calisthenics', 'pull up bar', 'workout', 'exercise', 'fitness toestel', 'buitenfitness'],
-  viewpoint: ['viewpoint', 'view', 'lookout', 'panorama', 'scenic view', 'uitzichtpunt', 'uitkijkpunt', 'uitzicht'],
-  bicycle_repair: ['bike repair', 'bicycle repair', 'bike repair station', 'bike pump', 'bicycle pump', 'tyre pump', 'tire pump', 'pump', 'fietspomp', 'fietsherstelpunt', 'fietsrepair'],
-  bicycle_parking: ['bike parking', 'bicycle parking', 'bike rack', 'bicycle rack', 'bike stand', 'park my bike', 'fietsenstalling', 'fietsparking', 'fietsrek', 'fietsenrek'],
-  supermarket: ['supermarket', 'grocery', 'groceries', 'grocery store', 'food shop', 'supermarkt', 'colruyt', 'delhaize', 'aldi', 'lidl', 'carrefour', 'spar', 'okay'],
-  hospital: ['hospital', 'emergency', 'emergency room', 'a and e', 'ziekenhuis', 'spoed', 'spoedgevallen', 'hopital'],
-  school: ['school', 'primary school', 'secondary school', 'basisschool', 'middelbare school', 'ecole'],
-  childcare: ['kindergarten', 'nursery', 'daycare', 'day care', 'childcare', 'creche', 'kinderopvang', 'kleuterschool', 'kribbe'],
-  sports: ['sports centre', 'sports center', 'sport', 'sports', 'football pitch', 'soccer field', 'basketball court', 'tennis court', 'pitch', 'court', 'gym', 'fitness centre', 'sporthal', 'voetbalveld', 'sportcentrum'],
-  post_office: ['post office', 'post', 'mail', 'parcel', 'parcel locker', 'bpost', 'postkantoor', 'pakjesautomaat', 'postpunt'],
-  townhall: ['town hall', 'city hall', 'stadhuis', 'gemeentehuis', 'city services', 'provinciehuis', 'administration'],
-  police: ['police', 'police station', 'politie', 'commissariaat', 'politiekantoor'],
-  fire_station: ['fire station', 'fire brigade', 'firefighters', 'brandweer', 'brandweerkazerne'],
-  bus_stop: ['bus stop', 'bus', 'busstop', 'bus station', 'de lijn', 'bushalte', 'halte', 'public transport', 'arret de bus'],
-  station: ['train station', 'train', 'railway station', 'station', 'rail', 'nmbs', 'sncb', 'treinstation', 'gare'],
-  library: ['library', 'books', 'book', 'bibliotheek', 'bib', 'bibliotheque'],
-  defibrillator: ['defibrillator', 'aed', 'defib', 'heart attack', 'cardiac', 'defibrillatie', 'hartstilstand', 'defibrillateur'],
-  walk_routes: ['walking route', 'walk', 'walking', 'hiking route', 'hike', 'hiking', 'trail', 'footpath route', 'wandelroute', 'wandelen'],
-  cycle_routes: ['cycle route', 'cycling route', 'bike route', 'bicycle route', 'cycling', 'bike ride', 'fietsroute', 'fietsen'],
-  mtb_routes: ['mountain bike', 'mountain bike trail', 'mtb', 'mtb trail', 'mountainbike', 'mountainbikeroute'],
+  glass: ['glass', 'bottle bank', 'glass container', 'glass bin', 'glass recycling', 'bottles', 'jars', 'empty bottles', 'glasbol', 'glascontainer', 'glasbak', 'bulle a verre', 'γυαλί', 'μπουκάλια', 'καμπάνα ανακύκλωσης', 'ανακύκλωση γυαλιού'],
+  clothes: ['clothes container', 'textile container', 'old clothes', 'clothes', 'donate clothes', 'shoes', 'textiles', 'kledingcontainer', 'textielcontainer', 'kleding', 'oude kleren', 'kledij', 'ρούχα', 'κάδος ρούχων', 'παλιά ρούχα', 'παπούτσια'],
+  car_sharing: ['car sharing', 'shared car', 'cambio', 'getaround', 'poppy', 'partago', 'degage', 'autodelen', 'deelauto', 'deelwagen', 'κοινόχρηστο αυτοκίνητο', 'κοινόχρηστα αυτοκίνητα'],
+  bike_rental: ['bike rental', 'bicycle rental', 'rent a bike', 'shared bike', 'bike share', 'blue bike', 'blue-bike', 'velo', 'fietsverhuur', 'deelfiets', 'κοινόχρηστο ποδήλατο', 'κοινόχρηστα ποδήλατα', 'ενοικίαση ποδηλάτου'],
+  charging: ['ev charging', 'charging station', 'charging point', 'charger', 'electric car', 'laadpaal', 'laadpunt', 'oplaadpunt', 'φόρτιση', 'φορτιστής', 'σταθμός φόρτισης', 'ηλεκτρικό αυτοκίνητο'],
+  book_exchange: ['book exchange', 'free books', 'little free library', 'book box', 'bookcase', 'public bookcase', 'give box', 'give away box', 'free stuff', 'minibieb', 'boekenruilkast', 'boekenkast', 'weggeefkast', 'ruilkast', 'ανταλλαγή βιβλίων', 'δωρεάν βιβλία', 'ανταλλακτική βιβλιοθήκη'],
+  second_hand: ['second hand', 'second-hand', 'secondhand', 'thrift shop', 'thrift store', 'charity shop', 'kringwinkel', 'de kringwinkel', 'tweedehands', 'vintage', 'repair cafe', 'repair café', 'herstel', 'herstelcafe', 'μεταχειρισμένα', 'παλαιοπωλείο', 'κοινωνικό παντοπωλείο'],
+  community_centre: ['community centre', 'community center', 'neighbourhood centre', 'neighborhood center', 'buurtcentrum', 'buurthuis', 'dienstencentrum', 'ontmoetingscentrum', 'wijkcentrum', 'centre communautaire', 'κέντρο γειτονιάς', 'πολιτιστικό κέντρο', 'κέντρο κοινότητας', 'ΚΑΠΗ'],
+  pharmacy: ['pharmacy', 'chemist', 'drugstore', 'medicine', 'apotheek', 'apotheek van wacht', 'pharmacy on duty', 'pharmacie', 'φαρμακείο', 'φαρμακεία', 'εφημερεύον φαρμακείο', 'φάρμακα'],
+  bench: ['bench', 'seat', 'sit down', 'place to sit', 'somewhere to sit', 'sitting', 'zitbank', 'bankje', 'zitbankje', 'banc', 'παγκάκι', 'παγκάκια', 'πάγκος', 'να κάτσω', 'κάθισμα'],
+  picnic_table: ['picnic table', 'picnic', 'picnic spot', 'picknicktafel', 'picknick', 'πικνίκ', 'τραπέζι πικνίκ'],
+  fitness_station: ['outdoor fitness', 'outdoor gym', 'fitness', 'calisthenics', 'pull up bar', 'workout', 'exercise', 'fitness toestel', 'buitenfitness', 'υπαίθριο γυμναστήριο', 'όργανα γυμναστικής', 'γυμναστική'],
+  viewpoint: ['viewpoint', 'view', 'lookout', 'panorama', 'scenic view', 'uitzichtpunt', 'uitkijkpunt', 'uitzicht', 'θέα', 'σημείο θέας', 'πανοραμική θέα', 'πανόραμα'],
+  bicycle_repair: ['bike repair', 'bicycle repair', 'bike repair station', 'bike pump', 'bicycle pump', 'tyre pump', 'tire pump', 'pump', 'fietspomp', 'fietsherstelpunt', 'fietsrepair', 'επισκευή ποδηλάτου', 'τρόμπα'],
+  bicycle_parking: ['bike parking', 'bicycle parking', 'bike rack', 'bicycle rack', 'bike stand', 'park my bike', 'fietsenstalling', 'fietsparking', 'fietsrek', 'fietsenrek', 'στάθμευση ποδηλάτων', 'πάρκινγκ ποδηλάτων', 'σταντ ποδηλάτων'],
+  supermarket: ['supermarket', 'grocery', 'groceries', 'grocery store', 'food shop', 'supermarkt', 'colruyt', 'delhaize', 'aldi', 'lidl', 'carrefour', 'spar', 'okay', 'σούπερ μάρκετ', 'σουπερμάρκετ', 'μάρκετ', 'μίνι μάρκετ', 'ψώνια', 'σκλαβενίτης', 'μασούτης', 'μαρκετ ιν'],
+  hospital: ['hospital', 'emergency', 'emergency room', 'a and e', 'ziekenhuis', 'spoed', 'spoedgevallen', 'hopital', 'νοσοκομείο', 'νοσοκομεία', 'εφημερεύον νοσοκομείο', 'επείγοντα', 'ΤΕΠ'],
+  school: ['school', 'primary school', 'secondary school', 'basisschool', 'middelbare school', 'ecole', 'σχολείο', 'σχολεία', 'δημοτικό', 'γυμνάσιο', 'λύκειο'],
+  childcare: ['kindergarten', 'nursery', 'daycare', 'day care', 'childcare', 'creche', 'kinderopvang', 'kleuterschool', 'kribbe', 'παιδικός σταθμός', 'παιδικοί σταθμοί', 'νηπιαγωγείο', 'βρεφονηπιακός σταθμός'],
+  sports: ['sports centre', 'sports center', 'sport', 'sports', 'football pitch', 'soccer field', 'basketball court', 'tennis court', 'pitch', 'court', 'gym', 'fitness centre', 'sporthal', 'voetbalveld', 'sportcentrum', 'γήπεδο', 'γήπεδα', 'αθλητικό κέντρο', 'κολυμβητήριο', 'γυμναστήριο', 'μπάσκετ', 'ποδόσφαιρο', 'τένις'],
+  post_office: ['post office', 'post', 'mail', 'parcel', 'parcel locker', 'bpost', 'postkantoor', 'pakjesautomaat', 'postpunt', 'ταχυδρομείο', 'ΕΛΤΑ', 'δέμα', 'δέματα', 'courier'],
+  townhall: ['town hall', 'city hall', 'stadhuis', 'gemeentehuis', 'city services', 'provinciehuis', 'administration', 'δημαρχείο', 'ΚΕΠ'],
+  police: ['police', 'police station', 'politie', 'commissariaat', 'politiekantoor', 'αστυνομία', 'αστυνομικό τμήμα'],
+  fire_station: ['fire station', 'fire brigade', 'firefighters', 'brandweer', 'brandweerkazerne', 'πυροσβεστική', 'πυροσβεστικός σταθμός', 'πυροσβέστες'],
+  bus_stop: ['bus stop', 'bus', 'busstop', 'bus station', 'de lijn', 'bushalte', 'halte', 'public transport', 'arret de bus', 'στάση', 'στάσεις', 'στάση λεωφορείου', 'λεωφορείο', 'ΟΑΣΘ', 'συγκοινωνία'],
+  station: ['train station', 'train', 'railway station', 'station', 'rail', 'nmbs', 'sncb', 'treinstation', 'gare', 'σταθμός τρένου', 'σιδηροδρομικός σταθμός', 'τρένο', 'ΟΣΕ', 'Hellenic Train'],
+  metro: ['metro', 'metro station', 'subway', 'underground', 'tube', 'premetro', 'metrostation', 'métro', 'μετρό', 'σταθμός μετρό', 'στάση μετρό'],
+  library: ['library', 'books', 'book', 'bibliotheek', 'bib', 'bibliotheque', 'βιβλιοθήκη', 'βιβλιοθήκες', 'βιβλία'],
+  defibrillator: ['defibrillator', 'aed', 'defib', 'heart attack', 'cardiac', 'defibrillatie', 'hartstilstand', 'defibrillateur', 'απινιδωτής', 'απινιδωτές', 'καρδιακή ανακοπή', 'έμφραγμα'],
+  walk_routes: ['walking route', 'walk', 'walking', 'hiking route', 'hike', 'hiking', 'trail', 'footpath route', 'wandelroute', 'wandelen', 'πεζοπορία', 'πεζοπορική διαδρομή', 'περπάτημα', 'μονοπάτι'],
+  cycle_routes: ['cycle route', 'cycling route', 'bike route', 'bicycle route', 'cycling', 'bike ride', 'fietsroute', 'fietsen', 'ποδηλατική διαδρομή', 'ποδηλασία', 'ποδήλατο'],
+  mtb_routes: ['mountain bike', 'mountain bike trail', 'mtb', 'mtb trail', 'mountainbike', 'mountainbikeroute', 'ορεινή ποδηλασία', 'ορεινό ποδήλατο'],
   cycle_network: ['cycle junction', 'cycle node', 'cycling junction', 'fietsknooppunt', 'knooppunt', 'bike junction', 'junction network', 'knooppuntennetwerk', 'fietsnetwerk'],
   walk_network: ['walking junction', 'walking node', 'hiking junction', 'wandelknooppunt', 'wandelnetwerk'],
 };
@@ -102,26 +105,26 @@ const LAYER_WORDS = {
   flood: ['flood', 'flooding', 'flood risk', 'flood zone', 'flood map', 'overstroming', 'overstromingsgebied', 'watertoets'],
   floodrain: ['heavy rain flooding', 'rain flooding', 'pluvial flooding', 'water on the street', 'wateroverlast'],
   noise: ['noise', 'traffic noise', 'road noise', 'loud', 'quiet', 'quiet street', 'geluid', 'lawaai'],
-  zoning: ['zoning', 'land use plan', 'gewestplan', 'bestemming', 'building rules'],
+  zoning: ['zoning', 'land use plan', 'gewestplan', 'bestemming', 'building rules', 'χρήσεις γης', 'πολεοδομικό σχέδιο', 'ΓΠΣ', 'όροι δόμησης'],
   plans: ['rup', 'bpa', 'ruimtelijk uitvoeringsplan', 'bestemmingsplan', 'zoning plan', 'newer zoning', 'dsi'],
-  heritage: ['monument', 'monuments', 'heritage', 'protected building', 'historic building', 'erfgoed', 'beschermd monument'],
+  heritage: ['monument', 'monuments', 'heritage', 'protected building', 'historic building', 'erfgoed', 'beschermd monument', 'μνημείο', 'μνημεία', 'διατηρητέο'],
   soil: ['soil', 'soil type', 'soil map', 'bodem', 'bodemkaart', 'clay', 'sand', 'loam'],
   gwlevel: ['groundwater', 'groundwater level', 'water table', 'grondwater', 'grondwaterstand'],
   gwvuln: ['groundwater vulnerability', 'pollution risk'],
-  radar: ['rain', 'rain radar', 'radar', 'weather', 'is it raining', 'regen', 'buienradar'],
-  airindex: ['air quality', 'air quality map', 'air pollution', 'pollution', 'smog', 'luchtkwaliteit', 'luchtvervuiling', 'qualite de l air', 'pollution de l air'],
-  no2: ['no2', 'nitrogen dioxide', 'exhaust', 'traffic pollution', 'stikstofdioxide', 'uitlaatgas', 'dioxyde d azote'],
-  pm25: ['fine dust', 'pm2.5', 'pm25', 'particulate matter', 'fijn stof', 'fijnstof', 'particules fines'],
+  radar: ['rain', 'rain radar', 'radar', 'weather', 'is it raining', 'regen', 'buienradar', 'βροχή', 'βρέχει', 'ραντάρ βροχής', 'καιρός'],
+  airindex: ['air quality', 'air quality map', 'air pollution', 'pollution', 'smog', 'luchtkwaliteit', 'luchtvervuiling', 'qualite de l air', 'pollution de l air', 'ποιότητα αέρα', 'ρύπανση', 'ατμοσφαιρική ρύπανση', 'νέφος'],
+  no2: ['no2', 'nitrogen dioxide', 'exhaust', 'traffic pollution', 'stikstofdioxide', 'uitlaatgas', 'dioxyde d azote', 'καυσαέρια', 'διοξείδιο του αζώτου'],
+  pm25: ['fine dust', 'pm2.5', 'pm25', 'particulate matter', 'fijn stof', 'fijnstof', 'particules fines', 'σωματίδια', 'αιωρούμενα σωματίδια', 'σκόνη'],
   soot: ['soot', 'black carbon', 'roet', 'suie'],
-  vehicles: ['live buses', 'live trains', 'where is my bus', 'where is my train', 'bus tracker', 'train tracker', 'moving buses', 'moving trains', 'live public transport', 'live tracking'],
+  vehicles: ['live buses', 'live trains', 'where is my bus', 'where is my train', 'bus tracker', 'train tracker', 'moving buses', 'moving trains', 'live public transport', 'live tracking', 'πού είναι το λεωφορείο', 'λεωφορεία ζωντανά', 'ζωντανά λεωφορεία'],
   forests: ['forest', 'woods', 'wood', 'nature reserve', 'nature', 'bos', 'natuur', 'foret'],
   playzones: ['play zone', 'play in the woods', 'build a hut', 'free roam', 'speelzone', 'speelbos'],
   buildings: ['building footprint', 'buildings', 'gebouwen'],
   buildingage: ['building age', 'age of buildings', 'house age', 'how old are the houses', 'old houses', 'old buildings', 'construction year', 'year built', 'when was it built', 'built when',
     'bouwjaar', 'ouderdom', 'oude huizen', 'leeftijd gebouwen', 'annee de construction', 'age des batiments'],
   dtm: ['height', 'elevation', 'altitude', 'hill', 'hilly', 'terrain', 'hoogte'],
-  worldcover: ['land cover', 'trees', 'tree cover'],
-  satellite: ['satellite', 'satellite image', 'satellite photo', 'satellite picture', 'latest satellite image', 'sentinel', 'sentinel 2', 'from space', 'satellietbeeld', 'satellietfoto', 'image satellite'],
+  worldcover: ['land cover', 'trees', 'tree cover', 'κάλυψη γης', 'δέντρα'],
+  satellite: ['satellite', 'satellite image', 'satellite photo', 'satellite picture', 'latest satellite image', 'sentinel', 'sentinel 2', 'from space', 'satellietbeeld', 'satellietfoto', 'image satellite', 'δορυφόρος', 'δορυφορική εικόνα', 'δορυφορική φωτογραφία'],
 };
 
 // ---------- matching ----------
@@ -142,13 +145,16 @@ function lev(a, b) {
   return prev[b.length];
 }
 
+// The kind's name in each language the city translates it to ("Δημόσιες τουαλέτες" for "Public toilets").
+const localNames = (name) => Object.values(TRANSLATIONS).map((names) => names?.[name]).filter(Boolean);
+
 // Every kind with its words, prepared once.
 const KINDS = [
   ...PLACES.map((p) => ({ kind: 'place', id: p.id, name: p.name, icon: p.icon, color: p.color, words: WORDS[p.id] || [] })),
   ...ROUTES.map((r) => ({ kind: 'route', id: r.id, name: r.name, icon: r.icon, color: r.color, words: WORDS[r.id] || [] })),
   ...EXTRA.map((x) => ({ kind: 'extra', ...x })),
-  ...OVERLAYS.filter((o) => LAYER_WORDS[o.id]).map((o) => ({ kind: 'layer', id: o.id, name: o.name, icon: '🗺️', words: LAYER_WORDS[o.id] })),
-].map((k) => ({ ...k, words: [...k.words, ...(SEARCH_WORDS[k.id] || [])] })).map((k) => ({ ...k, terms: [...new Set([k.name, one(k.name), ...k.words].map((w) => words(w).filter((x) => !FILLER.has(x)).join(' ')))].filter(Boolean) }));
+  ...OVERLAYS.filter((o) => LAYER_WORDS[o.id] || SEARCH_WORDS[o.id]).map((o) => ({ kind: 'layer', id: o.id, name: o.name, icon: '🗺️', words: LAYER_WORDS[o.id] || [] })),
+].map((k) => ({ ...k, words: [...k.words, ...(SEARCH_WORDS[k.id] || []), ...localNames(k.name)] })).map((k) => ({ ...k, terms: [...new Set([k.name, one(k.name), ...k.words].map((w) => words(w).filter((x) => !FILLER.has(x)).join(' ')))].filter(Boolean) }));
 
 // How well a query matches a kind: 0 (not at all) to about 100.
 function score(k, qw, q) {
@@ -227,7 +233,7 @@ export function initFind(ctx) {
   let lastWant;
   let seq = 0;
 
-  input.placeholder = 'What are you looking for?';
+  input.placeholder = t('find.placeholder');
   input.setAttribute('aria-label', t('search.aria'));
 
   const say = (t, ms) => { msg.textContent = t; clearTimeout(say.t); if (ms) say.t = setTimeout(() => { msg.textContent = ''; }, ms); };
@@ -262,20 +268,30 @@ export function initFind(ctx) {
     ctx.changed?.();
     document.body.classList.add('welcome-hidden');
     const lines = (st.lines || []).filter((l) => l.length > 1);
-    for (const l of lines) L.polyline(l, { color: '#fff', weight: 9, opacity: 0.9, interactive: false }).addTo(found);
-    for (const l of lines) {
-      L.polyline(l, { color: '#ea580c', weight: 5, opacity: 0.95 })
-        .bindTooltip(esc(st.name) + (st.area ? ` · ${esc(st.area)}` : ''), { sticky: true }).addTo(found);
-    }
+    // The street is drawn once the map has flown to it, then traces itself (js/reveal.js).
+    const my = seq;
+    const drawStreet = () => {
+      if (my !== seq) return;
+      const drawn = lines.map((l) => L.polyline(l, { color: '#fff', weight: 9, opacity: 0.9, interactive: false }).addTo(found));
+      for (const l of lines) {
+        drawn.push(L.polyline(l, { color: '#ea580c', weight: 5, opacity: 0.95 })
+          .bindTooltip(esc(st.name) + (st.area ? ` · ${esc(st.area)}` : ''), { sticky: true }).addTo(found));
+      }
+      trace(drawn);
+    };
     ctx.drill(st.lat, st.lon, { pan: !lines.length });
-    if (askFor) return askDone();
+    if (askFor) { drawStreet(); return askDone(); }
     if (lines.length) {
       const phone = matchMedia('(max-width: 760px)').matches;
       const top = $('#top').getBoundingClientRect().bottom + 30;
       const core = $('#core');
       const right = core && !phone ? core.offsetWidth + 40 : 50;
       const bottom = core && phone ? core.offsetHeight + 30 : 50;
-      setTimeout(() => map.flyToBounds(lines.flat(), { paddingTopLeft: [50, top], paddingBottomRight: [right, bottom], maxZoom: 18, duration: 0.8 }), 50);
+      setTimeout(() => {
+        if (my !== seq) return;
+        map.flyToBounds(lines.flat(), { paddingTopLeft: [50, top], paddingBottomRight: [right, bottom], maxZoom: 18, duration: 0.8 });
+        afterMove(map, drawStreet);
+      }, 50);
     }
   }
 
@@ -286,21 +302,21 @@ export function initFind(ctx) {
   let denied = false;
   async function origin(want) {
     const spot = ctx.getPoint();
-    const centre = () => { const c = map.getCenter(); return { lat: c.lat, lon: c.lng, label: 'the middle of the map', key: 'centre' }; };
+    const centre = () => { const c = map.getCenter(); return { lat: c.lat, lon: c.lng, label: t('find.from.centre'), key: 'centre' }; };
     if (want === 'centre') return centre();
-    if (want === 'spot' && spot) return { ...spot, label: 'the spot you picked', key: 'spot' };
+    if (want === 'spot' && spot) return { ...spot, label: t('find.from.spot'), key: 'spot' };
     let note = '';
     if (want === 'me' || !denied) {
-      say('📍 Asking your browser where you are…');
+      say(t('find.locating'));
       const p = await locate();
-      if (p.pos && inCity(p.pos)) return { ...p.pos, label: 'you', key: 'me' };
+      if (p.pos && inCity(p.pos)) return { ...p.pos, label: t('find.from.me'), key: 'me' };
       if (p.pos) note = t('find.where_outside', { city: CITY.name });
       else if (p.denied) { denied = true; note = t('find.where_denied'); }
       else note = t('find.where_unknown');
     } else {
       note = t('find.where_denied_short');
     }
-    if (spot) return { ...spot, label: 'the spot you picked', key: 'spot', note };
+    if (spot) return { ...spot, label: t('find.from.spot'), key: 'spot', note };
     return { ...centre(), note, ask: true };
   }
 
@@ -391,25 +407,25 @@ export function initFind(ctx) {
       ctx.showLayer(k.id);
       close();
       found.clearLayers();
-      say(k.id === 'satellite' ? '🛰️ Fetching the newest Sentinel-2 image of this area…' : `🗺️ Turned on “${tn(k.name)}”. Click the map to read it for a spot.`, 5000);
+      say(k.id === 'satellite' ? t('find.satellite') : t('find.layer_on', { name: tn(k.name) }), 5000);
       return;
     }
     close();
     document.body.classList.add('welcome-hidden'); // the visitor has found their way in
-    say(`${k.icon} looking for ${tn(k.name).toLowerCase()}…`);
+    say(`${k.icon} ${t('find.looking', { name: tn(k.name).toLowerCase() })}`);
     const from = await origin(want);
     if (my !== seq) return;
     if (from.ask) return askWhere(k, from.note);
-    say(`${k.icon} looking for ${tn(k.name).toLowerCase()}…`);
+    say(`${k.icon} ${t('find.looking', { name: tn(k.name).toLowerCase() })}`);
     let pts;
     try { pts = await pointsOf(k, from); } catch { pts = null; }
     if (my !== seq) return;
     if (!pts) {
       say('');
       open(`<div class="find-head"><span class="find-emo" style="--c:${k.color || '#ea580c'}">${k.icon}</span>
-        <div><b>OpenStreetMap is busy</b><small>We couldn’t get ${esc(tn(k.name).toLowerCase())} just now.</small></div>
-        <button type="button" class="x find-x" aria-label="Close">×</button></div>
-        <div class="find-foot"><button type="button" class="find-me" data-retry="1">↻ Try again</button><span>Data: OpenStreetMap</span></div>`);
+        <div><b>${esc(t('find.busy'))}</b><small>${esc(t('find.busy_text', { name: tn(k.name).toLowerCase() }))}</small></div>
+        <button type="button" class="x find-x" aria-label="${esc(t('sky.close'))}">×</button></div>
+        <div class="find-foot"><button type="button" class="find-me" data-retry="1">↻ ${esc(t('ab.retry'))}</button><span>${esc(t('find.data'))}</span></div>`);
       box.dataset.mode = 'results';
       return;
     }
@@ -423,10 +439,10 @@ export function initFind(ctx) {
 
   const ENGINE = { bike: 'fossgis_osrm_bike', car: 'fossgis_osrm_car' };
   const dirUrl = (from, p) => `https://www.openstreetmap.org/directions?engine=${ENGINE[ctx.travelMode?.()] || 'fossgis_osrm_foot'}&route=${from.lat.toFixed(5)},${from.lon.toFixed(5)};${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
-  const popup = (k, p, from) => `<b>${esc(p.name || one(tn(k.name)))}</b><br><small>${esc(ctx.walkLabel(p.d))} from ${esc(from.label)}${accessNote(p)}</small>` +
+  const popup = (k, p, from) => `<b>${esc(p.name || one(tn(k.name)))}</b><br><small>${esc(t('find.dist_from', { d: ctx.walkLabel(p.d), from: from.label }))}${accessNote(p)}</small>` +
     Object.entries(p.tags || {}).slice(0, k.kind === 'place' && PLACES.find((x) => x.id === k.id)?.points ? 3 : 4).map(([t, v]) => `<br><small>${esc(t.replace(/_/g, ' '))}: ${esc(v)}</small>`).join('') +
     [p.link, PLACES.find((x) => x.id === k.id)?.link].filter(Boolean).map((l) => `<br><small><a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.text)} ↗</a></small>`).join('') +
-    `<br><small><a href="${esc(dirUrl(from, p))}" target="_blank" rel="noopener">Directions ↗</a>` +
+    `<br><small><a href="${esc(dirUrl(from, p))}" target="_blank" rel="noopener">${esc(t('find.directions'))} ↗</a>` +
     (p.osm ? ` · <a href="https://www.openstreetmap.org/${esc(p.osm)}" target="_blank" rel="noopener">OpenStreetMap ↗</a>` : '') + '</small>';
 
   const TOP = 5;
@@ -434,9 +450,9 @@ export function initFind(ctx) {
     found.clearLayers();
     // Mark where distances are measured from (the drilled spot already has its own pin).
     if (from.key === 'me') {
-      L.circleMarker([from.lat, from.lon], { radius: 7, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).bindTooltip('You').addTo(found);
+      L.circleMarker([from.lat, from.lon], { radius: 7, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).bindTooltip(t('find.you')).addTo(found);
     } else if (from.key === 'centre') {
-      L.circleMarker([from.lat, from.lon], { radius: 6, color: '#ea580c', weight: 3, fillColor: '#fff', fillOpacity: 1 }).bindTooltip('Measured from here').addTo(found);
+      L.circleMarker([from.lat, from.lon], { radius: 6, color: '#ea580c', weight: 3, fillColor: '#fff', fillOpacity: 1 }).bindTooltip(t('find.measured')).addTo(found);
     }
     // Kinds that are not a map layer of their own get all their markers here.
     if (near.own) {
@@ -468,17 +484,17 @@ export function initFind(ctx) {
         <span><b>${esc(p.name || one(tn(k.name)))}</b><small>${esc(ctx.walkLabel(p.d))}${accessNote(p)}</small></span></button></li>`).join('');
     const spot = ctx.getPoint();
     const btns = [
-      from.key !== 'me' && '<button type="button" class="find-me" data-from="me">📍 Near me</button>',
-      spot && from.key !== 'spot' && '<button type="button" class="find-me" data-from="spot">⛏️ Near the spot you picked</button>',
-      from.key !== 'centre' && '<button type="button" class="find-me" data-from="centre">Near the map centre</button>',
+      from.key !== 'me' && `<button type="button" class="find-me" data-from="me">📍 ${esc(t('find.near.me'))}</button>`,
+      spot && from.key !== 'spot' && `<button type="button" class="find-me" data-from="spot">⛏️ ${esc(t('find.near.spot'))}</button>`,
+      from.key !== 'centre' && `<button type="button" class="find-me" data-from="centre">${esc(t('find.near.centre'))}</button>`,
     ].filter(Boolean).join('');
     open(`<div class="find-head"><span class="find-emo" style="--c:${k.color || '#ea580c'}">${k.icon}</span>
-        <div><b>${near.length ? `Nearest ${esc(tn(k.name).toLowerCase())}` : `No ${esc(tn(k.name).toLowerCase())} found`}</b>
-        <small>from ${esc(from.label)}${near.length > TOP ? ` · ${near.length} found, all on the map` : ''}</small></div>
-        <button type="button" class="x find-x" aria-label="Close results">×</button></div>
+        <div><b>${esc(t(near.length ? 'find.nearest' : 'find.none_found', { name: tn(k.name).toLowerCase() }))}</b>
+        <small>${esc(t('find.from', { from: from.label }))}${near.length > TOP ? ` · ${esc(t('find.found_all', { n: near.length }))}` : ''}</small></div>
+        <button type="button" class="x find-x" aria-label="${esc(t('find.close_results'))}">×</button></div>
       ${from.note ? `<p class="find-note">${esc(from.note)}</p>` : ''}
-      ${rows ? `<ol class="find-list">${rows}</ol>` : '<p class="muted find-none">OpenStreetMap has none mapped within 5 km.</p>'}
-      <div class="find-foot">${btns}<span>Data: OpenStreetMap</span></div>`);
+      ${rows ? `<ol class="find-list">${rows}</ol>` : `<p class="muted find-none">${esc(t('find.none_5km'))}</p>`}
+      <div class="find-foot">${btns}<span>${esc(t('find.data'))}</span></div>`);
     box._near = near;
     box.dataset.mode = 'results';
   }
@@ -542,7 +558,7 @@ export function initFind(ctx) {
     box.dataset.mode = 'suggest';
     box._streets = ss;
     const kRows = ks.map((k) => `<li><button type="button" role="option" data-kind="${esc(k.kind)}:${esc(k.id)}">
-        <span class="find-emo" style="--c:${k.color || '#ea580c'}">${k.icon}</span><span>${k.kind === 'layer' ? `Show the ${esc(k.name)} layer` : `Nearest ${esc(tn(k.name).toLowerCase())}`}</span></button></li>`);
+        <span class="find-emo" style="--c:${k.color || '#ea580c'}">${k.icon}</span><span>${esc(t(k.kind === 'layer' ? 'find.show_layer' : 'find.nearest', { name: k.kind === 'layer' ? tn(k.name) : tn(k.name).toLowerCase() }))}</span></button></li>`);
     const sRows = ss.map((st, i) => `<li><button type="button" role="option" data-street="${i}">
         <span class="find-emo" style="--c:${STREET.color}">${STREET.icon}</span><span>${esc(st.name)}<small>${esc(st.area ? t('search.street_in', { area: st.area }) : t('search.street'))}</small></span></button></li>`);
     // "bus to <address>": the way there comes first (js/get-there.js).
@@ -613,7 +629,7 @@ export function initFind(ctx) {
       say(`🗺️ ${t('find.where_map_hint')}`, 8000);
       return;
     }
-    if (b.dataset.kind) { box.dataset.mode = ''; input.value = kindOf(b.dataset.kind).words[0] || kindOf(b.dataset.kind).name; return findKind(kindOf(b.dataset.kind)); }
+    if (b.dataset.kind) { box.dataset.mode = ''; const k = kindOf(b.dataset.kind); input.value = lang === 'en' ? k.words[0] || k.name : one(tn(k.name)); return findKind(k); }
     if (b.dataset.address) { box.dataset.mode = ''; return findAddress(input.value.trim()); }
     if (b.dataset.trip) { box.dataset.mode = ''; const trip = parseTripQuery(input.value.trim()); if (trip) goThere(trip); return; }
     if (b.dataset.street) {

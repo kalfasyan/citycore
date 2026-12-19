@@ -13,6 +13,8 @@
 import * as city from './city.js';
 
 export const CITY = city.CITY;
+/** The city's id and its former ids (CITY.formerIds); cityFilter() filters the shared database on them. */
+export const { CITY_IDS, cityFilter } = city;
 
 const GLOBAL_SOURCES = {
   osm: {
@@ -124,7 +126,10 @@ const GLOBAL_PLACES = [
   { id: 'car_sharing', name: 'Shared cars', icon: '🚙', color: '#0369a1', tag: 'amenity=car_sharing',
     note: 'A car-sharing spot: members book a car in the app or on the website of the operator named here.' },
   { id: 'bus_stop', name: 'Bus stops', icon: '🚌', color: '#ca8a04', tag: 'highway=bus_stop', type: 'node' },
-  { id: 'station', name: 'Train stations', icon: '🚆', color: '#1d4ed8', tag: 'railway=station' },
+  // OpenStreetMap tags metro (and premetro, light rail) stations railway=station too, with station=subway
+  // or station=light_rail: those are their own kind, so a metro stop never shows as a train station.
+  { id: 'station', name: 'Train stations', icon: '🚆', color: '#1d4ed8', tag: 'railway=station;station!=subway;station!=light_rail' },
+  { id: 'metro', name: 'Metro stations', icon: '🚇', color: '#7c3aed', tag: ['railway=station;station=subway', 'railway=station;station=light_rail'] },
   { id: 'library', name: 'Libraries', icon: '📚', color: '#9333ea', tag: 'amenity=library' },
   { id: 'book_exchange', name: 'Free book and give-away boxes', icon: '📦', color: '#a16207', tag: ['amenity=public_bookcase', 'amenity=give_box'] },
   { id: 'second_hand', name: 'Second-hand shops and repair cafés', icon: '🔁', color: '#7c3aed', tag: ['shop=second_hand', 'shop=charity', 'repair_cafe=yes'] },
@@ -151,6 +156,8 @@ function withCityPlaces(list, extras = {}) {
   return out;
 }
 export const PLACES = withCityPlaces(GLOBAL_PLACES, city.PLACE_EXTRAS);
+/** The place kinds a given city shows, from its PLACE_EXTRAS (lib/validate-city.js checks any city, not only this one). */
+export const placesFor = (extras) => withCityPlaces(GLOBAL_PLACES, extras);
 /** Ids of the global overlays, which a city must not reuse. */
 export const GLOBAL_OVERLAY_IDS = [...GLOBAL_OVERLAYS, VEHICLES].map((o) => o.id);
 /** The shared overlays a given city shows (the land cover layer only where the city has its own copy). */

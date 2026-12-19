@@ -20,7 +20,7 @@
 // its line stays the same. Times come from lib/route-time.js, at the visitor's pace per activity.
 //
 // The route panel (js/route-sheet.js) shows one route; the dialogs are in js/route-dialogs.js.
-import { CITY, ROUTING } from './config.js';
+import { CITY, CITY_IDS, ROUTING } from './config.js';
 import { politeFetch } from './net.js';
 import { t } from './i18n.js';
 import { parseTracks, toGpx, toGeoJson, fileNameFor, TrackError, simplify } from '../lib/tracks.js';
@@ -81,7 +81,29 @@ async function tx(mode, fn) {
     x.onerror = () => rej(x.error);
   });
 }
+// Routes saved under a former id of the city (CITY.formerIds) move into this city's store once, and
+// the old store is emptied so a route deleted here does not come back. (localStorage: js/city.js.)
+let adopted = null;
+function adoptFormer() {
+  adopted ||= (async () => {
+    const d = await db();
+    const old = d ? CITY_IDS.slice(1).map((id) => `myroutes.${id}`).filter((n) => d.objectStoreNames.contains(n)) : [];
+    for (const name of old) {
+      await new Promise((res) => {
+        const x = d.transaction([name, STORE], 'readwrite');
+        const from = x.objectStore(name);
+        const to = x.objectStore(STORE);
+        const all = from.getAll();
+        all.onsuccess = () => { for (const r of all.result) to.add(r).onerror = (e) => { e.preventDefault(); e.stopPropagation(); }; from.clear(); };
+        x.oncomplete = res;
+        x.onerror = x.onabort = res;
+      });
+    }
+  })().catch(() => { /* old routes stay where they were */ });
+  return adopted;
+}
 async function listAll() {
+  if (CITY_IDS.length > 1) await adoptFormer();
   try { const r = await tx('readonly', (s) => s.getAll()); if (r) return r; } catch { /* fall back */ }
   return lsRead();
 }

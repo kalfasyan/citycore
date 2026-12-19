@@ -15,7 +15,7 @@ No dependencies. Node 20 or newer, or any modern browser.
 ## Quick start
 
 ```sh
-git clone https://github.com/kalfasyan/citycore && cd citycore
+git clone https://github.com/kalfasyan/citycore && cd citycore   # already have a copy? cd into it and git pull instead
 node cli/citycore.js query --lat 50.8798 --lon 4.7005 --radius 800
 node cli/citycore.js query --x 173347 --y 174434 --datasets water,underground   # Lambert 72
 node cli/citycore.js query --address "Naamsestraat 22, Leuven" --travel walk:10 --places playground,bus_stop
@@ -75,6 +75,7 @@ Options for `query(where, options)`:
 | `datasets` | all marked *default* below | Ids or group names (`sky`, `surface`, `place`, `outdoors`, `rules`, `water`, `underground`, `home`, `nearby`), `'all'` or `'default'`. |
 | `places` | all kinds | Only these place kinds, e.g. `['playground', 'bus_stop']`. `citycore places` lists them. |
 | `limit` | 10 | At most this many items per place or route kind. `count` always covers all of them. |
+| `saved` | `false` | `true` answers `places` from the saved weekly OpenStreetMap copy (`data/osm/<id>/`) when it covers the whole circle: instant, with the copy's date in `as_of`. Near the city's edge OpenStreetMap is asked first; if it does not answer in 15 seconds the copy is used, and `partial` says what is missing. |
 | `travel` | none | `{ mode, minutes }` with mode `walk`, `slow`, `wheel`, `bike` or `car`. Adds the reachable area (`reach`) and a `reachable` flag on every place. |
 
 ## Output
@@ -123,6 +124,11 @@ Options for `query(where, options)`:
 | `gwlevel` | water | Groundwater wells within 400 m vs normal for the season | DOV | yes |
 | `gwvuln` | water | Groundwater vulnerability | DOV | yes |
 | `soil` | underground | Soil map (texture, drainage) | DOV | yes |
+| `shrinkswell` | underground | How much the soil can shrink and swell (class 1 to 5) | DOV, Departement Omgeving | yes |
+| `raininfil` | water | Where rain soaks into the ground (Doorgrondkaart: type and score) | DOV, Departement Omgeving | yes |
+| `ghg` | water | Average highest groundwater level, m below ground (model) | DOV, VMM | yes |
+| `glg` | water | Average lowest groundwater level, m below ground (model) | DOV, VMM | yes |
+| `heatcond` | underground | Ground heat conductivity down to 100 m, W/m·K | DOV | yes |
 | `forests` | outdoors | Public forests and nature reserves | ANB | yes |
 | `playzones` | outdoors | Free-roam and play zones in woods | ANB | yes |
 | `zoning` | rules | Zoning: the 1970s regional plan (Gewestplan). Replaced in many places by newer plans: check `plans` too | Departement Omgeving | yes |

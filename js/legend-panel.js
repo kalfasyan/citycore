@@ -73,7 +73,7 @@ export function initLegendPanel({ map, state, satLegend, removeItem, focusPoint,
           // Kinds the city keeps itself name their publisher instead of OpenStreetMap.
           const own = [...new Set(placeOn.filter((p) => p.source).map((p) => SOURCES[p.source]?.publisher).filter(Boolean))];
           const from = placeOn.every((p) => p.source) ? own.join(', ') : ['OpenStreetMap', ...own].join(', ');
-          sec('places', 'Everyday places', `<p class="lg-lead">Pins from ${esc(from)}. Click a pin for its name and details.</p>${keyList(placeOn.map((p) => ({ kind: 'icon', icon: p.icon, c: p.color, label: tn(p.name) })))}${unverifiedKey(placeOn)}`, placeOn.some((p) => !p.source) ? osmSub(['places']) : '');
+          sec('places', t('suggest.group.places'), `<p class="lg-lead">${esc(t('key.places_lead', { from }))}</p>${keyList(placeOn.map((p) => ({ kind: 'icon', icon: p.icon, c: p.color, label: tn(p.name) })))}${unverifiedKey(placeOn)}`, placeOn.some((p) => !p.source) ? osmSub(['places']) : '');
         }
         continue;
       }
@@ -84,7 +84,7 @@ export function initLegendPanel({ map, state, satLegend, removeItem, focusPoint,
       }
       if (id === 'routes') {
         const osmOn = routeOn.some((r) => r.id !== MY_LAYER);
-        if (routeOn.length) sec('routes', 'Routes and trails', `<p class="lg-lead">${esc(t(osmOn ? 'routes.legend' : 'my.legend'))}</p><ul class="lg-items">${routeOn.map((r) => `<li><i class="sw sw-line${r.network ? ' sw-dash' : ''}" style="--c:${r.color}" aria-hidden="true"></i><span>${esc(tn(r.name))}</span></li>`).join('')}</ul>`, osmOn ? osmSub(['routes']) : '');
+        if (routeOn.length) sec('routes', t('key.routes'), `<p class="lg-lead">${esc(t(osmOn ? 'routes.legend' : 'my.legend'))}</p><ul class="lg-items">${routeOn.map((r) => `<li><i class="sw sw-line${r.network ? ' sw-dash' : ''}" style="--c:${r.color}" aria-hidden="true"></i><span>${esc(tn(r.name))}</span></li>`).join('')}</ul>`, osmOn ? osmSub(['routes']) : '');
         continue;
       }
       if (id === 'score') {
@@ -105,7 +105,7 @@ export function initLegendPanel({ map, state, satLegend, removeItem, focusPoint,
       sec(id, tn(cfg.name), zoomNote(cfg) + legendBody(id, cfg) + (cfg.kind === 'sentinel' ? satLegend() : '') + (cfg.query ? '<p class="lg-tip">Click any spot on the map for the exact value there.</p>' : ''), SOURCES[cfg.source]?.publisher || '');
     }
     const layerCount = sections.length;
-    if (layerCount || state.point) sec('symbols', 'Other marks on the map', keyList(mapSymbols(state.point && { title: reachTitle(), area: hasReachArea(), palette: reachPalette?.() })));
+    if (layerCount || state.point) sec('symbols', t('key.other'), keyList(mapSymbols(state.point && { title: reachTitle(), area: hasReachArea(), palette: reachPalette?.() })));
     const items = activeItems();
     $('#legends-body').innerHTML = onMapHtml(items) + sections.join('');
     $('#legends-count').textContent = items.length ? String(items.length) : '';

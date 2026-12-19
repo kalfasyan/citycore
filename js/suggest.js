@@ -12,7 +12,7 @@
 // place it is about (`target`) and what the map showed (`was`), so the reviewer sees what changed.
 // Approved edits show in the place's popup (the `visitor_edits` view, withEdit below) until the keeper
 // fixes the place at its source (OpenStreetMap, or the visitor's place) and ticks it off.
-import { CITY, PLACES, BUSINESSES, BUSINESS_SECTIONS } from './config.js';
+import { CITY, cityFilter, PLACES, BUSINESSES, BUSINESS_SECTIONS } from './config.js';
 import { bizName, sectionName } from './biz-names.js';
 import { politeFetch } from './net.js';
 import { FOUND_KINDS, nearbyFound, foundNote, foundId, sameName, withoutFoundNote } from './found-core.js';
@@ -228,7 +228,7 @@ const EDIT_COLS = 'id,target,name,category,category_label,opening_hours,website,
 export const editsReady = () => (editsLoad ||= (async () => {
   if (!SB) return;
   try {
-    const q = (cols) => sb(`visitor_edits?select=${cols}&city=eq.${encodeURIComponent(CITY.id)}&order=reviewed_at.asc&limit=5000`);
+    const q = (cols) => sb(`visitor_edits?select=${cols}&city=${cityFilter()}&order=reviewed_at.asc&limit=5000`);
     // lat, lon let an edit find its Overture place after Overture renamed its id; older views lack them.
     let r = await q(`${EDIT_COLS},lat,lon`);
     if (!r.ok) r = await q(EDIT_COLS);
@@ -273,7 +273,7 @@ export function suggestLayerHtml() {
 }
 
 async function loadRows() {
-  const r = await sb(`visitor_places?select=id,name,category,category_label,details,opening_hours,website,lat,lon,reviewed_at&city=eq.${encodeURIComponent(CITY.id)}&order=reviewed_at.desc.nullslast&limit=5000`);
+  const r = await sb(`visitor_places?select=id,name,category,category_label,details,opening_hours,website,lat,lon,reviewed_at&city=${cityFilter()}&order=reviewed_at.desc.nullslast&limit=5000`);
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }

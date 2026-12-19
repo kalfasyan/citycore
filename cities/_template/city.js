@@ -11,6 +11,12 @@
 export const CITY = {
   id: 'utrecht', // ✏️ lowercase, no spaces: used for browser storage keys
   name: 'Utrecht', // ✏️ as people write it
+  // Optional: other names people type for the city, in lowercase id form (letters, digits, dashes).
+  // Each opens this city (?city=<name>) and gets its own address, <site>/<name>/ (npm run brand).
+  // aliases: ['utrecht-nl'],
+  // Only after renaming the id: the old ids, so browser storage and reports kept under them carry over
+  // (keep each in aliases too, so old links still work).
+  // formerIds: ['utrecht-old'],
   country: 'NL', // ✏️ ISO 3166-1 alpha-2
   region: 'the Netherlands', // ✏️ where the regional layers below apply, for messages
   center: [52.0907, 5.1214], zoom: 13, // ✏️ start view: [lat, lon] and Leaflet zoom
@@ -28,6 +34,7 @@ export const CITY = {
   // ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'nl', viewbox: [5.0, 52.14, 5.2, 52.03] }, // ✏️ west, north, east, south
   languages: ['en', 'nl'], // ✏️ interface languages; each needs locales/<code>.json
+  // stopWords: { hu: { search: 'a az egy hol van', name: 'a az es kft zrt' } }, // only for a language js/stopwords.js lacks
   tryHere: [ // ✏️ 3 to 5 well-known spots for the welcome card
     { name: '⛪ Dom Tower', lat: 52.09075, lon: 5.12133 },
     { name: '🚆 Utrecht Centraal', lat: 52.08897, lon: 5.11023 },

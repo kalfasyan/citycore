@@ -2,11 +2,13 @@
 // cities/_template/city.js. Fill in the rest step by step with AGENTS.md; check with `npm run check-city -- antwerp`.
 
 import { loadTreatmentAreas, plantName, readingHtml, PLANT_SVG } from '../../lib/treatment-areas.js';
+import { buildingAgeAreas, buildingAgeLegend } from '../../lib/building-age.js';
 
 // ---------- 1. Who and where (required) ----------
 export const CITY = {
   id: 'antwerp',
   name: 'Antwerp',
+  aliases: ['antwerpen', 'anvers'],
   country: 'BE',
   region: 'Flanders', // where the regional layers apply, for messages (e.g. the region or country)
   // Centre: the admin_centre node of the boundary relation (node 1765433658). The box holds the whole
@@ -36,12 +38,19 @@ export const CITY = {
   ],
   surprise: '🎲 Somewhere in Antwerp…', // optional local joke for "Surprise me"
   // The layers the welcome card offers to switch on: ones that show something at the city's zoom.
-  welcomeLayers: ['noise', 'heritage', 'soil', 'airindex'],
+  welcomeLayers: ['noise', 'heritage', 'soil', 'buildingage', 'airindex'],
 };
 
 // ---------- 2. Local and regional publishers (optional) ----------
 // Flanders-wide and Belgium-wide publishers, ported from cities/leuven/city.js (same endpoints and layers).
 export const SOURCES = {
+  fin_cadastre: {
+    title: 'Characteristics of the cadastral parcels: condition of the building', publisher: 'FPS Finance (land register) and Statbel',
+    licence: 'CC BY 4.0 (FPS Finance); Statbel open data licence (sector outlines)',
+    url: 'https://publish.geo.be/geonetwork/srv/api/records/857b351e-51ca-11eb-a86d-3448ed25ad7c',
+    via: 'Saved once a year in data/building-age/ by scripts/fetch-building-age.mjs',
+    note: 'How many homes in each neighbourhood (statistical sector) were built in each period, from the land register; sector outlines from Statbel. The year of a single building is not public.',
+  },
   dv: {
     title: 'Digital Flanders map services (Digitaal Vlaanderen)', publisher: 'Digital Flanders agency (Flemish government)',
     licence: 'Free reuse with attribution (Modellicentie Gratis Hergebruik)',
@@ -79,7 +88,7 @@ export const SOURCES = {
   dov: {
     title: 'Flemish subsurface database (DOV)', publisher: 'Flemish government (DOV partners)',
     licence: 'Free reuse with attribution', url: 'https://www.dov.vlaanderen.be/',
-    via: 'WMS (live)', note: 'Soil map, groundwater level indicator, groundwater vulnerability.',
+    via: 'WMS (live)', note: 'Soil map, groundwater level indicator, groundwater vulnerability, shrink-swell sensitivity, rain infiltration (Doorgrondkaart), average highest and lowest groundwater levels (GxG, by VMM) and ground heat conductivity.',
   },
   vmm_sewer: {
     title: 'Sewer inventory Flanders (Rioolinventaris Vlaanderen)', publisher: 'Flanders Environment Agency (VMM)',
@@ -102,6 +111,12 @@ export const SOURCES = {
     title: 'iRail train times', publisher: 'iRail (open-source API on NMBS/SNCB open data)', licence: 'NMBS/SNCB open data, via iRail',
     url: 'https://docs.irail.be/', via: 'Liveboard API (live, keyless, max 3 requests a second)',
     note: 'Departures of Belgian trains with live delays and platforms. Used when Transitous does not answer.',
+  },
+  overture_buildings: {
+    title: 'Overture Maps buildings', publisher: 'Overture Maps Foundation (contains OpenStreetMap data)',
+    licence: 'ODbL 1.0', url: 'https://docs.overturemaps.org/attribution/',
+    via: 'Saved monthly in data/buildings/antwerp/ by scripts/fetch-buildings.py',
+    note: 'Footprints of every building, with the height or the number of floors where Overture or OpenStreetMap has one. Where neither is known the map says so.',
   },
   // City of Antwerp's own open geodata (cities/antwerp/DATA.md, "City of Antwerp layers").
   antwerpen: {
@@ -167,6 +182,42 @@ export const ROUTE_HEIGHTS = {
 // (checked there on 2026-11-28). Keys that list only the classes occurring in Leuven (soil, zoning)
 // or colours sampled at Leuven's heights (terrain) are left out or shortened: see DATA.md.
 const KEYS = {
+  // DOV layers added 2026-12-17 (see DATA.md). Colours from the service's own GetLegendGraphic.
+  shrinkswell: {
+    lead: 'How much the ground in the top 5 m can shrink when it dries out and swell when it gets wet again. This movement can crack walls and foundations.',
+    items: [
+      { c: '#D7191C', label: 'Very high', nl: 'Zeer hoog' },
+      { c: '#FDAE42', label: 'High', nl: 'Hoog' },
+      { c: '#FFFF63', label: 'Moderate', nl: 'Matig' },
+      { c: '#7CC127', label: 'Low', nl: 'Laag' },
+      { c: '#12682C', label: 'Very low', nl: 'Zeer laag' },
+    ],
+    note: 'A first indication from a geological model, not a survey of one plot: before building, a soil test on the plot is still needed. Tree roots and a dry summer make shrinking worse. The publisher draws this map only when zoomed out, so up close it looks blurry.',
+  },
+  raininfil: {
+    lead: 'Where rain can soak into the ground and be stored, and where it stays at the surface, based on the height of the land, the soil and the layers below.',
+    items: [
+      { c: '#FFBD00', label: 'Orange: higher ground, rain soaks in easily into a thick water-bearing layer', nl: 'Oranje gronden' },
+      { c: '#F0F0F0', label: 'White: slopes, rain soaks in moderately', nl: 'Witte gronden' },
+      { c: '#4D7FB8', label: 'Blue: lower ground, rain soaks in with difficulty and stays on top longer', nl: 'Blauwe gronden' },
+    ],
+    note: 'Darker blue or orange means more so. Orange ground suits infiltration (a rain garden, a soakaway); on blue ground, plan for water staying on top. A model: check on the spot. The publisher draws it only when zoomed out a little, so up close it looks blurry.',
+  },
+  ghg: {
+    lead: 'How close the groundwater usually comes to the surface in the wettest part of the year (late winter), in metres below the ground.',
+    ramp: { colors: ['#DEF5E5', '#B4E2D7', '#60BCBA', '#54A0AF', '#3D6998', '#263B55', '#0B0405'], ticks: ['0 m', '1 m', '2 m', '3 m', '5 m', '10 m', '20 m'] },
+    note: 'Light: water close below the surface, so wet cellars and soggy gardens are more likely. Dark: deep. A model from more than 5,000 wells measured from 2010 to 2024, at 10 m detail: a guide, not exact for one plot.',
+  },
+  glg: {
+    lead: 'How deep the groundwater usually sinks in the driest part of the year (late summer), in metres below the ground.',
+    ramp: { colors: ['#DEF5E5', '#B4E2D7', '#60BCBA', '#54A0AF', '#3D6998', '#263B55', '#0B0405'], ticks: ['0 m', '1 m', '2 m', '3 m', '5 m', '10 m', '20 m'] },
+    note: 'Light: water stays close below the surface even in summer. Dark: deep. A model from more than 5,000 wells measured from 2010 to 2024, at 10 m detail: a guide, not exact for one plot.',
+  },
+  heatcond: {
+    lead: 'How well the ground down to 100 m (or to the bedrock) carries heat: what matters for a heat pump with boreholes in the ground.',
+    ramp: { colors: ['#FFFFFF', '#000000'], ticks: ['1.6 W/m·K', '3.0 W/m·K'] },
+    note: 'Darker conducts heat better, so the same heat pump needs shorter boreholes. Averages over squares of 100 m by 100 m (Robeyn and Hoes, 2011).',
+  },
   bbk: {
     lead: 'What covers the ground, square metre by square metre (2021).',
     items: [
@@ -291,6 +342,9 @@ const ircelKey = (layer, lead) => ({
   imageAlt: 'The colour classes, from the publisher',
   note: 'The latest hour IRCEL-CELINE has published, usually one to two hours old. A model map, not a sensor on your street.',
 });
+// When the homes in each neighbourhood were built (layer 'buildingage'), saved by scripts/fetch-building-age.mjs.
+export const BUILDING_AGE = { file: 'data/building-age/antwerp.json' };
+
 export const OVERLAYS = [
   { id: 'airindex', group: 'sky', air: true, name: 'Air quality map (index, hourly)', kind: 'wms', source: 'irceline', url: IRCEL, layer: 'belaqi', opacity: 0.6, query: true, infoFormat: 'application/json', value: { field: 'GRAY_INDEX', digits: 0, of: 'On the Belgian index from 1 (excellent) to 10 (horrible), for the last hour.' },
     legend: ircelKey('belaqi', 'The Belgian air quality index (BelAQI) for the last hour, from 1 (excellent) to 10 (horrible).'),
@@ -313,6 +367,17 @@ export const OVERLAYS = [
   { id: 'buildings', group: 'surface', name: 'Buildings', kind: 'wms', source: 'dv', legend: KEYS.buildings,
     url: `${VL}/GRB/wms`, layer: 'GRB_GBG', opacity: 0.8, query: true, minZoom: 15, fields: ['LBLTYPE', 'OPPERVL', 'OPNDATUM'],
     explain: 'Building outlines from the official Flemish base map.' },
+  { id: 'buildingheights', group: 'surface', name: 'Buildings by height', kind: 'buildings', source: 'overture_buildings', minZoom: 15,
+    explain: 'Every building, coloured by how tall it is. Tap one for its height or number of floors; "not known" means nobody has recorded it.' },
+  { id: 'buildingage', group: 'surface', name: 'Building age (by neighbourhood)', kind: 'areas', source: 'fin_cadastre',
+    areasUrl: BUILDING_AGE.file, toAreas: buildingAgeAreas, opacity: 0.45, query: true,
+    none: 'Outside the neighbourhoods we have building ages for.',
+    legend: {
+      lead: 'When the typical (middle) home in each neighbourhood was built: houses and apartments, from the land register.',
+      items: buildingAgeLegend(),
+      note: 'Per neighbourhood, not per building: the construction year of a single building is not public in Belgium.',
+    },
+    explain: 'From the land register (FPS Finance), per neighbourhood. The year of a single building is not public.' },
   { id: 'flood', group: 'water', name: 'Flood-prone areas (rivers)', kind: 'wms', source: 'vmm', legend: KEYS.flood,
     url: `${WATERINFO}/overstromingsgevoelige_gebieden_fluviaal/MapServer/WMSServer`, layer: '0', opacity: 0.6, query: true,
     minZoom: 15, infoFormat: 'text/html', classes: FLOOD_CLASSES,
@@ -330,6 +395,28 @@ export const OVERLAYS = [
   { id: 'soil', group: 'underground', name: 'Soil map', kind: 'wms', source: 'dov', legend: KEYS.soil,
     url: DOV, layer: 'bodemkaart:bodemtypes', opacity: 0.55, query: true, fields: ['Gegeneraliseerde_legende', 'Textuurklasse', 'Drainageklasse', 'Bodemtype'],
     explain: 'The Belgian soil map: what the soil is made of (sand, loam, clay) and how wet it usually is.' },
+  // DOV layers added 2026-12-17. The first two are only drawn and answered by the publisher when zoomed
+  // out (1:5 000 and 1:10 000 or wider): radius 150 asks at about 1:10 600, maxNativeZoom 15 enlarges
+  // the last tiles drawn. All five checked in GetCapabilities and GetFeatureInfo (see DATA.md).
+  { id: 'shrinkswell', group: 'underground', name: 'Soil that shrinks and swells', kind: 'wms', source: 'dov', legend: KEYS.shrinkswell,
+    url: DOV, layer: 'plastische_gronden:krimp_zwel', opacity: 0.55, query: true, radius: 150, radiusForScale: true, maxNativeZoom: 15,
+    classes: { field: 'Categorie_gevoeligheid', values: { '-9999': 'Not mapped here', 0: 'Not classified', 1: 'Very low', 2: 'Low', 3: 'Moderate', 4: 'High', 5: 'Very high' } },
+    explain: 'How much the ground can shrink in dry spells and swell when wet again, which can crack walls. A first indication: a soil test on the plot is needed before building.' },
+  { id: 'raininfil', group: 'water', name: 'Where rain soaks into the ground', kind: 'wms', source: 'dov', legend: KEYS.raininfil,
+    url: DOV, layer: 'klimaat:klimaat_doorgrondkaart', opacity: 0.6, query: true, radius: 150, radiusForScale: true, maxNativeZoom: 16, fields: ['type', 'score'],
+    explain: 'Orange ground lets rain soak in and stores it underground; on blue ground rain stays at the surface longer. The score runs from 5 (bluest) to 30 (most orange).' },
+  { id: 'ghg', group: 'water', name: 'Groundwater depth, wettest season (GHG)', kind: 'wms', source: 'dov', legend: KEYS.ghg,
+    url: DOV, layer: 'gxg:ghg_mmv_main', opacity: 0.6, query: true,
+    value: { field: 'GHG-waarde_m-mv', unit: 'm below ground', digits: 1, of: 'Average highest groundwater level, usually reached in late winter. A model estimate: it can be off by a metre or more.' },
+    explain: 'How close the groundwater comes to the surface in a wet season. Under about 1 m, wet cellars and waterlogged gardens are more likely.' },
+  { id: 'glg', group: 'water', name: 'Groundwater depth, driest season (GLG)', kind: 'wms', source: 'dov', legend: KEYS.glg,
+    url: DOV, layer: 'gxg:glg_mmv_main', opacity: 0.6, query: true,
+    value: { field: 'GLG-waarde_m-mv', unit: 'm below ground', digits: 1, of: 'Average lowest groundwater level, usually reached in late summer. A model estimate: it can be off by a metre or more.' },
+    explain: 'How deep the groundwater sinks in a dry season: what trees, gardens and wells have to reach.' },
+  { id: 'heatcond', group: 'underground', name: 'Ground heat conductivity (for heat pumps)', kind: 'wms', source: 'dov', legend: KEYS.heatcond,
+    url: DOV, layer: 'geothermie:geothermie_lambda', opacity: 0.5, query: true,
+    value: { field: 'Lambda_W_per_mK', unit: 'W/m·K', digits: 2, of: 'Average over the top 100 m. In Flanders it runs from about 1.6 to 3.0; higher is better for a heat pump with boreholes.' },
+    explain: 'How well the ground carries heat, which sets how long the boreholes of a ground-source heat pump must be.' },
   // Sewer inventory (VMM, edition 3 July 2025). Layer names and fields from GetCapabilities and
   // GetFeatureInfo, checked 2026-12-09 (see DATA.md). The service's own legend images could not be read
   // from the test environment, so these layers have no hand-made key: the map key shows the explanation.
@@ -449,6 +536,8 @@ export const PLACE_EXTRAS = {
   add: [],
   patch: {
     defibrillator: { note: 'In an emergency call 112 first.' },
+    // Antwerp's underground stations are premetro: trams in tunnels, run by De Lijn (OpenStreetMap: station=subway, tram=yes).
+    metro: { name: 'Premetro stations', note: 'Underground tram stop (premetro), served by De Lijn trams.' },
   },
 };
 
@@ -471,11 +560,13 @@ export const TRANSIT = { providers: ['transitous', 'irail'], trains: ['irail', '
 // null hides the Home stratum. Statbel (provider in js/housing.js) works for any Belgian city, but needs
 // scripts/fetch-housing.mjs with network access: see DATA.md.
 export const HOUSING = null;
-export const BUILDING_AGE = null; // Leuven's saved land-register figures cover Leuven only
 
 // ---------- 6. Translating what the local services answer ----------
 // A small Dutch to English glossary for attribute names and values the Flemish services return (copied from Leuven).
 export const GLOSSARY = {
+  // DOV layers added 2026-12-17: rain infiltration (Doorgrondkaart) and shrink-swell
+  'blauwe gronden': 'blue: rain soaks in with difficulty', 'witte gronden': 'white: rain soaks in moderately', 'oranje gronden': 'orange: rain soaks in easily',
+  score: 'score (5 to 30)', 'categorie gevoeligheid': 'sensitivity class',
   // City of Antwerp layers: field names (lowercase, underscores as spaces) and values
   'tariefkleur en': 'parking zone', 'starttarief en': 'first hour', 'extra sna en': 'next hours', 'uurregeling en': 'paid hours',
   'maximum parkeerduur en': 'longest stay', 'dagticket en': 'day ticket', zonenaam: 'resident zone', zonenummer: 'zone number',
@@ -576,6 +667,11 @@ export const TRANSLATIONS = {
     'Groundwater vs normal for the season': 'Grondwater vergeleken met normaal voor het seizoen',
     'Groundwater vulnerability': 'Kwetsbaarheid van het grondwater',
     'Soil map': 'Bodemkaart',
+    'Soil that shrinks and swells': 'Krimp- en zwelgevoelige bodem',
+    'Where rain soaks into the ground': 'Doorgrondkaart: waar regenwater in de bodem dringt',
+    'Groundwater depth, wettest season (GHG)': 'Gemiddeld hoogste grondwaterstand (GHG)',
+    'Groundwater depth, driest season (GLG)': 'Gemiddeld laagste grondwaterstand (GLG)',
+    'Ground heat conductivity (for heat pumps)': 'Thermische geleidbaarheid van de ondergrond (voor warmtepompen)',
     'Sewer pipes': 'Rioolleidingen',
     'Sewer key points': 'Rioolpunten',
     'Sewer installations': 'Rioolinstallaties',
@@ -589,6 +685,7 @@ export const TRANSLATIONS = {
     'Home zones (woonerf, walking pace)': 'Woonerven (op staptempo)',
     'Bike streets (fietsstraat)': 'Fietsstraten',
     'Protected monuments': 'Beschermde monumenten',
+    'Buildings by height': 'Gebouwen naar hoogte',
     'Low-emission zone (LEZ)': 'Lage-emissiezone (LEZ)',
     'Street parking: fares and time limits': 'Parkeren op straat: tarieven en parkeerduur',
     'Resident parking permit zones': 'Bewonerszones (bewonerskaart)',
@@ -619,6 +716,7 @@ export const TRANSLATIONS = {
     'Shared cars': 'Deelauto\'s',
     'Bus stops': 'Bushaltes',
     'Train stations': 'Treinstations',
+    'Premetro stations': 'Premetrostations',
     'Libraries': 'Bibliotheken',
     'Free book and give-away boxes': 'Boeken- en weggeefkastjes',
     'Second-hand shops and repair cafés': 'Kringwinkels en repaircafés',
@@ -640,6 +738,9 @@ export const TRANSLATIONS = {
     'Mountain bike trails': 'Mountainbikeroutes',
     'Cycle junction network': 'Fietsknooppuntennetwerk',
     'Walking junction network': 'Wandelknooppuntennetwerk',
+    // Shared map features (places, live layers), as in Leuven
+    'Buses and trains, moving': 'Bussen en treinen, rijdend',
+    'Building age (by neighbourhood)': 'Bouwjaar (per buurt)',
   },
   fr: {
     // The city's own layers (section 3) and base maps
@@ -655,6 +756,11 @@ export const TRANSLATIONS = {
     'Groundwater vs normal for the season': 'Eaux souterraines comparées à la normale de la saison',
     'Groundwater vulnerability': 'Vulnérabilité des eaux souterraines',
     'Soil map': 'Carte des sols',
+    'Soil that shrinks and swells': 'Sols sujets au retrait-gonflement',
+    'Where rain soaks into the ground': "Où la pluie s'infiltre dans le sol",
+    'Groundwater depth, wettest season (GHG)': 'Profondeur de la nappe, saison la plus humide (GHG)',
+    'Groundwater depth, driest season (GLG)': 'Profondeur de la nappe, saison la plus sèche (GLG)',
+    'Ground heat conductivity (for heat pumps)': 'Conductivité thermique du sous-sol (pour pompes à chaleur)',
     'Sewer pipes': 'Conduites d\'égout',
     'Sewer key points': 'Points clés des égouts',
     'Sewer installations': 'Installations d\'égouttage',
@@ -668,6 +774,7 @@ export const TRANSLATIONS = {
     'Home zones (woonerf, walking pace)': 'Zones résidentielles (woonerf, au pas)',
     'Bike streets (fietsstraat)': 'Rues cyclistes (fietsstraat)',
     'Protected monuments': 'Monuments classés',
+    'Buildings by height': 'Bâtiments selon la hauteur',
     'Low-emission zone (LEZ)': 'Zone de basses émissions (LEZ)',
     'Street parking: fares and time limits': 'Stationnement en voirie : tarifs et durée',
     'Resident parking permit zones': 'Zones de carte de riverain',
@@ -698,6 +805,7 @@ export const TRANSLATIONS = {
     'Shared cars': 'Voitures partagées',
     'Bus stops': 'Arrêts de bus',
     'Train stations': 'Gares',
+    'Premetro stations': 'Stations de prémétro',
     'Libraries': 'Bibliothèques',
     'Free book and give-away boxes': 'Boîtes à livres et à dons',
     'Second-hand shops and repair cafés': 'Magasins de seconde main et repair cafés',
@@ -719,9 +827,18 @@ export const TRANSLATIONS = {
     'Mountain bike trails': 'Sentiers VTT',
     'Cycle junction network': 'Réseau de nœuds cyclables',
     'Walking junction network': 'Réseau de nœuds de promenade',
+    // Shared map features (places, live layers), as in Leuven
+    'Buses and trains, moving': 'Bus et trains, en mouvement',
+    'Building age (by neighbourhood)': 'Ancienneté des bâtiments (par quartier)',
   },
 };
 
 // ---------- 9. Local names in the search box (optional) ----------
 // Leuven's search words (gasthuisberg, ecowerf...) are Leuven-only and are not ported.
-export const SEARCH_WORDS = {};
+export const SEARCH_WORDS = {
+  hospital: ['zna', 'gza', 'stuivenberg', 'sint-augustinus', 'sint-erasmus'],
+  university: ['uantwerpen', 'universiteit antwerpen', 'karel de grote', 'kdg', 'ap hogeschool'],
+  museum: ['mas', 'm hka', 'kmska', 'rubenshuis', 'plantin-moretus', 'middelheimmuseum'],
+  tourist_info: ['visit antwerpen'],
+  recycling_park: ['recyclagepark', 'containerpark'],
+};

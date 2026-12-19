@@ -56,3 +56,15 @@ test('times from the form: past midnight, all day, mistakes', () => {
   assert.deepEqual(spansFromTimes([[540, 780], [720, 900]]), { error: 'overlap' });
   assert.deepEqual(spansFromTimes([[540, NaN]]), { error: 'time' });
 });
+
+test('hours are read on the city\'s clock, wherever the visitor is', () => {
+  // 2026-12-15 09:30 UTC is 10:30 in Brussels and 11:30 in Thessaloniki (a Tuesday).
+  const now = new Date(Date.UTC(2026, 11, 15, 9, 30));
+  const oh = 'Mo-Fr 11:00-18:00';
+  assert.equal(openNow(oh, now, 'Europe/Brussels'), false);
+  assert.equal(openNow(oh, now, 'Europe/Athens'), true);
+  // Late on Sunday in New York is already Monday in Europe.
+  const sunNight = new Date(Date.UTC(2026, 11, 14, 2, 0)); // Mon 03:00 Athens, Sun 21:00 New York
+  assert.equal(openNow('Su 20:00-22:00', sunNight, 'America/New_York'), true);
+  assert.equal(openNow('Su 20:00-22:00', sunNight, 'Europe/Athens'), false);
+});

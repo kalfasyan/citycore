@@ -24,7 +24,7 @@ Free, in English, Dutch and French, no account, no tracking. [Tell us what's mis
 
 <sub><b>Or the one-minute trailer, with sound</b></sub><br>
 <a href="https://citycore.dev/trailer.html"><img src="docs/media/citycore-trailer-poster.jpg" alt="Play the one-minute trailer with voice-over" width="560"></a><br>
-<sub><a href="https://citycore.dev/trailer.html">▶ Play in your browser</a> · <a href="https://raw.githubusercontent.com/kalfasyan/citycore/main/docs/media/citycore-trailer.mp4">⬇ Download (MP4, 5 MB)</a></sub>
+<sub><a href="https://citycore.dev/trailer.html">▶ Play in your browser</a> · <a href="https://raw.githubusercontent.com/kalfasyan/citycore/main/docs/media/citycore-trailer.mp4">⬇ Download (MP4, 8 MB)</a></sub>
 
 </div>
 
@@ -37,6 +37,7 @@ Free, in English, Dutch and French, no account, no tracking. [Tell us what's mis
 | 🚶 **Within reach** | Nearest of 28 kinds of everyday place, on foot, by wheelchair, bike or car, following real streets | OpenStreetMap, Valhalla |
 | 🎯 **cityScore** | A score from 0 to 100 for any spot: how close the everyday places you need are, weighted by what matters to you (schools only if you have kids, a dog park only if you have a dog). A map of every 50 m square, and a Share button. [How it's worked out](docs/SCORING.md) | OpenStreetMap |
 | 🧭 **My routes** | Pick A and B and compare suggested routes (fastest, flattest, quietest), or plan walks, hikes and bike rides yourself on real streets and trails: the time at your pace, the climb with a height chart, start, finish and kilometre marks, your own notes, GPX out. Kept in your browser only. [Guide](docs/ROUTES.md) · [Try it](https://citycore.dev/?plan) | OpenStreetMap, Valhalla |
+| 💬 **Ask the map** | Ask in your own words about an address or the whole city ("what is the soil at …?", "show me the noise"): an AI answers from the map's data, with sources, and the map follows. Bring your own model: Mistral with your key, or one on your computer (Ollama, LM Studio, llama.cpp). Agents such as Mistral Vibe get the same tools over MCP. [Guide](docs/CHAT.md) | Your own model |
 | 🔎 **Plain-words search** | "somewhere to pee", "dog park", "apotheek": the five nearest, numbered on the map. Street names are suggested as you type; an address with a house number goes straight there | OpenStreetMap |
 | ☁️ **Sky** | Weather and air at a glance in the header (tap it for rain every 15 minutes for the next 4 hours, hour by hour after that, and each pollutant), a rain radar you can play back over the last 2 hours, and hourly air quality maps where the region publishes them (Leuven: IRCEL-CELINE) | Open-Meteo, CAMS, RainViewer, IRCEL-CELINE |
 | 🚆 **Public transport, live** | Buses, trams and trains moving on the map; tap a station for its departures and arrivals, tap a ride to follow its route | Transitous, iRail |
@@ -111,6 +112,7 @@ See [docs/API.md](docs/API.md) and a toy [house rater](examples/rate-house.js).
 | [AGENTS.md](AGENTS.md) | The same recipe, written for AI coding agents |
 | [HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) | Architecture, polite API use, languages, satellite, home prices |
 | [SCORING.md](docs/SCORING.md) | How the cityScore is worked out, every number explained |
+| [CHAT.md](docs/CHAT.md) | Ask the map: connecting Mistral or a local model, and the MCP server for agents |
 | [ROUTES.md](docs/ROUTES.md) | My routes: planning walks, hikes and bike rides, how times and climbs are worked out, privacy |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Fix a place, report a mistake, translate, or send code |
 | [cities/leuven/DATA.md](cities/leuven/DATA.md) | Every Leuven dataset, its endpoint, licence and check date (each city keeps its own `cities/<id>/DATA.md`) |

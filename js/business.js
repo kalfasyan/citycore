@@ -2,7 +2,7 @@
 // OpenStreetMap when switched on (data.js keeps it a day), so the list stays as current as the
 // volunteers who map the city keep it, with nothing to maintain here. Pins of places that are closed
 // right now, by their opening hours, are drawn faded; when the hours cannot be read they look normal.
-import { BUSINESSES, BUSINESS_SECTIONS } from './config.js';
+import { BUSINESSES, BUSINESS_SECTIONS, CITY } from './config.js';
 import { bizName, sectionName, searchText, fold, matches } from './biz-names.js';
 import { t } from './i18n.js';
 import { loadBusinesses } from './data.js';
@@ -88,7 +88,7 @@ function popupHtml(b, pt) {
   // An approved visitor edit (js/suggest.js) wins over what OpenStreetMap still says.
   const target = placeTarget({ osm: pt.osm });
   const ed = withEdit(target, { name: pt.name, opening_hours: t.opening_hours || '', website: t.website || '' });
-  const open = ed.closed ? null : openNow(ed.opening_hours);
+  const open = ed.closed ? null : openNow(ed.opening_hours, new Date(), CITY.timezone);
   const rows = [];
   if (t.what) rows.push(`<small>${esc(t.what)}</small>`);
   if (t.address) rows.push(`<small>📍 ${esc(t.address)}</small>`);
@@ -113,7 +113,7 @@ function layerFor(b) {
   const now = new Date();
   for (const pt of data[b.id] || []) {
     const ed = withEdit(placeTarget({ osm: pt.osm }), { opening_hours: pt.tags?.opening_hours || '' });
-    const closed = ed.closed || openNow(ed.opening_hours, now) === false;
+    const closed = ed.closed || openNow(ed.opening_hours, now, CITY.timezone) === false;
     L.marker([pt.lat, pt.lon], {
       icon: L.divIcon({ className: `poi${closed ? ' poi-closed' : ''}`, html: `<span style="--c:${b.color}"><b>${b.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }),
       title: pt.name, opacity: closed ? 0.5 : 1,
