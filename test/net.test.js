@@ -74,3 +74,14 @@ test('an answer resets the count, even an error status', async () => {
   restore();
   assert.equal(calls.length, 4);
 });
+
+test('a silent service does not take down other services on the same host', async () => {
+  // geo.api.vlaanderen.be serves GRB, DHMV, VMM...: GRB hanging says nothing about VMM.
+  const calls = fakeNet((url) => (url.includes('/GRB/') ? 'silent' : 200));
+  await Promise.allSettled([1, 2].map((i) => politeFetch(`https://shared.example/GRB/wms?q=${i}`, opts, 50)));
+  await assert.rejects(politeFetch('https://shared.example/GRB/wms?q=3', opts, 50), { name: 'AbortError' });
+  const r = await politeFetch('https://shared.example/VMM/wms?q=1', opts, 50);
+  restore();
+  assert.equal(r.status, 200);
+  assert.deepEqual(calls.map((u) => new URL(u).pathname), ['/GRB/wms', '/GRB/wms', '/VMM/wms']);
+});
