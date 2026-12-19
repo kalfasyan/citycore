@@ -121,12 +121,12 @@ function strata3dMap() {
 }
 // <<< strata3d
 // >>> chat: "Ask the map", an optional feature (js/chat.js says how to remove it). It only needs to open
-// a spot and switch layers on, as a visitor would.
+// a spot and switch layers on and off, as a visitor would.
 if (SITE.features?.chat) {
   import('./chat.js').then(({ initChat }) => initChat({
     L, map, isPhone, city: CITY,
     drill: (lat, lon, opts) => drill(lat, lon, opts),
-    showLayer: (id) => showLayer(id),
+    showLayer: (id, on) => showLayer(id, on),
   })).catch(() => { /* the map works without it */ });
 }
 // <<< chat
@@ -190,10 +190,13 @@ const locate = initLocate(map, {
   inArea: (p) => L.latLngBounds(map.options.maxBounds).contains([p.lat, p.lon]),
   position: () => (isPhone() ? 'bottomright' : 'bottomleft'),
 });
-// Switches a layer on as if its box in the Layers drawer was ticked (search, the sky chip).
-function showLayer(id) {
+// Switches a layer on (or off) as if its box in the Layers drawer was ticked (search, the sky chip).
+// Answers whether that changed anything.
+function showLayer(id, on = true) {
   const input = document.querySelector(`#layers-body input[value="${id}"]`);
-  if (input && !input.checked) { input.checked = true; input.dispatchEvent(new Event('change', { bubbles: true })); }
+  if (!input || input.checked === on) return false;
+  input.checked = on; input.dispatchEvent(new Event('change', { bubbles: true }));
+  return true;
 }
 // ---------- "bus to <address>": door-to-door ways from the visitor (js/get-there.js) ----------
 const getThere = initGetThere({

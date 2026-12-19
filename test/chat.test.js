@@ -8,6 +8,8 @@ import { createTools, compactResult, compactKinds, inCity } from '../lib/chat/to
 import { runAgent, parseArgs, trimHistory, MAX_TOOL_CHARS } from '../lib/chat/agent.js';
 import { makeClient, ChatError, PROVIDERS, contentText } from '../lib/chat/providers.js';
 import { chatSettings, CONSENT_VERSION } from '../lib/chat/settings.js';
+import { modelRows, sortRows, matches, costPer1000 } from '../lib/chat/models.js';
+import { MISTRAL_MODELS } from '../lib/chat/mistral-models.js';
 import { renderAnswer } from '../lib/chat/render.js';
 import { systemPrompt } from '../lib/chat/prompt.js';
 
@@ -102,6 +104,26 @@ test('an address the city suffix cannot find is tried as written', async () => {
   assert.equal(content.lat, 50.5);
   assert.equal(inCity('Main Square 3, Elsewhere', 'Testville'), 'Main Square 3, Elsewhere', 'a written town is kept');
   assert.equal(inCity('testville station', 'Testville'), 'testville station');
+});
+
+test('a misspelled street: the close match is used and said; several are offered; another town is left alone', async () => {
+  const street = (name, off) => ({ name, area: 'North', lat: 50.4, lon: 4.4, number: '67', off });
+  const withStreets = (list, known) => {
+    const api = fakeApi(); const { geocode } = api;
+    api.similarStreets = async () => list;
+    api.geocode = async (q) => { const hit = await geocode(q); if (!known.includes(q)) throw new Error('no match'); return hit; };
+    return api;
+  };
+  const one = await makeTools(withStreets([street('Mill Street', 1), street('Hill Street', 2)], ['Mill Street 67, Testville'])).run('find_address', { address: 'mil street 67' });
+  assert.match(one.content.address, /^Mill Street 67/);
+  assert.match(one.content.corrected, /"mil street 67" is not a known address.*"Mill Street 67" \(North\)/);
+  const noNumber = await makeTools(withStreets([street('Mill Street', 1)], [])).run('find_address', { address: 'mil street 67' });
+  assert.equal(noNumber.content.lat, 50.4);
+  assert.match(noNumber.content.corrected, /house number was not found/);
+  const two = await makeTools(withStreets([street('Mill Street', 1), street('Hill Street', 1)], [])).run('find_address', { address: 'ill street 67' });
+  assert.match(two.content.error, /similar name: Mill Street \(North\), Hill Street/);
+  const away = await makeTools(withStreets([street('Mill Street', 1)], ['mil street 67, Elsewhere'])).run('find_address', { address: 'mil street 67, Elsewhere' });
+  assert.equal(away.content.corrected, undefined);
 });
 
 test('nearest_places: counts and the closest few, radius kept in bounds', async () => {
@@ -294,7 +316,8 @@ test('a streamed answer arrives piece by piece and ends up whole', async () => {
   const seen = [];
   const msg = await streamed(streamFetch([delta({ role: 'assistant', content: '' }), delta({ content: 'Één ' }), delta({ content: [{ type: 'thinking', thinking: [] }, { type: 'text', text: 'loam' }] }), delta({}, 'stop')], { end: 'data: [DONE]\n\n' }), (t) => seen.push(t));
   assert.deepEqual(seen, ['Één ', 'Één loam']);
-  assert.deepEqual(msg, { role: 'assistant', content: 'Één loam' });
+  assert.equal(msg.role, 'assistant');
+  assert.equal(msg.content, 'Één loam', 'the text without the reasoning');
   assert.equal(contentText([{ type: 'thinking', thinking: 'x' }, { type: 'text', text: 'a' }]), 'a', 'reasoning is not shown');
   assert.equal(contentText(null), '');
 });
@@ -309,6 +332,87 @@ test('streamed tool calls: in pieces, whole, or all numbered 0', async () => {
 test('a stream that stops halfway or reports an error is a failure, not an answer', async () => {
   await assert.rejects(streamed(streamFetch([delta({ content: 'The soil is' })])), (e) => e.code === 'server' && /cut off/.test(e.message));
   await assert.rejects(streamed(streamFetch([{ error: { message: 'overloaded' } }])), (e) => e.code === 'server' && e.message === 'overloaded');
+});
+
+test('a model that sets its own temperature is asked again without one, and only once', async () => {
+  const bodies = [];
+  const fetch = async (url, o) => {
+    const b = JSON.parse(o.body); bodies.push(b);
+    return 'temperature' in b
+      ? new Response(JSON.stringify({ message: 'temperature is controlled by reasoning_effort for this model; omit it or use 1.0.' }), { status: 400 })
+      : new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }));
+  };
+  const ask = () => makeClient({ provider: 'mistral', apiKey: 'k', model: 'own-temperature', fetch }).chat({ messages: [] });
+  assert.equal((await ask()).content, 'ok');
+  assert.equal((await ask()).content, 'ok');
+  assert.deepEqual(bodies.map((b) => b.temperature), [0.2, undefined, undefined], 'remembered for the next question');
+  let n = 0;
+  const other = async () => { n++; return new Response('{"message":"bad messages"}', { status: 400 }); };
+  await assert.rejects(makeClient({ provider: 'local', model: 'm', fetch: other }).chat({ messages: [] }));
+  assert.equal(n, 1, 'any other refusal is not repeated');
+});
+
+test("a model's reasoning goes back with the conversation but is not shown", async () => {
+  const think = (text) => ({ type: 'thinking', thinking: [{ type: 'text', text }] });
+  const replies = [
+    [delta({ content: [think('Look ')] }), delta({ content: [think('it up.')] }), delta({ tool_calls: [{ index: 0, id: 'abc123xyz', function: { name: 'show_on_map', arguments: '{"layers":["soil"]}' } }] }, 'tool_calls')],
+    [delta({ content: [think('Done.'), { type: 'text', text: 'It is ' }] }), delta({ content: 'loam.' }, 'stop')],
+  ];
+  const bodies = [];
+  const fetch = async (url, o) => { bodies.push(JSON.parse(o.body)); return streamFetch(replies.shift())(); };
+  const out = await runAgent({ client: makeClient({ provider: 'local', model: 'm', fetch }), tools: makeTools(), system: 'S', question: 'q' });
+  assert.equal(out.text, 'It is loam.');
+  assert.deepEqual(bodies[1].messages[2].content, [think('Look it up.')]);
+  assert.deepEqual(out.history.at(-1).content, [think('Done.'), { type: 'text', text: 'It is loam.' }]);
+});
+
+// ---------- choosing a model ----------
+
+const TABLE = [
+  { ids: ['small-2603', 'small-latest'], name: 'Small 4', usd: [0.1, 0.4], speed: 1, quality: 0.75, size: 119, active: 6.5, special: false },
+  { ids: ['large-4', 'large-latest'], name: 'Large 4', usd: [1, 4], speed: 0.5, quality: 1, size: 1050, active: 52, special: false },
+  { ids: ['code-1'], name: 'Code 1', usd: [0.01, 0.01], speed: 0.75, quality: 0.5, size: null, active: null, special: true },
+];
+const LISTED = [{ id: 'code-1', tools: true }, { id: 'large-4', tools: true }, { id: 'large-latest', tools: true, names: ['large-4'] }, { id: 'new-model', tools: true }, { id: 'small-2603', tools: true, leaves: null }, { id: 'small-latest', tools: true }];
+const rowsFor = (o) => modelRows('mistral', LISTED, { table: TABLE, start: 'small-latest', ...o });
+
+test('model list: one row per model, unknown ones without numbers, the chosen name kept', () => {
+  const rows = rowsFor();
+  assert.deepEqual(rows.map((r) => r.id).sort(), ['code-1', 'large-latest', 'new-model', 'small-latest']);
+  const fresh = rows.find((r) => r.id === 'new-model');
+  assert.deepEqual([fresh.cost, fresh.speed, fresh.quality, fresh.size], [null, null, null, null], 'never a guess');
+  assert.equal(rowsFor({ chosen: 'large-4' }).find((r) => r.name === 'Large 4').id, 'large-4');
+  assert.ok(rowsFor({ chosen: 'typed-name' }).some((r) => r.id === 'typed-name'));
+  // "-latest" moved on before the table did: the dated name the API gives decides.
+  const moved = modelRows('mistral', [{ id: 'small-latest', tools: true, names: ['large-4'] }], { table: TABLE });
+  assert.equal(moved[0].name, 'Large 4');
+  assert.equal(modelRows('local', [{ id: 'qwen3', tools: true, size: '8.2B' }])[0].sizeText, '8.2B');
+});
+
+test('model list: order and search', () => {
+  const ids = (by) => sortRows(rowsFor(), by).map((r) => r.id);
+  assert.deepEqual(ids('suggested'), ['small-latest', 'large-latest', 'new-model', 'code-1']);
+  assert.deepEqual(ids('cost'), ['code-1', 'small-latest', 'large-latest', 'new-model']);
+  assert.deepEqual(ids('speed'), ['small-latest', 'code-1', 'large-latest', 'new-model']);
+  assert.deepEqual(ids('quality'), ['large-latest', 'small-latest', 'code-1', 'new-model']);
+  const found = (q) => rowsFor().filter((r) => matches(r, q)).map((r) => r.id);
+  assert.deepEqual(found('LARGE'), ['large-latest']);
+  assert.deepEqual(found('4 small'), ['small-latest']);
+  assert.deepEqual(found('2603'), ['small-latest'], 'any of its names');
+  assert.equal(found('').length, 4);
+  assert.deepEqual(found('zzz'), []);
+  assert.equal(costPer1000(null), null);
+  assert.ok(Math.abs(costPer1000([1, 4]) - 4.5) < 1e-9);
+});
+
+test("the table of Mistral's models is sound and has the suggested one", () => {
+  const ids = MISTRAL_MODELS.flatMap((m) => m.ids);
+  assert.equal(new Set(ids).size, ids.length, 'no name in two rows');
+  assert.ok(ids.includes(PROVIDERS.mistral.defaultModel));
+  for (const m of MISTRAL_MODELS) {
+    assert.ok(m.usd === null || (m.usd.length === 2 && m.usd.every((n) => n >= 0 && n < 100)), m.name);
+    for (const k of ['speed', 'quality']) assert.ok(m[k] === null || (m[k] >= 0 && m[k] <= 1), `${m.name} ${k}`);
+  }
 });
 
 // ---------- settings ----------
@@ -413,7 +517,7 @@ test('the chat stays removable: no mention outside its own files and its hooks',
   const { readdir, readFile } = await import('node:fs/promises');
   const { join } = await import('node:path');
   const root = new URL('..', import.meta.url).pathname;
-  const own = new Set(['js/chat.js', 'js/chat-panel.js', 'css/chat.css', 'cli/citycore-mcp.js', 'test/chat.test.js']);
+  const own = new Set(['js/chat.js', 'js/chat-panel.js', 'css/chat.css', 'cli/citycore-mcp.js', 'scripts/fetch-chat-models.mjs', 'test/chat.test.js']);
   const files = [];
   for (const dir of ['js', 'lib', 'css', 'cli', 'scripts', 'cities', 'test']) {
     const walk = async (d) => {

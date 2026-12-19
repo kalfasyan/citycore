@@ -11,6 +11,8 @@
 //   js/chat-panel.js        the panel: set-up form, privacy notice, conversation, map actions
 //   lib/chat/               no browser: tools (tools.js), rules for the model (prompt.js), providers (providers.js),
 //                           the loop (agent.js), saved settings (settings.js), safe answer HTML (render.js), wiring (index.js)
+//                           the model list (models.js) and Mistral's prices and ratings (mistral-models.js)
+//   scripts/fetch-chat-models.mjs  refreshes those prices and ratings
 //   cli/citycore-mcp.js     the same tools for agents (Mistral Vibe and any MCP client); uses lib/chat/ only
 //   css/chat.css            its styles
 //   test/chat.test.js       its tests (and the check that it stays removable)
@@ -40,7 +42,8 @@ function addStyles() {
 /**
  * @param ctx.L, ctx.map   Leaflet and the map, for the button
  * @param ctx.drill        (lat, lon, { pan }) => open the core sample there
- * @param ctx.showLayer    (id) => switch a map layer on, as if ticked in the Layers drawer
+ * @param ctx.showLayer    (id, on = true) => switch a map layer on or off, as if ticked in the Layers drawer;
+ *                         true when that changed something
  * @param ctx.isPhone      () => boolean
  * @param ctx.city         CITY (name, tryHere)
  */

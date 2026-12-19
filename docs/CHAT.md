@@ -35,7 +35,7 @@ map with `?ask`. The first time, it asks which model to use.
    [includes no API use](https://docs.mistral.ai/admin/billing-usage/usage-limits), so a key alone is not enough.
    A plan with a monthly API allowance works too.
 3. In the chat's set-up, pick **Mistral** and paste the key. The list fills with every model your account
-   offers that can use tools; `mistral-small-latest` is a good, cheap start. **Another model…** lets you type
+   offers that can use tools. Search it, or sort it by cost, speed or quality; `mistral-small-latest` is a good, cheap start. **Another model…** lets you type
    a name that is not listed.
 4. Read the notice and accept it. Ask away.
 
@@ -110,7 +110,8 @@ Every answer the model gets is short JSON made from the publishers' own answers,
 model is told to answer only from that, never to guess, and to name the publisher; the chat lists the
 sources under each answer. Still, a model can misread: check the sources before relying on an answer.
 
-Questions about the whole city switch the layer on and explain it. Numbers for the whole city ("what
+Questions about the whole city switch the layer on and explain it. The next answer switches off the layers the
+chat had put on; layers you ticked yourself stay. Numbers for the whole city ("what
 share is flood-prone?") would need figures worked out ahead of time; they are not there yet.
 
 ## For agents: Mistral Vibe and other MCP clients
@@ -157,12 +158,17 @@ lib/chat/tools.js     the tools and their short answers (shared with the MCP ser
 lib/chat/prompt.js    the rules the model is given
 lib/chat/providers.js Mistral and local servers: one OpenAI-compatible client
 lib/chat/agent.js     the loop: model, tools, model, ... answer
+lib/chat/models.js    the model list: cost, speed, quality, search and order
+lib/chat/mistral-models.js  Mistral's prices and ratings (written by scripts/fetch-chat-models.mjs)
 lib/chat/settings.js  what the browser remembers (never the questions)
 lib/chat/render.js    the model's Markdown as safe HTML
 lib/chat/index.js     the parts wired to the library and the chosen city
 cli/citycore-mcp.js   the MCP server
 ```
 
+- **Prices and ratings in the model list** are Mistral's own, from [its documentation](https://docs.mistral.ai/models),
+  with the date they were read. Refresh them with `node scripts/fetch-chat-models.mjs`. The cost per 1,000 questions is an
+  estimate for a usual question (`USUAL_QUESTION` in `lib/chat/models.js`). A model that is not in the file is listed without numbers.
 - **Another local server**: add a preset to `PROVIDERS.local.presets` in `lib/chat/providers.js`, and its
   `chat.preset_<id>` text to every locale.
 - **Another tool**: add it to `createTools()` in `lib/chat/tools.js` (description, JSON schema, `run`
