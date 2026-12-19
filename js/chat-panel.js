@@ -2,7 +2,7 @@
 // for Mistral, the conversation, and the map following the answers. Everything that does not need the
 // page lives in lib/chat/; this file only draws and wires.
 
-import { cityTools, systemPrompt, makeClient, runAgent, PROVIDERS, ChatError } from '../lib/chat/index.js';
+import { cityTools, mapActions, systemPrompt, makeClient, runAgent, PROVIDERS, ChatError } from '../lib/chat/index.js';
 import { chatSettings } from '../lib/chat/settings.js';
 import { modelRows, sortRows, matches, SORTS } from '../lib/chat/models.js';
 import { SOURCE, CHECKED } from '../lib/chat/mistral-models.js';
@@ -372,7 +372,7 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
   const scroll = () => { log.scrollTop = log.scrollHeight; };
 
   function answer({ text, actions, sources }) {
-    const acts = summarize(actions);
+    const acts = mapActions(actions);
     const src = sources.length ? `<details class="chat-sources"><summary>${esc(t('chat.sources'))} (${sources.length})</summary><ul>${sources.map((s) => `<li>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.publisher || s.title)}</a>` : esc(s.publisher || s.title)}${s.licence ? ` · ${esc(s.licence)}` : ''}</li>`).join('')}</ul></details>` : '';
     const go = acts.length ? `<button type="button" class="chat-small chat-go" data-show="${esc(JSON.stringify(acts))}">${ICON.pin}${esc(t('chat.show'))}</button>` : '';
     add('bot', `${renderAnswer(text || t('chat.empty'))}${go}${src}`);
@@ -380,12 +380,6 @@ export function createChatPanel({ drill, showLayer, isPhone, city, button }) {
     if (acts.length && !isPhone()) applyActions(acts);
   }
 
-  /** Only what is worth doing once: the last spot, and every layer asked for. */
-  function summarize(actions) {
-    const focus = actions.filter((a) => a.type === 'focus').pop();
-    const layers = [...new Set(actions.filter((a) => a.type === 'layers').flatMap((a) => a.ids))];
-    return [...(focus ? [{ type: 'focus', lat: focus.lat, lon: focus.lon }] : []), ...(layers.length ? [{ type: 'layers', ids: layers }] : [])];
-  }
   // Each answer takes the place of the one before: the layers the chat switched on go off again, or they
   // would pile up. Layers the visitor switched on are not touched.
   const chatLayers = new Set();
