@@ -15,7 +15,7 @@ No dependencies. Node 20 or newer, or any modern browser.
 ## Quick start
 
 ```sh
-git clone https://github.com/kalfasyan/citycore && cd citycore
+git clone https://github.com/kalfasyan/citycore && cd citycore   # already have a copy? cd into it and git pull instead
 node cli/citycore.js query --lat 50.8798 --lon 4.7005 --radius 800
 node cli/citycore.js query --x 173347 --y 174434 --datasets water,underground   # Lambert 72
 node cli/citycore.js query --address "Naamsestraat 22, Leuven" --travel walk:10 --places playground,bus_stop
@@ -75,6 +75,7 @@ Options for `query(where, options)`:
 | `datasets` | all marked *default* below | Ids or group names (`sky`, `surface`, `place`, `outdoors`, `rules`, `water`, `underground`, `home`, `nearby`), `'all'` or `'default'`. |
 | `places` | all kinds | Only these place kinds, e.g. `['playground', 'bus_stop']`. `citycore places` lists them. |
 | `limit` | 10 | At most this many items per place or route kind. `count` always covers all of them. |
+| `saved` | `false` | `true` answers `places` from the saved weekly OpenStreetMap copy (`data/osm/<id>/`) when it covers the whole circle: instant, with the copy's date in `as_of`. Near the city's edge OpenStreetMap is asked first; if it does not answer in 15 seconds the copy is used, and `partial` says what is missing. |
 | `travel` | none | `{ mode, minutes }` with mode `walk`, `slow`, `wheel`, `bike` or `car`. Adds the reachable area (`reach`) and a `reachable` flag on every place. |
 
 ## Output

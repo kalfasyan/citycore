@@ -248,6 +248,7 @@ js/boundary.js:          The city limits line.
 js/reveal.js:            Way lines (walks, streets, routes, the walkshed) wait for the map to stop moving, then trace themselves.
 js/dom.js:               esc() and $(): the small helpers every module shares.
 lib/geo.js:              The one home of distance, bearing, line length, point-in-ring and box tests. lib/polyline.js is the one decoder.
+lib/saved.js:            The weekly OpenStreetMap copies for questions about one spot (query option `saved`): places, the nearest street.
 js/businesses.js:        Every kind of shop, food and service: section, OSM tags, Overture categories, search words.
                          The one list the map, the add/edit form and the Overture matching share.
 js/data.js:              Overpass (OSM), Open-Meteo, Valhalla, RainViewer.
@@ -271,6 +272,10 @@ js/housing.js:           Home price providers: countries covered, script, and th
 js/strata3d.js:          Optional: the 3D button on the core sample and "View in 3D" on the map (off with SITE.features.strata3d); its
                          header says how to remove it. The view is js/strata3d-view.js (plain WebGL, loaded on first press), its
                          controls js/orbit.js (turn, move, zoom, first-time hint), styles css/strata3d.css, pure parts lib/strata3d.js.
+js/chat.js:              Optional: "Ask the map", a chat bubble answering with a model the visitor brings (Mistral with their key, or a
+                         local server such as Ollama); off with SITE.features.chat; its header says how to remove it. The panel is
+                         js/chat-panel.js, styles css/chat.css, everything without a browser in lib/chat/ (tools, prompt, providers,
+                         loop, settings), the same tools for agents in cli/citycore-mcp.js (MCP over stdio). Guide: docs/CHAT.md.
 js/buildings-layer.js:   "Buildings by height" (overlay kind 'buildings'): saved footprints coloured by height on a canvas, from zoom 15,
                          key in js/buildings-key.js. Works with the 3D view off or removed.
 lib/buildings.js:        Saved buildings with no browser: cells for a box, decoding, the height rule, height classes and colours.
@@ -307,7 +312,7 @@ test/:                   npm test (node --test, no dependencies, no network).
 js/suggest.js:           "Add a missing place" form and the approved-places layer (docs/PLACES.md).
 js/unverified.js:        Unverified Overture places drawn next to OSM places of the same kind (docs/PLACES.md).
 review.html, js/review.js: The keeper's page for approving visitors' places.
-docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, API, REPORTS, PLACES, RELEASING. Each city's sources: cities/<id>/DATA.md.
+docs/:                   NEW-CITY (human guide), HOW-IT-WORKS, API, CHAT, REPORTS, PLACES, RELEASING. Each city's sources: cities/<id>/DATA.md.
 ```
 
 ## 4. Troubleshooting

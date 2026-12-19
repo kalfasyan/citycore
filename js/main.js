@@ -120,6 +120,16 @@ function strata3dMap() {
   };
 }
 // <<< strata3d
+// >>> chat: "Ask the map", an optional feature (js/chat.js says how to remove it). It only needs to open
+// a spot and switch layers on, as a visitor would.
+if (SITE.features?.chat) {
+  import('./chat.js').then(({ initChat }) => initChat({
+    L, map, isPhone, city: CITY,
+    drill: (lat, lon, opts) => drill(lat, lon, opts),
+    showLayer: (id) => showLayer(id),
+  })).catch(() => { /* the map works without it */ });
+}
+// <<< chat
 const sheet = initSheet({ panel: $('#core'), handles: [$('#core-grip'), $('.core-head')], isPhone, onDismiss: closeCore });
 // ---------- phones: keep the map free ----------
 // Moving the map tidies everything away, the way map apps do: the core sample drops to its peek,

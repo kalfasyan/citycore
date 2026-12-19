@@ -94,13 +94,28 @@
     the routes and to OpenStreetMap's Nominatim for a street name or the place you typed, and the routes to the same height
     services for their climbs. Names and notes are never sent.</p>
 
+    <h2 id="chat">Ask the map (AI chat)</h2>
+    <p>"Ask the map" answers questions with an AI model that <strong>you</strong> bring. CityCore runs no AI and no server
+    for it, and never sees or keeps your questions or answers. Where they go depends on your choice:</p>
+    <ul>
+      <li><strong>A model on your own computer</strong> (Ollama, LM Studio, llama.cpp, ...): your questions go only to that
+        program on your computer. Nothing is sent to anyone else, apart from the lookups the map always makes (see above).</li>
+      <li><strong>Mistral, with your own API key</strong>: your questions, the addresses you ask about and the data the map
+        finds for them are sent from your browser to Mistral AI (France), under your own Mistral account, its
+        <a href="https://legal.mistral.ai/terms/privacy-policy">privacy policy</a> and its terms. Mistral, not CityCore, is
+        responsible for that data. The map shows this notice before your first question.</li>
+    </ul>
+    <p>Your key is kept in your browser only: for the open tab, unless you tick "Remember the key on this device". It is only
+    ever sent to the model's own server. The conversation is not saved anywhere; it is gone when you close the tab or start a
+    new one. Please do not write personal details in your questions.</p>
+
     <h2>Your rights</h2>
     <p>You can ask to see the data we have about you, to correct it, to have it deleted, to restrict or object to its use,
     or to receive a copy. Write to the address above; we answer within a month. If you are not happy with our answer,
     you can complain to a data protection authority, in Belgium the
     <a href="https://www.dataprotectionauthority.be/">Data Protection Authority</a>.</p>
 
-    <p class="muted">Last updated: 30 November 2026. <a href="./">Back to the map</a></p>
+    <p class="muted">Last updated: 17 December 2026. <a href="./">Back to the map</a></p>
   </section>
 
   <hr>
@@ -167,13 +182,28 @@
     heeft, worden de punten waarop je tikt naar de gratis routedienst van FOSSGIS (Valhalla) gestuurd om het pad te
     berekenen, zoals bij de bereikbare gebieden.</p>
 
+    <h2 id="chat-nl">Vraag het de kaart (AI-chat)</h2>
+    <p>"Vraag het de kaart" beantwoordt vragen met een AI-model dat <strong>jij</strong> meebrengt. CityCore draait daarvoor zelf
+    geen AI en geen server, en ziet of bewaart je vragen en antwoorden nooit. Waar ze naartoe gaan, hangt af van je keuze:</p>
+    <ul>
+      <li><strong>Een model op je eigen computer</strong> (Ollama, LM Studio, llama.cpp, ...): je vragen gaan alleen naar dat
+        programma op je computer. Er gaat niets naar iemand anders, behalve de opzoekingen die de kaart altijd doet (zie hierboven).</li>
+      <li><strong>Mistral, met je eigen API-sleutel</strong>: je vragen, de adressen waarnaar je vraagt en de gegevens die de kaart
+        daarvoor vindt, gaan vanuit je browser naar Mistral AI (Frankrijk), op je eigen Mistral-account en onder hun
+        <a href="https://legal.mistral.ai/terms/privacy-policy">privacybeleid</a> en voorwaarden. Mistral, niet CityCore, is
+        verantwoordelijk voor die gegevens. De kaart toont deze uitleg voor je eerste vraag.</li>
+    </ul>
+    <p>Je sleutel blijft in je browser: voor het open tabblad, tenzij je "Onthoud de sleutel op dit toestel" aanvinkt. Ze gaat
+    alleen naar de server van het model zelf. Het gesprek wordt nergens bewaard; het is weg als je het tabblad sluit of een
+    nieuw gesprek begint. Schrijf geen persoonlijke gegevens in je vragen.</p>
+
     <h2>Je rechten</h2>
     <p>Je kunt vragen om de gegevens die we over jou hebben in te zien, te verbeteren of te laten wissen, het gebruik ervan te
     beperken of er bezwaar tegen te maken, of er een kopie van te krijgen. Schrijf naar het adres hierboven; we antwoorden binnen
     een maand. Ben je niet tevreden met ons antwoord, dan kun je klacht indienen bij een toezichthouder, in België de
     <a href="https://www.gegevensbeschermingsautoriteit.be/">Gegevensbeschermingsautoriteit</a>.</p>
 
-    <p class="muted">Laatst bijgewerkt: 30 november 2026. <a href="./">Terug naar de kaart</a></p>
+    <p class="muted">Laatst bijgewerkt: 17 december 2026. <a href="./">Terug naar de kaart</a></p>
   </section>
 </main>
 </body>
