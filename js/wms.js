@@ -95,7 +95,7 @@ export async function featureInfo(url, layer, lat, lon, half = 15, formats = ['a
       if (parsed) return parsed;
     } catch (e) {
       lastErr = e.name === 'AbortError' ? 'timed out' : 'blocked or unreachable';
-      if (lastErr === 'blocked or unreachable') break; // CORS or network: other formats won't help
+      break; // a timeout, CORS or the network: asking in another format won't help
     }
   }
   return { error: lastErr };
