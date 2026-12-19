@@ -101,7 +101,7 @@ The tools are the same for every city, built on [the library](API.md):
 | Tool | What it does |
 |---|---|
 | `data_at` | What datasets say at one address or spot: soil, floods, zoning, noise, heritage, terrain, land cover, groundwater, weather, ... |
-| `nearest_places` | The nearest everyday places of some kinds around an address, shown on the map. Read from the weekly OpenStreetMap copy (live near the city's edge); private places are left out, unnamed ones get the nearest street |
+| `nearest_places` | The nearest everyday places of some kinds around an address; one or two kinds are also shown on the map. Read from the weekly OpenStreetMap copy (live near the city's edge); private places are left out, unnamed ones get the nearest street |
 | `show_on_map` | Switches on map layers for the whole city (and/or puts a pin) |
 | `list_datasets` | What the map knows, so the model can pick the right dataset |
 | `find_address` | An address to coordinates (the other tools take an address directly) |
@@ -110,7 +110,8 @@ Every answer the model gets is short JSON made from the publishers' own answers,
 model is told to answer only from that, never to guess, and to name the publisher; the chat lists the
 sources under each answer. Still, a model can misread: check the sources before relying on an answer.
 
-Questions about the whole city switch the layer on and explain it. The next answer switches off the layers the
+Questions about the whole city switch the layer on and explain it. A question about one spot shows its layer too, but an
+answer that needed more than two layers (a report on everything) only moves the map to the spot. The next answer switches off the layers the
 chat had put on; layers you ticked yourself stay. Numbers for the whole city ("what
 share is flood-prone?") would need figures worked out ahead of time; they are not there yet.
 

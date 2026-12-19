@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { createTools, compactResult, compactKinds, inCity } from '../lib/chat/tools.js';
+import { createTools, mapActions, compactResult, compactKinds, inCity } from '../lib/chat/tools.js';
 import { runAgent, parseArgs, trimHistory, MAX_TOOL_CHARS } from '../lib/chat/agent.js';
 import { makeClient, ChatError, PROVIDERS, contentText } from '../lib/chat/providers.js';
 import { chatSettings, CONSENT_VERSION } from '../lib/chat/settings.js';
@@ -78,6 +78,7 @@ test('data_at: an address in, a short answer with sources, a pin and the layer o
   const soil = content.results.find((r) => r.dataset === 'soil');
   assert.equal(soil.value, 'Aba: dry loam');
   assert.equal(soil.layer, undefined, 'bookkeeping left out');
+  assert.equal(soil.check, undefined, 'a link cut short is of no use');
   assert.ok(soil.details[0].Long.length <= 240, 'long texts are clipped');
   const flood = content.results.find((r) => r.dataset === 'flood');
   assert.equal(flood.found, false);
@@ -149,6 +150,22 @@ test('nearest_places: shown on the map, private ones left out, unnamed ones near
   assert.deepEqual(k.nearest.map((i) => [i.distance_m, i.access]), [[3, 'customers'], [4, undefined], [5, undefined]]);
 });
 
+test('the map shows the layers of a small question, not of a report about everything', async () => {
+  const looked = (...ids) => ({ type: 'layers', ids }); const asked = (...ids) => ({ ...looked(...ids), asked: true });
+  const focus = { type: 'focus', lat: 1, lon: 2, label: 'x' }; const pin = { type: 'focus', lat: 1, lon: 2 };
+  assert.deepEqual(mapActions([focus, looked('soil')]), [pin, looked('soil')]);
+  assert.deepEqual(mapActions([focus, looked('a', 'b')]), [pin, looked('a', 'b')]);
+  assert.deepEqual(mapActions([focus, looked('a'), focus, looked('b', 'c')]), [pin], 'counted over the whole answer');
+  assert.deepEqual(mapActions([focus, looked('a', 'b', 'c'), asked('noise')]), [pin, looked('noise')], 'what was asked for is always shown');
+  assert.deepEqual(mapActions([asked('a', 'b', 'c')]), [looked('a', 'b', 'c')]);
+  assert.deepEqual(mapActions([]), []);
+  // Many kinds in one lookup: no layers, and none in the link an agent gets either.
+  const tools = createTools({ api: fakeApi(), city: CITYX, placeKinds: ['playground', 'bus_stop', 'toilets'].map((id) => ({ id, name: id })), mapUrl: ({ layers }) => `map:${layers.join(',')}` });
+  const r = await tools.run('nearest_places', { address: 'a', kinds: ['playground', 'bus_stop', 'toilets'] });
+  assert.deepEqual(r.actions.map((a) => a.type), ['focus']);
+  assert.equal(r.content.map, 'map:');
+});
+
 test('list_datasets fits in one tool answer, so the layers and places are not cut off', async () => {
   const { cityTools } = await import('../lib/chat/index.js');
   const { content } = await cityTools().run('list_datasets', {});
@@ -159,7 +176,7 @@ test('list_datasets fits in one tool answer, so the layers and places are not cu
 test('show_on_map: layers for the whole city, and nothing invented', async () => {
   const tools = makeTools();
   const r = await tools.run('show_on_map', { layers: ['noise', 'lava'] });
-  assert.deepEqual(r.actions, [{ type: 'layers', ids: ['noise'] }]);
+  assert.deepEqual(r.actions, [{ type: 'layers', ids: ['noise'], asked: true }]);
   assert.equal(r.content.shown_layers[0].name, 'Noise');
   assert.match((await tools.run('show_on_map', {})).content.error, /Name a layer/);
   assert.match((await tools.run('fly', {})).content.error, /Unknown tool/);
@@ -211,7 +228,7 @@ test('runAgent: tool calls without ids, arguments as objects or broken JSON', as
   assert.ok(ids.every((id) => /^[a-z0-9]{9}$/i.test(id)), `nine-character ids: ${ids}`);
   assert.deepEqual(msgs.slice(3).map((m) => m.tool_call_id), ids);
   assert.match(msgs[4].content, /not valid JSON/);
-  assert.deepEqual(out.actions, [{ type: 'layers', ids: ['soil'] }]);
+  assert.deepEqual(out.actions, [{ type: 'layers', ids: ['soil'], asked: true }]);
 });
 
 test('runAgent: gives up after too many steps, and passes errors on', async () => {
