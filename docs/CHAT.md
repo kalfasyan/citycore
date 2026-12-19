@@ -118,6 +118,9 @@ git clone https://github.com/kalfasyan/citycore
 node citycore/cli/citycore-mcp.js --city <id>     # or CITYCORE_CITY=<id>; default: the site's default city
 ```
 
+If `git clone` says *destination path 'citycore' already exists*, you already have a copy: skip the clone,
+run `cd citycore && git pull`, and use that folder.
+
 **Mistral Vibe**: add this to `~/.vibe/config.toml` (or `.vibe/config.toml` in a project), then `/mcp` in a
 session lists the tools ([Vibe's MCP guide](https://docs.mistral.ai/vibe/code/cli/mcp-servers)):
 

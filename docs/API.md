@@ -15,7 +15,7 @@ No dependencies. Node 20 or newer, or any modern browser.
 ## Quick start
 
 ```sh
-git clone https://github.com/kalfasyan/citycore && cd citycore
+git clone https://github.com/kalfasyan/citycore && cd citycore   # already have a copy? cd into it and git pull instead
 node cli/citycore.js query --lat 50.8798 --lon 4.7005 --radius 800
 node cli/citycore.js query --x 173347 --y 174434 --datasets water,underground   # Lambert 72
 node cli/citycore.js query --address "Naamsestraat 22, Leuven" --travel walk:10 --places playground,bus_stop
