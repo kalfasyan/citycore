@@ -12,7 +12,7 @@
 import { CATEGORIES, SCORE, BUSINESSES, CITY, TRAVEL } from './config.js';
 import { loadGraphJson, readSnapshot, loadBusinesses, distance, OSM_DATES } from './data.js';
 import { Graph } from '../lib/graph.js';
-import { categoryPoints, gridRanks, openGrid, openTile, tilesIn, ACCESS_CAP } from '../lib/access.js';
+import { categoryPoints, cellAt, gridRanks, openGrid, openTile, tileAt, tilesIn, ACCESS_CAP } from '../lib/access.js';
 import { overall, minutesFor, scoreColor, RAMP, grade, LEVELS, levelWeight, CHOICE, proximity } from '../lib/score.js';
 import { t } from './i18n.js';
 
@@ -62,8 +62,13 @@ export function readPrefsHash(w) {
 // ---------- data: the graph, the category points, the grid ----------
 let graph = null;
 let graphP = null;
+// While a spot's card is on its way, the street network (several MB in a large city, wanted on the
+// same click by the walking-time area and the loops) waits for it, so the card's small files go
+// first. At most GATE_MS; at once when no card is being made.
+let gate = Promise.resolve();
+const GATE_MS = 4000;
 export function getGraph() {
-  graphP ||= loadGraphJson().then((j) => (j ? (graph = new Graph(j)) : null)).catch(() => null);
+  graphP ||= gate.then(() => loadGraphJson()).then((j) => (j ? (graph = new Graph(j)) : null)).catch(() => null);
   return graphP;
 }
 // Drawn routes follow paths along the same graph (js/myroutes.js); Valhalla only when there is none.
@@ -106,9 +111,10 @@ function getGrid() {
   gridP ||= readSnapshot('access').then((s) => {
     const d = s?.data;
     if (!d) return null;
-    if (d.v >= 4 && d.over) {
+    if (d.v >= 4 && d.tiles) {
       OSM_DATES.access = s.fetched;
-      return { index: d, f: d.overview || 1, over: openTile(d, d.over), tiles: new Map() };
+      // The overview: in access.json in the first version 4 files, else access/over.json (read when drawn).
+      return { index: d, f: d.overview || 1, over: d.over ? openTile(d, d.over) : null, tiles: new Map() };
     }
     if (!d.cells || !d.walk) return null;
     openGrid(d);
@@ -116,6 +122,21 @@ function getGrid() {
     return { index: d, f: 1, over: d, tiles: null };
   }).catch(() => null);
   return gridP;
+}
+// The overview of a tiled grid, read the first time the score map is drawn.
+async function ensureOver(G) {
+  if (G.over || !G.tiles) return G.over;
+  G.overP ||= readSnapshot('access/over').then((s) => (s?.data?.cells ? (G.over = openTile(G.index, s.data)) : null)).catch(() => null);
+  return G.overP;
+}
+// One detail tile (read once, then kept), opened.
+async function tileFor(G, key) {
+  if (G.tiles.get(key)) return G.tiles.get(key);
+  const s = await readSnapshot(`access/${key}`);
+  if (!s?.data?.cells) return null;
+  const t = openTile(G.index, s.data);
+  G.tiles.set(key, t);
+  return t;
 }
 // From this zoom the detail tiles for what the map shows are read; further out the overview's
 // 200 m blocks are as fine as the screen needs, and a view would take in much of the city.
@@ -131,8 +152,8 @@ async function loadTiles(G, onTile) {
   await Promise.all(want.map(async (k) => {
     G.tiles.set(k, null); // asked for: not again while it loads
     const s = await readSnapshot(`access/${k}`);
-    if (s?.data?.cells) { G.tiles.set(k, openTile(G.index, s.data)); onTile?.(); }
-    else G.tiles.delete(k); // try again on the next move
+    if (s?.data?.cells) { if (!G.tiles.get(k)) G.tiles.set(k, openTile(G.index, s.data)); onTile?.(); }
+    else if (!G.tiles.get(k)) G.tiles.delete(k); // try again on the next move
   }));
 }
 
@@ -174,9 +195,47 @@ async function measure(lat, lon) {
   last = { lat, lon, mode, kmh, g, tree, rows };
   return pick(last);
 }
+/**
+ * The card at once, from the score map's grid: the distances along streets from the 50 m square of
+ * the spot, out of one tile of about 100 kB, instead of the whole street network (several MB in a
+ * large city). Which place is nearest, and the way there, come from measure() when asked for. Null when
+ * the grid cannot answer (no tiled grid, a square away from streets, a rank the grid did not keep).
+ */
+async function measureQuick(lat, lon) {
+  const G = await getGrid();
+  if (!G?.tiles) return null;
+  const key = tileAt(G.index, lat, lon);
+  if (!key) return null;
+  const [part, pts] = await Promise.all([tileFor(G, key), getPoints()]);
+  if (!part) return null;
+  const j = cellAt(part, lat, lon);
+  if (j < 0) return null;
+  const { mode, kmh } = travel();
+  const n = part.cells.length;
+  let ok = true;
+  const rows = CATEGORIES.map((cat) => {
+    const { pts: P, failed } = pts[cat.id];
+    const list = part[mode]?.[cat.id];
+    const ranks = gridRanks(part, cat.id);
+    const along = {};
+    if (list) ranks.forEach((k, q) => { const v = list[q * n + j]; along[k] = v >= 0 ? v * part.unit : null; });
+    if (prefs.choice[cat.id] && !CHOICE.ranks.every((k) => k in along)) ok = false;
+    const best = along[1] != null ? { along: along[1] } : null;
+    return { cat, items: [], best, count: P.length, failed, along };
+  });
+  // A square no street reaches: the exact measurement snaps the spot to the nearest street instead.
+  if (!ok || rows.every((r) => !r.best)) return null;
+  last = { lat, lon, mode, kmh, quick: true, rows };
+  return pick(last);
+}
 /** The minutes that count for each category: to the nearest, or (choice) to the 1st, 3rd and 10th. */
 function pick(m) {
   const mins = (x) => (x ? minutesFor(x.along ?? x.straight, m.kmh) : null);
+  if (m.quick) {
+    const at = (r, k) => (r.along[k] == null ? null : minutesFor(r.along[k], m.kmh));
+    for (const r of m.rows) { r.minutes = prefs.choice[r.cat.id] ? CHOICE.ranks.map((k) => at(r, k)) : at(r, 1); r.within = null; }
+    return m;
+  }
   for (const r of m.rows) {
     r.minutes = prefs.choice[r.cat.id] ? CHOICE.ranks.map((k) => mins(r.items[k - 1])) : mins(r.items[0]);
     // How many are within the half-score time: the "choice" shown on the card.
@@ -218,6 +277,14 @@ function rowHtml(r, part, i, active) {
   }
   const d = best.along ?? best.straight;
   const mins = Math.max(1, Math.round(minutesFor(d, how.kmh)));
+  if (r.along) {
+    // From the grid: how far along streets, not yet which place (the button above the list).
+    return `<li class="every-row${off ? ' off' : ''}" style="--pc:${cat.color};--n:${i}">
+    <button type="button" disabled aria-hidden="true">${cat.icon}</button>
+    <span><span class="what"><b>${esc(catName(cat))}</b></span>
+      <span class="walk">${esc(t('every.along', { d: metres(best.along) }))} · ${esc(t(how.mode === 'bike' ? 'every.min_bike' : 'every.min_walk', { n: mins }))}</span></span>
+    ${scoreBar(part, w, r)}</li>`;
+  }
   const detour = best.along != null && best.along > DETOUR * best.straight && best.along - best.straight > 150;
   const third = prefs.choice[cat.id] ? ` · <b class="every-choice">${esc(t(r.within === 1 ? 'every.choice_one' : 'every.choice', { n: r.within, min: prefs.half[cat.id] }))}</b>` : '';
   return `<li class="every-row${off ? ' off' : ''}${active ? ' on' : ''}" style="--pc:${cat.color};--n:${i}">
@@ -261,7 +328,8 @@ function cardHtml(m, res, activeKey) {
        ${res.coverage < 0.75 ? `<p class="every-cov muted">${esc(t('every.low_cov'))}</p>` : ''}</div>`;
   const rows = m.rows.map((r, i) => ({ r, part: res.parts[i], i }))
     .sort((a, b) => (b.part.weight - a.part.weight) || ((a.r.best?.along ?? a.r.best?.straight ?? 1e9) - (b.r.best?.along ?? b.r.best?.straight ?? 1e9)));
-  const basis = m.tree ? t('every.basis_graph', { speed: how.kmh }) : t('every.basis_straight');
+  const basis = m.quick ? t('every.basis_grid', { speed: how.kmh }) : m.tree ? t('every.basis_graph', { speed: how.kmh }) : t('every.basis_straight');
+  const exact = m.quick ? `<p class="every-acts"><button type="button" class="pill" data-every-exact>📍 ${esc(t('every.exact'))}</button></p>` : '';
   // The card itself stays short: the score, what lifts it and what holds it back. The row by row
   // breakdown folds open on request (or from the score next to the spot's name).
   const open = fullOpen || String(activeKey || '').startsWith('c:');
@@ -269,7 +337,7 @@ function cardHtml(m, res, activeKey) {
     <p class="every-acts"><button type="button" class="pill" data-prefs>🎯 ${esc(t('prefs.open'))}</button>${res.score == null ? '' : ` <button type="button" class="pill" data-share-score>📤 ${esc(t('every.share'))}</button>`} <span class="muted">${esc(t(`every.mode.${how.profile.id}`))}${how.note ? ` · ${esc(how.note)}` : ''}</span></p>
     <details class="every-full"${open ? ' open' : ''}><summary>${esc(t('every.full'))}</summary>
     ${res.score == null ? '' : `<p class="every-cov muted">${esc(t('every.coverage', { n: res.parts.filter((p) => p.counted).length, of: res.parts.filter((p) => p.weight > 0).length, pct: Math.round(res.coverage * 100) }))}${res.coverage < 0.75 ? ` ${esc(t('every.low_cov'))}` : ''}</p>`}
-    <ul class="nearby every">${rows.map(({ r, part, i }) => rowHtml(r, part, i, activeKey === `c:${r.cat.id}`)).join('')}</ul>
+    ${exact}<ul class="nearby every">${rows.map(({ r, part, i }) => rowHtml(r, part, i, activeKey === `c:${r.cat.id}`)).join('')}</ul>
     <p class="explain">${esc(basis)} ${esc(t('every.explain'))}</p></details>`;
 }
 let fullOpen = false; // the breakdown stays open across redraws once the visitor opened it
@@ -288,8 +356,14 @@ document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.eve
  * The card for a drilled spot. `card` is js/core-panel.js's card handle; `targets` its highlight map.
  */
 export async function everydayCard(c, lat, lon, alive, targets) {
+  let open;
+  if (!graphP) { gate = new Promise((r) => { open = r; setTimeout(r, GATE_MS); }); }
   let m;
-  try { m = await measure(lat, lon); } catch (e) { if (alive()) c.fail(t('every.failed')); return; }
+  try {
+    m = await measureQuick(lat, lon).catch(() => null);
+    open?.(); // the card no longer needs the bandwidth (or needs the network itself, below)
+    m ||= await measure(lat, lon);
+  } catch (e) { open?.(); if (alive()) c.fail(t('every.failed')); return; }
   if (!alive()) return;
   paintCard(c, m, targets);
 }
@@ -298,7 +372,7 @@ function paintCard(c, m, targets) {
   cardRef = { c, targets };
   const res = scoreOf(m.rows);
   for (const r of m.rows) {
-    if (!r.best) continue;
+    if (!r.best || m.quick) continue;
     targets.set(`c:${r.cat.id}`, { icon: r.cat.icon, color: r.cat.color, kind: catName(r.cat), best: { ...r.best, d: r.best.along ?? r.best.straight }, osm: r.best.osm, path: () => pathTo(r.cat.id) });
   }
   c.set(cardHtml(m, res, ctx.activeKey()));
@@ -334,9 +408,23 @@ async function shareScore() {
     ctx.toast?.(t('every.copied'));
   } catch { /* the visitor closed the share sheet */ }
 }
+// The nearest places by name and the way to them: the street network is read now, and the card
+// redrawn from the exact spot (its score can move a few points from the square's).
+async function exactNow(btn) {
+  if (!cardRef || !last?.quick) return;
+  const { c, targets } = cardRef; const { lat, lon } = last;
+  btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = `⏳ ${t('every.exact_loading')}`;
+  let m;
+  try { m = await measure(lat, lon); } catch { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = `📍 ${t('every.exact')}`; return; }
+  if (cardRef?.c !== c || last?.lat !== lat || last?.lon !== lon) return;
+  fullOpen = true;
+  paintCard(c, m, targets);
+}
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-share-score]')) shareScore();
   if (e.target.closest('#core-score')) openFullScore();
+  const ex = e.target.closest('[data-every-exact]');
+  if (ex && !ex.disabled) exactNow(ex);
 });
 /** Redraw the card with new weights or a new travel mode (js/nearby.js calls this from refreshNearby). */
 export async function refreshEveryday() {
@@ -344,7 +432,9 @@ export async function refreshEveryday() {
   const { c, targets } = cardRef;
   const { mode, kmh } = travel();
   // Same graph: only the speed, weights or choice changed, so the distances stay and are re-picked.
-  const m = mode === last.mode ? pick(Object.assign(last, { kmh })) : await measure(last.lat, last.lon);
+  const m = mode === last.mode ? pick(Object.assign(last, { kmh }))
+    : last.quick ? ((await measureQuick(last.lat, last.lon).catch(() => null)) || await measure(last.lat, last.lon))
+    : await measure(last.lat, last.lon);
   if (cardRef?.c === c) paintCard(c, m, targets);
 }
 export const forgetCard = () => { cardRef = null; fullOpen = false; last = null; shown = null; badge(null); };
@@ -357,6 +447,8 @@ async function paintGrid() {
   const G = await getGrid();
   if (!G || !gridOn) return G;
   const seq = ++paintSeq;
+  await ensureOver(G);
+  if (seq !== paintSeq || !gridOn) return G;
   paintNow(G); // the overview, and the tiles already read, straight away
   if (!G.tiles) return G;
   // Then the detail, tile by tile as it comes (at most every 250 ms), unless a newer paint took over.
@@ -401,7 +493,7 @@ function paintNow(G) {
       fill(r0, r0 + f, c0, c0 + f, [r, g, b, 255]);
     }
   };
-  paint(G.over, G.f);
+  if (G.over) paint(G.over, G.f);
   // Detail tiles replace the overview where they are read, blank squares included.
   const T = grid.tile;
   for (const [key, part] of G.tiles || []) {

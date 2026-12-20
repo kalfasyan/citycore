@@ -101,10 +101,16 @@ W_c     = 2^(level_c − 1), and 0 for level 0
   The file is saved in pieces so a large city stays light: `access.json` holds an overview (one
   square in every 4 x 4, so 200 m blocks), drawn when the map is zoomed out, and `access/<r>_<c>.json`
   the full 50 m detail in tiles of about 3 km, read only for what the map shows from zoom 14 in.
+  The overview itself is `access/over.json`; `access.json` holds only the settings (about 1 kB).
   Brussels: 0.6 MB for the overview, about 0.1 MB a tile (compressed), instead of 6.5 MB at once.
-* **One spot**: when you pick a spot, your browser loads the street network and works out the
-  distances itself, from the exact spot rather than the middle of its square. So the card and
-  the map can differ by a few points.
+* **One spot**: when you pick a spot, the card first reads the score map's tile for that spot
+  (about 100 kB) and shows the score and the distances along streets from its 50 m square, at once.
+  "📍 Nearest places and the way there" then loads the street network (several MB in a large city),
+  works out the distances from the exact spot, names the places and draws the way. The score can
+  move a point or two between the two. Where the grid has no tiles yet, or the spot is far from any
+  street, the card goes straight to the street network. While the card is on its way, the street
+  network (also used by the walking-time area and loops) waits up to 4 seconds, so it does not
+  slow the card down.
 * When a city has no saved street network yet, the card uses straight-line distances and says so.
 
 ## What the score does not know
