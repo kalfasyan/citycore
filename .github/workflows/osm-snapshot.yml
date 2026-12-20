@@ -5,6 +5,9 @@
 # such as a city's own map of EV charging points.
 # Every city that has a data/osm/<id>/ folder is refreshed, one after the other (scripts/list-cities.mjs
 # --with-snapshots). A new city opts in by committing its first copy (CITYCORE_CITY=<id> node scripts/fetch-osm.mjs).
+# On a push, only what the push needs: a change to shared code (the files below, outside cities/) refreshes
+# every city; a change to cities/<id>/city.js refreshes that city alone; other files in cities/ (notes such
+# as DATA.md) refresh nothing. A city takes up to an hour of Overpass time, so this matters.
 name: Refresh OpenStreetMap copies
 
 on:
@@ -43,10 +46,32 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Which cities: the ones asked for (by hand), all (the weekly run), or what the push changed (above).
+      - name: Pick the cities
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          ASKED: ${{ github.event.inputs.cities }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" != push ]; then echo "cities=$ASKED" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # The commit before the push is all it takes to compare (the checkout holds only the newest).
+          if ! { git fetch -q --depth=1 origin "$BEFORE" && changed=$(git diff --name-only "$BEFORE" HEAD); }; then
+            echo "Could not compare with $BEFORE: refreshing every city."; echo "cities=" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "$changed"
+          # The shared files in the paths list above (keep the two lists the same).
+          if echo "$changed" | grep -qxE 'scripts/fetch-osm\.mjs|scripts/fetch-feeds\.mjs|lib/kml\.js|lib/graph\.js|lib/access\.js|js/data\.js|\.github/workflows/osm-snapshot\.yml|js/config\.js|js/businesses\.js'; then
+            echo "Shared code changed: refreshing every city."; echo "cities=" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          ids=$(echo "$changed" | sed -nE 's#^cities/([^_/][^/]*)/city\.js$#\1#p' | sort -u | tr '\n' ' ')
+          if [ -z "${ids// /}" ]; then echo "No city.js changed: nothing to refresh."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "Refreshing: $ids"; echo "cities=$ids" >> "$GITHUB_OUTPUT"
       - name: Ask Overpass, one city and one layer at a time
+        if: ${{ steps.pick.outputs.skip != 'true' }}
         env:
           LAYERS: ${{ github.event.inputs.layers }}
-          CITIES: ${{ github.event.inputs.cities }}
+          CITIES: ${{ steps.pick.outputs.cities }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -68,17 +93,17 @@ jobs:
           exit $status
       # A publisher that does not answer must not hold up the OpenStreetMap copies.
       - name: Read the cities' own point maps
-        if: ${{ !cancelled() && !github.event.inputs.layers }}
+        if: ${{ !cancelled() && !github.event.inputs.layers && steps.pick.outputs.skip != 'true' }}
         continue-on-error: true
         env:
-          CITIES: ${{ github.event.inputs.cities }}
+          CITIES: ${{ steps.pick.outputs.cities }}
         run: |
           for id in ${CITIES:-$(node scripts/list-cities.mjs)}; do
             CITYCORE_CITY=$id node scripts/fetch-feeds.mjs || true
           done
       # What is left: the cities' own point maps (cities/<id>/feeds), and anything a city's own commit missed.
       - name: Commit the new copies
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.pick.outputs.skip != 'true' }}
         run: |
           git add data/osm cities
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
