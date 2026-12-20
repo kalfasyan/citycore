@@ -12,13 +12,13 @@
 // rule (one at a time, a second apart), each one the same query a visitor's browser would send.
 // A layer that fails, comes back empty or shrinks by more than half keeps its previous file,
 // so a busy Overpass never empties the map.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CITY, BUSINESSES, CATEGORIES } from '../js/config.js';
 import { setSnapshots, snapshotUrl, livePlaces, liveBusinesses, liveRoutes, liveBoundary, liveStreets, liveGraph } from '../js/data.js';
 import { Graph } from '../lib/graph.js';
-import { buildAccess, categoryPoints } from '../lib/access.js';
+import { buildAccess, categoryPoints, tileAccess } from '../lib/access.js';
 
 setSnapshots(false);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -44,9 +44,12 @@ function accessGrid() {
   if (!g || !places) throw new Error('needs the graph and places copies first');
   const biz = Object.fromEntries(BUSINESSES.map((b) => [b.id, saved(b.id) || []]));
   const points = Object.fromEntries(CATEGORIES.map((c) => [c.id, categoryPoints(c, places, biz)]));
-  return buildAccess({ graph: new Graph(g), points, bounds: CITY.bounds, boundary: saved('boundary'), nearestOnly: CATEGORIES.filter((c) => !c.choice).map((c) => c.id) });
+  const grid = buildAccess({ graph: new Graph(g), points, bounds: CITY.bounds, boundary: saved('boundary'), nearestOnly: CATEGORIES.filter((c) => !c.choice).map((c) => c.id) });
+  // Saved in tiles (lib/access.js, version 4): access.json is the index, access/<r>_<c>.json the tiles.
+  return tileAccess(grid);
 }
-const count = (d) => (Array.isArray(d) ? d.length : Object.values(d).reduce((n, v) => n + (Array.isArray(v) ? v.length : 0), 0));
+// A tiled grid (or its index, as read back) counts its squares.
+const count = (d) => (d?.index ? d.index.n : d?.v >= 4 ? d.n : Array.isArray(d) ? d.length : Object.values(d).reduce((n, v) => n + (Array.isArray(v) ? v.length : 0), 0));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const wanted = process.argv.slice(2);
@@ -76,11 +79,24 @@ for (const name of names) {
   if (n === 0) { failed++; console.error(`${name}: empty answer; ${before ? 'kept the previous file' : 'no file written'}`); continue; }
   if (before > 20 && n < before / 2) { failed++; console.error(`${name}: ${n} items, was ${before}; kept the previous file`); continue; }
   mkdirSync(dirname(file), { recursive: true });
-  const body = JSON.stringify({
-    fetched: new Date().toISOString(), city: CITY.id, layer: name,
-    source: 'OpenStreetMap contributors, via Overpass API', licence: 'ODbL 1.0, https://www.openstreetmap.org/copyright', data,
+  const fetched = new Date().toISOString();
+  const wrap = (layer, d) => JSON.stringify({
+    fetched, city: CITY.id, layer,
+    source: 'OpenStreetMap contributors, via Overpass API', licence: 'ODbL 1.0, https://www.openstreetmap.org/copyright', data: d,
   });
+  let extra = '';
+  if (data?.index && data.tiles) {
+    // A tiled layer: the tiles first, in a fresh folder (no tile left over from a larger box), then the index.
+    const dir = file.replace(/\.json$/, '');
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(dir, { recursive: true });
+    let kb = 0;
+    for (const [key, part] of Object.entries(data.tiles)) { const b = wrap(`${name}/${key}`, part); writeFileSync(join(dir, `${key}.json`), b); kb += b.length / 1024; }
+    extra = ` + ${Object.keys(data.tiles).length} tiles, ${kb.toFixed(0)} KB`;
+    data = data.index;
+  }
+  const body = wrap(name, data);
   writeFileSync(file, body);
-  console.log(`${name}: ${n} items, ${(body.length / 1024).toFixed(0)} KB, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  console.log(`${name}: ${n} items, ${(body.length / 1024).toFixed(0)} KB${extra}, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 }
 if (failed && failed === names.length) process.exitCode = 1;
