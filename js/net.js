@@ -64,8 +64,11 @@ const queues = new Map();
 const cache = new Map();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// The site's own files (saved copies such as the score map tiles) come from its static host, a CDN.
+const OWN = { concurrency: 6, gap: 0, ttl: 10 * 60e3 };
 function queueFor(host) {
-  const rule = HOSTS[host] || Object.entries(HOSTS).find(([k]) => k.startsWith('.') && host.endsWith(k))?.[1] || DEFAULT;
+  const own = IN_BROWSER && host === globalThis.location?.host;
+  const rule = own ? OWN : HOSTS[host] || Object.entries(HOSTS).find(([k]) => k.startsWith('.') && host.endsWith(k))?.[1] || DEFAULT;
   if (!queues.has(host)) queues.set(host, { rule, active: 0, last: 0, waiting: [], pausedUntil: 0 });
   return queues.get(host);
 }

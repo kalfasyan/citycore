@@ -98,6 +98,10 @@ W_c     = 2^(level_c − 1), and 0 for level 0
   every kind, on foot and by bike (`data/osm/<city>/access.json`). Your browser turns those
   distances into colours with **your** weights, so changing a slider repaints the map at once and
   nothing about you is sent anywhere. Squares more than 250 m from any street or path are blank.
+  The file is saved in pieces so a large city stays light: `access.json` holds an overview (one
+  square in every 4 x 4, so 200 m blocks), drawn when the map is zoomed out, and `access/<r>_<c>.json`
+  the full 50 m detail in tiles of about 3 km, read only for what the map shows from zoom 14 in.
+  Brussels: 0.6 MB for the overview, about 0.1 MB a tile (compressed), instead of 6.5 MB at once.
 * **One spot**: when you pick a spot, your browser loads the street network and works out the
   distances itself, from the exact spot rather than the middle of its square. So the card and
   the map can differ by a few points.

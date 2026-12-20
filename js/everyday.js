@@ -12,7 +12,7 @@
 import { CATEGORIES, SCORE, BUSINESSES, CITY, TRAVEL } from './config.js';
 import { loadGraphJson, readSnapshot, loadBusinesses, distance, OSM_DATES } from './data.js';
 import { Graph } from '../lib/graph.js';
-import { categoryPoints, gridRanks, openGrid, ACCESS_CAP } from '../lib/access.js';
+import { categoryPoints, gridRanks, openGrid, openTile, tilesIn, ACCESS_CAP } from '../lib/access.js';
 import { overall, minutesFor, scoreColor, RAMP, grade, LEVELS, levelWeight, CHOICE, proximity } from '../lib/score.js';
 import { t } from './i18n.js';
 
@@ -99,16 +99,41 @@ function snapsFor(g, catId, pts, mode) {
   return snapCache[mode].get(catId);
 }
 
+// The grid behind the score map (lib/access.js). A tiled one (version 4): its index with the coarse
+// overview, and the detail tiles read so far. An older file: one whole grid, read at once.
 let gridP = null;
 function getGrid() {
   gridP ||= readSnapshot('access').then((s) => {
     const d = s?.data;
-    if (!d?.cells || !d.walk) return null;
+    if (!d) return null;
+    if (d.v >= 4 && d.over) {
+      OSM_DATES.access = s.fetched;
+      return { index: d, f: d.overview || 1, over: openTile(d, d.over), tiles: new Map() };
+    }
+    if (!d.cells || !d.walk) return null;
     openGrid(d);
     OSM_DATES.access = s.fetched;
-    return d;
+    return { index: d, f: 1, over: d, tiles: null };
   }).catch(() => null);
   return gridP;
+}
+// From this zoom the detail tiles for what the map shows are read; further out the overview's
+// 200 m blocks are as fine as the screen needs, and a view would take in much of the city.
+const DETAIL_ZOOM = 14;
+async function loadTiles(G, onTile) {
+  if (!G.tiles || ctx.map.getZoom() < DETAIL_ZOOM) return;
+  const b = ctx.map.getBounds().pad(0.1); // a little around the view, so a short pan is already there
+  const mid = b.getCenter();
+  const T = G.index.tile;
+  const far = (k) => { const [r, c] = k.split('_').map(Number); return ((r + 0.5) * T * G.index.dLat + G.index.south - mid.lat) ** 2 + (((c + 0.5) * T * G.index.dLon + G.index.west - mid.lng) * 0.63) ** 2; };
+  // The middle of the view first.
+  const want = tilesIn(G.index, b.getSouth(), b.getWest(), b.getNorth(), b.getEast()).filter((k) => !G.tiles.has(k)).sort((a, z) => far(a) - far(z));
+  await Promise.all(want.map(async (k) => {
+    G.tiles.set(k, null); // asked for: not again while it loads
+    const s = await readSnapshot(`access/${k}`);
+    if (s?.data?.cells) { G.tiles.set(k, openTile(G.index, s.data)); onTile?.(); }
+    else G.tiles.delete(k); // try again on the next move
+  }));
 }
 
 // ---------- travel profile ----------
@@ -327,35 +352,69 @@ export const forgetCard = () => { cardRef = null; fullOpen = false; last = null;
 // ---------- the score map ----------
 let overlay = null;
 let gridOn = false;
+let paintSeq = 0;
 async function paintGrid() {
-  const grid = await getGrid();
-  if (!grid || !gridOn) return grid;
+  const G = await getGrid();
+  if (!G || !gridOn) return G;
+  const seq = ++paintSeq;
+  paintNow(G); // the overview, and the tiles already read, straight away
+  if (!G.tiles) return G;
+  // Then the detail, tile by tile as it comes (at most every 250 ms), unless a newer paint took over.
+  let timer = null;
+  const later = () => { timer ||= setTimeout(() => { timer = null; if (seq === paintSeq && gridOn) paintNow(G); }, 250); };
+  await loadTiles(G, later);
+  clearTimeout(timer);
+  if (seq === paintSeq && gridOn) paintNow(G);
+  return G;
+}
+function paintNow(G) {
+  const grid = G.index;
   const { mode, kmh } = travel();
   const canvas = document.createElement('canvas');
   canvas.width = grid.cols; canvas.height = grid.rows;
   const g2 = canvas.getContext('2d');
   const img = g2.createImageData(grid.cols, grid.rows);
-  const n = grid.cells.length;
   const hex = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
   const cols = RAMP.map(hex);
-  const lists = CATEGORIES.map((c) => grid[mode][c.id] || null);
-  for (let j = 0; j < n; j++) {
-    // A square no street reaches has -1 everywhere: leave it blank.
-    if (lists.every((l) => !l || l[j] < 0)) continue;
-    const s = gridScore(grid, lists, j, kmh);
-    if (s == null) continue;
-    const [r, g, b] = cols[Math.max(0, Math.min(cols.length - 1, Math.floor((s / 100) * cols.length)))];
-    const cell = grid.cells[j];
-    const row = Math.floor(cell / grid.cols); const col = cell % grid.cols;
-    const k = ((grid.rows - 1 - row) * grid.cols + col) * 4;
-    img.data[k] = r; img.data[k + 1] = g; img.data[k + 2] = b; img.data[k + 3] = 255;
+  // Squares in rows r0..r1-1 and columns c0..c1-1 of the grid, set to one colour (or cleared).
+  const fill = (r0, r1, c0, c1, rgba) => {
+    for (let row = Math.max(0, r0); row < Math.min(grid.rows, r1); row++) {
+      for (let col = Math.max(0, c0); col < Math.min(grid.cols, c1); col++) {
+        const k = ((grid.rows - 1 - row) * grid.cols + col) * 4;
+        img.data[k] = rgba[0]; img.data[k + 1] = rgba[1]; img.data[k + 2] = rgba[2]; img.data[k + 3] = rgba[3];
+      }
+    }
+  };
+  // One part of the grid; each of its squares covers f x f squares of the map (the overview's blocks).
+  const paint = (part, f) => {
+    const n = part.cells.length;
+    const lists = CATEGORIES.map((c) => part[mode][c.id] || null);
+    for (let j = 0; j < n; j++) {
+      // A square no street reaches has -1 everywhere: leave it blank.
+      if (lists.every((l) => !l || l[j] < 0)) continue;
+      const s = gridScore(part, lists, j, kmh);
+      if (s == null) continue;
+      const [r, g, b] = cols[Math.max(0, Math.min(cols.length - 1, Math.floor((s / 100) * cols.length)))];
+      const cell = part.cells[j];
+      const row = Math.floor(cell / grid.cols); const col = cell % grid.cols;
+      const r0 = row - (row % f); const c0 = col - (col % f);
+      fill(r0, r0 + f, c0, c0 + f, [r, g, b, 255]);
+    }
+  };
+  paint(G.over, G.f);
+  // Detail tiles replace the overview where they are read, blank squares included.
+  const T = grid.tile;
+  for (const [key, part] of G.tiles || []) {
+    if (!part) continue;
+    const [tr, tc] = key.split('_').map(Number);
+    fill(tr * T, tr * T + T, tc * T, tc * T + T, [0, 0, 0, 0]);
+    paint(part, 1);
   }
   g2.putImageData(img, 0, 0);
   const bounds = [[grid.south, grid.west], [grid.south + grid.rows * grid.dLat, grid.west + grid.cols * grid.dLon]];
   if (overlay) overlay.setUrl(canvas.toDataURL());
   else overlay = L.imageOverlay(canvas.toDataURL(), bounds, { opacity: 0.6, className: 'score-img', interactive: false }).addTo(ctx.map);
   syncZoom();
-  return grid;
 }
 function syncZoom() {
   if (!overlay) return;
@@ -503,6 +562,8 @@ document.addEventListener('click', (e) => { if (e.target.closest('[data-prefs]')
 export function initEveryday(c) {
   ctx = c;
   ctx.map.on('zoomend', syncZoom);
+  // A tiled grid reads the detail for wherever the map goes.
+  ctx.map.on('moveend', () => { if (gridOn) paintGrid(); });
 }
 /** The travel mode changed: repaint the score map for it. */
 export function travelChanged() { if (gridOn) paintGrid(); }

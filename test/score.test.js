@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { proximity, minutesFor, overall, scoreColor, RAMP, grade, levelWeight, LEVELS, share, CHOICE } from '../lib/score.js';
-import { buildAccess, categoryPoints, cellAt, insideLines, openGrid, gridRanks } from '../lib/access.js';
+import { buildAccess, categoryPoints, cellAt, insideLines, openGrid, gridRanks, tileAccess, openTile, tilesIn } from '../lib/access.js';
 import { buildGraph, Graph } from '../lib/graph.js';
 import { CATEGORIES, SCORE, PLACES, BUSINESSES } from '../js/config.js';
 
@@ -161,4 +161,59 @@ test('the weekly grid: 50 m squares in 50 m steps, nearest only where one is eno
   const top = cellAt(g, LAT0 + 5 * D, LON0 + 5 * DLON);
   const along = g.walk.shop[top] * g.unit;
   assert.ok(along > 600 && along < 800, `about 665 m: ${along}`);
+});
+
+test('the grid in tiles: every square once, with the same numbers, and a coarse overview', () => {
+  // The same street grid as above, with a boundary that leaves out the bottom-left corner.
+  const LAT0 = 50.87; const LON0 = 4.70; const D = 0.001; const DLON = 0.00157;
+  const nid = (i, j) => 1000 + i * 10 + j;
+  const els = [];
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) els.push({ type: 'node', id: nid(i, j), lat: LAT0 + i * D, lon: LON0 + j * DLON });
+  let w = 1;
+  for (let i = 0; i < 6; i++) els.push({ type: 'way', id: w++, nodes: [0, 1, 2, 3, 4, 5].map((j) => nid(i, j)), tags: { highway: 'residential' } });
+  for (let j = 0; j < 6; j++) els.push({ type: 'way', id: w++, nodes: [0, 1, 2, 3, 4, 5].map((i) => nid(i, j)), tags: { highway: 'residential' } });
+  const graph = new Graph(buildGraph(els));
+  const shops = [0, 2, 4].map((j) => ({ lat: LAT0, lon: LON0 + j * DLON }));
+  const [s, wst, n, e] = [LAT0 - 0.0005, LON0 - 0.0008, LAT0 + 5 * D + 0.0005, LON0 + 5 * DLON + 0.0008];
+  const boundary = [[[s + 0.0012, wst], [n, wst], [n, e], [s, e], [s, wst + 0.002], [s + 0.0012, wst + 0.002], [s + 0.0012, wst]]];
+  const built = buildAccess({ graph, points: { shop: shops, park: shops }, bounds: [[s, wst], [n, e]], boundary, nearestOnly: ['park'] });
+  const whole = openGrid(JSON.parse(JSON.stringify(built)));
+  const { index, tiles } = tileAccess(built, { tile: 4, overview: 3 });
+  assert.equal(index.v, 4);
+  assert.equal(index.n, whole.cells.length);
+  assert.equal(index.cells, undefined, 'the index holds no squares of its own');
+  assert.deepEqual(Object.keys(tiles).sort(), index.tiles);
+  // Every square sits in exactly one tile, with the numbers it had in the whole grid.
+  let seen = 0;
+  for (const [key, part] of Object.entries(tiles)) {
+    const t = openTile(index, part);
+    const [tr, tc] = key.split('_').map(Number);
+    t.cells.forEach((c, j) => {
+      assert.equal(Math.floor(Math.floor(c / index.cols) / 4), tr);
+      assert.equal(Math.floor((c % index.cols) / 4), tc);
+      const jw = whole.cellIndex.get(c);
+      const lat = index.south + (Math.floor(c / index.cols) + 0.5) * index.dLat; const lon = index.west + ((c % index.cols) + 0.5) * index.dLon;
+      assert.equal(cellAt(t, lat, lon), j, 'cellAt works on a tile');
+      for (const mode of ['walk', 'bike']) {
+        for (const id of ['shop', 'park']) {
+          gridRanks(whole, id).forEach((_, q) => assert.equal(t[mode][id][q * t.cells.length + j], whole[mode][id][q * whole.cells.length + jw]));
+        }
+      }
+      seen++;
+    });
+  }
+  assert.equal(seen, whole.cells.length);
+  // The overview: one square per 3 x 3 block that has any, the one nearest the block's middle.
+  const over = openTile(index, index.over);
+  const blocks = new Set(whole.cells.map((c) => `${Math.floor(Math.floor(c / index.cols) / 3)}_${Math.floor((c % index.cols) / 3)}`));
+  assert.equal(over.cells.length, blocks.size);
+  const full = whole.cells.filter((c) => Math.floor(c / index.cols) < 3 * Math.floor(index.rows / 3) && (c % index.cols) < 3 * Math.floor(index.cols / 3));
+  const middle = over.cells.filter((c) => Math.floor(c / index.cols) % 3 === 1 && (c % index.cols) % 3 === 1);
+  assert.ok(middle.length >= full.length / 9 - 2, 'full blocks keep their middle square');
+  over.cells.forEach((c, j) => assert.equal(over.walk.shop[j], whole.walk.shop[whole.cellIndex.get(c)]));
+  // The tiles around a box: only those that hold squares.
+  const all = tilesIn(index, s - 1, wst - 1, n + 1, e + 1);
+  assert.deepEqual(all, index.tiles);
+  const corner = tilesIn(index, s, wst, s + 0.0001, wst + 0.0001);
+  assert.ok(corner.length <= 1);
 });
