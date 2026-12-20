@@ -125,6 +125,16 @@ Map keys for the Brussels layers are the publishers' own `GetLegendGraphic` imag
 
 ## OpenStreetMap copies
 
-Not saved yet: Overpass is not reachable from the build environment. Until `data/osm/brussels/` exists the map
-asks Overpass live (slow for an area this size). Run `CITYCORE_CITY=brussels npm run fetch-osm` where Overpass
-answers, or the "Refresh OpenStreetMap copies" workflow with `cities: brussels`.
+Saved on 2026-12-20 by the "Refresh OpenStreetMap copies" workflow (run 50597559070, `cities: brussels`):
+59 files, 57 MB in all (Antwerp 19 MB, Leuven 10 MB). `check-city` warns about three files over 5 MB:
+
+| File | Size | Gzipped | Downloaded when |
+|---|---|---|---|
+| `access.json` | 33.7 MB | 6.7 MB | only when the cityScore map layer is switched on (`js/everyday.js`) |
+| `graph.json` | 8.3 MB | 2.7 MB | when walking, cycling or wheelchair routes are asked for |
+| `routes.json` | 5.3 MB | 1.3 MB | when the public transport routes layer is switched on |
+
+For comparison, Antwerp's `access.json` is 2.0 MB gzipped. The size comes from the area: the region plus 17
+municipalities, about 31 by 34 km. Dropping the large, partly rural ones (Grimbergen, Asse, Overijse, Tervuren,
+Sint-Pieters-Leeuw) from `osmArea.also`, then narrowing `bounds`, would shrink all three; that choice is left to
+the keeper.
