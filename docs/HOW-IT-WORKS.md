@@ -87,7 +87,9 @@ copy exists:
   alone; other files in `cities/` refresh nothing), and by hand (Actions → Refresh OpenStreetMap copies
   → Run workflow, optionally with layer names and city ids). It commits the files, and GitHub Pages serves them, compressed, with the site.
 * The map (`layered()` in [`js/data.js`](../js/data.js)) looks in `localStorage` first, then the saved
-  copy, then Overpass live. A copy older than `CITY.snapshotMaxDays` (default 30) is ignored, so a
+  copy, then Overpass live. Only live answers are kept in `localStorage`: a saved copy stays in the
+  browser's HTTP cache (GitHub Pages: 10 minutes, then a cheap check), since a large one would fill
+  the few MB a site gets there. A copy older than `CITY.snapshotMaxDays` (default 30) is ignored, so a
   stopped Action never leaves stale pins: the map quietly goes back to asking Overpass.
 * The map key says how old the data on screen is ("OpenStreetMap, data from 24 Nov 2026").
 
