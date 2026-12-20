@@ -54,10 +54,10 @@ find, so there is no `HOSTS` rule yet; if visitors hit 429s, add one with the po
 | outdoors | Nature sites | Defra platform WMS: `local-nature-reserves-england`, `sites-of-special-scientific-interest-england`, `national-nature-reserves-england`, `ancient-woodland-england` | All four exist, draw in EPSG:3857 and answer JSON with CORS, but a 12 × 12 grid of clicks over Westminster found no feature. Left out until the city grows past Westminster | 2026-12-20 |
 | surface | Aerial photos | — | No open-licence aerial photography of England found (APGB is for public bodies only); the global satellite layer covers it | 2026-12-20 |
 
-## Remaining warnings
+## OpenStreetMap copies
 
-- `data/osm/london/`: Overpass was overloaded from the test environment; see the pull request for
-  which layers were saved. The weekly refresh fills the rest once the folder exists.
+`data/osm/london/`: all 59 layers saved on 2026-12-20 with `npm run fetch-osm` (Overpass needed
+retries). `npm run check-city -- london` has no warnings left.
 
 ## Local touches
 
