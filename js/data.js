@@ -97,13 +97,16 @@ export async function readSnapshot(name) {
 }
 
 // Browser storage, then the saved copy, then Overpass live. `live()` throws when Overpass fails.
+// A saved copy is not kept in localStorage: the browser's HTTP cache already holds it, and a large one
+// (a city's places can be several MB) would fill the few MB a site gets, so nothing else could be kept.
+// One stored by an earlier version (it has `at`) is removed, to give that room back.
 async function layered(name, key, maxAge, live) {
   const hit = cacheEntry(K(key), maxAge);
-  if (hit) { OSM_DATES[name] = new Date(hit.at || hit.t).toISOString(); return hit.d; }
+  if (hit?.at) { try { localStorage.removeItem(K(key)); } catch { /* storage unavailable */ } }
+  else if (hit) { OSM_DATES[name] = new Date(hit.t).toISOString(); return hit.d; }
   const snap = await readSnapshot(name);
   if (snap) {
     OSM_DATES[name] = snap.fetched;
-    cacheSet(K(key), snap.data, Date.parse(snap.fetched));
     return snap.data;
   }
   const d = await live();
