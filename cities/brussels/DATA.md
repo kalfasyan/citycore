@@ -131,7 +131,7 @@ Saved on 2026-12-20 by the "Refresh OpenStreetMap copies" workflow (run 50597559
 | File | Size | Gzipped | Downloaded when |
 |---|---|---|---|
 | `access.json` | 33.7 MB | 6.7 MB | only when the cityScore map layer is switched on (`js/everyday.js`) |
-| `graph.json` | 8.3 MB | 2.7 MB | when walking, cycling or wheelchair routes are asked for |
+| `graph.json` | 8.3 MB | 2.7 MB | on the first click on the map (the cityScore card measures along it), and for walking, cycling or wheelchair routes (`js/everyday.js` `measure`) |
 | `routes.json` | 5.3 MB | 1.3 MB | when the public transport routes layer is switched on |
 
 For comparison, Antwerp's `access.json` is 2.0 MB gzipped. The size comes from the area: the region plus 17
