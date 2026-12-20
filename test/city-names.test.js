@@ -26,6 +26,7 @@ const KNOWN = {
   'lib/validate-city.js': 3,
   'scripts/clip-worldcover.py': 2,
   'scripts/fetch-building-age.mjs': 1,
+  'privacy.html': 1, // "in Flanders and Brussels": the regions the Flemish terrain model covers, not the city
   'index.html': 7, // written from DEFAULT_CITY by scripts/brand.mjs (test/brand.test.js keeps them in step)
 };
 
@@ -47,13 +48,11 @@ async function cityNames() {
 }
 
 const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// An IANA time zone such as Europe/London names a zone, not the city: lib/countries.js gives each
-// country its default zone, and a city may share the zone's name.
-const TZ = '(?<!(?:Africa|America|Antarctica|Asia|Atlantic|Australia|Europe|Indian|Pacific)/)';
 
 async function count() {
   const names = await cityNames();
-  const re = new RegExp(`${TZ}(?<![\\p{L}\\p{N}])(?:${names.map(escRe).join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+  // A time zone id (Europe/Brussels, Europe/Athens) names a zone, not the city: not counted.
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])(?<!Europe/)(?:${names.map(escRe).join('|')})(?![\\p{L}\\p{N}])`, 'giu');
   const found = {};
   for (const f of SCAN.flatMap(files)) {
     if (!EXTS.has(extname(f)) || GENERATED.has(f.split('\\').join('/'))) continue;
@@ -80,13 +79,8 @@ test('shared code mentions no city by name (beyond the known list, which only sh
 test('a city name added to shared code is caught', async () => {
   const names = await cityNames();
   assert.ok(names.length > 0, 'no city folders found');
-  const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.map(escRe).join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+  // A time zone id (Europe/Brussels, Europe/Athens) names a zone, not the city: not counted.
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])(?<!Europe/)(?:${names.map(escRe).join('|')})(?![\\p{L}\\p{N}])`, 'giu');
   assert.equal(`const title = 'Welcome to ${names[0]}';`.match(re)?.length, 1);
   assert.equal('const cityId = CITY.id;'.match(re), null);
-});
-
-test('a time zone id is not a city name', () => {
-  const re = new RegExp(`${TZ}(?<![\\p{L}\\p{N}])(?:London)(?![\\p{L}\\p{N}])`, 'giu');
-  assert.equal("tz: 'Europe/London'".match(re), null);
-  assert.equal("const title = 'Welcome to London';".match(re)?.length, 1);
 });

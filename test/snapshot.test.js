@@ -60,3 +60,36 @@ test('saved everyday places are merged with the kinds kept in config.js', async 
   globalThis.fetch = realFetch;
   setSnapshots(false);
 });
+
+test('saved copies stay out of localStorage; live answers are still kept there', async () => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  try {
+    setSnapshots(true);
+    // A copy stored by an earlier version (with `at`) is removed, and the saved file read instead.
+    const old = { ...drink, id: 'biz_drink_ls' };
+    fakeNet({ biz_drink_ls: { fetched: days(2), data: [{ lat: 50.87, lon: 4.69, name: 'From the file', tags: {}, osm: 'node/2' }] } });
+    const before = [...store.keys()];
+    const out = await loadBusinesses(old);
+    assert.deepEqual(out.map((p) => p.name), ['From the file']);
+    assert.deepEqual([...store.keys()], before, 'the saved copy is not written to localStorage');
+    const key = [...store.keys()].find((k) => k.includes('biz_drink_ls'));
+    assert.equal(key, undefined);
+    // Plant an earlier version's entry for the same layer: it goes, and the file is used.
+    const plantedKey = [...store.keys()][0]?.replace(/biz_drink_ls$/, 'biz_drink_ls2') || `${CITY.id}${(CITY.osmArea.also || []).length ? '+' + CITY.osmArea.also.map((a) => a.relation || a.name).join('+') : ''}.biz.v1.biz_drink_ls2`;
+    store.set(plantedKey, JSON.stringify({ t: Date.now(), at: Date.now() - 864e5, d: [{ name: 'Stale copy' }] }));
+    fakeNet({ biz_drink_ls2: { fetched: days(1), data: [{ lat: 50.87, lon: 4.69, name: 'Fresh file', tags: {}, osm: 'node/3' }] } });
+    const out2 = await loadBusinesses({ ...drink, id: 'biz_drink_ls2' });
+    assert.deepEqual(out2.map((p) => p.name), ['Fresh file']);
+    assert.equal(store.has(plantedKey), false, "the earlier version's copy is removed");
+    // With no saved copy, Overpass answers live and that answer is kept.
+    // (An earlier test asked the same query, so the network layer may answer it from memory.)
+    fakeNet({});
+    const live = await loadBusinesses({ ...drink, id: 'biz_drink_ls3' });
+    assert.ok(live.length >= 1);
+    assert.ok([...store.keys()].some((k) => k.endsWith('.biz.v1.biz_drink_ls3')), 'the live answer is stored');
+  } finally {
+    delete globalThis.localStorage;
+    globalThis.fetch = realFetch;
+  }
+});

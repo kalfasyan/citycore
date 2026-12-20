@@ -77,15 +77,19 @@ copy exists:
 * [`scripts/fetch-osm.mjs`](../scripts/fetch-osm.mjs) asks Overpass the same queries the map would,
   one at a time, and writes `data/osm/<city id>/<layer>.json` (`boundary`, `places`, `routes`,
   `streets`, `graph` (the street and path network), `access` (distances to everyday services for
-  each 50 m square, worked out from the other files: see [SCORING.md](SCORING.md)) and one file per
+  each 50 m square, worked out from the other files, with its detail in tiles under `access/`: see
+  [SCORING.md](SCORING.md)) and one file per
   `BUSINESSES` group). Each file is `{fetched, source, licence, data}`. A layer that
   fails, or comes back with less than half of what it had, keeps its previous file.
 * The [Refresh OpenStreetMap copies](../.github/workflows/osm-snapshot.yml) GitHub Action runs it
-  every Monday at 03:17 UTC, on any change to the script, the workflow, `js/config.js` or
-  `cities/`, and by hand (Actions → Refresh OpenStreetMap copies → Run workflow, optionally with
-  layer names). It commits the files, and GitHub Pages serves them, compressed, with the site.
+  every Monday at 03:17 UTC (every city), on a push to main (a change to the script, the workflow or
+  other shared code it uses refreshes every city; a change to `cities/<id>/city.js` refreshes that city
+  alone; other files in `cities/` refresh nothing), and by hand (Actions → Refresh OpenStreetMap copies
+  → Run workflow, optionally with layer names and city ids). It commits the files, and GitHub Pages serves them, compressed, with the site.
 * The map (`layered()` in [`js/data.js`](../js/data.js)) looks in `localStorage` first, then the saved
-  copy, then Overpass live. A copy older than `CITY.snapshotMaxDays` (default 30) is ignored, so a
+  copy, then Overpass live. Only live answers are kept in `localStorage`: a saved copy stays in the
+  browser's HTTP cache (GitHub Pages: 10 minutes, then a cheap check), since a large one would fill
+  the few MB a site gets there. A copy older than `CITY.snapshotMaxDays` (default 30) is ignored, so a
   stopped Action never leaves stale pins: the map quietly goes back to asking Overpass.
 * The map key says how old the data on screen is ("OpenStreetMap, data from 24 Nov 2026").
 
