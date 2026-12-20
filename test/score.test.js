@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { proximity, minutesFor, overall, scoreColor, RAMP, grade, levelWeight, LEVELS, share, CHOICE } from '../lib/score.js';
-import { buildAccess, categoryPoints, cellAt, insideLines, openGrid, gridRanks, tileAccess, openTile, tilesIn } from '../lib/access.js';
+import { buildAccess, categoryPoints, cellAt, insideLines, openGrid, gridRanks, tileAccess, openTile, tilesIn, tileAt } from '../lib/access.js';
 import { buildGraph, Graph } from '../lib/graph.js';
 import { CATEGORIES, SCORE, PLACES, BUSINESSES } from '../js/config.js';
 
@@ -182,10 +182,12 @@ test('the grid in tiles: every square once, with the same numbers, and a coarse 
   assert.equal(index.v, 4);
   assert.equal(index.n, whole.cells.length);
   assert.equal(index.cells, undefined, 'the index holds no squares of its own');
-  assert.deepEqual(Object.keys(tiles).sort(), index.tiles);
+  assert.deepEqual(Object.keys(tiles).filter((k) => k !== 'over').sort(), index.tiles);
+  assert.equal(index.over, undefined, 'the overview is a file of its own');
   // Every square sits in exactly one tile, with the numbers it had in the whole grid.
   let seen = 0;
   for (const [key, part] of Object.entries(tiles)) {
+    if (key === 'over') continue;
     const t = openTile(index, part);
     const [tr, tc] = key.split('_').map(Number);
     t.cells.forEach((c, j) => {
@@ -194,6 +196,7 @@ test('the grid in tiles: every square once, with the same numbers, and a coarse 
       const jw = whole.cellIndex.get(c);
       const lat = index.south + (Math.floor(c / index.cols) + 0.5) * index.dLat; const lon = index.west + ((c % index.cols) + 0.5) * index.dLon;
       assert.equal(cellAt(t, lat, lon), j, 'cellAt works on a tile');
+      assert.equal(tileAt(index, lat, lon), key, 'tileAt finds the tile of a square');
       for (const mode of ['walk', 'bike']) {
         for (const id of ['shop', 'park']) {
           gridRanks(whole, id).forEach((_, q) => assert.equal(t[mode][id][q * t.cells.length + j], whole[mode][id][q * whole.cells.length + jw]));
@@ -204,7 +207,7 @@ test('the grid in tiles: every square once, with the same numbers, and a coarse 
   }
   assert.equal(seen, whole.cells.length);
   // The overview: one square per 3 x 3 block that has any, the one nearest the block's middle.
-  const over = openTile(index, index.over);
+  const over = openTile(index, tiles.over);
   const blocks = new Set(whole.cells.map((c) => `${Math.floor(Math.floor(c / index.cols) / 3)}_${Math.floor((c % index.cols) / 3)}`));
   assert.equal(over.cells.length, blocks.size);
   const full = whole.cells.filter((c) => Math.floor(c / index.cols) < 3 * Math.floor(index.rows / 3) && (c % index.cols) < 3 * Math.floor(index.cols / 3));
