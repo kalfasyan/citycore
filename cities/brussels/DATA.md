@@ -148,5 +148,5 @@ Still read whole:
 | `routes.json` | 5.3 MB | 1.29 MB | when the public transport routes layer is switched on |
 | `places.json` | 4.8 MB | 0.76 MB | when the map opens |
 
-`check-city` still warns about these three files being over 5 MB. The area is large on purpose (the region plus 17
+`check-city` still warns that `graph.json` and `routes.json` are over 5 MB. The area is large on purpose (the region plus 17
 municipalities, about 31 by 34 km).
