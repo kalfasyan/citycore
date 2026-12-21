@@ -125,16 +125,28 @@ Map keys for the Brussels layers are the publishers' own `GetLegendGraphic` imag
 
 ## OpenStreetMap copies
 
-Saved on 2026-12-20 by the "Refresh OpenStreetMap copies" workflow (run 50597559070, `cities: brussels`):
-59 files, 57 MB in all (Antwerp 19 MB, Leuven 10 MB). `check-city` warns about three files over 5 MB:
+Saved by the "Refresh OpenStreetMap copies" workflow; first on 2026-12-20 (run 50597559070), refreshed weekly.
+Sizes below are from the refresh of 2026-12-20 23:09 UTC, gzipped as GitHub Pages serves them.
 
-| File | Size | Gzipped | Downloaded when |
+The cityScore grid is no longer one 33.7 MB file (6.7 MB gzipped, all read when the score map was switched on).
+Since #182 and #186 it is saved in pieces (`docs/SCORING.md`):
+
+| File | Gzipped | Read when |
+|---|---|---|
+| `access.json` (index, settings only) | 0.7 kB | on a click, and when the score map is switched on |
+| `access/over.json` (overview, one square per 4 x 4 block) | 0.61 MB | when the score map is drawn |
+| `access/<r>_<c>.json` (82 tiles of about 3.2 km) | median 105 kB, largest 133 kB, 6.73 MB in all | the tile under a clicked spot, and the tiles in view from zoom 14 |
+
+Measured in headless Chromium: zoom 14 on the Grand-Place reads 12 tiles; zooming further in reads none; a click
+shows the cityScore card from one tile before the street network arrives.
+
+Still read whole:
+
+| File | Size | Gzipped | Read when |
 |---|---|---|---|
-| `access.json` | 33.7 MB | 6.7 MB | only when the cityScore map layer is switched on (`js/everyday.js`) |
-| `graph.json` | 8.3 MB | 2.7 MB | on the first click on the map (the cityScore card measures along it), and for walking, cycling or wheelchair routes (`js/everyday.js` `measure`) |
-| `routes.json` | 5.3 MB | 1.3 MB | when the public transport routes layer is switched on |
+| `graph.json` | 8.3 MB | 2.71 MB | on the first click: the walking-time area and loops use it (it waits for the score card), and for names and paths on the card |
+| `routes.json` | 5.3 MB | 1.29 MB | when the public transport routes layer is switched on |
+| `places.json` | 4.8 MB | 0.76 MB | when the map opens |
 
-For comparison, Antwerp's `access.json` is 2.0 MB gzipped. The size comes from the area: the region plus 17
-municipalities, about 31 by 34 km. Dropping the large, partly rural ones (Grimbergen, Asse, Overijse, Tervuren,
-Sint-Pieters-Leeuw) from `osmArea.also`, then narrowing `bounds`, would shrink all three; that choice is left to
-the keeper.
+`check-city` still warns about these three files being over 5 MB. The area is large on purpose (the region plus 17
+municipalities, about 31 by 34 km).
