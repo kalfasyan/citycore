@@ -20,11 +20,14 @@
 // <alias>/index.html (the real id in the meta, the real city's address as canonical, so search engines
 // see one page) and js/city-aliases.js, which js/city.js reads to open the city for ?city=<alias>.
 // --check covers both, and lists alias folders that no city declares any more (delete them).
+// Each page also names every module the app loads, so the browser fetches them at once (lib/preload.js):
+// run npm run brand after adding, removing or renaming a file or an import in js/, lib/ or cities/.
 // After adding a city: npm run brand (test/brand.test.js fails until the page exists).
 import { readdirSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ALIAS_ID, pageFolders } from '../lib/city-pages.js';
+import { withPreload } from '../lib/preload.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FILE = join(ROOT, 'index.html');
@@ -63,7 +66,7 @@ export const SITE = 'https://citycore.dev/';
 
 /** <id>/index.html: index.html for one city, at its own address, reading its files from the root. */
 export function cityPage(html, id, cityName, en) {
-  let out = brand(html, cityName, en);
+  let out = withPreload(brand(html, cityName, en), ROOT, id);
   out = out.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  <base href="../">\n  <meta name="citycore-city" content="${escAttr(id)}">`);
   out = out.replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${SITE}${encodeURI(id)}/">`);
   // "Start over" goes back to this city's page, not the root (another city).
@@ -103,14 +106,14 @@ async function main() {
   const { CITY } = await import(pathToFileURL(join(ROOT, 'cities', DEFAULT_CITY, 'city.js')).href);
   const en = JSON.parse(readFileSync(join(ROOT, 'locales', 'en.json'), 'utf8'));
   const html = readFileSync(FILE, 'utf8');
-  const next = brand(html, CITY.name, en);
+  const next = withPreload(brand(html, CITY.name, en), ROOT, DEFAULT_CITY);
   if (process.argv.includes('--check')) {
     if (next !== html) {
-      console.error(`index.html does not match DEFAULT_CITY (${DEFAULT_CITY}, "${CITY.name}") and locales/en.json.\nFix: npm run brand`);
+      console.error(`index.html does not match DEFAULT_CITY (${DEFAULT_CITY}, "${CITY.name}"), locales/en.json or the modules in js/ and lib/.\nFix: npm run brand`);
       process.exit(1);
     }
     console.log(`index.html names ${CITY.name} (DEFAULT_CITY ${DEFAULT_CITY}).`);
-  } else if (next === html) console.log(`index.html already names ${CITY.name}.`);
+  } else if (next === html) console.log(`index.html is up to date (it names ${CITY.name}).`);
   else { writeFileSync(FILE, next); console.log(`index.html now names ${CITY.name} (DEFAULT_CITY ${DEFAULT_CITY}).`); }
 
   // One page per city, and one per alias (the same page: it shows the real city).

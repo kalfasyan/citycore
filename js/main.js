@@ -6,7 +6,7 @@
 //   nearby.js      the Nearby cards and pointing one out                           clear-map.js    what is on the map, Clear and Undo
 //   shell.js       header size, Almanac, theme button, Escape                      report-ui.js    the report and edit buttons in popups
 
-import { doneBooting, isBooting, isPhone, L, map, setBase, state, toast, ui, writeHash } from './app.js';
+import { baseLayers, doneBooting, isBooting, isPhone, L, map, setBase, state, toast, ui, writeHash } from './app.js';
 import { initBoundary } from './boundary.js';
 import { initBusiness } from './business.js';
 import { activeItems, initClearMap, onMapHtml, removeItem, setLayer } from './clear-map.js';
@@ -327,3 +327,18 @@ for (const id of state.layers) {
 if (state.point) drill(state.point.lat, state.point.lon, { pan: true });
 renderLegends();
 setTimeout(doneBooting, 0);
+
+// The city's places and routes, once the map is drawn (or after 4 s on a slow map server): the first
+// search, layer or spot finds them ready, without the map waiting behind them. One after the other, in
+// quiet moments. With the browser's data saver on they load only when something asks for them.
+if (!navigator.connection?.saveData) {
+  const quiet = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 200));
+  let started = false;
+  const warm = () => {
+    if (started) return;
+    started = true;
+    quiet(() => placesReady().then(() => quiet(routesReady)));
+  };
+  baseLayers[state.base].once('load', warm);
+  setTimeout(warm, 4000);
+}

@@ -366,7 +366,7 @@ export function initFind(ctx) {
   // a small query around the starting point asks OpenStreetMap directly.
   async function pointsOf(k, from) {
     if (k.kind === 'place') {
-      await ctx.placesReady;
+      await ctx.placesReady();
       const all = ctx.getPlaces()?.[k.id];
       if (all?.length) return all;
       const p = PLACES.find((x) => x.id === k.id);
@@ -381,7 +381,7 @@ export function initFind(ctx) {
       return pts;
     }
     if (k.kind === 'route') {
-      await ctx.routesReady;
+      await ctx.routesReady();
       const rs = ctx.getRoutes()?.[k.id];
       if (!rs) return null;
       // The nearest point of each route.
