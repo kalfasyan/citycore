@@ -114,12 +114,15 @@ function retryDelay(r, attempt) {
 export async function politeFetch(url, opts = {}, ms = 12000) {
   const u = new URL(url, globalThis.location?.href);
   const host = u.host;
+  const own = IN_BROWSER && host === globalThis.location?.host;
   const svc = serviceFor(u);
   if (!IN_BROWSER) opts = { ...opts, headers: { 'User-Agent': userAgent, ...opts.headers } };
   const q = queueFor(host);
   const method = (opts.method || 'GET').toUpperCase();
   // GET answers are cached; so are POST queries (Overpass), unless the caller says no-store.
-  const key = opts.cache === 'no-store' ? null : method === 'GET' ? url : method === 'POST' && opts.mode !== 'no-cors' ? `${url}\n${opts.body}` : null;
+  // Our own files are not: the browser's HTTP cache keeps them as long, and copying a street network of
+  // several MB through text and back into a Response stalled the page and held it in memory twice.
+  const key = own || opts.cache === 'no-store' ? null : method === 'GET' ? url : method === 'POST' && opts.mode !== 'no-cors' ? `${url}\n${opts.body}` : null;
   const hit = key && cache.get(key);
   if (hit && Date.now() - hit.t < q.rule.ttl) return new Response(hit.body, { status: hit.status, headers: hit.headers });
 

@@ -42,6 +42,8 @@ Then pick your task:
    site shows. Use `?city=<id>` and `CITYCORE_CITY=<id>` to work on another city.
 10. **Never bump the version, tag or publish a release.** Only the keeper starts a release
     (`docs/RELEASING.md`); the release workflow writes `package.json`'s version and `CHANGELOG.md`.
+11. **Added, removed or renamed a file or an `import` in `js/`, `lib/` or `cities/`? Run `npm run brand`.** Every page
+    lists the app's modules so a browser fetches them at once; `test/preload.test.js` fails when the list is old.
 
 ## 2. Runbook: add a new city
 
@@ -241,12 +243,14 @@ js/nearby.js:            The Nearby cards and pointing one place out on the map.
 js/overlays.js:          Map-service layers (WMS, areas, land cover, radar, satellite): toggleOverlay, loadAreas.
 js/data-layers.js:       Everyday places, signposted routes and home price areas on the map.
 js/drawer.js:            The Layers drawer.
+js/pins.js:              Place pins: only those in view are on the page, one where several would overlap. Use pinLayer() for any layer of many places.
 js/clear-map.js:         What is on the map, Clear and Undo.
 js/shell.js:             Header size, Almanac, theme button, Escape key.
 js/report-ui.js:         The report and suggest-an-edit buttons in popups and cards.
 js/boundary.js:          The city limits line.
 js/reveal.js:            Way lines (walks, streets, routes, the walkshed) wait for the map to stop moving, then trace themselves.
 js/dom.js:               esc() and $(): the small helpers every module shares.
+lib/preload.js:          The modules each page fetches at once, written into the pages by npm run brand.
 lib/geo.js:              The one home of distance, bearing, line length, point-in-ring and box tests. lib/polyline.js is the one decoder.
 lib/saved.js:            The weekly OpenStreetMap copies for questions about one spot (query option `saved`): places, the nearest street.
 js/businesses.js:        Every kind of shop, food and service: section, OSM tags, Overture categories, search words.

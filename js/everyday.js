@@ -87,7 +87,7 @@ let ctx = null;
 let pointsP = null;
 function getPoints() {
   pointsP ||= (async () => {
-    const places = await ctx.placesReady;
+    const places = await ctx.placesReady();
     const need = [...new Set(CATEGORIES.flatMap((c) => c.from.filter((f) => f.biz).map((f) => f.biz)))];
     const biz = {};
     await Promise.all(need.map(async (id) => { try { biz[id] = await loadBusinesses(BUSINESSES.find((b) => b.id === id)); } catch { biz[id] = null; } }));
@@ -649,7 +649,7 @@ function onPrefsClick(e) {
 document.addEventListener('click', (e) => { if (e.target.closest('[data-prefs]')) { e.preventDefault(); openPrefs(); } });
 
 /**
- * `c`: { map, placesReady, getProfile(), setProfile(id), writeHash(), setLayer(id, on), activeKey() }.
+ * `c`: { map, placesReady(), getProfile(), setProfile(id), writeHash(), setLayer(id, on), activeKey() }.
  */
 export function initEveryday(c) {
   ctx = c;

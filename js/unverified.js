@@ -14,6 +14,7 @@ import { osmLinks, placeTarget } from './suggest-core.js';
 import { withEdit, editNoteHtml, editsReady, approvedEdits, visitorPlaces, visitorMarker } from './suggest.js';
 import { t } from './i18n.js';
 import { esc } from './dom.js';
+import { pinLayer } from './pins.js';
 
 const L = window.L;
 const safeUrl = (u) => (/^https?:\/\//i.test(u) ? u : /^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(u || '') ? `https://${u}` : '');
@@ -73,12 +74,10 @@ export async function toggleUnverified(map, kind, on, osm = []) {
   if (!layers[kind.id]) {
     const g = L.layerGroup();
     for (const row of mine) visitorMarker(row).addTo(g);
-    for (const p of list) {
-      L.marker([p.lat, p.lon], {
-        icon: L.divIcon({ className: 'poi poi-unverified', html: `<span style="--c:${kind.color}"><b>${kind.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }),
-        title: `${p.name} (${t('unverified.short')})`, zIndexOffset: -500, // OpenStreetMap's own pins stay on top
-      }).bindPopup(() => popupHtml(kind, p, f.release)).addTo(g);
-    }
+    pinLayer(L, list, (p) => L.marker([p.lat, p.lon], {
+      icon: L.divIcon({ className: 'poi poi-unverified', html: `<span style="--c:${kind.color}"><b>${kind.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }),
+      title: `${p.name} (${t('unverified.short')})`, zIndexOffset: -500, // OpenStreetMap's own pins stay on top
+    }).bindPopup(() => popupHtml(kind, p, f.release))).addTo(g);
     layers[kind.id] = g;
     counts[kind.id] = { visitor: mine.length, unverified: list.length };
   }

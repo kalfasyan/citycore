@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative, extname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { withoutPreload } from '../lib/preload.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -56,7 +57,8 @@ async function count() {
   const found = {};
   for (const f of SCAN.flatMap(files)) {
     if (!EXTS.has(extname(f)) || GENERATED.has(f.split('\\').join('/'))) continue;
-    const n = (readFileSync(join(ROOT, f), 'utf8').match(re) || []).length;
+    // The preload script names the default city's own files; npm run brand writes them from DEFAULT_CITY.
+    const n = (withoutPreload(readFileSync(join(ROOT, f), 'utf8')).match(re) || []).length;
     if (n) found[relative(ROOT, join(ROOT, f)).split('\\').join('/')] = n;
   }
   return { names, found };

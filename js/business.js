@@ -10,6 +10,7 @@ import { openNow } from './hours.js';
 import { withEdit, editNoteHtml, placeTarget } from './suggest.js';
 import { toggleUnverified, chipCount } from './unverified.js';
 import { esc } from './dom.js';
+import { pinLayer } from './pins.js';
 
 const L = window.L;
 const layers = {};
@@ -109,16 +110,15 @@ function popupHtml(b, pt) {
 
 function layerFor(b) {
   if (layers[b.id]) return layers[b.id];
-  const g = L.layerGroup();
   const now = new Date();
-  for (const pt of data[b.id] || []) {
+  const g = pinLayer(L, data[b.id] || [], (pt) => {
     const ed = withEdit(placeTarget({ osm: pt.osm }), { opening_hours: pt.tags?.opening_hours || '' });
     const closed = ed.closed || openNow(ed.opening_hours, now, CITY.timezone) === false;
-    L.marker([pt.lat, pt.lon], {
+    return L.marker([pt.lat, pt.lon], {
       icon: L.divIcon({ className: `poi${closed ? ' poi-closed' : ''}`, html: `<span style="--c:${b.color}"><b>${b.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }),
       title: pt.name, opacity: closed ? 0.5 : 1,
-    }).bindPopup(() => popupHtml(b, pt)).addTo(g);
-  }
+    }).bindPopup(() => popupHtml(b, pt));
+  });
   layers[b.id] = g;
   return g;
 }

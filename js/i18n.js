@@ -59,8 +59,10 @@ async function load(code) {
 
 // Fill every marked element under `root`.
 export function translate(root = document) {
-  root.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
-  root.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); });
+  // The page already holds the English texts (scripts/brand.mjs). A text that is right is left alone:
+  // writing it again made the browser lay out and paint the whole welcome card a second time.
+  root.querySelectorAll('[data-i18n]').forEach((el) => { const s = t(el.dataset.i18n); if (el.textContent !== s) el.textContent = s; });
+  root.querySelectorAll('[data-i18n-html]').forEach((el) => { const s = t(el.dataset.i18nHtml); if (el.innerHTML !== s) el.innerHTML = s; });
   root.querySelectorAll('[data-i18n-attr]').forEach((el) => {
     for (const pair of el.dataset.i18nAttr.split(';')) {
       const [attr, key] = pair.split(':').map((x) => x.trim());
@@ -95,8 +97,11 @@ export async function initI18n(available = ['en'], vars = {}, names = {}) {
   vars0 = vars;
   setNameTranslations(names);
   lang = pickLanguage(available);
-  try { fallback = await load('en'); } catch { fallback = {}; }
-  try { dict = lang === 'en' ? fallback : await load(lang); } catch { dict = fallback; lang = 'en'; }
+  // Both files at once: English is needed too, for any text the other language lacks.
+  const [en, own] = await Promise.all([load('en').catch(() => ({})), lang === 'en' ? null : load(lang).catch(() => null)]);
+  fallback = en;
+  dict = own || fallback;
+  if (!own) lang = 'en';
   document.documentElement.lang = lang;
   document.documentElement.dir = RTL.has(lang) ? 'rtl' : 'ltr';
   translate();

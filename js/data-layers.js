@@ -10,12 +10,18 @@ import { boardHtml } from './station-board.js';
 import { loadHousing, priceLayer } from './home.js';
 import { housingProvider } from './housing.js';
 import { t, tn } from './i18n.js';
+import { pinLayer } from './pins.js';
 import { reportBtn } from './report-ui.js';
 import { editNoteHtml, placeTarget, withEdit } from './suggest.js';
 import { chipCount, toggleUnverified } from './unverified.js';
 import { fileNameFor, toGpx } from '../lib/tracks.js';
 
 let renderLegends, showLegend;
+
+// Runs `load` the first time it is asked, and gives the same promise ever after. The places and routes of
+// a city are its largest files, so the first screen (map, texts, buttons) does not wait behind them:
+// js/main.js asks for them once the map is drawn, or whatever needs them first does.
+const once = (load) => { let p = null; return () => (p ||= load()); };
 
 function initDataLayers(ctx) {
   ({ renderLegends, showLegend } = ctx);
@@ -24,7 +30,7 @@ function initDataLayers(ctx) {
 // ---------- everyday places ----------
 let places = null;
 const placeLayers = {};
-const placesReady = loadPlaces().then((p) => { places = p; return p; }).catch(() => null);
+const placesReady = once(() => loadPlaces().then((p) => { places = p; return p; }).catch(() => null));
 // The lines under a place's name in its popup: its details, the kind's note and any links.
 function placeFacts(p, pt) {
   const rows = Object.entries(pt.tags || {}).map(([k, v]) => `<br><small><b>${esc(k.replace(/_/g, ' '))}:</b> ${esc(v)}</small>`);
@@ -50,14 +56,10 @@ function placePopup(p, pt) {
 }
 function placeLayer(p) {
   if (placeLayers[p.id]) return placeLayers[p.id];
-  const g = L.layerGroup();
-  for (const pt of places?.[p.id] || []) {
-    L.marker([pt.lat, pt.lon], {
-      icon: L.divIcon({ className: 'poi', html: `<span style="--c:${p.color}"><b>${p.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }),
-      title: pt.name || tn(p.name),
-    }).bindPopup(() => placePopup(p, pt))
-      .addTo(g);
-  }
+  const g = pinLayer(L, places?.[p.id] || [], (pt) => L.marker([pt.lat, pt.lon], {
+    icon: L.divIcon({ className: 'poi', html: `<span style="--c:${p.color}"><b>${p.icon}</b></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }),
+    title: pt.name || tn(p.name),
+  }).bindPopup(() => placePopup(p, pt)));
   placeLayers[p.id] = g;
   return g;
 }
@@ -66,7 +68,7 @@ async function togglePlace(p, on) {
   const status = row?.querySelector('.status');
   if (on) {
     if (status) status.textContent = 'loading…';
-    await placesReady;
+    await placesReady();
     if (row && !row.querySelector('input').checked) { if (status) status.textContent = ''; return; } // turned off while loading
     if (!places || (places.failed && !p.points)) { if (status) status.textContent = 'OpenStreetMap did not answer'; return; }
     placeLayer(p).addTo(map);
@@ -97,7 +99,7 @@ let routes = null;
 const routeLayers = {};
 const junctionLayers = {};
 const JUNCTION_ZOOM = 15;
-const routesReady = loadRoutes().then((r) => { routes = r; return r; }).catch(() => null);
+const routesReady = once(() => loadRoutes().then((r) => { routes = r; return r; }).catch(() => null));
 const WAYMARKED = { hiking: 'hiking', foot: 'hiking', walking: 'hiking', bicycle: 'cycling', mtb: 'mtb' };
 const routeRegistry = new Map();
 let routeSeq = 0;
@@ -173,7 +175,7 @@ async function toggleRoute(r, on) {
   const status = row?.querySelector('.status');
   if (on) {
     if (status) status.textContent = 'loading…';
-    await routesReady;
+    await routesReady();
     if (row && !row.querySelector('input').checked) { if (status) status.textContent = ''; return; } // turned off while loading
     if (!routes) { if (status) status.textContent = 'OpenStreetMap did not answer'; return; }
     routeLayer(r).addTo(map);

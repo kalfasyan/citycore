@@ -119,7 +119,7 @@ export function vehiclesLayer(cfg, { L, map }) {
   const stationMarkers = new Map(); // key -> marker
   const STATION_KINDS = [{ id: 'station', rail: true, emoji: '🚉' }, { id: 'metro', rail: false, emoji: '🚇' }];
   async function drawStations() {
-    const places = await placesReady;
+    const places = await placesReady();
     if (!on) return;
     const near = map.getZoom() >= STATION_ZOOM;
     const b = map.getBounds().pad(0.2);

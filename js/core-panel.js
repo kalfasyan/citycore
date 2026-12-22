@@ -334,7 +334,7 @@ async function drill(lat, lon, { pan = false } = {}) {
   nearbyCards.all = false;
   // What is near comes first: it is why most people drill. The cityScore sums it up below.
   const nb = card('nearby', 'nearby', t('near.title'), 'osm', [lookupLink('osm', lat, lon)]);
-  placesReady.then((p) => {
+  placesReady().then((p) => {
     if (!alive()) return;
     if (!p || p.failed) return nb.fail(t('near.failed'));
     nearbyCards.nb = nb;
@@ -344,7 +344,7 @@ async function drill(lat, lon, { pan = false } = {}) {
   everydayCard(ev, lat, lon, alive, nearbyCards.targets);
 
   const rc = card('nearby', 'routes', t('near.routes'), 'osm', [{ text: 'route map', href: `https://hiking.waymarkedtrails.org/#?map=15/${lat}/${lon}` }, lookupLink('osm', lat, lon)]);
-  routesReady.then((rs) => {
+  routesReady().then((rs) => {
     if (!alive()) return;
     if (!rs) return rc.fail(t('near.failed'));
     nearbyCards.rc = rc;
