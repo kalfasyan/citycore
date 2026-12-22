@@ -19,7 +19,8 @@ npm run new-city -- porto --name Porto --country PT
 
 This writes `cities/porto/city.js` and `cities/porto/DATA.md`, looking up the city's boundary, box,
 centre, time zone and a few landmarks in OpenStreetMap, and the emergency number and languages for
-the country. It ends with a check of the new file. Picked the wrong Porto? Find the boundary on
+the country. If the city lies in a region we already have (England, Flanders: see `regions/`), it starts with
+all of that region's map layers. It also writes the city's page and ends with a check of the new file. Picked the wrong Porto? Find the boundary on
 [openstreetmap.org](https://www.openstreetmap.org) and add `--relation <id> --force`.
 
 Without internet the file is still written, with `TODO(new-city)` marks on what to fill in by hand:
@@ -53,7 +54,7 @@ cycle routes, plain-words search, weather, rain, air, terrain height, travel-tim
 latest satellite image. (To make Porto what the site shows without `?city=`, set `DEFAULT_CITY` in
 `js/city.js` and run `npm run brand`; see "Running your own copy" in [CONTRIBUTING.md](../CONTRIBUTING.md).)
 
-Your city also gets its own address, `<site>/<id>/` (like [citycore.dev/thessaloniki/](https://citycore.dev/thessaloniki/)): run `npm run brand` once the city folder exists, and commit the `<id>/index.html` it writes. The tests fail until you do.
+Your city also gets its own address, `<site>/<id>/` (like [citycore.dev/thessaloniki/](https://citycore.dev/thessaloniki/)): commit the `<id>/index.html` that `new-city` wrote (`npm run brand` writes it again).
 
 Everything about your city lives in `cities/porto/` (plus the data files the scripts save under
 `data/`). If you find yourself editing `js/`, `lib/` or `cli/` to make your city work, that is a
@@ -77,14 +78,25 @@ governments publish them because of the [INSPIRE](https://inspire.ec.europa.eu/)
 `<agency> GetCapabilities`, the [INSPIRE Geoportal](https://inspire-geoportal.ec.europa.eu/), or your
 country's open data portal. Outside Europe: national spatial data infrastructure (SDI) portals.
 
-**For each layer:**
+**The quick way.** Give the service's address, and get the layers over your city, a test of the one you pick,
+and the entry to paste. Only the licence and the plain words are left to you:
+
+```sh
+npm run probe-wms -- https://example.gov/wms --city porto --find "flood"
+npm run probe-wms -- https://example.gov/wms --city porto --layer flood_risk
+```
+
+**Does the service cover the whole region or country?** Put its layers in a region pack, `regions/pt.js`, and the
+next city there gets them for free. [AGENTS.md](../AGENTS.md#region-packs-layers-that-several-cities-share) shows how, in twenty lines.
+
+**By hand, for each layer:**
 
 1. Open `<service>?SERVICE=WMS&REQUEST=GetCapabilities` and find the layer's exact `Name`.
 2. Check it draws over your city (GetMap) and answers a click (GetFeatureInfo). Note which
    `INFO_FORMAT` works and which fields carry the useful value.
 3. Check the licence allows reuse, and whether the server sends `Access-Control-Allow-Origin`
    (without it the layer still draws, but the card shows a "look it up by hand" link).
-4. Add the publisher to `SOURCES` and the layer to `OVERLAYS`. Copy a Leuven layer as a model:
+4. Add the publisher to `SOURCES` and the layer to `OVERLAYS`. A model (more in `regions/be-flanders.js`):
 
 ```js
 { id: 'flood', group: 'water', name: 'Flood-prone areas', kind: 'wms', source: 'apa',
@@ -112,8 +124,9 @@ Add `'pt'` to `CITY.languages` and a switcher appears in the header. `{city}` in
 replaced by the city's name. Words the local services answer in (zoning classes, soil types) go in
 the city's `GLOSSARY`, so English readers see a translation and the original side by side.
 
-The names on the map itself — your layers, base maps and place kinds — are English strings in the
-city file. Translate them with a `TRANSLATIONS` export, keyed by the exact English name (Leuven has
+The names every city shows (Parks, Pharmacies, Bus stops) are translated once for everyone, in
+`lib/global-names.js`: add your language there if it is new. Your own layers, base maps and place kinds are
+English strings in the city file. Translate those with a `TRANSLATIONS` export, keyed by the exact English name (Leuven has
 a worked example):
 
 ```js
@@ -198,8 +211,7 @@ CITYCORE_CITY=porto node scripts/overture-gaps.mjs /tmp/porto.json   # writes da
 
 ## ✅ Done when
 
-- [ ] `npm run check-city -- <id>` shows no errors, and `CITYCORE_CITY=<id> npm test` passes
-- [ ] `npm run smoke -- <id>` passes
+- [ ] `npm run finish-city -- <id>` passes: the city check, translations, all tests and the browser check in one go
 - [ ] The page opens on your city, in every language you listed, with no errors in the console
 - [ ] Clicking the map fills Nearby, Sky and Surface; every regional layer draws and answers a click
 - [ ] Every source in the Sources list has a working link and its licence

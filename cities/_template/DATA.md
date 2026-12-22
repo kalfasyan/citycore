@@ -1,7 +1,8 @@
 # {{name}}: data sources and checks
 
 Notes for `cities/{{id}}/city.js`. One row per layer or source the city adds to the global core.
-`npm run check-city -- {{id}}` warns when a WMS layer in `OVERLAYS` is not mentioned here.
+`npm run check-city -- {{id}}` warns when a WMS layer in `OVERLAYS` is not mentioned here. Layers from a region
+pack are written up in `regions/<id>.md`: note here only what you checked at a point in this city.
 Started {{date}}.
 
 ## City profile

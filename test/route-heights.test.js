@@ -2,7 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { wmsPointUrl, parseWmsHeight, inBounds, alongDistances } from '../lib/route-heights.js';
-import { ROUTE_HEIGHTS } from '../cities/leuven/city.js';
+import * as leuven from '../cities/leuven/city.js';
+import { resolveCity } from '../lib/city-parts.js';
+
+const { ROUTE_HEIGHTS } = resolveCity(leuven);
 
 test('wmsPointUrl asks the pixel under the point, lat before lon (WMS 1.3.0, EPSG:4326)', () => {
   const u = new URL(wmsPointUrl({ url: 'https://example.org/wms', layer: 'DTM' }, 50.87911, 4.70109));

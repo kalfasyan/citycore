@@ -67,12 +67,12 @@ const GLOBAL_SOURCES = {
 };
 export const SOURCES = { ...GLOBAL_SOURCES, ...(city.SOURCES || {}) };
 
-export const BASEMAPS = [
+export const GLOBAL_BASEMAPS = [
   // 'Light' is the OSM map with a CSS filter (see .base-light in style.css), so it needs no API key.
   { id: 'light', name: 'Light', source: 'osm', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maxNativeZoom: 19, className: 'base-light' },
   { id: 'osm', name: 'OpenStreetMap', source: 'osm', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maxNativeZoom: 19 },
-  ...(city.BASEMAPS || []),
 ];
+export const BASEMAPS = [...GLOBAL_BASEMAPS, ...(city.BASEMAPS || [])];
 
 // Overlay layers. `group` matches a stratum id so the panel and the layer list line up.
 const GLOBAL_OVERLAYS = [

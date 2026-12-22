@@ -68,18 +68,22 @@ build step, no tracking.
 
 ## 🌍 Bring it to your city
 
-The core only knows things that work anywhere on Earth. A city is **one file**.
+The core only knows things that work anywhere on Earth. A city is **one file**, and what a whole region shares is written once.
 
 ```
 cities/
-├── leuven/city.js      ← a full city: 16 regional layers, home prices, local notes
+├── leuven/city.js      ← a full city: home prices, parking zones, local notes
 └── _template/city.js   ← what new cities start from (runs as-is, filled in for Utrecht)
+regions/
+├── be-flanders.js      ← map layers for every Flemish city
+└── gb-england.js       ← map layers for every English city
 js/city.js              ← picks the city: ?city=<id>, CITYCORE_CITY=<id>, or the default
 ```
 
-1. `npm run new-city -- porto --name Porto --country PT` writes `cities/porto/city.js`, with the boundary, box and time zone looked up for you.
+1. `npm run new-city -- porto --name Porto --country PT` writes `cities/porto/city.js`, with the boundary, box, time zone and landmarks looked up for you. In a region we already have, it starts with all of that region's layers.
 2. Open the map with `?city=porto`. You now have a working map: places, shops, routes, weather, travel times, satellite.
-3. Add your region's open map services, layer by layer. `npm run check-city -- porto` tells you what is missing and how to fix it. [docs/NEW-CITY.md](docs/NEW-CITY.md) shows where to look.
+3. Add your region's open map services, layer by layer: `npm run probe-wms` finds them, tests them and writes the entry. `npm run check-city -- porto` tells you what is missing and how to fix it. [docs/NEW-CITY.md](docs/NEW-CITY.md) shows where to look.
+4. `npm run finish-city -- porto` runs every check in one go.
 
 Handing it to an AI agent? Point it at [AGENTS.md](AGENTS.md): a step-by-step recipe with checks it can run.
 

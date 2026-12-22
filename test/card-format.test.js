@@ -63,7 +63,8 @@ test('small formatters', () => {
 
 test('zoning plans: the DSI answer from a real core sample reads as plans, drafts last', async () => {
   const { planList, plansBeyondDraft, propsHtml } = await import('../js/card-format.js');
-  const { OVERLAYS } = await import('../cities/leuven/city.js');
+  const { resolveCity } = await import('../lib/city-parts.js');
+  const { OVERLAYS } = resolveCity(await import('../cities/leuven/city.js'));
   const cfg = OVERLAYS.find((o) => o.id === 'plans');
   // As DSI answered at Mollekensstraat, Herent (2026-12-08), plus one made-up draft.
   const feats = [

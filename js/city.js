@@ -11,11 +11,9 @@
 // Everything else imports the city through js/config.js, never from here or from cities/ directly.
 
 import { CITY_ALIASES } from './city-aliases.js';
+import { resolveCity } from '../lib/city-parts.js';
 
 export const DEFAULT_CITY = 'leuven';
-
-// Every part a city file may export. js/config.js merges them with the global core.
-export const CITY_PARTS = ['CITY', 'SOURCES', 'BASEMAPS', 'HOSTS', 'OVERLAYS', 'PLACE_EXTRAS', 'RECYCLING_PARKS', 'FEEDS', 'TRANSIT', 'HOUSING', 'BUILDING_AGE', 'ROUTE_HEIGHTS', 'GLOSSARY', 'LOOKUP', 'TRANSLATIONS', 'SEARCH_WORDS'];
 
 const VALID_ID = /^(_template|[a-z0-9][a-z0-9-]*)$/;
 
@@ -41,7 +39,9 @@ try {
     + 'or change DEFAULT_CITY in js/city.js.');
 }
 
-export const CITY = mod.CITY;
+// The city's own parts over those of its region packs and the shared names (lib/city-parts.js).
+const parts = resolveCity(mod);
+export const CITY = parts.CITY;
 
 // The city's id, then the ids it had before (CITY.formerIds, e.g. after a rename). What visitors saved
 // in their browser under a former id moves to the current one here, before any other module reads it,
@@ -71,18 +71,18 @@ export function adoptFormerKeys(store, id, formerIds) {
 }
 try { adoptFormerKeys(globalThis.localStorage, CITY_ID, CITY_IDS.slice(1)); } catch { /* storage blocked or full: nothing moved */ }
 
-export const SOURCES = mod.SOURCES;
-export const BASEMAPS = mod.BASEMAPS;
-export const HOSTS = mod.HOSTS;
-export const OVERLAYS = mod.OVERLAYS;
-export const PLACE_EXTRAS = mod.PLACE_EXTRAS;
-export const RECYCLING_PARKS = mod.RECYCLING_PARKS;
-export const FEEDS = mod.FEEDS;
-export const TRANSIT = mod.TRANSIT;
-export const HOUSING = mod.HOUSING;
-export const BUILDING_AGE = mod.BUILDING_AGE;
-export const ROUTE_HEIGHTS = mod.ROUTE_HEIGHTS;
-export const GLOSSARY = mod.GLOSSARY;
-export const LOOKUP = mod.LOOKUP;
-export const TRANSLATIONS = mod.TRANSLATIONS;
-export const SEARCH_WORDS = mod.SEARCH_WORDS;
+export const SOURCES = parts.SOURCES;
+export const BASEMAPS = parts.BASEMAPS;
+export const HOSTS = parts.HOSTS;
+export const OVERLAYS = parts.OVERLAYS;
+export const PLACE_EXTRAS = parts.PLACE_EXTRAS;
+export const RECYCLING_PARKS = parts.RECYCLING_PARKS;
+export const FEEDS = parts.FEEDS;
+export const TRANSIT = parts.TRANSIT;
+export const HOUSING = parts.HOUSING;
+export const BUILDING_AGE = parts.BUILDING_AGE;
+export const ROUTE_HEIGHTS = parts.ROUTE_HEIGHTS;
+export const GLOSSARY = parts.GLOSSARY;
+export const LOOKUP = parts.LOOKUP;
+export const TRANSLATIONS = parts.TRANSLATIONS;
+export const SEARCH_WORDS = parts.SEARCH_WORDS;
