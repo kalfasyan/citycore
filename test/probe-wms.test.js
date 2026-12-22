@@ -11,7 +11,7 @@ const box = (s, w, n, e) => `<EX_GeographicBoundingBox><westBoundLongitude>${w}<
 const XML = `<?xml version="1.0"?><WMS_Capabilities version="1.3.0">
 <Service><Name>WMS</Name><Title>Water &amp; floods</Title><ContactInformation><ContactPersonPrimary><ContactOrganization>Water Agency</ContactOrganization></ContactPersonPrimary></ContactInformation><Fees>none</Fees><AccessConstraints><![CDATA[CC BY 4.0]]></AccessConstraints></Service>
 <Capability><Request><GetMap><Format>image/png</Format></GetMap><GetFeatureInfo><Format>text/html</Format><Format>application/json</Format></GetFeatureInfo></Request>
-<Layer queryable="1"><Title>Everything</Title><CRS>EPSG:4326</CRS><CRS>EPSG:3857</CRS>${box(50, 3, 54, 8)}
+<Layer queryable="1"><Title>Everything</Title><CRS>EPSG:4326</CRS><CRS>EPSG:3857</CRS>${box(51.5, 3, 54, 8)}
   <!-- <Layer><Name>old</Name></Layer> -->
   <Layer><Name>w:risk</Name><Title>Flood risk</Title><Style><Name>default</Name><Title>Style</Title></Style><MaxScaleDenominator>25000</MaxScaleDenominator></Layer>
   <Layer queryable="0"><Name>w:hill</Name><Title>Flood hills</Title></Layer>
@@ -38,6 +38,7 @@ test('the zoom from which a layer draws (1:25 000 is zoom 15, as on Waterinfo)',
   assert.equal(zoomForScale(18899), 15);
 });
 
+// The box holds Utrecht (the template), not Leuven (the default city): the script must look at the city it was given.
 test('the script tests a layer and writes the entry; a layer elsewhere is refused', async () => {
   const server = createServer((req, res) => {
     const p = new URL(req.url, 'http://x').searchParams;

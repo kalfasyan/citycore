@@ -219,7 +219,7 @@ Then add `'<lc>'` to `CITY.languages` (English stays first unless the human asks
 default: the first one is what the site opens in), and its native name to
 `LANGUAGE_NAMES` in `js/i18n.js` if it is not there.
 
-Translate the names every city shows (Parks, Pharmacies, ...) once, in `lib/global-names.js`: nl, fr and el are
+Translate the names every city shows (Parks, Pharmacies, ...) once, in `lib/global-names.js`: nl, fr, el and es are
 done, and a language there is done for every city. Then the names on the map that are the city's own: the
 layers, base maps and place kinds the city file names (or, for a region pack's layers, in the pack).
 Add a `TRANSLATIONS = { '<lc>': { '<English name>': '<translated name>' } }` export (keyed by the

@@ -10,8 +10,6 @@
 //
 // Exit code: 0 the layer can be used (or the list was printed), 1 it cannot, 2 bad usage.
 import { parseArgs } from 'node:util';
-import { TODO_MARK } from '../lib/validate-city.js';
-import { clickUrl, covers, draft, drawsHere, findLayers, formatsToTry, readAnswer, readCapabilities, usefulFields } from '../lib/probe-wms.js';
 
 const USAGE = 'usage: npm run probe-wms -- <service url> --city <id> [--find "words"] [--layer <name>] [--at <lat>,<lon>] [--source <id>]';
 const die = (msg, code = 2) => { console.error(code === 2 ? `${msg}\n${USAGE}` : msg); process.exit(code); };
@@ -19,8 +17,11 @@ let args;
 try { args = parseArgs({ allowPositionals: true, options: Object.fromEntries(['city', 'find', 'layer', 'at', 'source'].map((k) => [k, { type: 'string' }])) }); } catch (e) { die(e.message); }
 const { values: o, positionals: [given] } = args;
 if (!/^https?:\/\//.test(given || '')) die('give the address of a WMS service');
-// Set before js/city.js loads: politeFetch then follows the city's HOSTS rules.
+// Set before anything loads js/city.js, as every module below does: an import at the top of this file would
+// load the default city, and test its centre instead of this city's.
 if (o.city) process.env.CITYCORE_CITY = o.city;
+const { TODO_MARK } = await import('../lib/validate-city.js');
+const { clickUrl, covers, draft, drawsHere, findLayers, formatsToTry, readAnswer, readCapabilities, usefulFields } = await import('../lib/probe-wms.js');
 const { CITY } = await import('../js/config.js');
 const { politeFetch } = await import('../js/net.js');
 if (!o.city && !o.at) die('give --city or --at');
