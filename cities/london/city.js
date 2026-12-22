@@ -9,21 +9,36 @@ export const CITY = {
   region: 'England', // where the regional layers apply, for messages (e.g. the region or country)
   // Start at Trafalgar Square (Nominatim, relation 3962877, checked 2026-12-20).
   center: [51.5085, -0.1284], zoom: 14,
-  // Nominatim's box for relation 51781 is 51.4838-51.5398 N, 0.2161-0.1111 W (checked 2026-12-20).
-  bounds: [[51.48, -0.22], [51.54, -0.11]],
-  // The boundary in OpenStreetMap. `relation` is exact; name + adminLevel is the fallback.
-  // First step: central London only, the City of Westminster (relation 51781, admin_level 8,
-  // openstreetmap.org/relation/51781, checked 2026-12-20). More boroughs can join through `also`.
-  osmArea: { name: 'City of Westminster', adminLevel: 8, relation: 51781 },
+  // The box around the eight areas below (their Nominatim boxes together: 51.4110-51.5755 N,
+  // 0.2288 W-0.0099 E, checked 2026-12-22), rounded outwards.
+  bounds: [[51.41, -0.23], [51.58, 0.01]],
+  // The boundaries in OpenStreetMap. Central London has no boundary of its own, so the map covers the
+  // City of Westminster and, in `also`, the City of London and the six boroughs that hold most of the
+  // rest of the centre. Together: 98% of the land and river within 3 km of Charing Cross, 92% within 4 km.
+  // Why these and not more: DATA.md, "Scope". Names, ids and admin_level from Nominatim, 2026-12-22.
+  osmArea: {
+    name: 'City of Westminster', adminLevel: 8, relation: 51781,
+    also: [
+      { name: 'City of London', adminLevel: 6, relation: 51800 },
+      { name: 'London Borough of Camden', adminLevel: 8, relation: 51827 },
+      { name: 'London Borough of Islington', adminLevel: 8, relation: 51821 },
+      { name: 'London Borough of Lambeth', adminLevel: 8, relation: 184710 },
+      { name: 'London Borough of Southwark', adminLevel: 8, relation: 8450265 },
+      { name: 'London Borough of Tower Hamlets', adminLevel: 8, relation: 51805 },
+      { name: 'Royal Borough of Kensington and Chelsea', adminLevel: 8, relation: 51793 },
+    ],
+  },
+  // "Surprise me" stays in the centre, not in the far south of Lambeth and Southwark.
+  surpriseBounds: [[51.48, -0.2], [51.55, -0.06]],
   timezone: 'Europe/London',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
-  geocoder: { countrycodes: 'gb', viewbox: [-0.22, 51.54, -0.11, 51.48] },
+  geocoder: { countrycodes: 'gb', viewbox: [-0.23, 51.58, 0.01, 51.41] },
   languages: ['en'],
-  // Coordinates from Nominatim, checked 2026-12-20.
+  // Coordinates from Nominatim, checked 2026-12-20 (Tower of London and Tate Modern 2026-12-22).
   tryHere: [
-    { name: '🏛️ Westminster City Hall', lat: 51.4976, lon: -0.1373 },
     { name: '🦁 Trafalgar Square', lat: 51.5085, lon: -0.1284 },
-    { name: '🚆 London Victoria', lat: 51.4947, lon: -0.1446 },
+    { name: '🏰 Tower of London', lat: 51.5082, lon: -0.0762 },
+    { name: '🎨 Tate Modern', lat: 51.5074, lon: -0.0993 },
     { name: '🌳 Hyde Park', lat: 51.5075, lon: -0.1622 },
     { name: '🕰️ Palace of Westminster', lat: 51.4994, lon: -0.1245 },
   ],
