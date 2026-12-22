@@ -11,6 +11,7 @@ flowchart LR
     C3[PLACE_EXTRAS, HOUSING,<br/>GLOSSARY, LOOKUP]
   end
   pick[js/city.js<br/>picks one city:<br/>?city=, CITYCORE_CITY,<br/>or DEFAULT_CITY] --> city
+  reg[regions/*.js<br/>layers a region shares] --> city
   city --> cfg[js/config.js<br/>global core + city]
   cfg --> ui[js/main.js and the parts it wires<br/>the map]
   cfg --> lib[lib/ + cli/<br/>JSON for other apps]
@@ -23,12 +24,13 @@ flowchart LR
 | Folder | What lives there |
 |---|---|
 | `cities/` | One folder per city. The only place a city is named. |
+| `regions/` | Region packs: the publishers, layers and words that every city of a country or region shares. A city file imports the ones it uses; `lib/city-parts.js` puts the two together. |
 | `js/config.js` | The global core (sources that work anywhere) merged with the city. Everything else imports from here. |
 | `js/` | The map: `main.js` (wires the parts), `core-panel.js` (a drilled spot), `reach.js` (how far you can get), `overlays.js` and `data-layers.js` (layers), `app.js` (shared map and state), `data.js` (Overpass, Open-Meteo, Valhalla), `wms.js` (map services), `net.js` (polite fetch), `find.js` (search), `legend.js` (map key), `i18n.js` (languages), ... |
 | `lib/`, `cli/` | The same data as JSON for other programs ([API.md](API.md)). |
 | `locales/` | Interface texts, one JSON file per language. |
 | `data/` | Files saved with the site when a source has no live service (home prices, land cover copy). |
-| `scripts/` | Fetchers that refresh `data/`; `new-city.mjs` (scaffold a city), `check-city.mjs` (validate one), `smoke.mjs` (headless browser check), `i18n-check.mjs`. |
+| `scripts/` | Fetchers that refresh `data/`; `new-city.mjs` (scaffold a city), `probe-wms.mjs` (find and test a map layer), `check-city.mjs` (validate a city), `smoke.mjs` (headless browser check), `finish-city.mjs` (all checks in one go), `i18n-check.mjs`. |
 | `lib/validate-city.js` | Every rule a city file must follow, with the fix for each. Used by `check-city` and by `test/cities.test.js`. |
 | `test/` | `node --test`, no dependencies. |
 

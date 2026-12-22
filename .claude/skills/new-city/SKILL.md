@@ -5,8 +5,8 @@ description: Bring CityCore to a new city in this repository - set up the city's
 
 # Bring CityCore to a new city
 
-Adding a city means writing one city profile, `cities/<id>/city.js`, filled with that city's open data.
-No shared code changes. `AGENTS.md` is the source of truth: this skill keeps you on its runbook and
+Adding a city means writing one city profile, `cities/<id>/city.js`, filled with that city's open data. What a
+whole region shares lives in a region pack, `regions/<id>.js`. No shared code changes. `AGENTS.md` is the source of truth: this skill keeps you on its runbook and
 covers the pull request and the report. If anything here disagrees with `AGENTS.md`, follow `AGENTS.md`.
 
 (The same skill, for agents that start outside this repository, also clones or forks it first.)
@@ -47,18 +47,15 @@ The rules that matter most for a new city:
 
 ## 3. Finish
 
-All of these must pass (the Runbook's Step 8 has the full list):
-
 ```sh
-npm run brand                 # writes <id>/index.html, the city's own address <site>/<id>/
-npm run check-city -- <id>    # 0 errors; each remaining warning explained in DATA.md
-npm run check
-CITYCORE_CITY=<id> npm test
-npm run smoke -- <id>         # must say pass
+npm run finish-city -- <id>   # the page, the city check, translations, all tests, the browser check
 ```
 
-The change holds only `cities/<id>/`, `<id>/index.html`, `data/osm/<id>/`, new `locales/*.json` and
-`data/worldcover-<id>.tif` if made. Nothing in `js/`, `lib/` or another city's folder.
+Every line must say `ok`; explain each remaining city-check warning in `DATA.md`.
+
+The change holds only `cities/<id>/`, `<id>/index.html`, `data/osm/<id>/`, a new or extended region pack
+(`regions/`), new `locales/*.json` and `data/worldcover-<id>.tif` if made. Nothing in `js/`, `lib/` (but for a
+new language in `lib/global-names.js` or a country in `lib/countries.js`) or another city's folder.
 
 Commit, push the branch and open a pull request against `main`. Its description lists the strata
 filled with their sources, the strata searched without result and where you looked, and anything not

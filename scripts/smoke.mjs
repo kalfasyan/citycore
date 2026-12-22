@@ -71,6 +71,8 @@ try {
     if (r.url().startsWith(origin) && r.status() === 404 && !/favicon/.test(r.url())) {
       const p = r.url().slice(origin.length);
       if (p.startsWith('/data/osm/')) warns.push(`no saved copy ${p} (the map asks Overpass live): CITYCORE_CITY=${CITY.id} node scripts/fetch-osm.mjs`);
+      // Saved monthly for every city with data/osm/<id>/ (overture-snapshot.yml): a new city has none yet.
+      else if (p.startsWith('/data/overture/')) warns.push(`no Overture places yet, ${p}: the monthly refresh makes it, the map does without`);
       else fail(`missing file ${p}`, 'a path in the city file (worldcover.file, a feeds/ file) or a locale is wrong');
     }
   });

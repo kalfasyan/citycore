@@ -31,6 +31,7 @@
     "js/wms.js",
     "js/worldcover.js",
     "cities/",
+    "regions/",
     "data/",
     "docs/API.md",
     "vendor/proj4/"
@@ -41,6 +42,8 @@
     "new-city": "node scripts/new-city.mjs",
     "check-city": "node scripts/check-city.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "probe-wms": "node scripts/probe-wms.mjs",
+    "finish-city": "node scripts/finish-city.mjs",
     "release:patch": "gh workflow run release.yml --ref main -f bump=patch",
     "release:minor": "gh workflow run release.yml --ref main -f bump=minor",
     "release:major": "gh workflow run release.yml --ref main -f bump=major",

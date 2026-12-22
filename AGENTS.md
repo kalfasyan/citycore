@@ -20,6 +20,7 @@ Then pick your task:
 |---|---|
 | Add a new city | [Runbook](#2-runbook-add-a-new-city) |
 | Add a layer to an existing city | Runbook step 4 only |
+| Add layers that a whole country or region shares | [Region packs](#region-packs-layers-that-several-cities-share) |
 | Something fails | [Troubleshooting](#4-troubleshooting) |
 | Change shared code in `js/`, `lib/` | [Rules](#1-rules-always), then `npm run check` |
 
@@ -42,7 +43,7 @@ Then pick your task:
    site shows. Use `?city=<id>` and `CITYCORE_CITY=<id>` to work on another city.
 10. **Never bump the version, tag or publish a release.** Only the keeper starts a release
     (`docs/RELEASING.md`); the release workflow writes `package.json`'s version and `CHANGELOG.md`.
-11. **Added, removed or renamed a file or an `import` in `js/`, `lib/` or `cities/`? Run `npm run brand`.** Every page
+11. **Added, removed or renamed a file or an `import` in `js/`, `lib/`, `cities/` or `regions/`? Run `npm run brand`.** Every page
     lists the app's modules so a browser fetches them at once; `test/preload.test.js` fails when the list is old.
 
 ## 2. Runbook: add a new city
@@ -64,12 +65,17 @@ In every command below, replace `<id>`, `<Name>` and `<CC>`.
 npm run new-city -- <id> --name "<Name>" --country <CC>
 ```
 
-This writes `cities/<id>/city.js` and `cities/<id>/DATA.md`. It looks up the boundary, box, centre,
-zoom, time zone and landmarks in OpenStreetMap and Open-Meteo, and fills the emergency number and
-languages from `lib/countries.js`. It ends by running the city check.
+This writes `cities/<id>/city.js`, `cities/<id>/DATA.md` and the city's page, `<id>/index.html`. It looks up
+the boundary, box, centre, zoom, time zone and landmarks in OpenStreetMap and Open-Meteo, and fills the
+emergency number and languages from `lib/countries.js` (a country that is not there gets its language and time
+zone worked out, and a `TODO` for the emergency number). It adds the [region packs](#region-packs-layers-that-several-cities-share)
+that cover the city, so a city in a region we already have starts with all of its map layers. It ends by
+running the city check.
 
 - If the lookup picked the wrong place, find the boundary on openstreetmap.org and run again with
   `--relation <id> --force`.
+- If the notes say the box is too large for one city (far-off islands, a whole region), take a smaller
+  boundary with `--relation`, or narrow `bounds` and `geocoder.viewbox` by hand.
 - If the lookup failed (no network), the file is still written with `TODO(new-city)` marks. Go to step 2.
 
 **Checkpoint:** the files exist, and the output ends with a "Next" list.
@@ -111,6 +117,10 @@ search, weather, air, travel-time areas, public transport (where Transitous cove
 
 ### Step 4. Regional layers (time-boxed: about 20 minutes per stratum)
 
+Does `cities/<id>/city.js` have a line `export const REGIONS = [<name>]`? Then it already has the layers of
+that region: look at one spot in the city with each of them, note it in `DATA.md`, and only search for the
+strata the pack lacks.
+
 Do the strata in this order, and stop a stratum after **3 candidate services** if none is usable:
 `rules` (zoning, noise, heritage) → `water` (floods) → `surface` (buildings, aerial photo, terrain) →
 `underground` (soil, geology) → `outdoors` (forests, nature). A city with no regional layers is still
@@ -120,6 +130,15 @@ a valid city. A stratum appears in the app once it has one layer.
 infrastructure (search `<country> geoportal WMS`), the [INSPIRE Geoportal](https://inspire-geoportal.ec.europa.eu/)
 for EU countries (`<topic> view service`), the region's or city's open data portal. The table in
 [section 5](#5-where-public-city-data-usually-lives) says which agency usually publishes what.
+
+**One command does checks 1, 2, 3 and 5** below and prints the entry to paste. The licence (4) is yours to read:
+
+```sh
+npm run probe-wms -- <service url> --city <id> --find "flood"     # layers with that word, over your city
+npm run probe-wms -- <service url> --city <id> --layer <name>     # test one; prints SOURCES, OVERLAYS and the DATA.md row
+```
+
+Add `--at <lat>,<lon>` to click a place where the layer has something, so its fields show up.
 
 **For each candidate layer, check all five, in this order. Any "no" except CORS: drop it.**
 
@@ -131,7 +150,8 @@ for EU countries (`<topic> view service`), the region's or city's open data port
 | 4 | Licence allows reuse | the publisher's licence page (look for CC BY, CC0, an open government licence) | licence + link |
 | 5 | CORS | does the answer carry `Access-Control-Allow-Origin`? If not, keep the layer: it draws, and its card links to `LOOKUP` instead | yes / no |
 
-**Add it** to `cities/<id>/city.js`, copying the shapes from `cities/leuven/city.js`:
+**Add it** to `cities/<id>/city.js`, or to the region pack when the service covers the whole region or country
+(check it at a point in the city either way). The shapes, as in `regions/be-flanders.js`:
 
 ```js
 // SOURCES: one entry per publisher
@@ -150,6 +170,28 @@ publisher's own map viewer, keyed by the source id.
 **Checkpoint:** `npm run check-city -- <id>` has 0 errors and no "is not mentioned" warning (every layer
 is in `DATA.md`); `npm run smoke -- <id>` passes. Searched and found nothing? Add a row under
 "Searched, nothing usable" in `DATA.md` so nobody searches again.
+
+#### Region packs: layers that several cities share
+
+`regions/<country>-<region>.js` (`gb-england.js`, `be-flanders.js`) holds what every city there has in common:
+publishers, layers, base maps, glossary, lookup links, translations. It is written like sections 2 to 8 of a
+city file. A city takes it with `REGIONS = [england]` and keeps only what it has of its own:
+
+```js
+import * as england from '../../regions/gb-england.js';
+export const REGIONS = [england];
+export const WITHOUT = ['bedrock'];                                   // leave a layer of the region out
+export const OVERLAYS = [
+  { id: 'flood', explain: 'Where the Thames can flood the land.' },   // change only this field of the region's layer
+  { id: 'parking', after: 'flood', group: 'rules', /* ... */ },       // the city's own layer, placed after 'flood'
+];
+```
+
+`lib/city-parts.js` says how every part is merged. **Make a pack** when the services you found cover more than
+the city: the next city there then needs none of this step. Copy `regions/gb-england.js` and its `.md`, and set
+`REGION`: `id` (the file name), `name`, `country`, and `codes`, the ISO 3166-2 codes of the regions it covers
+(`['GB-ENG']`; leave `codes` out for a whole country). `new-city` picks packs by these. Texts in a pack name no
+city; endpoints, licences and check dates go in `regions/<id>.md`. `test/city-parts.test.js` checks all of it.
 
 ### Step 5. Fast OpenStreetMap layers (5 to 15 minutes, needs network)
 
@@ -177,7 +219,9 @@ Then add `'<lc>'` to `CITY.languages` (English stays first unless the human asks
 default: the first one is what the site opens in), and its native name to
 `LANGUAGE_NAMES` in `js/i18n.js` if it is not there.
 
-Also translate the names on the map: the layers, base maps and place kinds the city file names.
+Translate the names every city shows (Parks, Pharmacies, ...) once, in `lib/global-names.js`: nl, fr and el are
+done, and a language there is done for every city. Then the names on the map that are the city's own: the
+layers, base maps and place kinds the city file names (or, for a region pack's layers, in the pack).
 Add a `TRANSLATIONS = { '<lc>': { '<English name>': '<translated name>' } }` export (keyed by the
 exact English name; Leuven has a worked example). `check-city` lists any name still missing for a
 language the city offers; untranslated names fall back to English, never blank.
@@ -208,6 +252,12 @@ Only with a source you can name. Each is described next to its export in `cities
 ### Step 8. Finish
 
 ```sh
+npm run finish-city -- <id>            # everything below in one go, one line per check
+```
+
+It runs these, which you can also run one by one:
+
+```sh
 npm run brand                          # writes <id>/index.html: the city's own address, <site>/<id>/ (and <alias>/index.html for each CITY.aliases)
 npm run check                          # all tests + translations + every city
 CITYCORE_CITY=<id> npm test
@@ -220,7 +270,7 @@ npm run smoke -- <id>
 - [ ] `npm run check` and `CITYCORE_CITY=<id> npm test` pass
 - [ ] `npm run smoke -- <id>` says `pass`
 - [ ] `cities/<id>/DATA.md` lists each layer with endpoint, licence and check date, and what was searched without result
-- [ ] the commit holds only `cities/<id>/`, `<id>/index.html` (and `<alias>/index.html`, `js/city-aliases.js` if it has aliases), `data/osm/<id>/`, new `locales/*.json`, and `data/worldcover-<id>.tif` if made
+- [ ] the commit holds only `cities/<id>/`, `regions/<region>.js` and `.md` if you made or extended a pack, `<id>/index.html` (and `<alias>/index.html`, `js/city-aliases.js` if it has aliases), `data/osm/<id>/`, new `locales/*.json`, and `data/worldcover-<id>.tif` if made
 
 Report to the human: the preview link `…/?city=<id>` (after merging, the city's own address `…/<id>/`), the strata filled, the strata searched without
 result, and anything you could not verify (for example, no network).
@@ -231,6 +281,11 @@ result, and anything you could not verify (for example, no network).
 cities/<id>/city.js:     Everything about one city. The ONLY place a city is named.
 cities/<id>/DATA.md:     The city's sources: endpoint, licence, check date; what was searched without result.
 cities/<id>/feeds/:      The city's own point maps (FEEDS), saved by scripts/fetch-feeds.mjs.
+regions/<id>.js, .md:    What the cities of a country or region share (publishers, layers, words), and its checks. See Step 4.
+lib/city-parts.js:       Puts a city together: shared names, then its region packs, then its own file. All the merge rules.
+lib/global-names.js:     The names every map shows (Parks, Pharmacies, ...), translated once per language for every city.
+lib/regions.js:          Finds the packs for a place (new-city, check-city). Node only.
+lib/probe-wms.js:        Reads GetCapabilities and drafts a layer entry; behind scripts/probe-wms.mjs. Node only.
 cities/_template/:       What new-city copies. Runs as-is (Utrecht, global sources only): ?city=_template.
 js/city.js:              Picks the city: ?city=<id>, then CITYCORE_CITY=<id>, then DEFAULT_CITY. An alias (CITY.aliases) opens its city.
 js/city-aliases.js:      { alias: id }, written by npm run brand from CITY.aliases. Do not edit.
@@ -306,7 +361,7 @@ locales/:                en.json is the reference. Every other file has the same
 data/osm/<id>/:          Saved OpenStreetMap layers per city, refreshed weekly by the Action.
 data/overture/<id>/:     Overture Maps places inside the city that OSM lacks: offered in the Add a missing place form, and the
                          surest drawn on the map as unverified pins (js/unverified.js); refreshed monthly.
-scripts/:                new-city, check-city, smoke, fetch-osm, fetch-feeds, list-cities, i18n-check,
+scripts/:                new-city, check-city, finish-city (every step 8 check), probe-wms (find and test a layer), smoke, fetch-osm, fetch-feeds, list-cities, i18n-check,
                          clip-worldcover.py (land cover copy), fetch-housing (the Statbel provider, any city with HOUSING.statbel),
                          fetch-overture.py + overture-gaps (places OSM lacks, for the Add a missing place form), fetch-buildings.py (saved buildings),
                          release.mjs (the version and changelog steps of a release; logic in lib/release.js).
@@ -383,6 +438,8 @@ npm run check                              # tests + translations + every city
 npm run new-city -- <id> --name "<Name>" --country <CC> [--relation N] [--profile f.json] [--offline] [--force]
 npm run check-city -- <id> [--live]        # every problem, each with its fix
 npm run check-city -- --all
+npm run probe-wms -- <service url> --city <id> [--find "words"] [--layer <name>] [--at <lat>,<lon>]
+npm run finish-city -- <id> [--offline]    # page, city check, translations, tests twice, browser
 npm run smoke -- <id> [--offline] [--shot file.png]
 CITYCORE_CITY=<id> npm run fetch-osm [-- layer ...]
 CITYCORE_CITY=<id> npm run fetch-feeds

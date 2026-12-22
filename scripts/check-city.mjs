@@ -43,7 +43,8 @@ process.exit(errors ? 1 : 0);
 // ---------- live checks (network) ----------
 async function liveChecks(id) {
   const { politeFetch } = await import('../js/net.js');
-  const mod = await import(`../cities/${id}/city.js`);
+  const { resolveCity } = await import('../lib/city-parts.js');
+  const mod = resolveCity(await import(`../cities/${id}/city.js`));
   const C = mod.CITY;
   const issues = [];
   const add = (level, where, problem, fix) => issues.push({ level, where, problem, fix });
