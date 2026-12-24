@@ -688,10 +688,13 @@ html[data-map3d] .lg-action[data-map3d-line] { display: block; } /* "Tilt the ma
 #find {
   position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 1100; padding: 8px; max-height: min(60vh, 460px); overflow: auto;
   border-radius: 28px; animation: find-in .18s ease-out;
+  background: var(--glass-solid); /* the search box around it is blurred glass, and glass inside glass does not blur what is behind */
 }
 #find[hidden] { display: none; }
 @keyframes find-in { from { opacity: 0; transform: translateY(-4px); } }
 body.find-open #search-msg { display: none; }
+/* When the header has two rows, the panel lies over the second one: its buttons step aside until it closes. */
+body.find-open #top.wrap > nav { visibility: hidden; }
 .find-emo { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--c, var(--muted)) 18%, var(--panel)); font-size: 15px; }
 .find-sugg small { display: block; color: var(--muted); font-size: 12px; }
 .find-sugg, .find-list { list-style: none; margin: 0; padding: 0; }
@@ -807,7 +810,7 @@ body.find-open #search-msg { display: none; }
   #top > nav select.pill.lang { width: auto; padding: 0 10px; font-size: 13px; }
   #top > nav #btn-sky { width: auto; padding: 0 12px; font-size: 13px; }
   #quick button:active { transform: scale(.96); }
-  body.find-open #quick { visibility: hidden; }
+  body.find-open #quick, body.find-open #top > nav { visibility: hidden; }
 
   /* Zooming is a pinch on a phone; the my-location button takes the bottom right corner. */
   .leaflet-touch .leaflet-control-zoom { display: none; }
@@ -872,7 +875,9 @@ body.find-open #search-msg { display: none; }
   .dlg-head h2 { font-size: 22px; }
   #report-form, #suggest-form, .report-done { padding: 0 18px 20px; }
 
-  #find { position: fixed; top: calc(var(--top) - 38px); left: var(--gap); right: var(--gap); max-height: 55vh; max-height: calc(100dvh - var(--top) - 40px); }
+  /* As wide as the header: 49px is the logo or Surprise me (42px), the gap beside it (6px) and the search box's border (1px).
+     Not position: fixed, which is measured from the search box here, because of its backdrop-filter. */
+  #find { left: -49px; right: -49px; max-height: 55vh; max-height: calc(100dvh - var(--top) - 40px); }
   #toast { max-width: calc(100vw - 32px); width: max-content; text-align: center; border-radius: 22px; white-space: normal; }
 }
 
