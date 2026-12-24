@@ -27,8 +27,9 @@ body.start #top > nav { margin-left: auto; }
 
 @media (hover: hover) { .st-pick:hover { background: var(--accent-soft); color: var(--accent-strong); } .st-last:hover { background: var(--accent-hover); color: var(--accent-ink); } }
 
-/* This map stops between whole zoom levels, which leaves hairlines between tiles: let them overlap a little. */
-body.start .leaflet-tile { width: 256.6px !important; height: 256.6px !important; }
+/* This map stops between whole zoom levels, which leaves hairlines between tiles: let them overlap a
+   little, drawn over each other (Leaflet adds their light together, which would make the overlap a bright line). */
+body.start .leaflet-container img.leaflet-tile, body.start.start img.leaflet-tile { width: 257px !important; height: 257px !important; mix-blend-mode: normal; }
 
 /* Names on the map */
 .st-country span {
