@@ -12,6 +12,9 @@ import { loadTreatmentAreas, plantName, readingHtml, PLANT_SVG } from '../lib/tr
 export const REGION = {
   id: 'be-flanders', name: 'Flanders', country: 'BE',
   codes: ['BE-VLG'], // ISO 3166-2, as Nominatim gives it for a place
+  // Layers that draw well with the whole country on screen, for the start map (js/start.js). `country` ones cover
+  // all of Belgium, `region` ones only Flanders. Each was looked at with all of Belgium in view, 2026-12-24.
+  overview: { country: ['airindex', 'no2', 'pm25', 'soot'], region: ['dtm', 'soil', 'gwvuln'] },
   // Layers that draw a file saved for each city: new-city leaves them out (WITHOUT) until the file is there.
   saved: { buildingheights: 'data/buildings/{id}/index.json', buildingage: 'data/building-age/{id}.json' },
 };

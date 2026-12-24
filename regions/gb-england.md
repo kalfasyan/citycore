@@ -29,3 +29,9 @@ England-wide data worth another look: a layer found here helps every English cit
 | water | Surface-water flooding | `.../spatialdata/flood-map-for-planning-surface-water-spatial-planning-extents-present-day/wms` | GetCapabilities did not answer (address guessed from the dataset's name, so probably wrong). Find the WMS link on its data.gov.uk page | 2026-12-20 |
 | outdoors | Nature sites | Defra platform WMS: `local-nature-reserves-england`, `sites-of-special-scientific-interest-england`, `national-nature-reserves-england`, `ancient-woodland-england` | All four exist, draw in EPSG:3857 and answer JSON with CORS, but a 12 × 12 grid of clicks over Westminster found no feature. Left out until the city grows past Westminster; it has since 2026-12-22, so worth checking again | 2026-12-20 |
 | surface | Aerial photos | — | No open-licence aerial photography of England found (APGB is for public bodies only); the global satellite layer covers it | 2026-12-20 |
+
+## Not on the start map yet
+
+`REGION.overview` is not set. On 2026-12-24, with all of England in one picture, the flood zones did not answer within
+50 seconds, and the geology service was down for maintenance (its page said until 4 January 2027). To do: look again,
+then add `overview: { region: ['bedrock', 'superficial'] }` if they draw.

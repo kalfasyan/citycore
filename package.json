@@ -48,6 +48,7 @@
     "release:minor": "gh workflow run release.yml --ref main -f bump=minor",
     "release:major": "gh workflow run release.yml --ref main -f bump=major",
     "fetch-osm": "node scripts/fetch-osm.mjs",
+    "fetch-outlines": "node scripts/fetch-outlines.mjs",
     "fetch-feeds": "node scripts/fetch-feeds.mjs",
     "i18n": "node scripts/i18n-check.mjs",
     "serve": "python3 -m http.server 8765",

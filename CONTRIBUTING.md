@@ -65,9 +65,9 @@ Which city the site shows is separate. To publish another city as your site's de
 
 1. Set `DEFAULT_CITY` in [`js/city.js`](js/city.js) to its id (the folder under `cities/`; see [docs/NEW-CITY.md](docs/NEW-CITY.md) to make one).
 2. Run `npm run brand`. It writes the city's name into the static `<title>`, meta description and labels of
-   `index.html`, which search engines and link previews read without running the page. The page itself
+   `city.html` (the front page, `index.html`, is the start map and names no city), which search engines and link previews read without running the page. The page itself
    fills in the city on load, so `?city=<id>` previews any city without this step.
-3. Run `npm run check`; `test/brand.test.js` fails if `index.html` and `DEFAULT_CITY` disagree.
+3. Run `npm run check`; `test/brand.test.js` fails if `city.html` and `DEFAULT_CITY` disagree.
 
 ## Pull requests
 

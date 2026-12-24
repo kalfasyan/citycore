@@ -569,7 +569,7 @@ test('the chat stays removable: no mention outside its own files and its hooks',
     };
     await walk(dir);
   }
-  files.push('index.html');
+  files.push('index.html', 'city.html');
   const stray = [];
   for (const f of files) {
     if (own.has(f)) continue;

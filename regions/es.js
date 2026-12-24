@@ -5,7 +5,11 @@
 // (land use plans, its own flood map) belongs in a pack of its own, e.g. regions/es-valencia.js, next to this one.
 
 /** Which cities this pack is for: npm run new-city adds it to every city in the country (no `codes`). */
-export const REGION = { id: 'es', name: 'Spain', country: 'ES' };
+export const REGION = {
+  id: 'es', name: 'Spain', country: 'ES',
+  // Layers for the start map (js/start.js): looked at with all of mainland Spain in view, 2026-12-24.
+  overview: { country: ['flood100', 'earthquakes'] },
+};
 
 // ---------- 2. Publishers ----------
 export const SOURCES = {

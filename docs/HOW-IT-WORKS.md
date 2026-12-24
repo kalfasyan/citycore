@@ -37,7 +37,7 @@ flowchart LR
 ## 🌐 Languages
 
 Interface texts live in `locales/<code>.json` (flat `"key": "text"`, English is the reference and
-fallback). In `index.html` an element carries `data-i18n="key"` (text), `data-i18n-html` (HTML)
+fallback). In `index.html` and `city.html` an element carries `data-i18n="key"` (text), `data-i18n-html` (HTML)
 or `data-i18n-attr="placeholder:key;title:key2"`; in code, `t('key', { vars })`. The language
 comes from `?lang=`, then the visitor's last pick, then the city's first language (the browser's
 language is not used). Picking a language in the switcher reloads the page in it. A switcher appears when `CITY.languages` has more than one.

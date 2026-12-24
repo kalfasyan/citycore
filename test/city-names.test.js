@@ -14,9 +14,9 @@ import { withoutPreload } from '../lib/preload.js';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // Shared code: everything that is not a city folder, data, docs, tests, translations or vendored code.
-// js/city-aliases.js is skipped: npm run brand writes it from the cities' own CITY.aliases.
-const GENERATED = new Set(['js/city-aliases.js']);
-const SCAN = ['js', 'lib', 'cli', 'scripts', 'css', 'index.html', 'review.html', 'privacy.html', '.github/workflows'];
+// js/city-aliases.js and js/start-cities.js are skipped: npm run brand writes them from the city files.
+const GENERATED = new Set(['js/city-aliases.js', 'js/start-cities.js']);
+const SCAN = ['js', 'lib', 'cli', 'scripts', 'css', 'index.html', 'city.html', 'review.html', 'privacy.html', '.github/workflows'];
 const EXTS = new Set(['.js', '.mjs', '.html', '.css', '.py', '.yml']);
 
 const KNOWN = {
@@ -28,7 +28,7 @@ const KNOWN = {
   'scripts/clip-worldcover.py': 2,
   'scripts/fetch-building-age.mjs': 1,
   'privacy.html': 1, // "in Flanders and Brussels": the regions the Flemish terrain model covers, not the city
-  'index.html': 7, // written from DEFAULT_CITY by scripts/brand.mjs (test/brand.test.js keeps them in step)
+  'city.html': 8, // written from DEFAULT_CITY by scripts/brand.mjs (test/brand.test.js keeps them in step)
 };
 
 function files(p) {
