@@ -39,8 +39,8 @@ Then pick your task:
 6. **User-facing text in plain words**, for citizens, not GIS experts. Every layer has an `explain`.
 7. **New interface text goes in `locales/en.json`** and every other locale; `npm run i18n` must pass.
 8. **Verify against the live service** before adding a layer, and record the date in the city's `DATA.md`.
-9. **Do not change `DEFAULT_CITY` in `js/city.js`** unless the human asks: it is what the published
-   site shows. Use `?city=<id>` and `CITYCORE_CITY=<id>` to work on another city.
+9. **Do not change `DEFAULT_CITY` in `js/city.js`** unless the human asks: it is what `city.html` and
+   links from before the start map open. Use `?city=<id>` and `CITYCORE_CITY=<id>` to work on another city.
 10. **Never bump the version, tag or publish a release.** Only the keeper starts a release
     (`docs/RELEASING.md`); the release workflow writes `package.json`'s version and `CHANGELOG.md`.
 11. **Added, removed or renamed a file or an `import` in `js/`, `lib/`, `cities/` or `regions/`? Run `npm run brand`.** Every page
@@ -190,7 +190,9 @@ export const OVERLAYS = [
 `lib/city-parts.js` says how every part is merged. **Make a pack** when the services you found cover more than
 the city: the next city there then needs none of this step. Copy `regions/gb-england.js` and its `.md`, and set
 `REGION`: `id` (the file name), `name`, `country`, and `codes`, the ISO 3166-2 codes of the regions it covers
-(`['GB-ENG']`; leave `codes` out for a whole country). `new-city` picks packs by these. Texts in a pack name no
+(`['GB-ENG']`; leave `codes` out for a whole country), and `overview` if some layers draw well with the whole
+country on screen (look at them there first): the start map offers those, `country` ones for all of it, `region` ones
+marked "only <name>". `new-city` picks packs by these. Texts in a pack name no
 city; endpoints, licences and check dates go in `regions/<id>.md`. `test/city-parts.test.js` checks all of it.
 
 ### Step 5. Fast OpenStreetMap layers (5 to 15 minutes, needs network)
@@ -258,7 +260,8 @@ npm run finish-city -- <id>            # everything below in one go, one line pe
 It runs these, which you can also run one by one:
 
 ```sh
-npm run brand                          # writes <id>/index.html: the city's own address, <site>/<id>/ (and <alias>/index.html for each CITY.aliases)
+npm run fetch-outlines                 # the city's limits (and a new country) on the start map: data/start/
+npm run brand                          # writes <id>/index.html and js/start-cities.js: the city's own address, <site>/<id>/ (and <alias>/index.html for each CITY.aliases)
 npm run check                          # all tests + translations + every city
 CITYCORE_CITY=<id> npm test
 npm run smoke -- <id>
@@ -270,7 +273,7 @@ npm run smoke -- <id>
 - [ ] `npm run check` and `CITYCORE_CITY=<id> npm test` pass
 - [ ] `npm run smoke -- <id>` says `pass`
 - [ ] `cities/<id>/DATA.md` lists each layer with endpoint, licence and check date, and what was searched without result
-- [ ] the commit holds only `cities/<id>/`, `regions/<region>.js` and `.md` if you made or extended a pack, `<id>/index.html` (and `<alias>/index.html`, `js/city-aliases.js` if it has aliases), `data/osm/<id>/`, new `locales/*.json`, and `data/worldcover-<id>.tif` if made
+- [ ] the commit holds only `cities/<id>/`, `regions/<region>.js` and `.md` if you made or extended a pack, `<id>/index.html`, `js/start-cities.js`, `data/start/` (and `<alias>/index.html`, `js/city-aliases.js` if it has aliases), `data/osm/<id>/`, new `locales/*.json`, and `data/worldcover-<id>.tif` if made
 
 Report to the human: the preview link `…/?city=<id>` (after merging, the city's own address `…/<id>/`), the strata filled, the strata searched without
 result, and anything you could not verify (for example, no network).
@@ -282,6 +285,10 @@ cities/<id>/city.js:     Everything about one city. The ONLY place a city is nam
 cities/<id>/DATA.md:     The city's sources: endpoint, licence, check date; what was searched without result.
 cities/<id>/feeds/:      The city's own point maps (FEEDS), saved by scripts/fetch-feeds.mjs.
 regions/<id>.js, .md:    What the cities of a country or region share (publishers, layers, words), and its checks. See Step 4.
+index.html, js/start.js: The start map, <site>/: all countries, one country with its cities and country-wide layers, then a city's
+                         own page. Loads no city. Its rules: lib/start-map.js; its list: js/start-cities.js (npm run brand); its
+                         outlines: data/start/ (npm run fetch-outlines, lib/outline.js).
+city.html:               The city map's page, and what brand makes every <id>/index.html from. Opens ?city= or DEFAULT_CITY.
 lib/city-parts.js:       Puts a city together: shared names, then its region packs, then its own file. All the merge rules.
 lib/global-names.js:     The names every map shows (Parks, Pharmacies, ...), translated once per language for every city.
 lib/regions.js:          Finds the packs for a place (new-city, check-city). Node only.
@@ -426,7 +433,7 @@ them inside a city task, mention them to the human instead.
   coordinates and the city id; each city reads only its own counts). A fork that wants its own inbox
   changes `SITE.supabase` in `js/site.js` (docs/REPORTS.md). Places added by visitors use the same project (docs/PLACES.md).
 - **Publishing another city as the default site.** Only when the human asks (rule 9): set `DEFAULT_CITY`
-  in `js/city.js`, then `npm run brand` rewrites the static texts of `index.html` (CONTRIBUTING.md,
+  in `js/city.js`, then `npm run brand` rewrites the static texts of `city.html` (CONTRIBUTING.md,
   "Running your own copy").
 
 ## 7. Commands
@@ -445,7 +452,7 @@ CITYCORE_CITY=<id> npm run fetch-osm [-- layer ...]
 CITYCORE_CITY=<id> npm run fetch-feeds
 npm run i18n                               # missing translations
 npm run cities                             # city ids
-npm run brand                              # write DEFAULT_CITY's name into index.html, and <id>/index.html for every city (after adding a city or changing DEFAULT_CITY)
+npm run brand                              # write DEFAULT_CITY's name into city.html, js/start-cities.js for the start map, and <id>/index.html for every city (after adding a city or changing DEFAULT_CITY)
 npm run serve                              # then http://localhost:8765/?city=<id>
 node cli/citycore.js query --lat <lat> --lon <lon> --datasets all
 npm run release:patch                      # (or :minor, :major) start a release; the keeper decides when

@@ -56,6 +56,8 @@ latest satellite image. (To make Porto what the site shows without `?city=`, set
 
 Your city also gets its own address, `<site>/<id>/` (like [citycore.dev/thessaloniki/](https://citycore.dev/thessaloniki/)): commit the `<id>/index.html` that `new-city` wrote (`npm run brand` writes it again).
 
+It also joins the start map, the site's front page: `npm run fetch-outlines` saves its limits (and its country's outline, if it is the first city there) in `data/start/`, and `npm run brand` adds it to the list. Commit both.
+
 Everything about your city lives in `cities/porto/` (plus the data files the scripts save under
 `data/`). If you find yourself editing `js/`, `lib/` or `cli/` to make your city work, that is a
 bug in CityCore: please open an issue.

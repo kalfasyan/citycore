@@ -1,0 +1,348 @@
+// The start map (index.html): all of CityCore on one map. Zoomed out you pick a country, in a country you pick a
+// city, and a city opens its own page (<id>/index.html) at the very view the map has flown to.
+//
+//   a country   its outline and the outlines of its cities, and layers that cover it as a whole (REGION.overview)
+//   the anchor  the city the map is resting on, or under the mouse: it lights up and gets the "Open" button
+//
+// It loads no city (nothing here may import js/config.js, js/city.js or js/net.js, which do): only the list
+// npm run brand writes, the outlines npm run fetch-outlines saves, and a region pack once its country is open.
+import { $, esc } from './dom.js';
+import { initI18n, lang, LANGUAGE_NAMES, t } from './i18n.js';
+import { LEGENDS, legendHtml } from './legend-html.js';
+import { START_CITIES, START_LAYERS } from './start-cities.js';
+import { initThemeButton } from './theme-button.js';
+import { isDark, onThemeChange } from './theme.js';
+import { anchorAt, byCountry, cityHref, countryAt, formatStart, inBox, parseStart, placeLabels } from '../lib/start-map.js';
+
+const L = window.L;
+const COUNTRIES = byCountry(START_CITIES);
+const LANGS = ['en', ...['nl', 'fr', 'es', 'el'].filter((c) => LANGUAGE_NAMES[c])];
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isPhone = () => matchMedia('(max-width: 760px)').matches;
+const ENTER_ZOOM = 7; // zooming in this far over a country opens it
+
+await initI18n(LANGS, { city: 'CityCore' });
+const names = new Intl.DisplayNames([lang], { type: 'region' });
+const countryName = (code) => { try { return names.of(code); } catch { return code; } };
+const flag = (code) => String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0)));
+
+let toastTimer = null;
+function toast(text) {
+  const el = $('#toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+// ---------- state ----------
+let country = null; // the open country's code, or null: all of them
+let layerId = null; // the layer that is on, one at a time
+let anchor = null; // the lit city's id
+let hovered = null; // the city under the mouse, which wins from the one in the middle
+let moved = false; // whether the visitor moved the map since the country opened
+let outlines = {}; // data/start/countries.json
+const cityRings = {}; // country -> { city id: rings }
+const inCountry = () => COUNTRIES[country] || [];
+const cityOf = (id) => START_CITIES.find((c) => c.id === id);
+
+// ---------- map ----------
+const map = L.map('map', { zoomControl: false, minZoom: 3, maxZoom: 14, zoomSnap: 0.25, maxBounds: [[20, -40], [72, 60]] });
+L.control.zoom({ position: 'bottomright' }).addTo(map);
+map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+
+// The part of the map the panel leaves free: beside it on a wide screen, above it on a phone.
+function free() {
+  const top = $('#top').getBoundingClientRect().bottom;
+  const p = $('#start').getBoundingClientRect();
+  const s = map.getSize();
+  return isPhone() ? { left: 0, top, right: s.x, bottom: Math.max(top + 80, p.top) } : { left: p.right, top, right: s.x, bottom: s.y };
+}
+const middlePoint = () => { const f = free(); return L.point((f.left + f.right) / 2, (f.top + f.bottom) / 2); };
+function show(bounds, { animate = true, margin = 16 } = {}) {
+  const f = free(); const s = map.getSize();
+  const opts = { paddingTopLeft: [f.left + margin, f.top + margin], paddingBottomRight: [s.x - f.right + margin, s.y - f.bottom + margin] };
+  if (animate && !calm()) map.flyToBounds(bounds, { ...opts, duration: 0.8 }); else map.fitBounds(bounds, { ...opts, animate: false });
+}
+const countryBounds = (code) => outlines[code]?.bounds || L.latLngBounds(COUNTRIES[code].flatMap((c) => c.bounds));
+const middleOf = (code) => L.latLngBounds(countryBounds(code)).getCenter();
+// All countries: their names must fit, not every island. A name is about 150 px wide, centred on its country.
+const showCountry = (opts) => (country ? show(countryBounds(country), opts) : show(L.latLngBounds(Object.keys(COUNTRIES).map(middleOf)), { margin: 82, ...opts }));
+map.setView(L.latLngBounds(START_CITIES.map((c) => c.center)).getCenter(), 4, { animate: false });
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19, className: 'base-light',
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+}).addTo(map);
+
+// ---------- what is drawn ----------
+const shapes = L.layerGroup().addTo(map); // countries, or the open country and its cities
+const marks = L.layerGroup().addTo(map); // their names
+const cityShapes = {};
+const violet = () => (isDark() ? '#A996FF' : '#6D4AFF');
+const cityStyle = (id) => ({ color: violet(), weight: id === anchor ? 3 : 1.5, opacity: id === anchor ? 1 : 0.75, fillColor: violet(), fillOpacity: id === anchor ? (layerId ? 0.12 : 0.32) : (layerId ? 0 : 0.14) });
+const flip = (ring) => ring.map(([lon, lat]) => [lat, lon]);
+
+function draw() {
+  shapes.clearLayers();
+  for (const k of Object.keys(cityShapes)) delete cityShapes[k];
+  for (const code of Object.keys(COUNTRIES)) {
+    if (!outlines[code] || (country && code !== country)) continue;
+    const rest = { color: violet(), weight: 1.5, opacity: 0.6, fillColor: violet(), fillOpacity: 0.16 };
+    const p = L.polygon(outlines[code].rings.map((r) => [flip(r)]), country ? { ...rest, fill: false, interactive: false } : rest).addTo(shapes);
+    if (country) continue;
+    p.on('mouseover', () => p.setStyle({ fillOpacity: 0.34, weight: 2.5 })).on('mouseout', () => p.setStyle(rest)).on('click', () => openCountry(code));
+  }
+  for (const c of inCountry()) {
+    const rings = cityRings[country]?.[c.id];
+    const s = rings?.length ? L.polygon(rings.map((r) => [r]), cityStyle(c.id)) : L.rectangle(c.bounds, cityStyle(c.id));
+    s.addTo(shapes).on('click', () => openCity(c)).on('mouseover', () => hover(c.id)).on('mouseout', () => hover(null));
+    cityShapes[c.id] = s;
+  }
+  label();
+}
+
+// The names on the map: a country with its number of cities, or a city beside its dot.
+const plural = (n) => (n === 1 ? t('start.city') : t('start.cities', { n }));
+const measure = document.createElement('canvas').getContext('2d');
+function label() {
+  marks.clearLayers();
+  if (!country) {
+    for (const [code, cities] of Object.entries(COUNTRIES)) {
+      const icon = L.divIcon({ className: 'st-country', iconSize: [0, 0], html: `<span>${flag(code)} <b>${esc(countryName(code))}</b> <small>${cities.length}</small></span>` });
+      // The panel below lists the same countries as buttons, so these stay out of the tab order.
+      L.marker(middleOf(code), { icon, keyboard: false, title: plural(cities.length) }).addTo(marks).on('click', () => openCountry(code));
+    }
+    return;
+  }
+  measure.font = '600 13px Onest, sans-serif';
+  const pts = inCountry().map((c) => ({ id: c.id, ...map.latLngToContainerPoint(c.center), w: measure.measureText(c.name).width + 18, h: 24 }));
+  const sides = placeLabels(pts);
+  for (const c of inCountry()) {
+    const icon = L.divIcon({ className: `st-city st-${sides[c.id]}${c.id === anchor ? ' on' : ''}`, iconSize: [18, 18], html: `<i></i><span>${esc(c.name)}</span>` });
+    L.marker(c.center, { icon, keyboard: false }).addTo(marks).on('click', () => openCity(c)).on('mouseover', () => hover(c.id)).on('mouseout', () => hover(null))
+      .getElement().dataset.city = c.id;
+  }
+}
+
+// ---------- the anchor ----------
+const prefetched = new Set();
+function setAnchor(id) {
+  if (id === anchor) return;
+  anchor = id;
+  for (const [k, s] of Object.entries(cityShapes)) s.setStyle(cityStyle(k));
+  if (id) cityShapes[id]?.bringToFront();
+  document.querySelectorAll('.st-city').forEach((el) => el.classList.toggle('on', el.dataset.city === id));
+  syncGo();
+  // The page this most likely leads to is fetched ahead, so opening it is quicker. Not with the data saver on.
+  if (id && !prefetched.has(id) && !navigator.connection?.saveData) {
+    prefetched.add(id);
+    for (const href of [`${id}/`, `cities/${id}/city.js`]) {
+      const l = document.createElement('link');
+      l.rel = 'prefetch'; l.href = href;
+      document.head.append(l);
+    }
+  }
+}
+function hover(id) { hovered = id; id ? setAnchor(id) : findAnchor(); }
+function findAnchor() {
+  if (!country) return setAnchor(null);
+  if (hovered) return setAnchor(hovered);
+  const cities = inCountry();
+  if (cities.length === 1) return setAnchor(cities[0].id);
+  if (!moved) return setAnchor(null);
+  const f = free();
+  const middle = middlePoint();
+  const at = map.containerPointToLatLng(middle);
+  setAnchor(anchorAt(cities.map((c) => ({ id: c.id, ...map.latLngToContainerPoint(c.center), inside: inBox(at.lat, at.lng, c.bounds) })), middle, Math.max(90, 0.16 * Math.min(f.right - f.left, f.bottom - f.top))));
+}
+function syncGo() {
+  const a = $('#start-go'); const c = cityOf(anchor);
+  a.hidden = !c;
+  if (c) { a.textContent = `${t('start.open', { name: c.name })} →`; a.href = cityHref(c, layerId); a.dataset.city = c.id; }
+  document.querySelectorAll('#start-list [data-city]').forEach((el) => el.classList.toggle('on', el.dataset.city === anchor));
+}
+
+// ---------- going places ----------
+const write = (push) => history[push ? 'pushState' : 'replaceState'](null, '', location.pathname + location.search + formatStart({ country, layer: layerId }));
+
+let asked = 0;
+/** Opens a country (null: all of them). `fly`: move the map there; not when the visitor zoomed in by hand. */
+async function openCountry(code, { fly = true, animate = true, push = true, layer = null } = {}) {
+  const my = ++asked;
+  country = code;
+  moved = !fly; hovered = null; anchor = null;
+  await setLayer(null, { quiet: true });
+  panel();
+  // The buttons come before the flight: they make the panel taller, and the country has to fit above it.
+  if (code) {
+    await Promise.all([
+      cityRings[code] || fetch(`data/start/${code}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((j) => { cityRings[code] = j; }),
+      layerButtons(my),
+    ]);
+  }
+  if (my !== asked) return;
+  draw();
+  if (fly) showCountry({ animate });
+  findAnchor();
+  write(push);
+  if (layer && my === asked) await setLayer(layer);
+}
+
+function openCity(c) {
+  const href = cityHref(c, layerId);
+  if (calm()) { location.href = href; return; }
+  setAnchor(c.id);
+  document.body.classList.add('leaving');
+  // The city's page starts at this same view, so the change of page hardly shows.
+  let gone = false;
+  const go = () => { if (!gone) { gone = true; location.href = href; } };
+  map.once('moveend', go);
+  setTimeout(go, 1100);
+  map.flyTo(c.center, c.zoom, { duration: 0.8 });
+}
+// Coming back with the browser's Back button can show this page as it was left.
+addEventListener('pageshow', (e) => { if (e.persisted) { document.body.classList.remove('leaving'); openCountry(country, { animate: false, push: false, layer: layerId }); } });
+
+// ---------- the panel ----------
+function last() { try { return cityOf(localStorage.getItem('citycore.city')); } catch { return null; } }
+function panel() {
+  $('#start-back').hidden = !country;
+  $('#start-title').textContent = country ? countryName(country) : t('start.heading');
+  $('#start-lead').textContent = country ? (inCountry().length > 1 ? t('start.hint') : '') : t('start.lead');
+  $('#start-lead').hidden = !$('#start-lead').textContent;
+  $('#start-layers').hidden = true;
+  const list = $('#start-list');
+  list.setAttribute('aria-label', country ? t('start.list', { name: countryName(country) }) : t('start.map'));
+  if (country) {
+    // One city needs no list: its "Open" button says it all.
+    list.innerHTML = inCountry().length > 1 ? inCountry().map((c) => `<li><a class="st-pick" data-city="${esc(c.id)}" href="${esc(cityHref(c, layerId))}">${esc(c.name)}</a></li>`).join('') : '';
+  } else {
+    const was = last();
+    list.innerHTML = (was ? `<li><a class="st-pick st-last" data-city="${esc(was.id)}" href="${esc(cityHref(was))}">${esc(t('start.continue', { name: was.name }))}</a></li>` : '')
+      + Object.keys(COUNTRIES).sort((a, b) => countryName(a).localeCompare(countryName(b), lang))
+        .map((code) => `<li><button type="button" class="st-pick" data-country="${code}" title="${esc(plural(COUNTRIES[code].length))}"><span aria-hidden="true">${flag(code)}</span> ${esc(countryName(code))} <small>${COUNTRIES[code].length}</small></button></li>`).join('');
+  }
+  syncGo();
+}
+$('#start-list').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-country]')?.dataset.country;
+  if (c) openCountry(c);
+});
+// The cities are real links: a new tab, "copy link" and a keyboard work as everywhere.
+$('#start').addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-city]');
+  if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  openCity(cityOf(a.dataset.city));
+});
+$('#start').addEventListener('mouseover', (e) => { const id = e.target.closest('#start-list a[data-city]')?.dataset.city; if (id && country) hover(id); });
+$('#start-list').addEventListener('mouseleave', () => { if (hovered) hover(null); });
+$('#start-back').addEventListener('click', () => openCountry(null));
+
+// ---------- layers over a whole country ----------
+const RADAR = { id: 'radar', opacity: 0.6 };
+let shown = null; // the layer on the map
+let choices = []; // [{ cfg, name, only, publisher }] of the open country
+async function layerButtons(my) {
+  const packs = START_LAYERS[country] || [];
+  const mods = await Promise.all(packs.map((p) => import(`../regions/${p.id}.js`).catch(() => null)));
+  if (my !== asked) return;
+  choices = [{ cfg: RADAR, name: t('start.radar'), publisher: 'RainViewer' }];
+  packs.forEach((p, i) => {
+    const m = mods[i];
+    if (!m) return;
+    for (const id of [...p.country, ...p.region]) {
+      const cfg = m.OVERLAYS.find((o) => o.id === id);
+      if (cfg) choices.push({ cfg, name: m.TRANSLATIONS?.[lang]?.[cfg.name] ?? cfg.name, only: p.region.includes(id) ? p.name : null, publisher: m.SOURCES[cfg.source].publisher });
+    }
+  });
+  $('#start-layers').innerHTML = `<h3>${esc(t('start.layers'))}</h3><div class="st-layers">${choices.map(({ cfg, name, only }) => `<button type="button" class="st-pick" aria-pressed="false" data-layer="${esc(cfg.id)}">${esc(name)}${only ? ` <small>${esc(t('start.only', { region: only }))}</small>` : ''}</button>`).join('')}</div>`;
+  $('#start-layers').hidden = false;
+}
+$('#start-layers').addEventListener('click', (e) => {
+  const id = e.target.closest('[data-layer]')?.dataset.layer;
+  if (id) setLayer(id === layerId ? null : id);
+});
+
+// The rain radar's newest picture. Asked directly, not through politeFetch(): js/net.js reads the city's own
+// rules and would load a city. One request when someone switches it on, kept five minutes.
+let radar = null;
+async function radarUrl() {
+  if (radar && Date.now() - radar.at < 5 * 60e3) return radar.url;
+  const r = await fetch('https://api.rainviewer.com/public/weather-maps.json');
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const j = await r.json();
+  const f = j.radar?.past?.at(-1);
+  if (!f) throw new Error('no picture');
+  radar = { at: Date.now(), url: `${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png` };
+  return radar.url;
+}
+
+async function setLayer(id, { quiet = false } = {}) {
+  const c = choices.find((x) => x.cfg.id === id);
+  if (shown) { map.removeLayer(shown); shown = null; }
+  layerId = c ? id : null;
+  const restyle = () => { for (const [k, s] of Object.entries(cityShapes)) s.setStyle(cityStyle(k)); };
+  if (c) {
+    const { cfg } = c;
+    try {
+      const opts = { opacity: cfg.opacity, attribution: esc(c.publisher), maxZoom: 14 };
+      const layer = id === 'radar'
+        ? L.tileLayer(await radarUrl(), { ...opts, maxNativeZoom: 7 })
+        : L.tileLayer.wms(cfg.url, { ...opts, layers: cfg.layer, format: 'image/png', transparent: true, version: '1.3.0' });
+      if (layerId !== id) return; // another one was picked meanwhile
+      let good = 0; let bad = 0;
+      layer.on('tileload', () => { good++; }).on('tileerror', () => { bad++; })
+        // After Leaflet is done with this tile: taking the layer away inside its own event breaks it.
+        .on('load', () => { if (!good && bad) setTimeout(() => { if (shown === layer) { setLayer(null); toast(t('start.down')); } }); });
+      shown = layer.addTo(map);
+    } catch { if (layerId === id) { layerId = null; toast(t('start.down')); } }
+  }
+  restyle();
+  document.querySelectorAll('#start-layers [data-layer]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layer === layerId)));
+  const key = $('#start-key');
+  const lg = layerId && (layerId === 'radar' ? LEGENDS.radar : c.cfg.legend);
+  key.hidden = !layerId;
+  document.body.classList.toggle('has-layer', !!layerId);
+  key.innerHTML = !layerId ? '' : `${lg ? legendHtml(lg, c.cfg) : `<p class="lg-lead">${esc(c.cfg.explain)}</p>`}<p class="lg-note">${esc(c.publisher)}</p>`;
+  if (!quiet) {
+    // Links to cities take the layer along.
+    document.querySelectorAll('#start-list a[data-city]').forEach((a) => { a.href = cityHref(cityOf(a.dataset.city), layerId); });
+    syncGo();
+    write(false);
+    if (!moved) showCountry(); // the key makes the panel taller
+  }
+}
+
+// ---------- moving the map by hand ----------
+const byHand = () => { moved = true; aim = null; };
+let aim = null; // where the mouse wheel zooms to: the country under the mouse is the one meant
+map.on('dragstart', byHand);
+map.getContainer().addEventListener('wheel', (e) => { moved = true; aim = map.mouseEventToContainerPoint(e); }, { passive: true });
+map.getContainer().addEventListener('touchmove', byHand, { passive: true });
+$('.leaflet-control-zoom').addEventListener('click', byHand);
+map.on('zoomend', () => { if (country) label(); });
+map.on('moveend', () => {
+  if (!moved || document.body.classList.contains('leaving')) return;
+  // Zooming in over a country opens it, zooming far out closes it: the buttons are never the only way.
+  const { lat, lng } = map.containerPointToLatLng(aim || middlePoint());
+  const zoom = map.getZoom();
+  const over = zoom >= ENTER_ZOOM ? countryAt(lat, lng, outlines) : null;
+  if (over && over !== country) { openCountry(over, { fly: false }); return; }
+  if (country && zoom < map.getBoundsZoom(countryBounds(country)) - 1.5) { openCountry(null, { fly: false }); return; }
+  findAnchor();
+});
+addEventListener('popstate', () => { const s = parseStart(location.hash, COUNTRIES); openCountry(s.country, { push: false, layer: s.layer }); });
+addEventListener('hashchange', () => { const s = parseStart(location.hash, COUNTRIES); if (s.country !== country) openCountry(s.country, { push: false, layer: s.layer }); });
+addEventListener('resize', () => { if (!moved) showCountry({ animate: false }); });
+onThemeChange(draw);
+
+// The map's credits stay above the panel on a phone (css/start.css).
+new ResizeObserver(() => document.documentElement.style.setProperty('--start-h', isPhone() ? `${Math.ceil(innerHeight - $('#start').getBoundingClientRect().top)}px` : '0px')).observe($('#start'));
+
+// ---------- start ----------
+initThemeButton(toast);
+outlines = await fetch('data/start/countries.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+const first = parseStart(location.hash, COUNTRIES);
+await openCountry(first.country, { animate: false, push: false, layer: first.layer });
+document.body.classList.add('ready');

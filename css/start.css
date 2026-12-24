@@ -1,0 +1,81 @@
+/* The start map (index.html, js/start.js). Colours, pills and panels come from css/style.css. */
+#start {
+  position: fixed; z-index: 900; left: var(--gap); top: calc(var(--top) + var(--gap)); width: 360px; max-height: calc(100dvh - var(--top) - 3 * var(--gap));
+  padding: 18px; overflow-y: auto; border-radius: 28px;
+}
+#start h2 { margin: 0; font-size: 22px; line-height: 1.2; }
+#start-lead { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
+#start-back { margin: 0 0 12px; padding: 8px 14px; font-size: 13px; }
+#start-go { display: flex; margin-top: 14px; min-height: 48px; font-size: 16px; text-decoration: none; }
+#start [hidden] { display: none; }
+#start-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+#start-list:empty { display: none; }
+.st-pick {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 16px; border: 0; border-radius: 999px; white-space: nowrap;
+  background: var(--quiet); color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; transition: background .2s, color .2s;
+}
+.st-pick.on { background: var(--accent-soft); color: var(--accent-strong); }
+.st-pick small { color: var(--muted); font-size: 12px; }
+.st-last { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+body.start #top > nav { margin-left: auto; }
+#start-layers h3 { margin: 18px 0 8px; font-size: 13px; }
+.st-layers { display: flex; flex-wrap: wrap; gap: 6px; }
+.st-layers .st-pick { min-height: 38px; padding: 6px 13px; font-size: 13px; white-space: normal; text-align: left; }
+.st-pick[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.st-pick[aria-pressed="true"] small { color: inherit; opacity: .85; }
+#start-key { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 1.35; }
+
+@media (hover: hover) { .st-pick:hover { background: var(--accent-soft); color: var(--accent-strong); } .st-last:hover { background: var(--accent-hover); color: var(--accent-ink); } }
+
+/* This map stops between whole zoom levels, which leaves hairlines between tiles: let them overlap a
+   little, drawn over each other (Leaflet adds their light together, which would make the overlap a bright line). */
+body.start .leaflet-container img.leaflet-tile, body.start.start img.leaflet-tile { width: 257px !important; height: 257px !important; mix-blend-mode: normal; }
+
+/* Names on the map */
+.st-country span {
+  position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+  background: var(--glass-solid); border: 1px solid var(--glass-edge); box-shadow: var(--shadow); font-size: 14px; color: var(--ink);
+}
+.st-country b { font-weight: 600; }
+.st-country small { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 700; text-align: center; }
+.st-country:hover span { border-color: var(--accent); }
+.st-city i { position: absolute; inset: 4px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); transition: inset .2s; }
+.st-city span {
+  position: absolute; height: 24px; padding: 0 8px; border-radius: 999px; white-space: nowrap; font: 600 13px/24px var(--display);
+  background: var(--glass-solid); color: var(--ink); box-shadow: 0 2px 8px rgba(40, 40, 90, .18);
+}
+.st-right span { left: 18px; top: -3px; }
+.st-left span { right: 18px; top: -3px; }
+.st-top span { bottom: 18px; left: 50%; transform: translateX(-50%); }
+.st-bottom span { top: 18px; left: 50%; transform: translateX(-50%); }
+.st-city.on { z-index: 1000 !important; }
+.st-city.on i { inset: 1px; }
+.st-city.on span { background: var(--accent); color: var(--accent-ink); }
+body.start.leaving #start, body.start.leaving #top, body.start.leaving .leaflet-control-container { opacity: 0; transition: opacity .3s; pointer-events: none; }
+
+@media (max-width: 760px) {
+  body.start #top { flex-wrap: nowrap; }
+  body.start .brand { flex: 0 1 auto; min-width: 0; width: auto; height: 48px; padding: 0 16px 0 6px; border-radius: 999px; }
+  body.start .brand-text { position: static; width: auto; height: auto; clip-path: none; min-width: 0; }
+  body.start .brand h1 { overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
+  body.start .leaflet-control-zoom { display: none; }
+  body.start .leaflet-bottom { bottom: var(--start-h, 0px); }
+  #start {
+    left: var(--gap); right: var(--gap); top: auto; bottom: calc(var(--gap) + env(safe-area-inset-bottom)); width: auto; max-height: 50dvh; padding: 14px;
+  }
+  #start h2 { font-size: 19px; }
+  #start:has(#start-back:not([hidden])) h2 { position: absolute; top: 20px; right: 18px; }
+  #start-back { margin: 0; min-height: 36px; }
+  #start-lead { font-size: 13px; }
+  #start-go { margin-top: 10px; }
+  /* One row each, scrolled sideways, so the map keeps most of the screen. */
+  #start-list, .st-layers { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -14px; margin-right: -14px; padding: 0 14px; }
+  #start-list { margin-top: 10px; }
+  #start-list::-webkit-scrollbar, .st-layers::-webkit-scrollbar { display: none; }
+  .st-layers .st-pick { white-space: nowrap; flex: none; }
+  #start-layers h3 { margin: 12px 0 6px; }
+  body.has-layer #start-lead { display: none; }
+  #start-key { display: flow-root; margin-top: 10px; padding-top: 10px; }
+  #start-key .lg-img { float: right; margin: 0 0 0 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .st-city i, .st-pick { transition: none; } }

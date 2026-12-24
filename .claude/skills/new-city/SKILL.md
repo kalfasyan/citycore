@@ -53,7 +53,7 @@ npm run finish-city -- <id>   # the page, the city check, translations, all test
 
 Every line must say `ok`; explain each remaining city-check warning in `DATA.md`.
 
-The change holds only `cities/<id>/`, `<id>/index.html`, `data/osm/<id>/`, a new or extended region pack
+The change holds only `cities/<id>/`, `<id>/index.html`, `js/start-cities.js`, `data/start/`, `data/osm/<id>/`, a new or extended region pack
 (`regions/`), new `locales/*.json` and `data/worldcover-<id>.tif` if made. Nothing in `js/`, `lib/` (but for a
 new language in `lib/global-names.js` or a country in `lib/countries.js`) or another city's folder.
 

@@ -8,10 +8,10 @@ import { moduleGraph, preloadBlock, staticImports, withPreload, withoutPreload }
 import { DEFAULT_CITY } from '../js/city.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+const html = readFileSync(join(ROOT, 'city.html'), 'utf8');
 
-test('index.html preloads the modules of today (changed an import? run npm run brand)', () => {
-  assert.equal(withPreload(html, ROOT, DEFAULT_CITY), html, 'index.html is out of date: run npm run brand');
+test('city.html preloads the modules of today (changed an import? run npm run brand)', () => {
+  assert.equal(withPreload(html, ROOT, DEFAULT_CITY), html, 'city.html is out of date: run npm run brand');
 });
 
 test('static imports are found in every form, and import() and comments are not', () => {

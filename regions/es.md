@@ -25,6 +25,10 @@ layer still draws and its card links to `LOOKUP`.
 - The capabilities of `flood10` were read; its picture was not looked at. The two others were.
 - Map key of the floods: depth classes from the service's river legend. The sea legend was not compared.
 
+**On the start map** (`REGION.overview`): `flood100` and `earthquakes` were each looked at in a browser with all of
+mainland Spain in one picture, 2026-12-24. Both draw; the earthquake dots cover much of the country at that size.
+`geology` only draws from 1:300 000, so it is not offered there.
+
 ## Searched, not used
 
 | What | Service | Why not |

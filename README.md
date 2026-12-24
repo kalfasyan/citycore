@@ -10,9 +10,9 @@ Click a spot and drill down:
 weather above it · what's built on it · the rules on paper · floods and soil below it ·
 the nearest toilet, playground and bus stop within a 15-minute walk.
 
-[**▶ Try the Leuven map**](https://citycore.dev/) · [Thessaloniki](https://citycore.dev/thessaloniki/) · [Bring it to your city](docs/NEW-CITY.md) · [For AI agents](AGENTS.md)
+[**▶ Open the map**](https://citycore.dev/) · [Leuven](https://citycore.dev/leuven/) · [Thessaloniki](https://citycore.dev/thessaloniki/) · [Bring it to your city](docs/NEW-CITY.md) · [For AI agents](AGENTS.md)
 
-**Live in Leuven?** [Open the map](https://citycore.dev/), click your street, and see what it gets wrong.
+**Live in Leuven?** [Open the map](https://citycore.dev/leuven/), click your street, and see what it gets wrong.
 Free, in English, Dutch and French, no account, no tracking. [Tell us what's missing](https://github.com/kalfasyan/citycore/issues/60).
 
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/kalfasyan)
@@ -95,7 +95,7 @@ npm test                         # all tests, offline, no dependencies
 npm run smoke -- leuven          # headless browser check (needs Playwright)
 ```
 
-Publish with GitHub Pages (Settings → Pages → deploy from branch, root). That's it. Each city has its own address, `<site>/<id>/` (for example [citycore.dev/thessaloniki/](https://citycore.dev/thessaloniki/)): `npm run brand` writes its `<id>/index.html`, and the tests fail until it exists. The front page shows `DEFAULT_CITY` (`js/city.js`); `?city=<id>` previews any city on any page.
+Publish with GitHub Pages (Settings → Pages → deploy from branch, root). That's it. Each city has its own address, `<site>/<id>/` (for example [citycore.dev/thessaloniki/](https://citycore.dev/thessaloniki/)): `npm run brand` writes its `<id>/index.html`, and the tests fail until it exists. The front page is the start map: every country and city on one map (`js/start.js`). `city.html?city=<id>` previews any city; without `?city=` it shows `DEFAULT_CITY` (`js/city.js`).
 
 ## 🧰 Use the data in your own app
 

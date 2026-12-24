@@ -290,6 +290,11 @@ function syncWelcomeLayers() {
   }
 }
 
+// ---------- the way back to the start map (index.html, js/start.js) ----------
+// The button goes to this city's country there, and the start map offers the last city opened in one tap.
+$('#btn-places').href = `./#c=${CITY.country}`;
+try { localStorage.setItem('citycore.city', CITY.id); } catch { /* storage blocked: the start map just does not offer it */ }
+
 // ---------- boot ----------
 initShell();
 buildDrawer();

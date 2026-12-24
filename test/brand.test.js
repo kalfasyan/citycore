@@ -1,16 +1,16 @@
-// The static texts of index.html name the default city (scripts/brand.mjs).
+// The static texts of city.html name the default city (scripts/brand.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { brand } from '../scripts/brand.mjs';
 import { DEFAULT_CITY } from '../js/city.js';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../city.html', import.meta.url), 'utf8');
 const en = JSON.parse(readFileSync(new URL('../locales/en.json', import.meta.url), 'utf8'));
 const { CITY } = await import(`../cities/${DEFAULT_CITY}/city.js`);
 
-test('index.html names DEFAULT_CITY (changed it? run npm run brand)', () => {
-  assert.equal(brand(html, CITY.name, en), html, 'index.html is out of date: run npm run brand');
+test('city.html names DEFAULT_CITY (changed it? run npm run brand)', () => {
+  assert.equal(brand(html, CITY.name, en), html, 'city.html is out of date: run npm run brand');
 });
 
 test('another default city replaces every mention of this one in the static page', () => {

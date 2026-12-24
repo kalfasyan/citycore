@@ -53,6 +53,12 @@ Added 2026-12-17, checked at the centre of Bruges:
 `buildingheights` and `buildingage` draw files saved per city (`scripts/fetch-buildings.py`,
 `scripts/fetch-building-age.mjs`).
 
+## On the start map
+
+`REGION.overview` in `be-flanders.js`. Each layer was looked at with all of Belgium in one picture (GetMap, EPSG:3857,
+512 px), 2026-12-24: `airindex`, `no2`, `pm25` and `soot` cover the whole country; `dtm`, `soil` and `gwvuln` cover
+Flanders and are marked "only Flanders". The flood maps draw only from 1:25 000, so they are not offered there.
+
 ## Not here
 
 Brussels keeps its own file: its region has its own publishers, and it takes only some of these layers.

@@ -8,6 +8,7 @@
 //   npm run smoke -- <id> --shot FILE  also save a screenshot of the drilled spot
 //
 // Checks, in order (each FAIL names the fix):
+//   0. the start map (index.html) opens, and its country leads to this city's own page
 //   1. the page loads with no uncaught JavaScript error
 //   2. no file of the site itself is missing (404 on our own origin)
 //   3. the title names the city
@@ -48,7 +49,8 @@ if (!chromium) {
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.tif': 'image/tiff' };
 const server = createServer(async (req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '') || 'index.html';
+  let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '') || 'index.html';
+  if (/[/\\]$/.test(path)) path += 'index.html'; // a city's own page, <id>/, as GitHub Pages serves it
   if (path.startsWith('..')) { res.writeHead(403).end(); return; }
   try {
     const body = await readFile(join(ROOT, path));
@@ -79,7 +81,18 @@ try {
   page.on('requestfailed', (r) => { if (!offline && !r.url().startsWith(origin)) warns.push(`outside request failed: ${new URL(r.url()).host} (${r.failure()?.errorText})`); });
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) warns.push(`console error: ${m.text().slice(0, 200)}`); });
 
-  await page.goto(`${origin}/?city=${CITY_ID}&lang=en`, { waitUntil: 'domcontentloaded' });
+  // The template profile is not on the start map.
+  if (CITY_ID !== '_template') {
+    await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('body.ready', { timeout: 10000 }).catch(() => fail('the start map does not start', 'see errors above; js/start.js'));
+    await page.click(`#start-list [data-country="${CITY.country}"]`, { timeout: 3000 }).catch(() => fail(`the start map has no button for ${CITY.country}`, 'npm run brand'));
+    const link = `#start a[data-city="${CITY_ID}"]:visible`;
+    await page.waitForSelector(link, { timeout: 5000 }).catch(() => {});
+    await page.locator(link).first().click({ timeout: 3000 }).catch(() => fail(`the start map does not offer ${CITY.name}`, 'npm run brand'));
+    await page.waitForURL(`${origin}/${CITY_ID}/**`, { timeout: 5000 }).then(() => console.log(`  start map: ${CITY.country}, ${CITY.name}, its page`), () => fail(`the start map does not open /${CITY_ID}/`, 'openCity in js/start.js'));
+  }
+
+  await page.goto(`${origin}/city.html?city=${CITY_ID}&lang=en`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(1500);
   const title = await page.title();
   if (!title.includes(CITY.name)) fail(`the title is "${title}", without ${CITY.name}`, 'the app did not start (see errors above), or CITY.name is wrong');

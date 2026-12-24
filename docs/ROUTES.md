@@ -6,7 +6,7 @@ copy.
 
 Or just pick A and B and compare the routes it suggests: fastest, flattest, quietest.
 
-[**▶ Plan a route on the Leuven map**](https://citycore.dev/?plan) · [**▶ From A to B**](https://citycore.dev/?ab)
+[**▶ Plan a route on the Leuven map**](https://citycore.dev/leuven/?plan) · [**▶ From A to B**](https://citycore.dev/leuven/?ab)
 
 <table><tr>
 <td valign="top"><img src="screenshots/route-panel.jpg" alt="The route panel for a 13.3 km bike loop: distance, time, climb, pace, the Show the climb button, notes, actions, and where each part comes from" width="330"></td>

@@ -9,7 +9,7 @@ import { SITE } from '../js/site.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FILES = [...['js', 'lib', 'cli', 'scripts'].flatMap((d) => readdirSync(join(ROOT, d))
-  .filter((f) => /\.m?js$/.test(f)).map((f) => `${d}/${f}`)), 'index.html'];
+  .filter((f) => /\.m?js$/.test(f)).map((f) => `${d}/${f}`)), 'index.html', 'city.html'];
 
 test('deployment values appear only in js/site.js', () => {
   const values = [SITE.repo, SITE.vresto, SITE.donate, SITE.supabase?.url, SITE.supabase?.anonKey].filter(Boolean);
