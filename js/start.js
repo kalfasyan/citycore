@@ -334,7 +334,8 @@ map.on('moveend', () => {
 });
 addEventListener('popstate', () => { const s = parseStart(location.hash, COUNTRIES); openCountry(s.country, { push: false, layer: s.layer }); });
 addEventListener('hashchange', () => { const s = parseStart(location.hash, COUNTRIES); if (s.country !== country) openCountry(s.country, { push: false, layer: s.layer }); });
-addEventListener('resize', () => { if (!moved) showCountry({ animate: false }); });
+// The map's own event, not the window's: that one comes before Leaflet knows its new size, and the fit would be wrong.
+map.on('resize', () => { if (!moved) showCountry({ animate: false }); });
 onThemeChange(draw);
 
 // The map's credits stay above the panel on a phone (css/start.css).
