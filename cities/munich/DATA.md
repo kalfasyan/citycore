@@ -42,7 +42,7 @@ The city's own layer:
   keeps the scale above that limit: hence `radius` with `radiusForScale`.
 
 **CORS**: yes, for all of them. Checked on 2026-12-25 on the published site, `https://citycore.dev/munich/`, by drilling the New Town Hall
-(48.13779, 11.57536) and the Flaucher (48.10937, 11.55897). All ten clickable layers showed the servers' answers at the New Town Hall. Each time 16
+(48.13779, 11.57536) and the Flaucher (48.10937, 11.55897). All nine clickable layers showed the servers' answers at the New Town Hall. Each time 16
 of 17 readings came back; the missing one was the weather once and the air once, both from Open-Meteo. Seen drawing on the live map: the aerial photo,
 `monuments`, `landuse`, `flood100` and `landscape`. The other layers were not switched on there.
 
