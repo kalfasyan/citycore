@@ -16,8 +16,7 @@ Started 2026-12-25.
 
 ## Regional layers
 
-All from `regions/nl.js` (endpoints, licences and open questions in `regions/nl.md`). Seen here on 2026-12-25, in a browser; CORS was
-not checked:
+All from `regions/nl.js` (endpoints, licences and open questions in `regions/nl.md`). Seen here on 2026-12-25, in a browser:
 
 | Layer id and layer | What it showed in Amsterdam |
 |---|---|
@@ -47,12 +46,21 @@ The city's map server (`https://map.data.amsterdam.nl/maps/<name>`) has more map
 
 ## Local touches
 
-- Transit: `transitous`, the default. transitous.org/sources was not read; the live site has to show whether GVB's stops answer.
+- Transit: `transitous`, the default. On the live site GVB's trams, buses and metro answer, most with live times (2026-12-25).
 - `HOUSING`: none. Home prices need a provider for the Netherlands in shared code.
 
 ## Saved data
 
 - `data/osm/amsterdam/`: fetched 2026-12-25 by the "Refresh OpenStreetMap copies" job
 - `data/buildings/amsterdam/`: footprints and heights, 2026-12-25 by the "Refresh saved buildings" job; drawn by `buildingheights`
-- `data/overture/amsterdam/` (places OpenStreetMap lacks): not made yet. The job was cancelled in the queue on 2026-12-25; run
-  "Refresh Overture places" on `main` with `cities=amsterdam`. Until then the "Add a missing place" form has no suggestions here
+- `data/overture/amsterdam/` (places OpenStreetMap lacks): made 2026-12-25 by the "Refresh Overture places" job
+
+## Live check
+
+On https://citycore.dev/amsterdam/, 2026-12-25, at Dam and at 52.35373, 4.94165 (Watergraafsmeer):
+
+- **CORS: yes** for every service in `regions/nl.js`: all their cards answered, also the JSON of `heritage`. Watergraafsmeer: 3.6 m below
+  NAP, water 1 to 1.5 m deep (`flood1000`) and 1.5 to 2 m (`flood10000`).
+- `noise`, `flood1000` and the aerial photo were seen drawing. The other layers were only seen drawing when opened directly, before the merge.
+- Open-Meteo's weather and height cards did not answer in the browser used ("The forecast service did not answer"); its air card did. That is a worldwide
+  service, not something of this city.
