@@ -25,17 +25,18 @@ datasets there. The public dataset pages often do not show it.
 
 | Layer id | Stratum | Layer | INFO_FORMAT, fields, answer | Dataset and licence | CORS | Checked |
 |---|---|---|---|---|---|---|
-| `localplans` | rules | `lokalplaner_kk` | `text/plain`: `plannavn`, `plannr`, `lp_status`, `anvendelse`, `lp_vedtaget_br`, `link`. Near Bella Center: "Kvarteret ved Bella Center II", 571, "Vedtaget i BR", and the cancelled plan 508 ("Aflyst") under it | `lokalplaner`, CC BY 4.0; its files use the same layer | not verified | 2026-12-25 |
-| `listed` | rules | `fredede_bygninger_save` | `text/plain`: `adresse`, `fredet`, `bevaringsvaerdi`, `bevarings_beskriv`, `opfoerelse_aar`. City Hall: "Rådhuspladsen 1", "Fredet", 1, 1898 | `fredede-og-bevaringsvaerdige-bygninger-save`, CC BY 4.0; it links to the city's map viewer (theme `fredede_bygning_save`), not to the WMS layer by name | not verified | 2026-12-25 |
-| `noise` | rules | `vejstoej_2022_cnossos` | `text/plain`: `kategori` (Lden, Lnight), `isov1`, `isov2`. At 55.6745, 12.5700: Lden 70 to 75 | `vejstoej_2022`, CC0 1.0; its files use the same layer | not verified | 2026-12-25 |
-| `parkingzones` | rules | `p_zoner_kbh` | `text/plain`: `kategori`, `navn`, `beskrivelse`. City Hall: "Betalingszone", "Rød betalingszone", and two resident zones "Indre By" | `parkeringszoner-information`, CC BY 4.0; its files use the same layer | not verified | 2026-12-25 |
-| `cloudburst` | water | `f_skp_skybrudsoplande_kk` | `text/plain`: `opland`. City Hall: "Indre By" | `skybrudsplan-skybrudsoplande`, CC BY 4.0; its files use the same layer | not verified | 2026-12-25 |
-| `greenareas` | outdoors | `park_groent_omr_oversigtskort` | `text/plain`: `objekt_type`. City centre: "Park" | `gronne-omrader`, CC BY 4.0; its files use the same layer | not verified | 2026-12-25 |
-| `groundwater` | underground | `grundvand_potentialelinjer_2021` | `text/plain`: `kote` (metres). City centre, 2 km half-width box: 1.0 | `grundvand-potentialelinjer-og-pejlinger`, CC BY 4.0; its files use the same layer | not verified | 2026-12-25 |
+| `localplans` | rules | `lokalplaner_kk` | `text/plain`: `plannavn`, `plannr`, `lp_status`, `anvendelse`, `lp_vedtaget_br`, `link`. Near Bella Center: "Kvarteret ved Bella Center II", 571, "Vedtaget i BR", and the cancelled plan 508 ("Aflyst") under it | `lokalplaner`, CC BY 4.0; its files use the same layer | yes | 2026-12-25 |
+| `listed` | rules | `fredede_bygninger_save` | `text/plain`: `adresse`, `fredet`, `bevaringsvaerdi`, `bevarings_beskriv`, `opfoerelse_aar`. City Hall: "Rådhuspladsen 1", "Fredet", 1, 1898 | `fredede-og-bevaringsvaerdige-bygninger-save`, CC BY 4.0; it links to the city's map viewer (theme `fredede_bygning_save`), not to the WMS layer by name | yes | 2026-12-25 |
+| `noise` | rules | `vejstoej_2022_cnossos` | `text/plain`: `kategori` (Lden, Lnight), `isov1`, `isov2`. At 55.6745, 12.5700: Lden 70 to 75 | `vejstoej_2022`, CC0 1.0; its files use the same layer | yes | 2026-12-25 |
+| `parkingzones` | rules | `p_zoner_kbh` | `text/plain`: `kategori`, `navn`, `beskrivelse`. City Hall: "Betalingszone", "Rød betalingszone", and two resident zones "Indre By" | `parkeringszoner-information`, CC BY 4.0; its files use the same layer | yes | 2026-12-25 |
+| `cloudburst` | water | `f_skp_skybrudsoplande_kk` | `text/plain`: `opland`. City Hall: "Indre By" | `skybrudsplan-skybrudsoplande`, CC BY 4.0; its files use the same layer | yes | 2026-12-25 |
+| `greenareas` | outdoors | `park_groent_omr_oversigtskort` | `text/plain`: `objekt_type`. City centre: "Park" | `gronne-omrader`, CC BY 4.0; its files use the same layer | yes | 2026-12-25 |
+| `groundwater` | underground | `grundvand_potentialelinjer_2021` | `text/plain`: `kote` (metres). City centre, 2 km half-width box: 1.0 | `grundvand-potentialelinjer-og-pejlinger`, CC BY 4.0; its files use the same layer | yes | 2026-12-25 |
 
-**CORS** could not be read: a browser page does not show response headers. Confirm by opening
-`?city=copenhagen` and clicking City Hall: a "Listed and valuable buildings" card with the address means
-it works. If not, the layers still draw and the cards link to the city's map viewer.
+**CORS**: yes. Checked on 2026-12-25 on the published site, `https://citycore.dev/copenhagen/`, by clicking City
+Hall (55.67526, 12.56979): all 15 readings came back. The cards for listed buildings, parking zones, cloudburst
+areas and groundwater showed the server's answers; local plans, noise and green areas answered that nothing is
+mapped at that spot. All seven are on the same server.
 
 **Colours.** The server's default style paints every area grey with a black outline, whatever its class.
 That is why the noise and building layers only show from zoom 15 and say to click. Coloured
