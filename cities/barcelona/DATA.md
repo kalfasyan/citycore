@@ -43,6 +43,9 @@ The city's own layers:
   period each) are explained.
 - **Groundwater.** The legend title is "Cota nivell freàtic (1997)" and starts below zero: heights above the sea, not depths.
 
+`buildingheights` (surface): building footprints from Overture Maps (ODbL 1.0), saved in `data/buildings/barcelona/` on 2026-12-25, release 2026-12-16.0:
+130,164 buildings, 98,088 with a height or a number of floors.
+
 From the packs, seen at points in this city on 2026-12-25 (endpoints and licences in `regions/es.md` and `regions/es-catalonia.md`):
 
 | Layer id | Layer | What it showed in Barcelona |
@@ -73,6 +76,8 @@ where you looked, so the next person does not search again.
 ## Local touches
 
 - Transit: Transitous has the metro and buses of TMB, the AMB and intercity buses and Renfe's trains (stops around Plaça de Catalunya, asked 2026-12-25).
+- Overture places (`data/overture/barcelona/`) are not saved yet: its job shares a queue in which a refresh of `main` was waiting, and starting it
+  would have cancelled that one. The monthly run makes them after the merge.
 - Lookup: the city's urban planning portal (PIU), opened 2026-12-25.
 - Languages: English, Catalan and Spanish. The Catalan texts (`locales/ca.json`, and the names in `lib/global-names.js`, `regions/es-catalonia.js`
   and `city.js`) were written by an AI and not yet read by a native speaker.

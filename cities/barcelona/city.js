@@ -51,6 +51,12 @@ export const SOURCES = {
     licence: 'CC BY 4.0', url: 'https://www.barcelona.cat/geoportal/en/legal-notice', via: 'WMS (live)',
     note: "The city's own map services. Source of data: Barcelona City Council.",
   },
+  overture_buildings: {
+    title: 'Overture Maps buildings', publisher: 'Overture Maps Foundation (contains OpenStreetMap data)',
+    licence: 'ODbL 1.0', url: 'https://docs.overturemaps.org/attribution/',
+    via: 'Saved monthly in data/buildings/barcelona/ by scripts/fetch-buildings.py',
+    note: 'Footprints of every building, with the height or the number of floors where Overture or OpenStreetMap has one. Where neither is known the map says so.',
+  },
   icgc_geotech: {
     title: 'Geotechnical map of Barcelona, 1:25 000 (2000)', publisher: 'Institut Cartogràfic i Geològic de Catalunya (ICGC)',
     licence: 'ICGC legal notice: free reuse with credit', url: 'https://www.icgc.cat/en/Help/Legal-notice', via: 'WMS (live)',
@@ -79,6 +85,8 @@ const decibels = (lowest) => ({
   note: 'Ten decibels more sounds about twice as loud.',
 });
 export const OVERLAYS = [
+  { id: 'buildingheights', after: 'landcover_cat', group: 'surface', name: 'Buildings by height', kind: 'buildings', source: 'overture_buildings', minZoom: 15,
+    explain: 'Every building, coloured by how tall it is. Tap one for its height or number of floors; "not known" means nobody has recorded it.' },
   { id: 'noise_day', after: 'zoning', group: 'rules', name: 'Noise by day', kind: 'wms', source: 'bcn',
     url: BCN('WMSMAPAACUSTIC'), layer: 'Mapa_acústic_de_dia', opacity: 0.75, legend: decibels(45),
     explain: "How loud each street is on average during the day, on the city's noise map. The lines are streets; the filled shapes are courtyards, squares and parks. The city's service does not say which year it is from." },
@@ -172,6 +180,7 @@ export const LOOKUP = {
 // See cities/leuven/city.js for a worked example.
 export const TRANSLATIONS = {
   ca: {
+    'Buildings by height': 'Edificis segons l\'altura',
     'Noise by day': 'Soroll de dia',
     'Noise at night': 'Soroll de nit',
     'Protected buildings (heritage list)': 'Edificis protegits (catàleg de patrimoni)',
@@ -179,6 +188,7 @@ export const TRANSLATIONS = {
     'Groundwater level (1997)': "Nivell de l'aigua subterrània (1997)",
   },
   es: {
+    'Buildings by height': 'Edificios según la altura',
     'Noise by day': 'Ruido de día',
     'Noise at night': 'Ruido de noche',
     'Protected buildings (heritage list)': 'Edificios protegidos (catálogo de patrimonio)',
