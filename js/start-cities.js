@@ -2,6 +2,7 @@
 // The cities on the start map (js/start.js), the layers it can show over a whole country, and each country's region packs.
 export const START_CITIES = [
   {"id":"alicante","name":"Alicante","country":"ES","center":[38.344,-0.488],"zoom":13,"bounds":[[38.16,-0.66],[38.54,-0.37]],"layers":["radar","flood100","earthquakes"]},
+  {"id":"amsterdam","name":"Amsterdam","country":"NL","center":[52.3731,4.8924],"zoom":13,"bounds":[[52.27,4.72],[52.44,5.11]],"layers":["radar","dtm","geology","natura2000"]},
   {"id":"antwerp","name":"Antwerp","country":"BE","center":[51.2211,4.3997],"zoom":13,"bounds":[[51.14,4.21],[51.38,4.51]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
   {"id":"athens","name":"Athens","country":"GR","center":[37.976,23.735],"zoom":13,"bounds":[[37.94,23.68],[38.04,23.8]],"layers":["radar"]},
   {"id":"barcelona","name":"Barcelona","country":"ES","center":[41.392,2.166],"zoom":13,"bounds":[[41.31,2.05],[41.47,2.23]],"layers":["radar","flood100","earthquakes"]},
@@ -16,5 +17,5 @@ export const START_CITIES = [
   {"id":"stockholm","name":"Stockholm","country":"SE","center":[59.325,18.071],"zoom":13,"bounds":[[59.22,17.76],[59.45,18.21]],"layers":["radar","reserves"]},
   {"id":"thessaloniki","name":"Thessaloniki","country":"GR","center":[40.6264,22.9483],"zoom":14,"bounds":[[40.55,22.89],[40.66,23]],"layers":["radar"]},
 ];
-export const START_LAYERS = {"BE":[{"id":"be-flanders","name":"Flanders","country":["airindex","no2","pm25","soot"],"region":["dtm","soil","gwvuln"]},{"id":"be-wallonia","name":"Wallonia","country":[],"region":["natura","oldmines"]}],"ES":[{"id":"es","name":"Spain","country":["flood100","earthquakes"],"region":[]}],"SE":[{"id":"se","name":"Sweden","country":["reserves"],"region":[]}]};
-export const START_PACKS = {"BE":["be-flanders","be-wallonia"],"ES":["es","es-catalonia"],"GB":["gb-england"],"SE":["se"]};
+export const START_LAYERS = {"BE":[{"id":"be-flanders","name":"Flanders","country":["airindex","no2","pm25","soot"],"region":["dtm","soil","gwvuln"]},{"id":"be-wallonia","name":"Wallonia","country":[],"region":["natura","oldmines"]}],"ES":[{"id":"es","name":"Spain","country":["flood100","earthquakes"],"region":[]}],"NL":[{"id":"nl","name":"the Netherlands","country":["dtm","geology","natura2000"],"region":[]}],"SE":[{"id":"se","name":"Sweden","country":["reserves"],"region":[]}]};
+export const START_PACKS = {"BE":["be-flanders","be-wallonia"],"ES":["es","es-catalonia"],"GB":["gb-england"],"NL":["nl"],"SE":["se"]};
