@@ -2,7 +2,7 @@
 // city, and a city opens its own page (<id>/index.html) at the very view the map has flown to.
 //
 //   a country   its outline and the outlines of its cities, and layers that cover it as a whole (REGION.overview)
-//   the anchor  the city the map is resting on, or under the mouse: it lights up and gets the "Open" button
+//   the anchor  the city the map is resting on, or under the mouse: it lights up. The "Open" button is for the first only
 //   a spot      a tap anywhere else in the country: what its region packs know about that point (js/start-spot.js)
 //
 // It loads no city (nothing here may import js/config.js or js/city.js, which do): only the list
@@ -42,6 +42,7 @@ let country = null; // the open country's code, or null: all of them
 let layerId = null; // the layer that is on, one at a time
 let anchor = null; // the lit city's id
 let hovered = null; // the city under the mouse, which wins from the one in the middle
+let middle = null; // the city the map is resting on: the "Open" button is for this one
 let spot = null; // the spot whose core sample is open: { lat, lon }
 let moved = false; // whether the visitor moved the map since the country opened
 let outlines = {}; // data/start/countries.json
@@ -147,20 +148,23 @@ function setAnchor(id) {
     }
   }
 }
-function hover(id) { hovered = id; id ? setAnchor(id) : findAnchor(); }
-function findAnchor() {
-  if (!country) return setAnchor(null);
-  if (hovered) return setAnchor(hovered);
+// Pointing at a city only lights it up. The "Open" button keeps to the city in the middle: a button that came and
+// went with the mouse pushed the list of cities down under it, and the click opened another city.
+function hover(id) { hovered = id; setAnchor(id || middle); }
+function findAnchor() { middle = middleCity(); setAnchor(hovered || middle); syncGo(); }
+/** The city the "Open" button is for: the only one, or the one in the middle of a map moved by hand. */
+function middleCity() {
+  if (!country) return null;
   const cities = inCountry();
-  if (cities.length === 1) return setAnchor(cities[0].id);
-  if (!moved) return setAnchor(null);
+  if (cities.length === 1) return cities[0].id;
+  if (!moved) return null;
   const f = free();
-  const middle = middlePoint();
-  const at = map.containerPointToLatLng(middle);
-  setAnchor(anchorAt(cities.map((c) => ({ id: c.id, ...map.latLngToContainerPoint(c.center), inside: inBox(at.lat, at.lng, c.bounds) })), middle, Math.max(90, 0.16 * Math.min(f.right - f.left, f.bottom - f.top))));
+  const p = middlePoint();
+  const at = map.containerPointToLatLng(p);
+  return anchorAt(cities.map((c) => ({ id: c.id, ...map.latLngToContainerPoint(c.center), inside: inBox(at.lat, at.lng, c.bounds) })), p, Math.max(90, 0.16 * Math.min(f.right - f.left, f.bottom - f.top)));
 }
 function syncGo() {
-  const a = $('#start-go'); const c = cityOf(anchor);
+  const a = $('#start-go'); const c = cityOf(middle);
   a.hidden = !c;
   if (c) { a.textContent = `${t('start.open', { name: c.name })} →`; a.href = cityHref(c, layerId); a.dataset.city = c.id; }
   document.querySelectorAll('#start-list [data-city]').forEach((el) => el.classList.toggle('on', el.dataset.city === anchor));
@@ -175,7 +179,7 @@ async function openCountry(code, { fly = true, animate = true, push = true, laye
   const my = ++asked;
   if (spot) dropSpot();
   country = code;
-  moved = !fly; hovered = null; anchor = null;
+  moved = !fly; hovered = null; anchor = null; middle = null;
   await setLayer(null, { quiet: true });
   panel();
   // The buttons come before the flight: they make the panel taller, and the country has to fit above it.
