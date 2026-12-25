@@ -27,12 +27,16 @@ on:
         description: 'City ids, space-separated (empty = every city with data/osm/<id>/)'
         required: false
         default: ''
+      feeds_only:
+        description: "Only the cities' own maps (FEEDS), without asking Overpass"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: osm-snapshot
+  group: osm-snapshot-${{ github.ref }} # a try-out on a branch does not wait for, or replace, a run on main
   cancel-in-progress: false
 
 jobs:
@@ -68,7 +72,7 @@ jobs:
           if [ -z "${ids// /}" ]; then echo "No city.js changed: nothing to refresh."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "Refreshing: $ids"; echo "cities=$ids" >> "$GITHUB_OUTPUT"
       - name: Ask Overpass, one city and one layer at a time
-        if: ${{ steps.pick.outputs.skip != 'true' }}
+        if: ${{ steps.pick.outputs.skip != 'true' && !inputs.feeds_only }}
         env:
           LAYERS: ${{ github.event.inputs.layers }}
           CITIES: ${{ steps.pick.outputs.cities }}
