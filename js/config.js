@@ -128,7 +128,8 @@ const GLOBAL_PLACES = [
   { id: 'bus_stop', name: 'Bus stops', icon: '🚌', color: '#ca8a04', tag: 'highway=bus_stop', type: 'node' },
   // OpenStreetMap tags metro (and premetro, light rail) stations railway=station too, with station=subway
   // or station=light_rail: those are their own kind, so a metro stop never shows as a train station.
-  { id: 'station', name: 'Train stations', icon: '🚆', color: '#1d4ed8', tag: 'railway=station;station!=subway;station!=light_rail' },
+  // A funicular's stops (station=funicular) are railway=station as well, and are no train stations either.
+  { id: 'station', name: 'Train stations', icon: '🚆', color: '#1d4ed8', tag: 'railway=station;station!=subway;station!=light_rail;station!=funicular' },
   { id: 'metro', name: 'Metro stations', icon: '🚇', color: '#7c3aed', tag: ['railway=station;station=subway', 'railway=station;station=light_rail'] },
   { id: 'library', name: 'Libraries', icon: '📚', color: '#9333ea', tag: 'amenity=library' },
   { id: 'book_exchange', name: 'Free book and give-away boxes', icon: '📦', color: '#a16207', tag: ['amenity=public_bookcase', 'amenity=give_box'] },

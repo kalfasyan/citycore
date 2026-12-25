@@ -38,8 +38,6 @@ export const CITY = {
 // change them: { id: 'flood', explain: 'Where the Thames can flood.' } in OVERLAYS changes only that field of
 // the region's layer. `export const WITHOUT = ['<layer id>']` leaves a layer out. See lib/city-parts.js.
 export const REGIONS = [bavaria];
-// A layer of the region that draws a file saved per city, not made for this one yet. check-city says when to take it off.
-export const WITHOUT = ['buildingheights'];
 
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.
