@@ -68,7 +68,7 @@ export async function readLayer(cfg, lat, lon) {
   if (!res.name) return { fail: 'This layer could not be found on the service today.' };
   const info = await featureInfo(cfg.url, res.name, lat, lon, cfg.radius || 15, cfg.infoFormat ? [].concat(cfg.infoFormat) : undefined);
   if (info.error) return { fail: `Live lookup ${info.error}.`, byHand: true };
-  if (!info.features.length) return { features: [], html: `<p class="muted">${cfg.radius && !cfg.radiusForScale ? `Nothing within about ${cfg.radius} m.` : 'Nothing mapped at this spot.'}</p>` };
+  if (!info.features.length) return { features: [], html: `<p class="muted">${esc(cfg.none || (cfg.radius && !cfg.radiusForScale ? `Nothing within about ${cfg.radius} m.` : 'Nothing mapped at this spot.'))}</p>` };
   return { features: info.features, html: propsHtml(info.features, cfg) + (cfg.explain ? `<p class="explain">${esc(cfg.explain)}</p>` : '') };
 }
 

@@ -111,7 +111,12 @@ export function propsHtml(feats, cfg) {
     const codes = feats.map((f) => Number(f[cfg.classes.field])).filter((n) => cfg.classes.values[n]);
     if (codes.length) return `<p class="big">${esc(cfg.classes.values[Math.max(...codes)])}</p>`;
   }
-  if (cfg.fields) feats = feats.map((f) => Object.fromEntries(cfg.fields.filter((k) => f[k] != null && f[k] !== '').map((k) => [k, f[k]])));
+  if (cfg.fields) {
+    feats = feats.map((f) => Object.fromEntries(cfg.fields.filter((k) => f[k] != null && f[k] !== '').map((k) => [k, f[k]])));
+    // Two layers asked at once, one for each zoom range, answer the same thing twice.
+    const seen = new Set();
+    feats = feats.filter((f) => { const k = JSON.stringify(f); return !seen.has(k) && seen.add(k); });
+  }
   return feats.slice(0, 3).map((f) => {
     const rows = Object.entries(f).filter(([k, v]) => v !== null && v !== '' && (cfg.fields || !BORING.test(k)) && String(v).length < 200).slice(0, 6);
     if (!rows.length) return '<p class="muted">Mapped here (no details returned).</p>';
