@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GLOSSARY } from '../js/config.js';
 import { setGlossary, WMO, wmoEmoji, AQI, propsHtml, fieldName, isDate, niceDate, checkHtml, FIELD_FMT } from '../js/card-format.js';
+import { readLayer } from '../js/spot-cards.js';
 
 setGlossary(GLOSSARY);
 
@@ -99,4 +100,20 @@ test('a value outside `valid` is "nothing here", and of several layers the highe
   for (const v of [-3, 3.3999999521443642e38, null, '']) assert.match(propsHtml([{ GRAY_INDEX: v }], cfg), /No flood water mapped/);
   assert.match(propsHtml([{ GRAY_INDEX: 2.9580070972442627 }, { GRAY_INDEX: -3 }], cfg), /3 <small>m deep/);
   assert.match(propsHtml([{ GRAY_INDEX: 0.42 }, { GRAY_INDEX: 1.26 }], cfg), /1\.3 <small>m deep/);
+});
+
+test('the same answer from two layers asked at once is shown once', () => {
+  const cfg = { id: 'x', fields: ['NOM', 'CODE_SITE'] };
+  const html = propsHtml([{ OBJECTID: 1, NOM: 'Bassin de la Semois', CODE_SITE: 'BE34046' }, { OBJECTID: 7, NOM: 'Bassin de la Semois', CODE_SITE: 'BE34046' }, { NOM: 'Another', CODE_SITE: 'BE1' }], cfg);
+  assert.equal(html.match(/<dl>/g).length, 2);
+});
+
+test('no answer at all says what the layer has to say about that', async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{"type":"FeatureCollection","features":[]}', { headers: { 'content-type': 'application/geo+json' } });
+  try {
+    const cfg = { url: 'https://example.org/wms', layer: '0', infoFormat: 'application/geo+json' };
+    assert.match((await readLayer({ ...cfg, none: 'That does not prove it stayed dry.' }, 50.1, 5.1)).html, /does not prove it stayed dry/);
+    assert.match((await readLayer({ ...cfg, radius: 25 }, 50.2, 5.2)).html, /Nothing within about 25 m/);
+  } finally { globalThis.fetch = real; }
 });
