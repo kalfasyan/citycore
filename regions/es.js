@@ -59,16 +59,24 @@ const DEPTHS = {
   // In both languages: map keys are not translated, and this is a warning.
   note: 'No colour does not mean no risk: only some rivers and stretches of coast have been studied. / Sin color no significa sin riesgo: solo se han estudiado algunos ríos y tramos de costa.',
 };
-// Drawn, without a card (no `query`): GetFeatureInfo of this service did not answer within 50 s (es.md).
+const NO_FLOOD = 'No flood water mapped at this spot. That does not mean no risk: only some rivers and stretches of coast have been studied.';
 export const OVERLAYS = [
+  // GetFeatureInfo answers the depth in metres as GRAY_INDEX. -3 (beside a studied stretch) and 3.4e38 (elsewhere)
+  // both mean no flood water mapped, hence `valid` (es.md).
   { id: 'flood10', group: 'water', name: 'River floods: high chance (1 in 10 years)', kind: 'wms', source: 'snczi',
     url: FLOODS, layer: 'NZ.Flood.FluvialT10', opacity: 0.7, legend: DEPTHS,
+    query: true, infoFormat: 'application/json', none: NO_FLOOD,
+    value: { field: 'GRAY_INDEX', unit: 'm deep', digits: 1, valid: [0, 100], of: 'How deep the water could get here in a flood that comes about once every 10 years.' },
     explain: 'Where rivers and dry streams could flood about once every 10 years, and how deep. Only studied stretches are on this map: a place without colour can still flood.' },
   { id: 'flood100', group: 'water', name: 'Floods: medium chance (1 in 100 years)', kind: 'wms', source: 'snczi',
     url: FLOODS, layer: 'NZ.Flood.FluvialT100,NZ.Flood.MarinaT100', opacity: 0.7, legend: DEPTHS,
+    query: true, infoFormat: 'application/json', none: NO_FLOOD,
+    value: { field: 'GRAY_INDEX', unit: 'm deep', digits: 1, valid: [0, 100], of: 'How deep the water could get here in a flood that comes about once every 100 years.' },
     explain: 'Where rivers, dry streams or the sea could flood about once every 100 years, and how deep. Only studied stretches are on this map: a place without colour can still flood.' },
   { id: 'flood500', group: 'water', name: 'Floods: low chance (1 in 500 years)', kind: 'wms', source: 'snczi',
     url: FLOODS, layer: 'NZ.Flood.FluvialT500,NZ.Flood.MarinaT500', opacity: 0.7, legend: DEPTHS,
+    query: true, infoFormat: 'application/json', none: NO_FLOOD,
+    value: { field: 'GRAY_INDEX', unit: 'm deep', digits: 1, valid: [0, 100], of: 'How deep the water could get here in a flood that comes about once every 500 years.' },
     explain: 'Where rivers, dry streams or the sea could flood in a very rare storm, about once every 500 years, and how deep. Only studied stretches are on this map: a place without colour can still flood.' },
   // Layer '1' is "Recintos geología". It draws from 1:300 000 on.
   { id: 'geology', group: 'underground', name: 'Geology (rock and loose ground)', kind: 'wms', source: 'igme',
@@ -86,6 +94,7 @@ export const GLOSSARY = {
   'descripción unidad geológica': 'ground or rock', 'edad inferior': 'oldest age', 'edad superior': 'youngest age',
   holoceno: 'Holocene (the last 11,700 years)', pleistoceno: 'Pleistocene (2.6 million to 11,700 years ago)',
   plioceno: 'Pliocene (5 to 2.6 million years ago)', mioceno: 'Miocene (23 to 5 million years ago)',
+  'llanura de inundación': 'floodplain, ground laid down by a river when it floods',
   'manto de arroyada': 'sheet-wash deposit, soil spread by heavy rain',
 };
 

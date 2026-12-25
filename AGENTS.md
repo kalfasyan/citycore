@@ -192,7 +192,8 @@ the city: the next city there then needs none of this step. Copy `regions/gb-eng
 `REGION`: `id` (the file name), `name`, `country`, and `codes`, the ISO 3166-2 codes of the regions it covers
 (`['GB-ENG']`; leave `codes` out for a whole country), and `overview` if some layers draw well with the whole
 country on screen (look at them there first): the start map offers those, `country` ones for all of it, `region` ones
-marked "only <name>". `new-city` picks packs by these. Texts in a pack name no
+marked "only <name>". A tap outside the cities asks every `wms` layer with `query: true` of the pack whose `codes`
+hold the spot, so a layer that answers for the whole region belongs in the pack, not in a city. `new-city` picks packs by these. Texts in a pack name no
 city; endpoints, licences and check dates go in `regions/<id>.md`. `test/city-parts.test.js` checks all of it.
 
 ### Step 5. Fast OpenStreetMap layers (5 to 15 minutes, needs network)
@@ -288,6 +289,10 @@ regions/<id>.js, .md:    What the cities of a country or region share (publisher
 index.html, js/start.js: The start map, <site>/: all countries, one country with its cities and country-wide layers, then a city's
                          own page. Loads no city. Its rules: lib/start-map.js; its list: js/start-cities.js (npm run brand); its
                          outlines: data/start/ (npm run fetch-outlines, lib/outline.js).
+js/start-spot.js:        A tap outside the cities on the start map: a core sample from the country's region packs and the worldwide
+                         services. Which layers reach the spot: layersAt() in lib/start-map.js. Loads no city.
+js/spot-cards.js:        What a core sample's cards say (weather, air, height, a map service asked about one point), for the city map
+                         and the start map. js/spot-data.js asks Open-Meteo. js/strata-ui.js: each stratum's emoji and depth.
 city.html:               The city map's page, and what brand makes every <id>/index.html from. Opens ?city= or DEFAULT_CITY.
 lib/city-parts.js:       Puts a city together: shared names, then its region packs, then its own file. All the merge rules.
 lib/global-names.js:     The names every map shows (Parks, Pharmacies, ...), translated once per language for every city.

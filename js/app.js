@@ -3,6 +3,7 @@
 // file imports none of the other parts of the app (js/main.js wires them together).
 
 import { BASEMAPS, CITY, SOURCES } from './config.js';
+import { ui } from './strata-ui.js';
 import { $, esc } from './dom.js';
 import { prefsHash, readPrefsHash } from './everyday.js';
 import { watchMoves } from './reveal.js';
@@ -50,17 +51,6 @@ const isBooting = () => booting;
 const doneBooting = () => { booting = false; };
 
 // ---------- look and feel (presentation only; the data lives in config.js) ----------
-const STRATUM_UI = {
-  sky: { emoji: '☁️', depth: 'above' },
-  surface: { emoji: '🌱', depth: '± 0 m' },
-  outdoors: { emoji: '🌲', depth: 'out there' },
-  rules: { emoji: '📜', depth: 'on paper' },
-  water: { emoji: '💧', depth: 'just below' },
-  underground: { emoji: '🪨', depth: 'deeper' },
-  home: { emoji: '🏠', depth: 'on the market' },
-  nearby: { emoji: '🚶', depth: '≤ 1.2 km' },
-};
-const ui = (id) => STRATUM_UI[id] || { emoji: '•', depth: '' };
 
 // A short message at the top. With `action` ({label, run}) it carries a button, such as Undo.
 function toast(msg, ms = 2600, action = null) {
