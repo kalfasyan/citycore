@@ -22,6 +22,8 @@ layer still draws and its card links to `LOOKUP`.
   browser, it answered within a second, as JSON: `GRAY_INDEX` is the depth in metres. Zaragoza, 1 in 100 years: 2.96 on
   the flooded north bank, -3 on dry ground beside it; Madrid, far from a studied stretch: 3.4e38. The last two both mean
   "no flood water mapped", so the layers say `valid: [0, 100]`.
+- **Geology, coverage:** draws nothing over Barcelona and answers no feature there (Eixample and Collserola, 2026-12-25).
+  `regions/es-catalonia.js` replaces it for cities in Catalonia.
 - **Floods, coverage:** only the stretches of the EU Floods Directive (ARPSI). Every text says that no colour does
   not mean no risk: keep it that way.
 - The capabilities of `flood10` were read; its picture was not looked at. The two others were.
