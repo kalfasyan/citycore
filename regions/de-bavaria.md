@@ -7,9 +7,8 @@ what was checked at a point in that city.
 
 Checked 2026-12-25 against the live servers in a browser, at points in Munich (the sandbox shell could not reach
 them): the name is in GetCapabilities, `EPSG:3857` is listed, a map picture (GetMap) was looked at and a click
-(GetFeatureInfo, the request `js/wms.js` builds) was read. **CORS was not checked** (the browser could open the
-services, but not from the site's own address). If a service sends no CORS header, its layer still draws and its
-card links to `LOOKUP`.
+(GetFeatureInfo, the request `js/wms.js` builds) was read. **CORS: yes** for every layer that answers a click,
+checked the same day on the published site, `https://citycore.dev/munich/` (see `cities/munich/DATA.md`).
 
 | Layer id | Stratum | Publisher | Endpoint and layer | Click answer | Licence |
 |---|---|---|---|---|---|
