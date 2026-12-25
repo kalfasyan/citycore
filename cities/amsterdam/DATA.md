@@ -49,3 +49,10 @@ The city's map server (`https://map.data.amsterdam.nl/maps/<name>`) has more map
 
 - Transit: `transitous`, the default. transitous.org/sources was not read; the live site has to show whether GVB's stops answer.
 - `HOUSING`: none. Home prices need a provider for the Netherlands in shared code.
+
+## Saved data
+
+- `data/osm/amsterdam/`: fetched 2026-12-25 by the "Refresh OpenStreetMap copies" job
+- `data/buildings/amsterdam/`: footprints and heights, 2026-12-25 by the "Refresh saved buildings" job; drawn by `buildingheights`
+- `data/overture/amsterdam/` (places OpenStreetMap lacks): not made yet. The job was cancelled in the queue on 2026-12-25; run
+  "Refresh Overture places" on `main` with `cities=amsterdam`. Until then the "Add a missing place" form has no suggestions here
