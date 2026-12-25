@@ -7,9 +7,8 @@ what was checked at a point in that city.
 
 All from the region's GeoServer, `https://geoportale.regione.lazio.it/geoserver/ows`. Checked 2026-12-25 against
 the live server in a browser, at points in Rome: the layer is in the geoportal's catalogue
-(`/api/v2/datasets`), it draws in EPSG:3857, and the click answers. **CORS was not checked**: the browser used
-could open the service, but not from the site's own address. If the server sends no CORS header, the layers still
-draw and their cards link to `LOOKUP`.
+(`/api/v2/datasets`), it draws in EPSG:3857, and the click answers. **CORS: yes**, checked 2026-12-25 on
+https://citycore.dev/rome/: the cards of all nine layers that answer a click filled in or said that nothing is mapped there.
 
 | Layer id | Stratum | Layer | Click answer (`application/json`) | Licence as the catalogue states it |
 |---|---|---|---|---|
@@ -22,7 +21,7 @@ draw and their cards link to `LOOKUP`.
 | `monumental_trees` | outdoors | `geonode:alberi_monumentali` | `nome_volga`, `SPECIE`, `altezza_st` (m), `CIRCONFE_2` (cm), `localita_s`. Villa Celimontana (41.88519, 12.49435), box of 40 m: Cedro del Libano, 28, 440 | Creative Commons |
 | `aerial1954` | surface | `geonode:1954_VOLO_GAI_COG` | none (a photo) | Creative Commons; "acquired from ARSIAL, source IGM" |
 | `geology` | underground | `geonode:carta_geologica_wgs84` | `litologia`, `descriz_1`. Forum: Ghiaia/sabbia/argilla; EUR: Pozzolana | Creative Commons |
-| `soil` | underground | `geonode:arsial_ssp_250K_suoli_lazio` | `SR_DESCR`, `SS_Descr` (`SSS_Descr` is too long and technical for a card) | not specified, see below |
+| `soil` | underground | `geonode:arsial_ssp_250K_suoli_lazio` | `SS_Descr` (`SR_DESCR` says the same in town, `SSS_Descr` is too long and technical for a card) | not specified, see below |
 
 `buildingheights` (surface) is not a map service: it draws the footprints and heights saved per city in `data/buildings/<id>/`
 (Overture Maps, ODbL 1.0). `REGION.saved` keeps it off in a city without that file.

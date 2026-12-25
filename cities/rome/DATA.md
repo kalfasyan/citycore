@@ -15,7 +15,7 @@ Started 2026-12-25.
 ## Regional layers
 
 All from `regions/it-lazio.js` (endpoints, licences and what was not checked in `regions/it-lazio.md`). Seen here on
-2026-12-25, in a browser; **CORS was not checked**:
+2026-12-25, in a browser. **CORS: yes**, see the live check below:
 
 | Layer id | What it showed in Rome |
 |---|---|
@@ -59,3 +59,15 @@ All made on 2026-12-25 by the repository's own jobs on GitHub:
 - `data/overture/rome/`: 59,846 places from Overture Maps (release 2026-12-16.0) that OpenStreetMap lacks, shown as unverified.
 - `data/buildings/rome/`: 469,291 building footprints (same release), of which 294,649 (63%) have a height or number of
   floors; drawn by `buildingheights`.
+
+## Live check
+
+2026-12-25, on https://citycore.dev/rome/ in a browser:
+
+- Pantheon and Colosseum: the cards of the Lazio layers answered (historic town centre; gravel, sand and clay). Cecilia Metella:
+  Appia Antica, regional nature park. So the region's server sends CORS headers.
+- `landscape`, `protected_areas`, `aerial1954` and `buildingheights` were switched on and draw. The other layers' pictures were
+  only looked at on the region's own server.
+- Places, routes, walking area, cityScore and departures (buses, metro, trams) work. The weather and height cards had
+  not answered when the page was left; they come from Open-Meteo and are the same for every city.
+- In Italian the interface switches; the explanations of the layers and the map keys stay in English, as in every city.
