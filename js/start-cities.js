@@ -13,6 +13,7 @@ export const START_CITIES = [
   {"id":"hasselt","name":"Hasselt","country":"BE","center":[50.9293,5.3378],"zoom":13,"bounds":[[50.8,5.21],[50.99,5.46]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
   {"id":"leuven","name":"Leuven","country":"BE","center":[50.8798,4.7005],"zoom":13,"bounds":[[50.82,4.59],[50.95,4.81]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
   {"id":"liege","name":"Liège","country":"BE","center":[50.6447,5.5731],"zoom":13,"bounds":[[50.56,5.52],[50.69,5.68]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","natura","oldmines"]},
+  {"id":"lisbon","name":"Lisbon","country":"PT","center":[38.7078,-9.1366],"zoom":13,"bounds":[[38.68,-9.24],[38.8,-9.08]],"layers":["radar"]},
   {"id":"london","name":"London","country":"GB","center":[51.5085,-0.1284],"zoom":14,"bounds":[[51.41,-0.23],[51.58,0.01]],"layers":["radar"]},
   {"id":"munich","name":"Munich","country":"DE","center":[48.137,11.575],"zoom":12,"bounds":[[48.06,11.36],[48.25,11.73]],"layers":["radar"]},
   {"id":"paris","name":"Paris","country":"FR","center":[48.853,2.348],"zoom":13,"bounds":[[48.81,2.22],[48.91,2.47]],"layers":["radar"]},
