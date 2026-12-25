@@ -24,6 +24,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CITY, FEEDS } from '../js/config.js';
 import { politeFetch } from '../js/net.js';
+import { r5 } from '../lib/geo.js';
 import { parseGeojsonAreas } from '../lib/geojson.js';
 import { parseKml, parseKmlAreas } from '../lib/kml.js';
 
@@ -50,8 +51,7 @@ function areasModule(feed, areas, fetched) {
     polygons: a.polygons.map((p) => p.map((r) => r.map(([lat, lon]) => [r6(lat), r6(lon)]))) }));
   return `${head}export default {"fetched":${JSON.stringify(fetched)},"url":${JSON.stringify(feed.url)},"areas":[\n${rows.join(',\n')}]};\n`;
 }
-// The same for a GeoJSON feed, as plain JSON: rings rounded to about 1 m, which keeps a file of thousands of areas small.
-const r5 = (x) => Math.round(x * 1e5) / 1e5;
+// The same for a GeoJSON feed, as plain JSON: rings rounded to about 1 m (r5), which keeps a file of thousands of areas small.
 function round(r) {
   const pts = r.map(([lat, lon]) => [r5(lat), r5(lon)]);
   return pts.filter((p, i) => !i || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]);
