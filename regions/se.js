@@ -48,6 +48,7 @@ const NATURE = 'https://geodata.naturvardsverket.se/naturvardsregistret/wms';
 // In both languages: map keys are not translated, and this is a warning.
 const NOT_STUDIED = 'No colour does not mean no risk: only some lakes and rivers have been studied, and the sea and cloudbursts are not on this map. / '
   + 'Ingen färg betyder inte ingen risk: bara vissa sjöar och vattendrag är karterade, och havet och skyfall finns inte med.';
+const NO_FLOOD = 'No flood water mapped at this spot. That does not mean no risk: only some lakes and rivers have been studied, and the sea and cloudbursts are not on this map.';
 // Colours read from pictures of the service's own map and legend, 2026-12-25.
 const floodKey = (label) => ({ lead: 'How far the water could reach.', items: [{ c: '#bfd8cf', label }], note: NOT_STUDIED });
 
@@ -62,11 +63,11 @@ export const OVERLAYS = [
     opacity: 0.7, minZoom: 11, query: true, infoFormat: 'text/plain', fields: ['lamningstyp', 'antikvarisk_bedomning', 'raa_nummer'],
     explain: 'Traces of people from before 1850, such as graves, rune stones and the ground under old town centres. They are protected by law: digging there needs permission.' },
   { id: 'flood100', group: 'water', name: 'River and lake floods (1 in 100 years)', kind: 'wms', source: 'mcf',
-    url: FLOODS, layer: 'NZ_Oversvamning_100', opacity: 0.7, query: true, infoFormat: 'text/plain', fields: ['likelihoodofoccurence', 'typeofhazard'],
+    url: FLOODS, layer: 'NZ_Oversvamning_100', opacity: 0.7, query: true, infoFormat: 'text/plain', none: NO_FLOOD, fields: ['likelihoodofoccurence', 'typeofhazard'],
     legend: floodKey('under water in a 100-year flood, in the climate at the end of this century'),
     explain: 'Land that rivers and lakes could flood about once every 100 years, in the climate expected at the end of this century. Only studied waters are on this map: a place without colour can still flood.' },
   { id: 'floodmax', group: 'water', name: 'River and lake floods (highest calculated)', kind: 'wms', source: 'mcf',
-    url: FLOODS, layer: 'NZ_Oversvamning_BHF', opacity: 0.6, query: true, infoFormat: 'text/plain', fields: ['likelihoodofoccurence', 'typeofhazard'],
+    url: FLOODS, layer: 'NZ_Oversvamning_BHF', opacity: 0.6, query: true, infoFormat: 'text/plain', none: NO_FLOOD, fields: ['likelihoodofoccurence', 'typeofhazard'],
     legend: floodKey('under water in the highest flood calculated'),
     explain: 'Land that could be under water if everything came at once: melting snow, heavy rain and soaked ground. Extremely rare, less than once in 10,000 years. Only studied waters are on this map.' },
   { id: 'waterprotection', group: 'water', name: 'Drinking water protection areas', kind: 'wms', source: 'nv',

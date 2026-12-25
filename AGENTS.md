@@ -192,7 +192,8 @@ the city: the next city there then needs none of this step. Copy `regions/gb-eng
 `REGION`: `id` (the file name), `name`, `country`, and `codes`, the ISO 3166-2 codes of the regions it covers
 (`['GB-ENG']`; leave `codes` out for a whole country), and `overview` if some layers draw well with the whole
 country on screen (look at them there first): the start map offers those, `country` ones for all of it, `region` ones
-marked "only <name>". `new-city` picks packs by these. Texts in a pack name no
+marked "only <name>". A tap outside the cities asks every `wms` layer with `query: true` of the pack whose `codes`
+hold the spot, so a layer that answers for the whole region belongs in the pack, not in a city. `new-city` picks packs by these. Texts in a pack name no
 city; endpoints, licences and check dates go in `regions/<id>.md`. `test/city-parts.test.js` checks all of it.
 
 ### Step 5. Fast OpenStreetMap layers (5 to 15 minutes, needs network)
@@ -239,7 +240,7 @@ Only with a source you can name. Each is described next to its export in `cities
 |---|---|
 | `PLACE_EXTRAS.patch` | a local note on a global kind (emergency number is prefilled) |
 | `PLACE_EXTRAS.add` | places OpenStreetMap lacks, kept by hand with a `source` and a check date |
-| `FEEDS` | the city publishes its own point map (KML); see docs/NEW-CITY.md "Local touches" |
+| `FEEDS` | the city publishes its own map as KML, or as GeoJSON on a server a web page cannot read (`http://` only, no CORS): saved every week; see docs/NEW-CITY.md "Local touches" |
 | `TRANSIT` | keep `['transitous']` if [transitous.org/sources](https://transitous.org/sources/) lists the city's operators; `[]` if nothing covers it. Never a keyed API |
 | `CITY.aliases` | other names people type for the city, in lowercase id form (`['antwerpen', 'anvers']`): each opens the city (`?city=antwerpen`) and gets its own address, `<site>/antwerpen/`, whose page names the real city's address as canonical. `npm run brand` writes `<alias>/index.html` and `js/city-aliases.js`; `check-city` rejects a name that is another city's id or alias, or a top-level folder or file of the repo |
 | `CITY.formerIds` | only after renaming a city's id (its folder): the old ids, e.g. `['gent']` for `ghent`. Visitors' saved routes, settings and reports kept under the old id carry over; keep the old id in `CITY.aliases` too so old links still open the city |
@@ -288,6 +289,10 @@ regions/<id>.js, .md:    What the cities of a country or region share (publisher
 index.html, js/start.js: The start map, <site>/: all countries, one country with its cities and country-wide layers, then a city's
                          own page. Loads no city. Its rules: lib/start-map.js; its list: js/start-cities.js (npm run brand); its
                          outlines: data/start/ (npm run fetch-outlines, lib/outline.js).
+js/start-spot.js:        A tap outside the cities on the start map: a core sample from the country's region packs and the worldwide
+                         services. Which layers reach the spot: layersAt() in lib/start-map.js. Loads no city.
+js/spot-cards.js:        What a core sample's cards say (weather, air, height, a map service asked about one point), for the city map
+                         and the start map. js/spot-data.js asks Open-Meteo. js/strata-ui.js: each stratum's emoji and depth.
 city.html:               The city map's page, and what brand makes every <id>/index.html from. Opens ?city= or DEFAULT_CITY.
 lib/city-parts.js:       Puts a city together: shared names, then its region packs, then its own file. All the merge rules.
 lib/global-names.js:     The names every map shows (Parks, Pharmacies, ...), translated once per language for every city.
@@ -312,6 +317,7 @@ js/report-ui.js:         The report and suggest-an-edit buttons in popups and ca
 js/boundary.js:          The city limits line.
 js/reveal.js:            Way lines (walks, streets, routes, the walkshed) wait for the map to stop moving, then trace themselves.
 js/dom.js:               esc() and $(): the small helpers every module shares.
+lib/geojson.js:          Areas from a city's GeoJSON file for FEEDS: reads, joins and simplifies them. Node only.
 lib/preload.js:          The modules each page fetches at once, written into the pages by npm run brand.
 lib/geo.js:              The one home of distance, bearing, line length, point-in-ring and box tests. lib/polyline.js is the one decoder.
 lib/saved.js:            The weekly OpenStreetMap copies for questions about one spot (query option `saved`): places, the nearest street.

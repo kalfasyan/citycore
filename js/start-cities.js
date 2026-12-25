@@ -1,8 +1,9 @@
 // Written by npm run brand from cities/*/city.js and regions/*.js. Do not edit.
-// The cities on the start map (js/start.js), and the layers it can show over a whole country.
+// The cities on the start map (js/start.js), the layers it can show over a whole country, and each country's region packs.
 export const START_CITIES = [
   {"id":"alicante","name":"Alicante","country":"ES","center":[38.344,-0.488],"zoom":13,"bounds":[[38.16,-0.66],[38.54,-0.37]],"layers":["radar","flood100","earthquakes"]},
   {"id":"antwerp","name":"Antwerp","country":"BE","center":[51.2211,4.3997],"zoom":13,"bounds":[[51.14,4.21],[51.38,4.51]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
+  {"id":"athens","name":"Athens","country":"GR","center":[37.976,23.735],"zoom":13,"bounds":[[37.94,23.68],[38.04,23.8]],"layers":["radar"]},
   {"id":"bruges","name":"Bruges","country":"BE","center":[51.209,3.227],"zoom":13,"bounds":[[51.15,3.13],[51.37,3.31]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
   {"id":"brussels","name":"Brussels","country":"BE","center":[50.846,4.357],"zoom":12,"bounds":[[50.71,4.13],[51,4.62]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil"]},
   {"id":"ghent","name":"Ghent","country":"BE","center":[51.05464,3.72223],"zoom":13,"bounds":[[50.97,3.57],[51.2,3.86]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
@@ -13,3 +14,4 @@ export const START_CITIES = [
   {"id":"thessaloniki","name":"Thessaloniki","country":"GR","center":[40.6264,22.9483],"zoom":14,"bounds":[[40.55,22.89],[40.66,23]],"layers":["radar"]},
 ];
 export const START_LAYERS = {"BE":[{"id":"be-flanders","name":"Flanders","country":["airindex","no2","pm25","soot"],"region":["dtm","soil","gwvuln"]}],"ES":[{"id":"es","name":"Spain","country":["flood100","earthquakes"],"region":[]}],"SE":[{"id":"se","name":"Sweden","country":["reserves"],"region":[]}]};
+export const START_PACKS = {"BE":["be-flanders"],"ES":["es"],"GB":["gb-england"],"SE":["se"]};

@@ -147,6 +147,12 @@ language the city offers.
   `scripts/fetch-feeds.mjs`. Import the saved file in the city file and give a kind `points` and a
   `source`, through `PLACE_EXTRAS.patch` to replace an OpenStreetMap kind or `.add` for a new one.
   Leuven does this for EV charging points. Check that the city publishes the map for anyone to use.
+  A city whose map server answers over `http://` only, or sends no CORS header, can be saved the same way: a feed of
+  `kind: 'geojson-areas'` with the address of a GeoJSON file in longitude and latitude (for a GeoServer:
+  `...ows?service=WFS&version=1.0.0&request=GetFeature&typename=<layer>&outputFormat=json&srsName=EPSG:4326`), a `file` ending
+  in `.json`, the `fields` to keep and a `tolerance` in metres. An overlay of `kind: 'areas'` draws it, with `areasUrl` (the
+  file) and `toAreas`. Athens does this for land use and four more. To try it on a branch, run the workflow
+  "Refresh OpenStreetMap copies" there with `feeds_only`.
 * `LOOKUP`: your region's official map viewer, for "check by hand" links.
 * `SEARCH_WORDS`: local names people search for, keyed by kind (`{ hospital: ['santo antonio'] }`).
   Words such as "the" and your city's name are ignored in searches already, in each of `CITY.languages`.
