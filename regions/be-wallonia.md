@@ -45,16 +45,26 @@ Meuse valley floor, so it is used at every zoom and enlarged past zoom 14. Its l
 
 ## Checked across the region, 2026-12-25
 
-Each spot was opened on the start map from a preview of this pack. @@N@@
+Each spot was opened on the start map from a preview of this pack, which asks 13 Walloon layers. All 13 answered at all seven spots
+(`flood2021` was too slow once, in Charleroi, and answered on the second visit).
 
 | Spot | Answers worth noting |
 |---|---|
-@@ROWS@@
+| Pepinster, 50.5676, 5.8020 | 3.4 m of water in July 2021; medium flood hazard from a river; zoned as housing |
+| Ghlin near Mons, 50.4843, 3.8795 | "band from 100 to 200 m around a Seveso site"; zoned as industry; sand that drains very fast; soil studies on file |
+| Mariembourg, 50.0962, 4.5042 | provisional Seveso zone (`ZVP_INTITULE`) |
+| Charleroi, 50.4230, 4.4800 | inside the areas of known and of possible old mine shafts |
+| Herbeumont, 49.7985, 5.2198 | underground quarry (slate); Natura 2000 site BE34046; zoned as forest; 259.7 m |
+| Bouillon, 49.7930, 5.0655 | the castle, protected by a decree of 26 May 1975 |
+| Comines, 50.7650, 3.0000 (the enclave in the west) | very low flood hazard from a river; found as Wallonia, not Flanders |
 
 **Every value, not only the ones in one city.** The REST service lists a field's distinct values
 (`/arcgis/rest/services/<service>/MapServer/<n>/query?where=1=1&outFields=<field>&returnDistinctValues=true&returnGeometry=false&f=json`).
 The glossary holds all of them for the zoning plan (29 codes), the soil map (23 types) and Seveso (class, status, four zone
 texts, two provisional ones; `ZVP_INTITULE` is a field of its own).
+
+`natura` asks two layers, one for each zoom range, and both answer: the card shows the same answer once.
+No listed tree was looked up outside Liège: where the card was read it said "nothing within about 25 m".
 
 - **Floods of July 2021**: the raster only covers the valleys that were measured, in the centre and the east. Elsewhere the
   service answers nothing at all, inside it `NoData`; both show the layer's `none` text, because neither means "stayed dry".
@@ -68,7 +78,7 @@ texts, two provisional ones; `ZVP_INTITULE` is a field of its own).
 | Layer | Offered | Why |
 |---|---|---|
 | `natura`, `oldmines` | yes | Clear shapes at that size |
-| `dtm` | no | Draws well, but the pack for Flanders offers its own `dtm` there and the start map has one button per id; the two maps also use different colours for the same height |
+| `dtm` | no | Draws well, but the pack for Flanders offers its own `dtm` there and the start map has one button per id; the two are different services with their own colours |
 | `flood` | no | Every small stream becomes a coloured pixel, so all of Wallonia looks flooded |
 | `flood2021` | no | Hardly visible at that size |
 | `zoning` | no | Draws from 1:250 000 |
