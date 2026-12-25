@@ -32,9 +32,12 @@ The city's own:
 
 | Layer id | Stratum | Publisher | Endpoint and layer | INFO_FORMAT, fields | Licence | CORS | Checked |
 |---|---|---|---|---|---|---|---|
-| `noise` | rules | DRIEAT Île-de-France | `https://ogc.geo-ide.developpement-durable.gouv.fr/wxs?map=...fr-120066022-orphan-63989501-bf01-4322-b948-5cd1b8b03e05.internet.map`, `N_BRUIT_ZBR_INFRA_R_A_LD_S_075` (EPSG:3857 listed) | `text/plain`: `legende` is where the 5 dB step starts, `indicetype` LD (day and night), `annee` 2022. By the Seine in the 5th it answers 60 | Licence Ouverte 2.0 (`lov2`), [data.gouv.fr](https://www.data.gouv.fr/datasets/lot-de-donnees-relatives-aux-cartes-de-bruit-strategiques-pour-paris) | not checked yet | 2026-12-25 |
+| `noise` | rules | DRIEAT Île-de-France | `https://ogc.geo-ide.developpement-durable.gouv.fr/wxs?map=...fr-120066022-orphan-63989501-bf01-4322-b948-5cd1b8b03e05.internet.map`, `N_BRUIT_ZBR_INFRA_R_A_LD_S_075` (EPSG:3857 listed) | `text/plain`: `legende` is where the 5 dB step starts, `indicetype` LD (day and night), `annee` 2022. By the Seine in the 5th it answers 60 | Licence Ouverte 2.0 (`lov2`), [data.gouv.fr](https://www.data.gouv.fr/datasets/lot-de-donnees-relatives-aux-cartes-de-bruit-strategiques-pour-paris) | yes | 2026-12-25 |
 
-- **CORS** was not checked for any of these layers before publishing: it takes a click on the published site. A layer without it still draws, and its card links to the publisher's own map.
+- **CORS: yes** for both servers. Checked on 2026-12-25 on the published site, `https://citycore.dev/paris/`. At City Hall
+  (48.85643, 2.35253) all 14 readings came back: zone US, the monument, the protected site, the building's 25.2 m. By
+  Notre-Dame (48.85326, 2.34909) road noise said 60 to 65 dB. Risk plans, zones, road noise, building heights and the latest
+  aerial photo were also seen drawn on the map. Metro and bus departures were live.
 - **Noise:** drawn in one grey with dark outlines, so it shows from zoom 15 and says to click. The whole city in one picture took longer than 6 seconds. The class 60 was seen live; 55, 65, 70 and 75 are filled in from the 5 dB steps of the EU noise directive.
 - **Géoportail de l'urbanisme** (the lookup link for zones, monuments and risk plans) showed a maintenance page on 2026-12-25. The map service behind the layers worked.
 - **Monument names** have broken accents at the source, see regions/fr.md.
