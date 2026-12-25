@@ -161,6 +161,7 @@ export const ROUTE_HEIGHTS = null;
 // Translates words that your region's map services answer in the local language:
 // { 'woongebied': 'residential area' }. Keys are lowercase.
 export const GLOSSARY = {
+  'lutites, llims i crostes (barcelona)': 'mudstone, silt and hard limy crusts', 'aqüífer porós en medi al·luvial-col·luvial': 'water between the grains of river and slope deposits',
   cota: 'groundwater level above the sea in 1997', 'de -1 a 0 m': 'below sea level, -1 to 0 m',
   ...Object.fromEntries([[0, 1], [1, 2], [2, 5], [5, 10], [10, 20], [20, 40], [40, 60], [60, 80], [80, 100], [100, 120], [120, 140]]
     .map(([a, b]) => [`de ${a} a ${b} m`, `${a} to ${b} m`])),

@@ -6,8 +6,8 @@ place of the national layer with the same id. A city's own `DATA.md` keeps what 
 ## Layers
 
 Checked 2026-12-25 against the live servers in a browser, at two points: the Eixample (41.3917, 2.1649) and Collserola (41.4225, 2.10) in
-Barcelona. All list EPSG:3857 and are queryable. **CORS was not checked** (the browser used could open the services, but not
-from the site's own address). If a service sends no CORS header, its layer still draws and its card links to `LOOKUP`.
+Barcelona. All list EPSG:3857 and are queryable. **CORS: yes**, for all six: their cards were filled in on https://citycore.dev/barcelona/, 2026-12-25.
+Zoning can be slow: it timed out (12 s) once that day, and answered in about 2 s minutes later.
 
 | Layer id | Stratum | Publisher | Endpoint and layer | `text/plain` answer | Licence |
 |---|---|---|---|---|---|
