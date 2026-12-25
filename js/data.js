@@ -2,6 +2,7 @@
 import { PLACES, ROUTES, CITY, ROUTING, routeKind } from './config.js';
 import { politeFetch } from './net.js';
 import { fetchWithTimeout } from './wms.js';
+import { spotData } from './spot-data.js';
 import { buildStreets, AREA_PLACES } from './streets.js';
 import { buildGraph, HIGHWAYS } from '../lib/graph.js';
 import { r5, distance } from '../lib/geo.js';
@@ -406,43 +407,8 @@ export async function liveBoundary() {
 
 const r2 = (v) => Math.round(v * 1e4) / 1e4;
 
-// The exact API calls behind the Sky and Surface cards, so visitors can open the raw answer.
-const AIR_VARS = 'european_aqi,pm2_5,pm10,nitrogen_dioxide,ozone,european_aqi_pm2_5,european_aqi_pm10,european_aqi_nitrogen_dioxide,european_aqi_ozone';
-
-export const API_URLS = {
-  weather: (lat, lon) => `https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
-    latitude: r2(lat), longitude: r2(lon), timezone: CITY.timezone, forecast_hours: '24',
-    current: 'temperature_2m,precipitation,weather_code,wind_speed_10m,cloud_cover',
-    hourly: 'precipitation_probability,precipitation,temperature_2m',
-    // Rain every 15 minutes for the next 4 hours: the sky chip's close-up chart (lib/sky.js rainQuarters).
-    minutely_15: 'precipitation', forecast_minutely_15: '16',
-  })}`,
-  air: (lat, lon) => `https://air-quality-api.open-meteo.com/v1/air-quality?${new URLSearchParams({
-    latitude: r2(lat), longitude: r2(lon), timezone: CITY.timezone, current: AIR_VARS,
-    // The last hours as well: when the model has no value for this hour yet, the latest one it has
-    // is shown instead, with its time (js/air.js latestAir).
-    hourly: AIR_VARS, past_hours: '6', forecast_hours: '1',
-  })}`,
-  elevation: (lat, lon) => `https://api.open-meteo.com/v1/elevation?latitude=${r2(lat)}&longitude=${r2(lon)}`,
-};
-
-export async function weather(lat, lon) {
-  const r = await fetchWithTimeout(API_URLS.weather(lat, lon));
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.json();
-}
-
-export async function airQuality(lat, lon) {
-  const r = await fetchWithTimeout(API_URLS.air(lat, lon));
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.json();
-}
-
-export async function elevation(lat, lon) {
-  const r = await fetchWithTimeout(API_URLS.elevation(lat, lon));
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return (await r.json()).elevation?.[0];
-}
+// Weather, air and height for a spot (js/spot-data.js), on the city's own clock.
+export const { API_URLS, weather, airQuality, elevation } = spotData(CITY.timezone);
 
 export async function radarFrames() {
   const r = await fetchWithTimeout('https://api.rainviewer.com/public/weather-maps.json');

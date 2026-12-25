@@ -1,5 +1,5 @@
 // Written by npm run brand from cities/*/city.js and regions/*.js. Do not edit.
-// The cities on the start map (js/start.js), and the layers it can show over a whole country.
+// The cities on the start map (js/start.js), the layers it can show over a whole country, and each country's region packs.
 export const START_CITIES = [
   {"id":"alicante","name":"Alicante","country":"ES","center":[38.344,-0.488],"zoom":13,"bounds":[[38.16,-0.66],[38.54,-0.37]],"layers":["radar","flood100","earthquakes"]},
   {"id":"antwerp","name":"Antwerp","country":"BE","center":[51.2211,4.3997],"zoom":13,"bounds":[[51.14,4.21],[51.38,4.51]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
@@ -12,3 +12,4 @@ export const START_CITIES = [
   {"id":"thessaloniki","name":"Thessaloniki","country":"GR","center":[40.6264,22.9483],"zoom":14,"bounds":[[40.55,22.89],[40.66,23]],"layers":["radar"]},
 ];
 export const START_LAYERS = {"BE":[{"id":"be-flanders","name":"Flanders","country":["airindex","no2","pm25","soot"],"region":["dtm","soil","gwvuln"]}],"ES":[{"id":"es","name":"Spain","country":["flood100","earthquakes"],"region":[]}]};
+export const START_PACKS = {"BE":["be-flanders"],"ES":["es"],"GB":["gb-england"]};

@@ -15,7 +15,6 @@
 // browser (the library and CLI in lib/ and cli/) there is no Referer, so we send a generic
 // User-Agent that names this project instead; callers can replace it with setUserAgent().
 
-import * as city from './city.js';
 import { SITE } from './site.js';
 
 const GLOBAL_HOSTS = {
@@ -47,8 +46,11 @@ const GLOBAL_HOSTS = {
   // Google Forms / Sheets (mistake reports and their counts).
   'docs.google.com': { concurrency: 1, gap: 1000, ttl: 5 * 60e3 },
 };
-// Hosts the city adds (its regional services), with their published rules.
-const HOSTS = { ...GLOBAL_HOSTS, ...(city.HOSTS || {}) };
+// Plus the hosts a city or a region pack adds (its regional services), with their published rules:
+// js/city.js registers the city's, js/start-spot.js those of the country's packs. This file loads neither.
+const HOSTS = { ...GLOBAL_HOSTS };
+/** Adds rules for hosts; call it before the first request to them. */
+export const addHosts = (hosts) => { Object.assign(HOSTS, hosts || {}); };
 // Regional map services mostly publish no limits for GetFeatureInfo: stay mild.
 const DEFAULT = { concurrency: 2, gap: 150, ttl: 10 * 60e3 };
 // A service that times out this many times in a row is treated as down for DOWN_FOR ms.

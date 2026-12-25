@@ -25,6 +25,7 @@
     "js/net.js",
     "js/satellite.js",
     "js/site.js",
+    "js/spot-data.js",
     "js/streets.js",
     "js/text.js",
     "js/transit.js",

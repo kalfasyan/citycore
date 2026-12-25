@@ -17,7 +17,7 @@ const ONE_HOME = [
   ['the HTML escape helper esc', /^\s*(?:export\s+)?(?:const|let|function)\s+esc\b/m, 'js/dom.js'],
   ['the $ query helper', /^\s*(?:export\s+)?(?:const|let|function)\s+\$(?![\w$])/m, 'js/dom.js'],
   ['the r5 rounding helper', /^\s*(?:export\s+)?(?:const|let|function)\s+r5\b/m, 'lib/geo.js'],
-  ['the land cover class table', /\{\s*10:\s*'Trees'/, 'js/worldcover.js'],
+  ['the land cover class table', /\{\s*10:\s*'Trees'/, 'lib/worldcover-classes.js'],
   ['the list of bookkeeping fields', /fid\|gid\|id\|objectid/, 'js/wms.js'],
 ];
 for (const [what, re, home] of ONE_HOME) {

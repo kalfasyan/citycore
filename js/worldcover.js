@@ -9,12 +9,13 @@
 // parts on screen. The library and CLI (Node, no CORS) still ask Terrascope.
 
 import { CITY } from './city.js';
+import { WORLDCOVER } from '../lib/worldcover-classes.js';
 
 export const FILE = CITY.worldcover?.file || null;
 export const BOUNDS = CITY.worldcover?.bounds || null;
 export const VIEWER = 'https://viewer.terrascope.be/?layer=esa-worldcover-map-10m-2021-v2_map';
 
-export const WORLDCOVER = { 10: 'Trees', 20: 'Shrubland', 30: 'Grassland', 40: 'Cropland', 50: 'Built-up', 60: 'Bare or sparse vegetation', 70: 'Snow and ice', 80: 'Open water', 90: 'Herbaceous wetland', 95: 'Mangroves', 100: 'Moss and lichen' };
+export { WORLDCOVER };
 // The official WorldCover colours.
 export const PALETTE = {
   10: [0, 100, 0], 20: [255, 187, 34], 30: [255, 255, 76], 40: [240, 150, 255], 50: [250, 0, 0], 60: [180, 180, 180],
