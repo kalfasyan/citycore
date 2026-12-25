@@ -7,8 +7,7 @@ checked at a point in that city.
 
 Checked 2026-12-25 against the live servers in a browser, at points in and around Amsterdam: for each layer a map
 picture (GetMap in EPSG:3857) was looked at and a click (GetFeatureInfo) read, except where a note says otherwise.
-**CORS was not checked** then (the browser could open the services, but not from the site's own address); the city's
-`DATA.md` says what the live site showed later.
+**CORS: yes** for all of them: later that day every card answered on https://citycore.dev/amsterdam/.
 
 | Layer id | Stratum | Publisher | Endpoint and layer | Click answer | Licence |
 |---|---|---|---|---|---|
@@ -34,8 +33,8 @@ picture (GetMap in EPSG:3857) was looked at and a click (GetFeatureInfo) read, e
 - **Floods, what is missing:** the maps for the Floods Directive leave out floods from rain and sewers
   ([handbook](https://iplo.nl/publish/pages/184961/handboek_overstromingsrisicos_op_de_kaart.pdf)). The texts say that no colour does not mean no risk: keep it that way.
 - **Floods, speed:** one picture of 42 by 30 km took the server up to 10 seconds, so the layers start at zoom 11.
-- **`heritage`:** clicks were read as `text/plain`. The pack asks JSON, because the app would merge two areas at one spot in the plain text; the
-  JSON of this layer itself was not read (the same server's JSON for `buildingyear` was). Monuments are points: the click box is 300 m wide, so a tap within about 9 m finds one.
+- **`heritage`:** clicks were read as `text/plain`. The pack asks JSON, because the app would merge two areas at one spot in the plain text; that
+  JSON answered on the live site. Monuments are points: the click box is 300 m wide, so a tap within about 9 m finds one.
   The state's monuments only; those of cities and provinces are not in it.
 - **WHO levels** in the noise texts (53 dB road, 54 dB rail, Lden): [EEA](https://www.eea.europa.eu/en/analysis/publications/sustainability-of-europes-mobility-systems-2026/transport-noise).
 - **Why `text/plain`:** the JSON of the floods and the geology carries the whole outline of the shape (thousands of points).
