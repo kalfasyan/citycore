@@ -60,14 +60,9 @@ this says nothing about the links). They are the same links the other Flemish ci
 
 ## Saved data
 
-- **OpenStreetMap copies (`data/osm/hasselt/`): not made.** `overpass-api.de` reset every connection from the work
-  environment and the second server is blocked there. That is the one warning `check-city` gives. Until the copies exist
-  the map asks Overpass live and loads slower, and the start map draws the city as a box. The OSM snapshot workflow makes
-  them: it runs for this city when `cities/hasselt/city.js` reaches `main`, or by hand with `cities: hasselt`.
-  After that, `npm run fetch-outlines` puts the real city limits on the start map.
-  For the same reason `npm run smoke -- hasselt` failed here for the layers drawn from OpenStreetMap (2026-12-25), while
-  `npm run smoke -- hasselt --offline` passes. Bruges with its saved copies taken away fails the same way here, so it is the
-  network and not this city's file. Run `smoke` again once the copies are saved.
+- **OpenStreetMap copies** (`data/osm/hasselt/`): made on 2026-12-25 by the OSM snapshot workflow, run by hand on a branch with
+  `cities: hasselt`. All 59 layers answered. From now on the weekly refresh includes Hasselt. The city limits on the start map
+  (`data/start/BE.json`) come from the saved boundary.
 - **Buildings by height and building age: not made**, so `WITHOUT` leaves `buildingheights` and `buildingage` out. They
   come from the saved buildings and building-age workflows; take a layer out of `WITHOUT` once its file is there.
 - **Overture places** (`data/overture/hasselt/`) and **land cover copy** (`CITY.worldcover`): not made.
