@@ -12,6 +12,7 @@ export const START_CITIES = [
   {"id":"leuven","name":"Leuven","country":"BE","center":[50.8798,4.7005],"zoom":13,"bounds":[[50.82,4.59],[50.95,4.81]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
   {"id":"liege","name":"Liège","country":"BE","center":[50.6447,5.5731],"zoom":13,"bounds":[[50.56,5.52],[50.69,5.68]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","natura","oldmines"]},
   {"id":"london","name":"London","country":"GB","center":[51.5085,-0.1284],"zoom":14,"bounds":[[51.41,-0.23],[51.58,0.01]],"layers":["radar"]},
+  {"id":"munich","name":"Munich","country":"DE","center":[48.137,11.575],"zoom":12,"bounds":[[48.06,11.36],[48.25,11.73]],"layers":["radar"]},
   {"id":"stockholm","name":"Stockholm","country":"SE","center":[59.325,18.071],"zoom":13,"bounds":[[59.22,17.76],[59.45,18.21]],"layers":["radar","reserves"]},
   {"id":"thessaloniki","name":"Thessaloniki","country":"GR","center":[40.6264,22.9483],"zoom":14,"bounds":[[40.55,22.89],[40.66,23]],"layers":["radar"]},
 ];
