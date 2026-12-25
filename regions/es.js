@@ -94,6 +94,7 @@ export const GLOSSARY = {
   'descripción unidad geológica': 'ground or rock', 'edad inferior': 'oldest age', 'edad superior': 'youngest age',
   holoceno: 'Holocene (the last 11,700 years)', pleistoceno: 'Pleistocene (2.6 million to 11,700 years ago)',
   plioceno: 'Pliocene (5 to 2.6 million years ago)', mioceno: 'Miocene (23 to 5 million years ago)',
+  'llanura de inundación': 'floodplain, ground laid down by a river when it floods',
   'manto de arroyada': 'sheet-wash deposit, soil spread by heavy rain',
 };
 

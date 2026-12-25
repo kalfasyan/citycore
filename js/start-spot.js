@@ -82,7 +82,11 @@ export async function showSpot(box, { lat, lon, country, countryName, packs, nea
   // ---- where is this? OpenStreetMap names the spot and its region; that says which layers reach it ----
   await new Promise((r) => { setTimeout(r, 400); }); // several quick taps are one question to Nominatim
   if (!alive()) return;
-  const place = await placeAt(lat, lon).catch(() => null);
+  // Asked a second time when it does not answer: without it a whole region's layers would be missing.
+  const place = await placeAt(lat, lon).catch(async () => {
+    await new Promise((r) => { setTimeout(r, 1500); });
+    return alive() ? placeAt(lat, lon) : null;
+  }).catch(() => null);
   if (!alive()) return;
   if (place?.title) {
     $('h2', box).textContent = place.title;
