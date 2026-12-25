@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { START_CITIES, START_LAYERS } from '../js/start-cities.js';
-import { anchorAt, byCountry, cityHref, countryAt, formatStart, parseStart, placeLabels } from '../lib/start-map.js';
+import { anchorAt, byCountry, cityHref, countryAt, formatStart, layersAt, nearestCity, parseStart, placeLabels } from '../lib/start-map.js';
 import { outerRings, simplify } from '../lib/outline.js';
 import { moduleGraph } from '../lib/preload.js';
 import { loadRegions } from '../lib/regions.js';
@@ -31,7 +31,7 @@ test('every country with a city has its outline (new country? run npm run fetch-
 });
 
 test('the start map loads no city: that is what makes it quick', () => {
-  const files = moduleGraph(ROOT, ['js/start.js']);
+  const files = moduleGraph(ROOT, ['js/start.js', 'js/start-spot.js']); // the second on the first tap outside a city
   for (const f of files) assert.ok(existsSync(`${ROOT}${f}`), f);
   assert.deepEqual(files.filter((f) => /^(cities|regions)\//.test(f) || ['js/config.js', 'js/city.js', 'js/net.js'].includes(f)), []);
 });
@@ -44,6 +44,11 @@ test('a layer of REGION.overview exists in its pack and draws far out', async ()
     }
   }
   assert.ok(Object.keys(START_LAYERS).length);
+  // One button and one address (#l=<id>) per layer: two regions' own terrain maps cannot both be 'dtm' here.
+  for (const [c, packs] of Object.entries(START_LAYERS)) {
+    const ids = packs.flatMap((p) => [...p.country, ...p.region]);
+    assert.equal(new Set(ids).size, ids.length, `${c}: a layer is offered by two packs`);
+  }
 });
 
 test('links from before the start map still open a city', () => {
@@ -58,16 +63,19 @@ test('links from before the start map still open a city', () => {
   for (const k of ['trains', 'plan', 'ab', 'sky', 'ask']) assert.equal(go(`?${k}`, ''), `city.html?${k}`);
   assert.equal(go('', '#l=flood'), 'city.html#l=flood');
   // The start map's own addresses, and a visit from a newsletter, stay.
-  for (const [s, h] of [['', ''], ['', '#c=BE'], ['', '#c=BE&l=radar'], ['?utm_source=x', ''], ['?lang=nl', '']]) assert.equal(go(s, h), null, s + h);
+  for (const [s, h] of [['', ''], ['', '#c=BE'], ['', '#c=BE&l=radar'], ['', '#c=ES&p=41.65,-0.885'], ['?utm_source=x', ''], ['?lang=nl', '']]) assert.equal(go(s, h), null, s + h);
 });
 
 test('the address holds the open country and layer, and drops what it does not know', () => {
   const C = { BE: [], ES: [] };
-  assert.deepEqual(parseStart('#c=BE&l=radar', C), { country: 'BE', layer: 'radar' });
-  assert.deepEqual(parseStart('#c=be', C), { country: 'BE', layer: null });
-  assert.deepEqual(parseStart('#c=XX&l=radar', C), { country: null, layer: null });
-  assert.deepEqual(parseStart('#c=constructor', C), { country: null, layer: null });
-  assert.deepEqual(parseStart('#c=ES&l="><b>', C), { country: 'ES', layer: null });
+  assert.deepEqual(parseStart('#c=BE&l=radar', C), { country: 'BE', layer: 'radar', spot: null });
+  assert.deepEqual(parseStart('#c=be', C), { country: 'BE', layer: null, spot: null });
+  assert.deepEqual(parseStart('#c=XX&l=radar&p=50,4', C), { country: null, layer: null, spot: null });
+  assert.deepEqual(parseStart('#c=constructor', C), { country: null, layer: null, spot: null });
+  assert.deepEqual(parseStart('#c=ES&l="><b>', C), { country: 'ES', layer: null, spot: null });
+  assert.deepEqual(parseStart('#c=ES&p=41.65,-0.885', C).spot, { lat: 41.65, lon: -0.885 });
+  for (const p of ['', '41.65', '91,4', '41,999', 'a,b', '41.65,-0.885x']) assert.equal(parseStart(`#c=ES&p=${p}`, C).spot, null, p);
+  assert.equal(formatStart({ country: 'ES', layer: null, spot: { lat: 41.65, lon: -0.885 } }), '#c=ES&p=41.65000,-0.88500');
   assert.equal(formatStart({ country: 'BE', layer: 'radar' }), '#c=BE&l=radar');
   assert.equal(formatStart({ country: null, layer: 'radar' }), '');
 });
@@ -77,6 +85,7 @@ test('a layer goes along to a city that has it, and to no other', () => {
   assert.equal(cityHref(c, 'flood'), 'porto/#l=flood');
   assert.equal(cityHref(c, 'soil'), 'porto/');
   assert.equal(cityHref(c, null), 'porto/');
+  assert.equal(cityHref(c, 'flood', { lat: 41.1, lon: -8.6 }), 'porto/#p=41.10000,-8.60000&l=flood');
 });
 
 test('the anchor is the nearest city in reach, or the one whose box holds the middle', () => {
@@ -114,4 +123,30 @@ test('loose lines become one closed outline, without the borders inside', () => 
 test('simplify drops points that hardly matter and keeps the ends', () => {
   assert.deepEqual(simplify([[0, 0], [0.00001, 1], [0, 2]], 0.001), [[0, 0], [0, 2]]);
   assert.deepEqual(simplify([[0, 0], [1, 1], [0, 2]], 0.001), [[0, 0], [1, 1], [0, 2]]);
+});
+
+test('a spot gets the layers of its own region, and of another region only those for the whole country', async () => {
+  const packs = await loadRegions();
+  const of = (country) => packs.filter((p) => p.REGION.country === country);
+  const ids = (country, place) => layersAt(of(country), country, place).map((l) => l.cfg.id);
+  const flanders = ids('BE', { country: 'BE', iso: ['BE-VBR', 'BE-VLG'] });
+  for (const id of ['airindex', 'soil', 'flood', 'zoning', 'plans']) assert.ok(flanders.includes(id), id);
+  assert.ok(!flanders.includes('buildingage') && !flanders.includes('sewerareas'), 'layers saved or loaded per city have nothing out here');
+  const wallonia = layersAt(of('BE'), 'BE', { country: 'BE', iso: ['BE-WNA', 'BE-WAL'] });
+  assert.deepEqual([...new Set(wallonia.map((l) => l.pack.REGION.id))], ['be-wallonia'], 'Flemish maps say nothing about Wallonia');
+  for (const id of ['airindex', 'soil', 'flood', 'zoning', 'natura']) assert.equal(wallonia.filter((l) => l.cfg.id === id).length, 1, `${id}, once`);
+  assert.deepEqual(ids('BE', { country: 'BE', iso: ['BE-BRU'] }), ['airindex', 'no2', 'pm25', 'soot'], 'a region without a pack: what covers the whole country');
+  assert.deepEqual(ids('BE', null), ['airindex', 'no2', 'pm25', 'soot'], 'region unknown: nothing is guessed');
+  assert.deepEqual(ids('BE', { country: 'NL', iso: ['NL-LI'] }), [], 'across the border');
+  assert.ok(ids('ES', { country: 'ES', iso: ['ES-AR'] }).includes('flood100'));
+  assert.ok(ids('ES', null).includes('geology'), 'a pack for a whole country needs no region');
+  assert.deepEqual(ids('GB', { country: 'GB', iso: ['GB-SCT'] }), []);
+});
+
+test('the nearest city to a spot', () => {
+  const cities = [{ id: 'a', center: [50, 4] }, { id: 'b', center: [51, 4] }];
+  const near = nearestCity(50.8, 4, cities);
+  assert.equal(near.city.id, 'b');
+  assert.ok(Math.abs(near.km - 22) < 1);
+  assert.equal(nearestCity(50, 4, []), null);
 });

@@ -76,6 +76,7 @@ cities/
 └── _template/city.js   ← what new cities start from (runs as-is, filled in for Utrecht)
 regions/
 ├── be-flanders.js      ← map layers for every Flemish city
+├── be-wallonia.js      ← map layers for every Walloon city
 └── gb-england.js       ← map layers for every English city
 js/city.js              ← picks the city: ?city=<id>, CITYCORE_CITY=<id>, or the default
 ```

@@ -2,17 +2,18 @@
 // city, and a city opens its own page (<id>/index.html) at the very view the map has flown to.
 //
 //   a country   its outline and the outlines of its cities, and layers that cover it as a whole (REGION.overview)
-//   the anchor  the city the map is resting on, or under the mouse: it lights up and gets the "Open" button
+//   the anchor  the city the map is resting on, or under the mouse: it lights up. The "Open" button is for the first only
+//   a spot      a tap anywhere else in the country: what its region packs know about that point (js/start-spot.js)
 //
-// It loads no city (nothing here may import js/config.js, js/city.js or js/net.js, which do): only the list
+// It loads no city (nothing here may import js/config.js or js/city.js, which do): only the list
 // npm run brand writes, the outlines npm run fetch-outlines saves, and a region pack once its country is open.
 import { $, esc } from './dom.js';
 import { initI18n, lang, LANGUAGE_NAMES, t } from './i18n.js';
 import { LEGENDS, legendHtml } from './legend-html.js';
-import { START_CITIES, START_LAYERS } from './start-cities.js';
+import { START_CITIES, START_LAYERS, START_PACKS } from './start-cities.js';
 import { initThemeButton } from './theme-button.js';
 import { isDark, onThemeChange } from './theme.js';
-import { anchorAt, byCountry, cityHref, countryAt, formatStart, inBox, parseStart, placeLabels } from '../lib/start-map.js';
+import { anchorAt, byCountry, cityHref, countryAt, formatStart, inBox, nearestCity, parseStart, placeLabels } from '../lib/start-map.js';
 
 const L = window.L;
 const COUNTRIES = byCountry(START_CITIES);
@@ -20,6 +21,7 @@ const LANGS = ['en', ...['nl', 'fr', 'es', 'el'].filter((c) => LANGUAGE_NAMES[c]
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isPhone = () => matchMedia('(max-width: 760px)').matches;
 const ENTER_ZOOM = 7; // zooming in this far over a country opens it
+const SPOT_ZOOM = 12; // from here on a tap says which field or street is meant; further out the map zooms in to it first
 
 await initI18n(LANGS, { city: 'CityCore' });
 const names = new Intl.DisplayNames([lang], { type: 'region' });
@@ -40,6 +42,8 @@ let country = null; // the open country's code, or null: all of them
 let layerId = null; // the layer that is on, one at a time
 let anchor = null; // the lit city's id
 let hovered = null; // the city under the mouse, which wins from the one in the middle
+let middle = null; // the city the map is resting on: the "Open" button is for this one
+let spot = null; // the spot whose core sample is open: { lat, lon }
 let moved = false; // whether the visitor moved the map since the country opened
 let outlines = {}; // data/start/countries.json
 const cityRings = {}; // country -> { city id: rings }
@@ -47,7 +51,7 @@ const inCountry = () => COUNTRIES[country] || [];
 const cityOf = (id) => START_CITIES.find((c) => c.id === id);
 
 // ---------- map ----------
-const map = L.map('map', { zoomControl: false, minZoom: 3, maxZoom: 14, zoomSnap: 0.25, maxBounds: [[20, -40], [72, 60]] });
+const map = L.map('map', { zoomControl: false, minZoom: 3, maxZoom: 17, zoomSnap: 0.25, maxBounds: [[20, -40], [72, 60]] });
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
 
@@ -88,14 +92,15 @@ function draw() {
   for (const code of Object.keys(COUNTRIES)) {
     if (!outlines[code] || (country && code !== country)) continue;
     const rest = { color: violet(), weight: 1.5, opacity: 0.6, fillColor: violet(), fillOpacity: 0.16 };
-    const p = L.polygon(outlines[code].rings.map((r) => [flip(r)]), country ? { ...rest, fill: false, interactive: false } : rest).addTo(shapes);
+    const p = L.polygon(outlines[code].rings.map((r) => [flip(r)]), country ? { ...rest, fill: false, interactive: false } : { ...rest, bubblingMouseEvents: false }).addTo(shapes);
     if (country) continue;
     p.on('mouseover', () => p.setStyle({ fillOpacity: 0.34, weight: 2.5 })).on('mouseout', () => p.setStyle(rest)).on('click', () => openCountry(code));
   }
   for (const c of inCountry()) {
     const rings = cityRings[country]?.[c.id];
-    const s = rings?.length ? L.polygon(rings.map((r) => [r]), cityStyle(c.id)) : L.rectangle(c.bounds, cityStyle(c.id));
-    s.addTo(shapes).on('click', () => openCity(c)).on('mouseover', () => hover(c.id)).on('mouseout', () => hover(null));
+    const look = { ...cityStyle(c.id), bubblingMouseEvents: false }; // a tap on a city is not a tap on the map
+    const s = rings?.length ? L.polygon(rings.map((r) => [r]), look) : L.rectangle(c.bounds, look);
+    s.addTo(shapes).on('click', (e) => openCity(c, map.getZoom() >= SPOT_ZOOM ? e.latlng : null)).on('mouseover', () => hover(c.id)).on('mouseout', () => hover(null));
     cityShapes[c.id] = s;
   }
   label();
@@ -143,34 +148,38 @@ function setAnchor(id) {
     }
   }
 }
-function hover(id) { hovered = id; id ? setAnchor(id) : findAnchor(); }
-function findAnchor() {
-  if (!country) return setAnchor(null);
-  if (hovered) return setAnchor(hovered);
+// Pointing at a city only lights it up. The "Open" button keeps to the city in the middle: a button that came and
+// went with the mouse pushed the list of cities down under it, and the click opened another city.
+function hover(id) { hovered = id; setAnchor(id || middle); }
+function findAnchor() { middle = middleCity(); setAnchor(hovered || middle); syncGo(); }
+/** The city the "Open" button is for: the only one, or the one in the middle of a map moved by hand. */
+function middleCity() {
+  if (!country) return null;
   const cities = inCountry();
-  if (cities.length === 1) return setAnchor(cities[0].id);
-  if (!moved) return setAnchor(null);
+  if (cities.length === 1) return cities[0].id;
+  if (!moved) return null;
   const f = free();
-  const middle = middlePoint();
-  const at = map.containerPointToLatLng(middle);
-  setAnchor(anchorAt(cities.map((c) => ({ id: c.id, ...map.latLngToContainerPoint(c.center), inside: inBox(at.lat, at.lng, c.bounds) })), middle, Math.max(90, 0.16 * Math.min(f.right - f.left, f.bottom - f.top))));
+  const p = middlePoint();
+  const at = map.containerPointToLatLng(p);
+  return anchorAt(cities.map((c) => ({ id: c.id, ...map.latLngToContainerPoint(c.center), inside: inBox(at.lat, at.lng, c.bounds) })), p, Math.max(90, 0.16 * Math.min(f.right - f.left, f.bottom - f.top)));
 }
 function syncGo() {
-  const a = $('#start-go'); const c = cityOf(anchor);
+  const a = $('#start-go'); const c = cityOf(middle);
   a.hidden = !c;
   if (c) { a.textContent = `${t('start.open', { name: c.name })} →`; a.href = cityHref(c, layerId); a.dataset.city = c.id; }
   document.querySelectorAll('#start-list [data-city]').forEach((el) => el.classList.toggle('on', el.dataset.city === anchor));
 }
 
 // ---------- going places ----------
-const write = (push) => history[push ? 'pushState' : 'replaceState'](null, '', location.pathname + location.search + formatStart({ country, layer: layerId }));
+const write = (push) => history[push ? 'pushState' : 'replaceState'](null, '', location.pathname + location.search + formatStart({ country, layer: layerId, spot }));
 
 let asked = 0;
 /** Opens a country (null: all of them). `fly`: move the map there; not when the visitor zoomed in by hand. */
-async function openCountry(code, { fly = true, animate = true, push = true, layer = null } = {}) {
+async function openCountry(code, { fly = true, animate = true, push = true, layer = null, at = null } = {}) {
   const my = ++asked;
+  if (spot) dropSpot();
   country = code;
-  moved = !fly; hovered = null; anchor = null;
+  moved = !fly; hovered = null; anchor = null; middle = null;
   await setLayer(null, { quiet: true });
   panel();
   // The buttons come before the flight: they make the panel taller, and the country has to fit above it.
@@ -182,34 +191,87 @@ async function openCountry(code, { fly = true, animate = true, push = true, laye
   }
   if (my !== asked) return;
   draw();
-  if (fly) showCountry({ animate });
+  if (fly && !at) showCountry({ animate });
   findAnchor();
+  if (at) openSpot(at.lat, at.lon, { push: false, animate: false });
   write(push);
   if (layer && my === asked) await setLayer(layer);
 }
 
-function openCity(c) {
-  const href = cityHref(c, layerId);
+/** `at`: the spot in the city that was tapped, when the map was close enough to mean one. */
+function openCity(c, at = null) {
+  const href = cityHref(c, layerId, at && { lat: at.lat, lon: at.lng });
   if (calm()) { location.href = href; return; }
   setAnchor(c.id);
   document.body.classList.add('leaving');
   // The city's page starts at this same view, so the change of page hardly shows.
   let gone = false;
   const go = () => { if (!gone) { gone = true; location.href = href; } };
+  if (at) { setTimeout(go, 150); return; }
   map.once('moveend', go);
   setTimeout(go, 1100);
   map.flyTo(c.center, c.zoom, { duration: 0.8 });
 }
+
+// ---------- a spot outside the cities ----------
+let pin = null;
+let settling = false; // the map is moving to the spot by itself: that is not the visitor leaving it
+const packsOf = (code) => Promise.all((START_PACKS[code] || []).map((id) => import(`../regions/${id}.js`).catch(() => null))).then((l) => l.filter(Boolean));
+async function openSpot(lat, lon, { push = true, animate = true } = {}) {
+  const was = !!spot; const code = country;
+  spot = { lat, lon };
+  moved = true;
+  if (pin) map.removeLayer(pin);
+  pin = L.marker([lat, lon], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'drill', html: '<span class="ring"></span><span class="pin"><span><b>⛏️</b></span></span>', iconSize: [0, 0] }) }).addTo(map);
+  document.body.classList.add('has-spot');
+  $('#start-spot').hidden = false;
+  $('#start').scrollTop = 0;
+  write(push && !was);
+  const [{ showSpot }, packs] = await Promise.all([import('./start-spot.js'), packsOf(code)]);
+  if (spot?.lat !== lat || spot.lon !== lon) return; // another tap, or closed meanwhile
+  const near = nearestCity(lat, lon, inCountry());
+  showSpot($('#start-spot'), { lat, lon, country: code, countryName: countryName(code), packs, near: near && { ...near, href: cityHref(near.city, layerId) } });
+  // The panel has its new height now: keep the spot in the part of the map it leaves free.
+  const f = free(); const p = map.latLngToContainerPoint([lat, lon]);
+  const zoom = Math.max(map.getZoom(), SPOT_ZOOM);
+  if (zoom === map.getZoom() && p.x > f.left + 30 && p.x < f.right - 30 && p.y > f.top + 60 && p.y < f.bottom - 20) return;
+  const to = map.unproject(map.project([lat, lon], zoom).add(map.getSize().divideBy(2)).subtract(middlePoint()), zoom);
+  settling = true;
+  map.once('moveend', () => { settling = false; });
+  if (animate && !calm()) map.flyTo(to, zoom, { duration: 0.8 }); else map.setView(to, zoom, { animate: false });
+}
+function dropSpot() {
+  spot = null;
+  if (pin) { map.removeLayer(pin); pin = null; }
+  document.body.classList.remove('has-spot');
+  $('#start-spot').hidden = true;
+  $('#start-spot').innerHTML = '';
+  import('./start-spot.js').then((m) => { if (!spot) m.forgetSpot(); });
+}
+/** Back to the whole country, with its cities and layers. */
+function closeSpot() {
+  if (!spot) return;
+  dropSpot();
+  moved = false;
+  showCountry();
+  findAnchor();
+  write(true);
+}
+$('#start-spot').addEventListener('click', (e) => { if (e.target.closest('#spot-close')) { closeSpot(); $('#start-back').focus({ preventScroll: true }); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && spot) closeSpot(); });
+// A double tap zooms: wait to see whether a second one follows.
+let tap = 0;
+map.on('click', (e) => { clearTimeout(tap); if (country) tap = setTimeout(() => { if (country) openSpot(e.latlng.lat, e.latlng.lng); }, 260); });
+map.on('dblclick zoomstart dragstart', () => clearTimeout(tap));
 // Coming back with the browser's Back button can show this page as it was left.
-addEventListener('pageshow', (e) => { if (e.persisted) { document.body.classList.remove('leaving'); openCountry(country, { animate: false, push: false, layer: layerId }); } });
+addEventListener('pageshow', (e) => { if (e.persisted) { document.body.classList.remove('leaving'); openCountry(country, { animate: false, push: false, layer: layerId, at: spot }); } });
 
 // ---------- the panel ----------
 function last() { try { return cityOf(localStorage.getItem('citycore.city')); } catch { return null; } }
 function panel() {
   $('#start-back').hidden = !country;
   $('#start-title').textContent = country ? countryName(country) : t('start.heading');
-  $('#start-lead').textContent = country ? (inCountry().length > 1 ? t('start.hint') : '') : t('start.lead');
-  $('#start-lead').hidden = !$('#start-lead').textContent;
+  $('#start-lead').textContent = country ? t('start.hint') : t('start.lead');
   $('#start-layers').hidden = true;
   const list = $('#start-list');
   list.setAttribute('aria-label', country ? t('start.list', { name: countryName(country) }) : t('start.map'));
@@ -286,7 +348,7 @@ async function setLayer(id, { quiet = false } = {}) {
   if (c) {
     const { cfg } = c;
     try {
-      const opts = { opacity: cfg.opacity, attribution: esc(c.publisher), maxZoom: 14 };
+      const opts = { opacity: cfg.opacity, attribution: esc(c.publisher), maxZoom: 17 };
       const layer = id === 'radar'
         ? L.tileLayer(await radarUrl(), { ...opts, maxNativeZoom: 7 })
         : L.tileLayer.wms(cfg.url, { ...opts, layers: cfg.layer, format: 'image/png', transparent: true, version: '1.3.0' });
@@ -323,7 +385,7 @@ map.getContainer().addEventListener('touchmove', byHand, { passive: true });
 $('.leaflet-control-zoom').addEventListener('click', byHand);
 map.on('zoomend', () => { if (country) label(); });
 map.on('moveend', () => {
-  if (!moved || document.body.classList.contains('leaving')) return;
+  if (!moved || settling || document.body.classList.contains('leaving')) return;
   // Zooming in over a country opens it, zooming far out closes it: the buttons are never the only way.
   const { lat, lng } = map.containerPointToLatLng(aim || middlePoint());
   const zoom = map.getZoom();
@@ -332,8 +394,15 @@ map.on('moveend', () => {
   if (country && zoom < map.getBoundsZoom(countryBounds(country)) - 1.5) { openCountry(null, { fly: false }); return; }
   findAnchor();
 });
-addEventListener('popstate', () => { const s = parseStart(location.hash, COUNTRIES); openCountry(s.country, { push: false, layer: s.layer }); });
-addEventListener('hashchange', () => { const s = parseStart(location.hash, COUNTRIES); if (s.country !== country) openCountry(s.country, { push: false, layer: s.layer }); });
+// Back and Forward, and an address typed in by hand (some browsers send both events for it: the second changes nothing).
+function follow() {
+  const s = parseStart(location.hash, COUNTRIES);
+  const same = s.spot?.lat.toFixed(5) === spot?.lat.toFixed(5) && s.spot?.lon.toFixed(5) === spot?.lon.toFixed(5);
+  if (s.country === country && s.layer === layerId && same) return;
+  openCountry(s.country, { push: false, layer: s.layer, at: s.spot });
+}
+addEventListener('popstate', follow);
+addEventListener('hashchange', follow);
 // The map's own event, not the window's: that one comes before Leaflet knows its new size, and the fit would be wrong.
 map.on('resize', () => { if (!moved) showCountry({ animate: false }); });
 onThemeChange(draw);
@@ -345,5 +414,5 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--start-h',
 initThemeButton(toast);
 outlines = await fetch('data/start/countries.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
 const first = parseStart(location.hash, COUNTRIES);
-await openCountry(first.country, { animate: false, push: false, layer: first.layer });
+await openCountry(first.country, { animate: false, push: false, layer: first.layer, at: first.spot });
 document.body.classList.add('ready');

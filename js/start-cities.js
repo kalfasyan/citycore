@@ -1,15 +1,18 @@
 // Written by npm run brand from cities/*/city.js and regions/*.js. Do not edit.
-// The cities on the start map (js/start.js), and the layers it can show over a whole country.
+// The cities on the start map (js/start.js), the layers it can show over a whole country, and each country's region packs.
 export const START_CITIES = [
   {"id":"alicante","name":"Alicante","country":"ES","center":[38.344,-0.488],"zoom":13,"bounds":[[38.16,-0.66],[38.54,-0.37]],"layers":["radar","flood100","earthquakes"]},
   {"id":"antwerp","name":"Antwerp","country":"BE","center":[51.2211,4.3997],"zoom":13,"bounds":[[51.14,4.21],[51.38,4.51]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
+  {"id":"athens","name":"Athens","country":"GR","center":[37.976,23.735],"zoom":13,"bounds":[[37.94,23.68],[38.04,23.8]],"layers":["radar"]},
   {"id":"bruges","name":"Bruges","country":"BE","center":[51.209,3.227],"zoom":13,"bounds":[[51.15,3.13],[51.37,3.31]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
   {"id":"brussels","name":"Brussels","country":"BE","center":[50.846,4.357],"zoom":12,"bounds":[[50.71,4.13],[51,4.62]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil"]},
   {"id":"copenhagen","name":"Copenhagen","country":"DK","center":[55.687,12.57],"zoom":13,"bounds":[[55.61,12.45],[55.74,12.74]],"layers":["radar"]},
   {"id":"ghent","name":"Ghent","country":"BE","center":[51.05464,3.72223],"zoom":13,"bounds":[[50.97,3.57],[51.2,3.86]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
+  {"id":"hasselt","name":"Hasselt","country":"BE","center":[50.9293,5.3378],"zoom":13,"bounds":[[50.8,5.21],[50.99,5.46]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
   {"id":"leuven","name":"Leuven","country":"BE","center":[50.8798,4.7005],"zoom":13,"bounds":[[50.82,4.59],[50.95,4.81]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
-  {"id":"liege","name":"Liège","country":"BE","center":[50.6447,5.5731],"zoom":13,"bounds":[[50.56,5.52],[50.69,5.68]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil"]},
+  {"id":"liege","name":"Liège","country":"BE","center":[50.6447,5.5731],"zoom":13,"bounds":[[50.56,5.52],[50.69,5.68]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","natura","oldmines"]},
   {"id":"london","name":"London","country":"GB","center":[51.5085,-0.1284],"zoom":14,"bounds":[[51.41,-0.23],[51.58,0.01]],"layers":["radar"]},
   {"id":"thessaloniki","name":"Thessaloniki","country":"GR","center":[40.6264,22.9483],"zoom":14,"bounds":[[40.55,22.89],[40.66,23]],"layers":["radar"]},
 ];
-export const START_LAYERS = {"BE":[{"id":"be-flanders","name":"Flanders","country":["airindex","no2","pm25","soot"],"region":["dtm","soil","gwvuln"]}],"ES":[{"id":"es","name":"Spain","country":["flood100","earthquakes"],"region":[]}]};
+export const START_LAYERS = {"BE":[{"id":"be-flanders","name":"Flanders","country":["airindex","no2","pm25","soot"],"region":["dtm","soil","gwvuln"]},{"id":"be-wallonia","name":"Wallonia","country":[],"region":["natura","oldmines"]}],"ES":[{"id":"es","name":"Spain","country":["flood100","earthquakes"],"region":[]}]};
+export const START_PACKS = {"BE":["be-flanders","be-wallonia"],"ES":["es"],"GB":["gb-england"]};

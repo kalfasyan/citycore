@@ -1,10 +1,14 @@
 // How the core sample cards show what the services answer: weather codes, land cover classes,
 // air quality bands, and the fields of a map service's feature info as a short list.
 // Pure functions (no browser globals), so they are tested in Node (test/card-format.test.js).
-import { GLOSSARY } from './config.js';
 import { esc } from './dom.js';
 import { BORING_FIELDS as BORING } from './wms.js';
-import { WORLDCOVER } from './worldcover.js';
+import { WORLDCOVER } from '../lib/worldcover-classes.js';
+
+// What local services answer, in plain English: the city's words (js/core-panel.js sets them), or those of the
+// region packs on the start map (js/start-spot.js).
+let GLOSSARY = {};
+export const setGlossary = (g) => { GLOSSARY = g || {}; };
 
 export const WMO = {
   0: 'clear sky', 1: 'mainly clear', 2: 'partly cloudy', 3: 'overcast', 45: 'fog', 48: 'freezing fog',
@@ -85,6 +89,14 @@ export function propsHtml(feats, cfg) {
   // One number per spot (a raster layer's pixel): `value` = { field, unit, digits, of } words it,
   // e.g. "26.4 µg/m³", or "4 on a scale of 1 to 10" with `of`.
   if (cfg.value) {
+    // `valid` = [lowest, highest]: a service that writes "nothing here" as a number (-3, or 3.4e38) means nothing
+    // with anything outside it. Several layers asked at once answer several numbers: the highest counts.
+    const { valid } = cfg.value;
+    if (valid && feats.length) {
+      const real = feats.map((f) => f[cfg.value.field]).filter((v) => v !== null && v !== '' && Number(v) >= valid[0] && Number(v) <= valid[1]).map(Number);
+      if (!real.length) return `<p class="muted">${esc(cfg.none || 'Nothing mapped at this spot.')}</p>`;
+      feats = [{ [cfg.value.field]: Math.max(...real) }];
+    }
     // An empty pixel (null or '') is "no data here", not zero.
     const raw = feats[0]?.[cfg.value.field];
     if (feats.length && (raw === null || raw === '')) return '<p class="muted">Nothing mapped at this spot.</p>';
@@ -99,7 +111,12 @@ export function propsHtml(feats, cfg) {
     const codes = feats.map((f) => Number(f[cfg.classes.field])).filter((n) => cfg.classes.values[n]);
     if (codes.length) return `<p class="big">${esc(cfg.classes.values[Math.max(...codes)])}</p>`;
   }
-  if (cfg.fields) feats = feats.map((f) => Object.fromEntries(cfg.fields.filter((k) => f[k] != null && f[k] !== '').map((k) => [k, f[k]])));
+  if (cfg.fields) {
+    feats = feats.map((f) => Object.fromEntries(cfg.fields.filter((k) => f[k] != null && f[k] !== '').map((k) => [k, f[k]])));
+    // Two layers asked at once, one for each zoom range, answer the same thing twice.
+    const seen = new Set();
+    feats = feats.filter((f) => { const k = JSON.stringify(f); return !seen.has(k) && seen.add(k); });
+  }
   return feats.slice(0, 3).map((f) => {
     const rows = Object.entries(f).filter(([k, v]) => v !== null && v !== '' && (cfg.fields || !BORING.test(k)) && String(v).length < 200).slice(0, 6);
     if (!rows.length) return '<p class="muted">Mapped here (no details returned).</p>';

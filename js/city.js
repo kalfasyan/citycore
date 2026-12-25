@@ -11,6 +11,7 @@
 // Everything else imports the city through js/config.js, never from here or from cities/ directly.
 
 import { CITY_ALIASES } from './city-aliases.js';
+import { addHosts } from './net.js';
 import { resolveCity } from '../lib/city-parts.js';
 
 export const DEFAULT_CITY = 'leuven';
@@ -42,6 +43,7 @@ try {
 // The city's own parts over those of its region packs and the shared names (lib/city-parts.js).
 const parts = resolveCity(mod);
 export const CITY = parts.CITY;
+addHosts(parts.HOSTS); // the pace its services ask for (js/net.js)
 
 // The city's id, then the ids it had before (CITY.formerIds, e.g. after a rename). What visitors saved
 // in their browser under a former id moves to the current one here, before any other module reads it,

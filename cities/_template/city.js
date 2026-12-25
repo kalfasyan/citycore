@@ -84,6 +84,7 @@ export const PLACE_EXTRAS = {
 // Before the first run, create the file as `export default { fetched: '', url: '', placemarks: [] };`.
 // An area map (zones drawn as shapes) uses kind: 'kml-areas', starts as `{ fetched: '', url: '', areas: [] }`,
 // and feeds an overlay of kind 'areas' (see cities/leuven/city.js, parking zones).
+// A GeoJSON file of areas, http:// too, uses kind: 'geojson-areas' and a .json file (see cities/athens/city.js).
 export const FEEDS = [];
 
 // ---------- 4b. Public transport (optional) ----------
