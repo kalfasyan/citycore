@@ -7,6 +7,8 @@
 export const REGION = {
   id: 'it-lazio', name: 'Lazio', country: 'IT',
   codes: ['IT-62'], // ISO 3166-2, as Nominatim gives it for a place
+  // Layers that draw a file saved for each city: new-city leaves them out (WITHOUT) until the file is there.
+  saved: { buildingheights: 'data/buildings/{id}/index.json' },
 };
 
 // ---------- 2. Publishers ----------
@@ -33,6 +35,12 @@ export const SOURCES = {
   lazio_1954: {
     ...LICENCE, title: 'Aerial photos of 1954 (GAI flight)', publisher: 'Regione Lazio (from ARSIAL, source IGM)',
     note: 'Black-and-white photos taken from a plane in 1954, joined into one picture.',
+  },
+  overture_buildings: {
+    title: 'Overture Maps buildings', publisher: 'Overture Maps Foundation (contains OpenStreetMap data)',
+    licence: 'ODbL 1.0', url: 'https://docs.overturemaps.org/attribution/',
+    via: 'Saved monthly in data/buildings/{id}/ by scripts/fetch-buildings.py',
+    note: 'Footprints of every building, with the height or the number of floors where Overture or OpenStreetMap has one. Where neither is known the map says so.',
   },
 };
 
@@ -92,6 +100,8 @@ export const OVERLAYS = [
   { id: 'monumental_trees', group: 'outdoors', name: 'Monumental trees', ...wms, source: 'lazio_nature',
     layer: 'geonode:alberi_monumentali', opacity: 1, ...click, radius: 40, fields: ['nome_volga', 'SPECIE', 'altezza_st', 'CIRCONFE_2', 'localita_s'],
     explain: 'Trees officially listed because they are very old, large, rare or part of history. Click close to a dot to read about the tree.' },
+  { id: 'buildingheights', group: 'surface', name: 'Buildings by height', kind: 'buildings', source: 'overture_buildings', minZoom: 15,
+    explain: 'Every building, coloured by how tall it is. Tap one for its height or number of floors; "not known" means nobody has recorded it.' },
   { id: 'aerial1954', group: 'surface', name: 'Aerial photo of 1954', ...wms, source: 'lazio_1954',
     layer: 'geonode:1954_VOLO_GAI_COG', opacity: 1,
     explain: 'What the area looked like from the air in 1954, before many of today\'s neighbourhoods were built.' },
@@ -148,6 +158,7 @@ export const TRANSLATIONS = {
     'European nature sites (Natura 2000)': 'Siti naturali europei (Natura 2000)',
     'Woodland by kind of tree': 'Boschi per tipo di albero',
     'Monumental trees': 'Alberi monumentali',
+    'Buildings by height': 'Edifici per altezza',
     'Aerial photo of 1954': 'Foto aerea del 1954',
     'Geology (rock and loose ground)': 'Geologia (rocce e terreni sciolti)',
     'Soil type': 'Tipo di suolo',
@@ -163,6 +174,7 @@ export const SEARCH_WORDS = {
   natura2000: ['natura 2000', 'zps', 'zsc'],
   forests: ['bosco', 'boschi', 'foresta', 'pineta'],
   monumental_trees: ['albero monumentale', 'alberi monumentali', 'alberi secolari'],
+  buildingheights: ['altezza edifici', 'palazzi', 'grattacieli'],
   aerial1954: ['foto aerea', 'foto storica', 'volo gai', '1954'],
   geology: ['geologia', 'carta geologica', 'roccia', 'tufo', 'pozzolana'],
   soil: ['suolo', 'terreno', 'carta dei suoli'],

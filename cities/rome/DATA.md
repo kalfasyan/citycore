@@ -10,7 +10,7 @@ Started 2026-12-25.
 - OpenStreetMap boundary, from Nominatim: relation 41485 "Roma" admin_level 8 (https://www.openstreetmap.org/relation/41485)
 - `tryHere`: Colosseo (way 215801333, the square around it), Pantheon (relation 3374342), Villa Borghese (relation 2985896),
   Mausoleo di Cecilia Metella (relation 5267846), Pontile di Ostia (way 48440890), coordinates from Nominatim, 2026-12-25.
-- Region pack `regions/it-lazio.js`: 10 map layers for Lazio
+- Region pack `regions/it-lazio.js`: 10 map layers for Lazio, and buildings by height
 
 ## Regional layers
 
@@ -47,5 +47,15 @@ where you looked, so the next person does not search again. Floods: see `regions
   seen as stops around Termini, 2026-12-25.
 - The Italian texts (`locales/it.json`, and the names in `lib/global-names.js` and `regions/it-lazio.js`) were written
   by an AI and not yet read by a native speaker.
-- `data/osm/rome/` is not there yet: Overpass could not be reached from the sandbox. Until the first copy is
-  saved, the map asks Overpass live and loads slowly, and there is no street network for the walking layers.
+
+## Saved data
+
+All made on 2026-12-25 by the repository's own jobs on GitHub:
+
+- `data/osm/rome/`: places, routes, streets, the street network and the walking grid from OpenStreetMap (refreshed weekly). The
+  municipality is large, so this is about 100 MB, most of it the walking grid (`access/`), loaded in small tiles.
+  The city check warns that the street network (`graph.json`) is 10.2 MB. That is the whole municipality, the
+  largest in Italy, and tighter bounds would cut off places like Ostia, so it stays.
+- `data/overture/rome/`: 59,846 places from Overture Maps (release 2026-12-16.0) that OpenStreetMap lacks, shown as unverified.
+- `data/buildings/rome/`: 469,291 building footprints (same release), of which 294,649 (63%) have a height or number of
+  floors; drawn by `buildingheights`.

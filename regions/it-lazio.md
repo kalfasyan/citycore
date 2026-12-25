@@ -24,6 +24,9 @@ draw and their cards link to `LOOKUP`.
 | `geology` | underground | `geonode:carta_geologica_wgs84` | `litologia`, `descriz_1`. Forum: Ghiaia/sabbia/argilla; EUR: Pozzolana | Creative Commons |
 | `soil` | underground | `geonode:arsial_ssp_250K_suoli_lazio` | `SR_DESCR`, `SS_Descr` (`SSS_Descr` is too long and technical for a card) | not specified, see below |
 
+`buildingheights` (surface) is not a map service: it draws the footprints and heights saved per city in `data/buildings/<id>/`
+(Overture Maps, ODbL 1.0). `REGION.saved` keeps it off in a city without that file.
+
 - **Licence.** The geoportal's [About page](https://geoportale.regione.lazio.it/about/) says that everything
   published there for the public carries CC BY 4.0, for any use, with credit to the region (read 2026-12-25). The
   region's [archive page](https://regione.lazio.it/cittadini/urbanistica/sistema-informativo-territoriale-regionale/consultazione-archivi)
