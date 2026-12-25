@@ -12,14 +12,16 @@ layer still draws and its card links to `LOOKUP`.
 | Layer id | Stratum | Publisher | Endpoint and layer | Click answer | Licence |
 |---|---|---|---|---|---|
 | `pnoa` (base map) | | IGN / SCNE | `https://www.ign.es/wmts/pnoa-ma`, `OI.OrthoimageCoverage`, grid `GoogleMapsCompatible`, tiles seen at zoom 15 and 19 | | CC BY 4.0 scne.es (capabilities and [licence](https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf)) |
-| `flood10` | water | MITECO, served by IDEE | `https://servicios.idee.es/wms-inspire/riesgos-naturales/inundaciones`, `NZ.Flood.FluvialT10` | none, see below | free in any case, crediting the ministry (capabilities, AccessConstraints) |
-| `flood100` | water | same | `NZ.Flood.FluvialT100,NZ.Flood.MarinaT100` | none | same |
-| `flood500` | water | same | `NZ.Flood.FluvialT500,NZ.Flood.MarinaT500` | none | same |
+| `flood10` | water | MITECO, served by IDEE | `https://servicios.idee.es/wms-inspire/riesgos-naturales/inundaciones`, `NZ.Flood.FluvialT10` | `application/json`: `GRAY_INDEX`, see below | free in any case, crediting the ministry (capabilities, AccessConstraints) |
+| `flood100` | water | same | `NZ.Flood.FluvialT100,NZ.Flood.MarinaT100` | same | same |
+| `flood500` | water | same | `NZ.Flood.FluvialT500,NZ.Flood.MarinaT500` | same | same |
 | `geology` | underground | IGME-CSIC | `https://mapas.igme.es/gis/services/Cartografia_Geologica/IGME_Geode_50/MapServer/WMSServer`, `1` ("Recintos geología"), draws from 1:300 000 | `application/geo+json`: `Descripción Unidad Geológica`, `Edad Inferior`, `Edad Superior` | [IGME licence](https://info.igme.es/media/Pdfs/LicUsoIGME_GENERICA_2022.pdf): free reuse, commercial or not, with credit |
 | `earthquakes` | underground | IGN | `https://www.ign.es/wms-inspire/geofisica`, `NZ.ObservedEvent` | answers `application/json` (`fecha`, `magnitud`, `profundidad`), not used: a click only finds a few dots around it, not the nearest or strongest | CC BY 4.0 (IGN licence above) |
 
-- **Floods, clicks:** GetFeatureInfo on this service did not answer within 50 s, twice (one layer, and two at
-  once). GetMap is quick. So the layers are drawn without a card. Try again before adding `query: true`.
+- **Floods, clicks:** GetFeatureInfo did not answer within 50 s when the pack was made. Asked again on 2026-12-25 in a
+  browser, it answered within a second, as JSON: `GRAY_INDEX` is the depth in metres. Zaragoza, 1 in 100 years: 2.96 on
+  the flooded north bank, -3 on dry ground beside it; Madrid, far from a studied stretch: 3.4e38. The last two both mean
+  "no flood water mapped", so the layers say `valid: [0, 100]`.
 - **Floods, coverage:** only the stretches of the EU Floods Directive (ARPSI). Every text says that no colour does
   not mean no risk: keep it that way.
 - The capabilities of `flood10` were read; its picture was not looked at. The two others were.
