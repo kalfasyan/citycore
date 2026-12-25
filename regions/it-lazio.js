@@ -109,7 +109,7 @@ export const OVERLAYS = [
     layer: 'geonode:carta_geologica_wgs84', opacity: 0.55, ...click, fields: ['litologia', 'descriz_1'],
     explain: 'What the ground is made of at the surface: ash and lava from old volcanoes, sand, gravel and clay left by rivers and the sea, or solid rock.' },
   { id: 'soil', group: 'underground', name: 'Soil type', ...wms, source: 'lazio_soil',
-    layer: 'geonode:arsial_ssp_250K_suoli_lazio', opacity: 0.55, ...click, fields: ['SR_DESCR', 'SS_Descr'],
+    layer: 'geonode:arsial_ssp_250K_suoli_lazio', opacity: 0.55, ...click, fields: ['SS_Descr'],
     explain: 'The main kinds of soil, on a broad map. Grey is ground changed by people: streets, buildings, quarries and city parks.' },
 ];
 
@@ -120,7 +120,7 @@ export const GLOSSARY = {
   paesaggi: 'kind of landscape', 'toponimo m': 'place', comune: 'municipality', nome: 'name', vincolo: 'protection',
   categoria: 'category', 'ente gest': 'looked after by', 'anno istit': 'protected since', denominazi: 'name', type: 'kind of site', codice: 'site code',
   tipologia: 'kind of woodland', 'nome volga': 'tree', specie: 'species', 'altezza st': 'estimated height (m)', 'circonfe 2': 'trunk, all the way round (cm)', 'localita s': 'where',
-  litologia: 'ground or rock', 'descriz 1': 'on the map as', 'sr descr': 'area', 'ss descr': 'landscape',
+  litologia: 'ground or rock', 'descriz 1': 'on the map as', 'ss descr': 'where this soil is found',
   // Landscape plan
   'paesaggio dei centri e nuclei storici': 'historic town centre',
   'parchi, ville e giardini storici': 'historic parks, villas and gardens',
@@ -139,6 +139,8 @@ export const GLOSSARY = {
   'piantagione di arboricoltura da legno': 'tree plantation for timber',
   'cedro del libano': 'cedar of Lebanon', "pino d'aleppo": 'Aleppo pine', "cedro dell'himalaya": 'Himalayan cedar', podocarpo: 'yellowwood (Podocarpus)',
   // Ground
+  'territori modellati artificialmente: zone residenziali, zone industriali, commerciali e reti comunicazione. aree estrattive, discariche e cantieri. aree verdi artificiali non agricole':
+    'ground changed by people: homes, industry, shops, roads, quarries, building sites and city parks',
   pozzolana: 'pozzolana, loose volcanic ash', 'ghiaia/sabbia/argilla': 'gravel, sand and clay',
 };
 
