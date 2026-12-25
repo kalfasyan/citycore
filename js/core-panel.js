@@ -1,10 +1,9 @@
 // The core sample panel: drilling a spot (a card per reading, filled in as each service answers), the
 // strata sections and their jump chips, the panel head that folds on scroll, and closing it.
 
-import { latestAir, rate as rateAir, worst as worstAir } from './air.js';
 import { isPhone, L, map, state, toast, ui, writeHash } from './app.js';
-import { AQI, checkHtml, niceDate, plansBeyondDraft, propsHtml, WMO, wmoEmoji } from './card-format.js';
-import { CITY, HOUSING, LOOKUP, lookupLink, OVERLAYS, SOURCES, STRATA, TRANSIT } from './config.js';
+import { checkHtml, niceDate, propsHtml, setGlossary } from './card-format.js';
+import { CITY, GLOSSARY, HOUSING, LOOKUP, lookupLink, OVERLAYS, SOURCES, STRATA, TRANSIT } from './config.js';
 import { placesReady, routesReady } from './data-layers.js';
 import { airQuality, API_URLS, elevation, weather } from './data.js';
 import { $, esc } from './dom.js';
@@ -16,16 +15,17 @@ import { t, tn } from './i18n.js';
 import { forgetLoops, loopsCard } from './loops.js';
 import { closeRoutePanels } from './myroutes.js';
 import { clearHighlight, nearbyCards, refreshNearby } from './nearby.js';
-import { politeFetch } from './net.js';
 import { landCoverAt, loadAreas, satPanel, VRESTO_BTN } from './overlays.js';
 import { closeReach, reachControlsHtml, updateReach } from './reach.js';
 import { spotItem } from './report-ui.js';
 import { countsReady, votesHtml } from './report.js';
 import { showDepartures } from './transit-card.js';
-import { featureInfo, featureInfoUrl, resolveLayer } from './wms.js';
+import { airHtml, elevationHtml, placeAt, readLayer, supersededHtml, weatherHtml } from './spot-cards.js';
+import { featureInfo, featureInfoUrl } from './wms.js';
 import { VIEWER as WC_VIEWER } from './worldcover.js';
 import { inPolygon } from '../lib/kml.js';
 
+setGlossary(GLOSSARY); // the words this city's services answer in
 let renderLegends, trips;
 
 function initCorePanel(ctx) {
@@ -73,11 +73,6 @@ let marker = null;
 let drillId = 0;
 const readLines = L.layerGroup().addTo(map); // lines from the spot to what a reading names (areas with `points`)
 let drillCount = 0;
-// One row per pollutant: plain name, what it is, a coloured level and a bar over the EEA bands (js/air.js).
-const aqRow = (r) => `<li class="aq-row" data-level="${r.levelId}">
-    <div class="aq-head"><span class="aq-name">${esc(t(`air.${r.key}.name`))}</span><span class="aq-lvl">${esc(t(`air.level.${r.levelId}`))}</span></div>
-    <div class="aq-bar" aria-hidden="true"><b style="left:${r.pos}%"></b></div>
-    <p class="aq-foot"><span>${esc(t(`air.${r.key}.what`))}</span><span class="aq-raw">${r.value} µg/m³</span></p></li>`;
 function section(s, i) {
   const u = ui(s.id);
   return `<section class="stratum s-${s.id}" id="st-${s.id}" style="--i:${i}">
@@ -143,12 +138,7 @@ function card(stratumId, key, title, sourceId, check = []) {
 async function placeName(lat, lon, stillWanted) {
   await new Promise((r) => setTimeout(r, 700));
   if (!stillWanted()) throw new Error('stale');
-  const r = await politeFetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`);
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  const a = (await r.json()).address || {};
-  const street = a.road || a.pedestrian || a.footway || a.path || a.square || a.park || a.neighbourhood;
-  const area = a.suburb || a.village || a.city_district || a.town || a.city;
-  return { title: street ? `${street}${a.house_number ? ` ${a.house_number}` : ''}` : (area || ''), area: street ? area : '' };
+  return placeAt(lat, lon);
 }
 async function drill(lat, lon, { pan = false } = {}) {
   const id = ++drillId;
@@ -199,52 +189,21 @@ async function drill(lat, lon, { pan = false } = {}) {
   const w = card('sky', 'weather', 'Weather now and rain in the next 24 hours', 'openmeteo', [{ text: 'raw forecast', href: API_URLS.weather(lat, lon) }, ...(CITY.weatherFallback ? [CITY.weatherFallback] : [])]);
   weather(lat, lon).then((j) => {
     if (!alive()) return;
-    const c = j.current;
-    const probs = j.hourly.precipitation_probability || [];
-    const mm = j.hourly.precipitation || [];
-    const times = j.hourly.time || [];
-    const maxP = Math.max(0, ...probs);
-    const next3 = mm.slice(0, 3).reduce((a, b) => a + (b || 0), 0);
-    const firstWet = probs.findIndex((p) => p >= 50);
-    const bars = probs.map((p, i) => `<i style="height:${Math.max(4, p)}%;--p:${p};--n:${i}" title="${times[i]?.slice(11, 16)} · ${p}% · ${mm[i]} mm"></i>`).join('');
-    const verdict = firstWet === -1 ? `☂️ Leave the umbrella: rain is unlikely in the next 24 hours (highest chance ${maxP}%).`
-      : firstWet === 0 ? `☔ Rain is likely right now (${probs[0]}%).`
-      : `☔ Rain becomes likely around <b>${times[firstWet].slice(11, 16)}</b> (${probs[firstWet]}%).`;
-    w.set(`<div class="wx"><span class="emo" aria-hidden="true">${wmoEmoji(c.weather_code)}</span>
-        <div><p class="big">${Math.round(c.temperature_2m)} °C</p><p>${esc(WMO[c.weather_code] || 'weather code ' + c.weather_code)} · wind ${Math.round(c.wind_speed_10m)} km/h</p></div></div>
-      <p>${verdict}${next3 > 0 ? ` About ${next3.toFixed(1)} mm expected in the next 3 hours.` : ''}</p>
-      <div class="bars" aria-label="Chance of rain per hour">${bars}</div>
-      <div class="bars-axis"><span>now</span><span>+12 h</span><span>+24 h</span></div>`);
+    w.set(weatherHtml(j));
   }).catch(() => alive() && w.fail('The forecast service did not answer.', CITY.weatherFallback));
 
   const aq = card('sky', 'air', 'Air quality', 'openmeteo', [{ text: 'raw model values', href: API_URLS.air(lat, lon) }, { text: 'IRCEL measurements', href: 'https://www.irceline.be/en' }]);
   airQuality(lat, lon).then((j) => {
     if (!alive()) return;
-    const got = latestAir(j);
-    if (!got) { aq.fail(t('air.none'), { href: 'https://www.irceline.be/en', text: 'IRCEL-CELINE' }); return; }
-    const c = got.values;
-    const [, level, face] = AQI.find(([max]) => c.european_aqi <= max) || [];
-    const pos = Math.min(100, Math.max(0, c.european_aqi));
-    const rows = rateAir(c);
-    const main = worstAir(rows);
-    aq.set(`<p class="big">${face} ${esc(t(`air.level.${level}`))} <small>· ${esc(t('air.index'))} ${Math.round(c.european_aqi)}</small></p>
-      ${got.late ? `<p class="muted">${esc(t('air.late', { time: String(got.time).slice(11, 16) }))}</p>` : ''}
-      <div class="gauge" aria-hidden="true"><b style="left:${pos}%"></b><span style="left:0">${esc(t('air.level.good'))}</span><span style="right:0">${esc(t('air.level.very_poor'))}</span></div>
-      <p class="aq-sum">${esc(t(`air.advice.${level}`))}${main && main.level > 0 ? ` ${esc(t('air.main', { name: t(`air.${main.key}.name`) }))}` : ''}</p>
-      <ul class="aq-list">${rows.map(aqRow).join('')}</ul>
-      <p class="explain">${esc(t('air.explain'))}</p>`);
+    const html = airHtml(j);
+    if (html) aq.set(html); else aq.fail(t('air.none'), { href: 'https://www.irceline.be/en', text: 'IRCEL-CELINE' });
   }).catch(() => alive() && aq.fail('The air quality service did not answer.', { href: 'https://www.irceline.be/en', text: 'IRCEL-CELINE' }));
 
   // Surface: elevation, shown as a stack of 3 m storeys.
   const el = card('surface', 'elev', 'Height above sea level', 'openmeteo', [{ text: 'raw value', href: API_URLS.elevation(lat, lon) }, lookupLink('dv', lat, lon)]);
   elevation(lat, lon).then((h) => {
     if (!alive()) return;
-    const floors = Math.max(0, Math.round(h / 3));
-    const stack = Array.from({ length: Math.min(floors, 14) }, (_, i) => `<i style="--n:${i}"></i>`).join('');
-    el.set(`<div class="elev"><div class="stack" aria-hidden="true">${stack}</div><div>
-        <p class="big">⛰️ ${Math.round(h)} m</p>
-        <p>${floors ? `About ${floors} storeys above sea level.` : 'Practically at sea level.'}</p></div></div>
-      <p class="explain">Copernicus DEM, 90 m resolution. For 1 m detail turn on the terrain height layer.</p>`);
+    el.set(elevationHtml(h, ' For 1 m detail turn on the terrain height layer.'));
   }).catch(() => alive() && el.fail('The elevation service did not answer.'));
 
   // WMS strata. `found` holds each layer's answer, so a card can say when a newer layer covers
@@ -303,24 +262,18 @@ async function drill(lat, lon, { pan = false } = {}) {
         if (!code) return c.set(`<p class="muted">This spot is outside the land cover map we keep for the ${esc(CITY.name)} area.</p>`);
         return c.set(propsHtml([{ class_code: code }], cfg) + (cfg.explain ? `<p class="explain">${esc(cfg.explain)}</p>` : ''));
       }
-      const res = await resolveLayer(cfg);
+      const got = await readLayer(cfg, lat, lon);
       if (!alive()) return;
-      if (!res.name) return c.fail('This layer could not be found on the service today.', lookupLink(cfg.source, lat, lon));
-      const info = await featureInfo(cfg.url, res.name, lat, lon, cfg.radius || 15, cfg.infoFormat ? [].concat(cfg.infoFormat) : undefined);
-      if (!alive()) return;
-      if (info.error) return c.fail(`Live lookup ${info.error}.`, { ...lookupLink(cfg.source, lat, lon), text: 'Look it up by hand' });
-      if (!info.features.length) { c.set(`<p class="muted">${cfg.radius && !cfg.radiusForScale ? `Nothing within about ${cfg.radius} m.` : 'Nothing mapped at this spot.'}</p>`); return info; }
-      const body = propsHtml(info.features, cfg) + (cfg.explain ? `<p class="explain">${esc(cfg.explain)}</p>` : '');
-      c.set(body);
+      if (got.fail) return c.fail(got.fail, got.byHand ? { ...lookupLink(cfg.source, lat, lon), text: 'Look it up by hand' } : lookupLink(cfg.source, lat, lon));
+      c.set(got.html);
       const newer = cfg.supersededBy && OVERLAYS.find((o) => o.id === cfg.supersededBy);
       if (newer) {
         found[newer.id]?.then((n) => {
-          // Drafts do not replace anything yet: only plans past drafting count, when the layer knows phases.
-          const count = newer.plan ? plansBeyondDraft(n?.features || [], newer.plan).length : n?.features?.length;
-          if (alive() && count) c.set(`<p class="warn">⚠️ ${esc(t('zoning.superseded', { layer: tn(newer.name) }))}</p>${body}`);
+          const warn = supersededHtml(newer, tn(newer.name), n?.features);
+          if (alive() && warn) c.set(warn + got.html);
         });
       }
-      return info;
+      return got;
     })().catch(() => { if (alive()) c.fail('Lookup failed.'); return null; });
   }
 

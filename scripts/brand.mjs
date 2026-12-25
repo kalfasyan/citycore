@@ -94,10 +94,13 @@ export function startModule(mods, packs) {
     return { id: C.id, name: C.name, country: C.country, center: C.center, zoom: C.zoom, bounds: C.bounds, layers };
   }).sort((a, b) => a.name.localeCompare(b.name, 'en'));
   const used = Object.fromEntries(Object.keys(wide).sort().filter((c) => cities.some((x) => x.country === c)).map((c) => [c, wide[c]]));
+  const all = {}; // country -> its packs, for a tap outside the cities (js/start-spot.js)
+  for (const { REGION: r } of packs) if (cities.some((c) => c.country === r.country)) (all[r.country] ||= []).push(r.id);
   return '// Written by npm run brand from cities/*/city.js and regions/*.js. Do not edit.\n'
-    + '// The cities on the start map (js/start.js), and the layers it can show over a whole country.\n'
+    + '// The cities on the start map (js/start.js), the layers it can show over a whole country, and each country\'s region packs.\n'
     + `export const START_CITIES = [\n${cities.map((c) => `  ${JSON.stringify(c)},`).join('\n')}\n];\n`
-    + `export const START_LAYERS = ${JSON.stringify(used)};\n`;
+    + `export const START_LAYERS = ${JSON.stringify(used)};\n`
+    + `export const START_PACKS = ${JSON.stringify(Object.fromEntries(Object.entries(all).sort()))};\n`;
 }
 
 /** js/city-aliases.js: { alias: id }, sorted by alias. */
