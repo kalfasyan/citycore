@@ -8,12 +8,12 @@ export const CITY = {
   country: 'PT',
   region: 'Lisbon', // where the regional layers apply, for messages (e.g. the region or country)
   center: [38.7078, -9.1366], zoom: 13, // start view: [lat, lon] and Leaflet zoom
-  bounds: [[38.68, -9.24], [38.8, -9.08]], // [[south, west], [north, east]] around the municipality
+  bounds: [[38.69, -9.23], [38.8, -9.08]], // [[south, west], [north, east]] around the municipality
   // The boundary in OpenStreetMap. `relation` is exact; name + adminLevel is the fallback.
   osmArea: { name: 'Lisboa', adminLevel: 7, relation: 5400890 },
   timezone: 'Europe/Lisbon',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
-  geocoder: { countrycodes: 'pt', viewbox: [-9.24, 38.8, -9.08, 38.68] }, // west, north, east, south
+  geocoder: { countrycodes: 'pt', viewbox: [-9.23, 38.8, -9.08, 38.69] }, // west, north, east, south
   languages: ['en'], // add 'pt' once locales/pt.json exists (AGENTS.md step 6)
   tryHere: [ // TODO(new-city): 3 to 5 well-known spots with coordinates (Nominatim)
     { name: '🏛️ Town hall', lat: 38.7078, lon: -9.1366 },
