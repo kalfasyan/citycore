@@ -81,9 +81,5 @@ where you looked, so the next person does not search again.
 - Lookup: the city's urban planning portal (PIU), opened 2026-12-25.
 - Languages: English, Catalan and Spanish. The Catalan texts (`locales/ca.json`, and the names in `lib/global-names.js`, `regions/es-catalonia.js`
   and `city.js`) were written by an AI and not yet read by a native speaker.
-- `data/osm/barcelona/` saved 2026-12-25. The funicular stops show under Train stations. Paral·lel
-  is `railway=station` with `station=funicular` in OpenStreetMap (node 4447955596, read 2026-12-25), and the kind in `js/config.js` leaves out only subway
-  and light rail. Peu del Funicular (node 5316650173) is `train=yes`, a real train station of FGC on its network called "Metro del Vallès".
-- **One test fails because of it:** `test/places.test.js`, "no saved copy files a metro station under train stations", takes any network or
-  operator with "metro" in its name for a metro. It names Paral·lel, Parc de Montjuïc, Peu del Funicular, Les Planes and Baixador de Vallvidrera.
-  Test and kind are shared code, so neither was changed here.
+- `data/osm/barcelona/` saved 2026-12-25. Funicular stops tagged `station=funicular`, such as Paral·lel (node 4447955596), are not listed under Train stations
+  (the `station` kind in `js/config.js`). Peu del Funicular (node 5316650173) is `train=yes`: a train station of FGC, on its commuter railway called "Metro del Vallès".
