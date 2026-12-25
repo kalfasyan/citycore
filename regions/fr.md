@@ -8,7 +8,8 @@ checked at a point in that city.
 Checked 2026-12-25 against the live servers in a browser (the shell used could not reach them), at points in Paris.
 The WMS is IGN's Géoplateforme, `https://data.geopf.fr/wms-v/ows`, version 1.3.0: every name below is in its
 GetCapabilities, `EPSG:3857` is listed on the parent layer, Fees is "none", and it takes at most two layers at once
-(LayerLimit 2). **CORS was not checked** when the pack was made: see the city's `DATA.md` for a later check.
+(LayerLimit 2). **CORS: yes**, checked
+the same day on `https://citycore.dev/paris/`: the cards of all five layers showed the server's answers.
 
 | Layer id | Stratum | Layer | Click answer | Licence |
 |---|---|---|---|---|
