@@ -18,7 +18,27 @@ Started 2026-12-25.
 
 ## Regional layers
 
-None yet. Open data exists, but no service found so far can be used by a web page: see below.
+The municipal map server answers over `http://` only, which a web page may not read. So these are not live WMS layers:
+`scripts/fetch-feeds.mjs` reads them as GeoJSON (WFS, in longitude and latitude) in the weekly refresh, and saves them in
+`cities/athens/feeds/`. Areas that say the same are joined, and points within 1 m of a straight line are left out.
+
+All: `http://gis.cityofathens.gr/geoserver/ows`, licence CC BY 3.0 GR (on each dataset at https://opendata.cityofathens.gr, and in
+the welcome text of https://domisi.cityofathens.gr: council decision 302/2013). First read by GitHub Actions on 2026-12-25.
+
+| Layer id | Stratum | WFS layer | Fields used | Notes |
+|---|---|---|---|---|
+| landuse | rules | `geonode:xriseis` | `ypomnima` (class), `xriseis` (fuller wording), `xriseis_fe` (gazette) | 13 466 blocks, 105 classes, put in 11 groups for the colours; the city's own word stays in the label. Streets are empty |
+| buildingratio | rules | `geonode:synt_domisis` | `sd` (number), `label` (with gazette) | 189 areas. One area says "as is" (ΩΣ ΕΧΕΙ) next to a number: shown without a number |
+| maxheight | rules | `geonode:ypsos` | `label_1` (rule with gazette), `plaka_labe` | 297 areas. The dataset is called "building heights", but every value is a rule (Υ=18.00m with a gazette): the highest allowed, not measured |
+| parkingzones | rules | `geonode:zones_stathmeusis` | `zone_descr` | 13 zones, without hours or prices. How recent the map is, is not stated |
+| historiccentre | rules | `geonode:istoriko_kentro_poly` | none | 1 area |
+
+Checked on 2026-12-25 against known places: Parthenon (green space, ratio 0, archaeological site), Syntagma (centre of
+more than local importance, ratio 5.40, parking zone 5), Lycabettus (green, its own height rule), Pangrati and Ampelokipoi.
+Odd in the source itself: some ruins on the south slope of the Acropolis (such as the Odeon of Herodes Atticus) are
+marked general housing (ΓΕΝΙΚΗ ΚΑΤΟΙΚΙΑ). Shown as published.
+The city's own disclaimer: digitised from paper plans, not a certificate of land use or building terms. The texts say so.
+The labels are English with the Greek words of the plan; the card texts are not translated, as in the other cities.
 
 ## Searched, nothing usable
 
@@ -27,9 +47,8 @@ browser running in the cloud. "No answer" means no answer there: try once from a
 
 | Stratum | Looked for | Where | Result | Date |
 |---|---|---|---|---|
-| rules | Land use of the general town plan (`geonode:xriseis`), building ratios (`geonode:synt_domisis`), building heights (`geonode:ypsos`), controlled parking zones (`geonode:zones_stathmeusis`), inner traffic ring (`geonode:daktylios2021`), historic centre (`geonode:istoriko_kentro_poly`) | Municipality of Athens map server, `http://gis.cityofathens.gr/geoserver/wms`; layer names from the catalogue at https://opendata.cityofathens.gr | **Licence is fine** (CC BY 3.0 GR on each of these, council decision 302/2013). But the catalogue gives only `http://` addresses and `https://gis.cityofathens.gr` did not answer. An https page cannot use it, and `check-city` asks for https. **First thing to try again** | 2026-12-25 |
-| rules | The same six layers as GeoJSON copies kept by the open data portal | `https://opendata.cityofathens.gr/cached/...` (address in each resource's `archiver.cache_url`) | Answers over https, but a browser on another site could not load the one tried (`buffer_efapa`): most likely no CORS header. The portal's robots rules also keep automated readers out of `/cached/`. Coordinates are in EPSG:2100. The contents were not read | 2026-12-25 |
-| rules | Acropolis protection zone (`geonode:buffer_efapa`) | same portal | Same obstacles; its licence is listed as ODbL (OpenStreetMap), not CC BY | 2026-12-25 |
+| rules | Inner traffic ring (`geonode:daktylios2021`) | the municipal map server above | Holds no areas, so it cannot be drawn as one. Its contents were not looked at further | 2026-12-25 |
+| rules | Acropolis protection zone (`geonode:buffer_efapa`) | the municipal map server above | Not added: its licence is listed as ODbL (OpenStreetMap), not CC BY, and what the zone means for a building is not described | 2026-12-25 |
 | rules | The city's planning map | https://domisi.cityofathens.gr | A viewer over https, with the CC BY 3.0 GR notice. No WMS at `/geoserver/ows` (404). Used as the `LOOKUP` link | 2026-12-25 |
 | rules | Road noise (Environmental Noise Directive) | EEA, `noise.discomap.eea.europa.eu` | HTTP 403 to the browser used | 2026-12-25 |
 | water | Flood hazard areas, Floods Directive (`NZ.Flood`) | Ministry of Environment, `http://geoportal.ypen.gr/geoserver/fd-hlp-wms/ows` (INSPIRE Geoportal record bde0b0c5-4009-4c42-aa59-d6c0c8d88996) | Listed over `http://` only; https did not answer. The record names CC BY-SA 4.0, and says that licence is not yet confirmed by an official act | 2026-12-25 |
@@ -39,12 +58,6 @@ browser running in the cloud. "No answer" means no answer there: try once from a
 | underground | Geological map 1:1 000 000 | Greek geological survey, `http://gaia.igme.gr/geoserver/Onegeology/wms` (EGDI record 5757c959-6734-47f6-8b0d-62d70a010855) | Listed over `http://` only. The EGDI record of the map names charges and other conditions. Not opened | 2026-12-25 |
 | underground | Earthquake hazard (ESHM20, CC BY 4.0) | https://hazard.efehr.org, web search | Data is open; no WMS address found | 2026-12-25 |
 | outdoors | Protected nature | not searched on its own: the ministry's and the EEA's servers above are the usual places | open | 2026-12-25 |
-
-### How to unlock the city's own layers
-
-The six municipal layers need one of these: the city turns on https for `gis.cityofathens.gr`; or CityCore keeps a
-saved copy, made by a script (which can read `http://`). `FEEDS` takes only KML over https today, so the second
-needs a small change to shared code and is outside a new-city change.
 
 ## Local touches
 

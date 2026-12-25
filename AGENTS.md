@@ -240,7 +240,7 @@ Only with a source you can name. Each is described next to its export in `cities
 |---|---|
 | `PLACE_EXTRAS.patch` | a local note on a global kind (emergency number is prefilled) |
 | `PLACE_EXTRAS.add` | places OpenStreetMap lacks, kept by hand with a `source` and a check date |
-| `FEEDS` | the city publishes its own point map (KML); see docs/NEW-CITY.md "Local touches" |
+| `FEEDS` | the city publishes its own map as KML, or as GeoJSON on a server a web page cannot read (`http://` only, no CORS): saved every week; see docs/NEW-CITY.md "Local touches" |
 | `TRANSIT` | keep `['transitous']` if [transitous.org/sources](https://transitous.org/sources/) lists the city's operators; `[]` if nothing covers it. Never a keyed API |
 | `CITY.aliases` | other names people type for the city, in lowercase id form (`['antwerpen', 'anvers']`): each opens the city (`?city=antwerpen`) and gets its own address, `<site>/antwerpen/`, whose page names the real city's address as canonical. `npm run brand` writes `<alias>/index.html` and `js/city-aliases.js`; `check-city` rejects a name that is another city's id or alias, or a top-level folder or file of the repo |
 | `CITY.formerIds` | only after renaming a city's id (its folder): the old ids, e.g. `['gent']` for `ghent`. Visitors' saved routes, settings and reports kept under the old id carry over; keep the old id in `CITY.aliases` too so old links still open the city |
@@ -317,6 +317,7 @@ js/report-ui.js:         The report and suggest-an-edit buttons in popups and ca
 js/boundary.js:          The city limits line.
 js/reveal.js:            Way lines (walks, streets, routes, the walkshed) wait for the map to stop moving, then trace themselves.
 js/dom.js:               esc() and $(): the small helpers every module shares.
+lib/geojson.js:          Areas from a city's GeoJSON file for FEEDS: reads, joins and simplifies them. Node only.
 lib/preload.js:          The modules each page fetches at once, written into the pages by npm run brand.
 lib/geo.js:              The one home of distance, bearing, line length, point-in-ring and box tests. lib/polyline.js is the one decoder.
 lib/saved.js:            The weekly OpenStreetMap copies for questions about one spot (query option `saved`): places, the nearest street.
