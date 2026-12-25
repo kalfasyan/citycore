@@ -1,6 +1,8 @@
 // Amsterdam, NL: everything that makes the map about Amsterdam. Made by scripts/new-city.mjs from
 // cities/_template/city.js. Fill in the rest step by step with AGENTS.md; check with `npm run check-city -- amsterdam`.
 
+import * as nl from '../../regions/nl.js';
+
 // ---------- 1. Who and where (required) ----------
 export const CITY = {
   id: 'amsterdam',
@@ -22,6 +24,7 @@ export const CITY = {
     { name: '🌳 Vondelpark', lat: 52.3572, lon: 4.86412 },
     { name: '🚢 NDSM', lat: 52.40037, lon: 4.89295 },
   ],
+  welcomeLayers: ['noise', 'heritage', 'flood1000', 'geology'], // offered on the welcome card
   surprise: '🚲 Cycling along the canals…',
 };
 
@@ -29,7 +32,9 @@ export const CITY = {
 // region, in regions/<id>.js. new-city adds the ones that cover the city. The sections below add to them, or
 // change them: { id: 'flood', explain: 'Where the Thames can flood.' } in OVERLAYS changes only that field of
 // the region's layer. `export const WITHOUT = ['<layer id>']` leaves a layer out. See lib/city-parts.js.
-export const REGIONS = [];
+export const REGIONS = [nl];
+// A layer of the region that draws a file saved per city, not made for this one yet. check-city says when to take it off.
+export const WITHOUT = ['buildingheights'];
 
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.
