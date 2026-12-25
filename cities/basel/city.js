@@ -1,12 +1,18 @@
 // Basel, CH: everything that makes the map about Basel. Made by scripts/new-city.mjs from
 // cities/_template/city.js. Fill in the rest step by step with AGENTS.md; check with `npm run check-city -- basel`.
+//
+// The country-wide layers come from regions/ch.js. Each was checked against the live service, at points in and
+// around Basel, on 2026-12-25: see DATA.md.
+
+import * as ch from '../../regions/ch.js';
 
 // ---------- 1. Who and where (required) ----------
 export const CITY = {
   id: 'basel',
   name: 'Basel',
+  aliases: ['basle', 'bale', 'basilea'], // English (older), French (Bâle) and Italian
   country: 'CH',
-  region: 'Basel-City', // where the regional layers apply, for messages (e.g. the region or country)
+  region: 'Switzerland', // where the regional layers apply, for messages (e.g. the region or country)
   center: [47.558, 7.588], zoom: 13, // start view: [lat, lon] and Leaflet zoom
   bounds: [[47.51, 7.55], [47.59, 7.64]], // [[south, west], [north, east]] around the municipality
   // The boundary in OpenStreetMap. `relation` is exact; name + adminLevel is the fallback.
@@ -15,13 +21,15 @@ export const CITY = {
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'ch', viewbox: [7.55, 47.59, 7.64, 47.51] }, // west, north, east, south
   languages: ['en', 'de', 'fr', 'it'],
-  tryHere: [ // picked from OpenStreetMap; swap in better-known spots if you know them
-    { name: '🏛️ Rathaus Basel', lat: 47.55826, lon: 7.58833 },
-    { name: '🚆 Basel SBB', lat: 47.54762, lon: 7.58964 },
-    { name: '🏰 Lohnhof', lat: 47.55449, lon: 7.58842 },
-    { name: '🏰 Spalentor', lat: 47.55796, lon: 7.58139 },
-    { name: '🖼️ Hoosesagg Museum', lat: 47.55799, lon: 7.58581 },
+  // Coordinates from OpenStreetMap, through Overpass and Nominatim (2026-12-25).
+  tryHere: [
+    { name: '🏛️ Town hall (Rathaus)', lat: 47.55826, lon: 7.58833 }, // picked by new-city
+    { name: '⛪ Basel Minster', lat: 47.55642, lon: 7.59224 }, // way/137472252
+    { name: '🌉 Middle Bridge over the Rhine', lat: 47.56015, lon: 7.58973 }, // way/653605685
+    { name: '⛲ Tinguely Fountain', lat: 47.55367, lon: 7.59063 }, // way/84594477
+    { name: '🦌 Lange Erlen animal park', lat: 47.57422, lon: 7.60848 }, // way/26524771
   ],
+  welcomeLayers: ['noisenight', 'heritage', 'runoff', 'solar', 'geology'], // offered on the welcome card
   surprise: '🎲 Somewhere in Basel…', // optional local joke for "Surprise me"
 };
 
@@ -29,7 +37,7 @@ export const CITY = {
 // region, in regions/<id>.js. new-city adds the ones that cover the city. The sections below add to them, or
 // change them: { id: 'flood', explain: 'Where the Thames can flood.' } in OVERLAYS changes only that field of
 // the region's layer. `export const WITHOUT = ['<layer id>']` leaves a layer out. See lib/city-parts.js.
-export const REGIONS = [];
+export const REGIONS = [ch];
 
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.
