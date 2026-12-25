@@ -16,8 +16,14 @@ Started 2026-12-25.
 ## Regional layers
 
 Checked on 2026-12-25 against the live services, in a browser: the layer is in GetCapabilities, draws over the city in
-Web Mercator (EPSG:3857), and what a click answers. **CORS was not checked**: the browser used could open the services, but not
-from the site's own address. A layer whose service sends no CORS header still draws; its card then links to `LOOKUP`.
+Web Mercator (EPSG:3857), and what a click answers.
+
+**On the live site**, https://citycore.dev/barcelona/, 2026-12-25, just after the merge:
+
+- Sagrada Família: 18 of 18 readings answered, so the services of the Generalitat, the ICGC and MITECO allow the site to read them (CORS: yes).
+- Eixample (41.3917, 2.1649): 17 of 18. Zoning timed out there; asked directly about a spot nearby minutes later, the service answered in about 2 seconds.
+- Collserola (41.4225, 2.10): 15 of 18. Weather, air quality and one more did not answer that time.
+- Seen drawn: `noise_day` and `zoning`. The other layers were not switched on there.
 
 The city's own layers:
 
@@ -27,7 +33,7 @@ The city's own layers:
 | `noise_night` | rules | same | same, `Mapa_acústic_de_nit` | same | same | not checked | 2026-12-25 |
 | `heritage` | rules | same | `https://w133.bcn.cat/WMSCATPATRI/service.svc/get`, `Catàleg_de_patrimoni`; draws from 1:6 000 on (zoom 17), letters from 1:3 000 | none: not queryable | CC BY 4.0, [legal notice](https://www.barcelona.cat/geoportal/en/legal-notice) | not checked | 2026-12-25 |
 | `archaeology` | rules | same | `https://w133.bcn.cat/WMSCARTAARQ/service.svc/get`, `Carta_Arqueològica` | answers, but the app cannot read it | same | not checked | 2026-12-25 |
-| `groundwater` | underground | ICGC | `https://geoserveis.icgc.cat/icgc_geotecnicbcn25m/wms/service`, `INFR_PA`; stops drawing closer than 1:4 725 | `text/plain`: `COTA`. Eixample (41.3917, 2.1649) answers "De 5 a 10 m" | [ICGC legal notice](https://www.icgc.cat/en/Help/Legal-notice): free reuse with credit | not checked | 2026-12-25 |
+| `groundwater` | underground | ICGC | `https://geoserveis.icgc.cat/icgc_geotecnicbcn25m/wms/service`, `INFR_PA`; stops drawing closer than 1:4 725 | `text/plain`: `COTA`. Eixample (41.3917, 2.1649) answers "De 5 a 10 m" | [ICGC legal notice](https://www.icgc.cat/en/Help/Legal-notice): free reuse with credit | yes | 2026-12-25 |
 
 - **The city's clicks.** `w133.bcn.cat` (GeoMedia) answers GetFeatureInfo as `text/html` with a table inside a table, or as `text/xml`
   with `<Attribute Name="...">`. `parseInfo` in `js/wms.js` reads neither, and shared code is out of scope for a city, so
