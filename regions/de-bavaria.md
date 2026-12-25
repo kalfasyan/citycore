@@ -13,6 +13,8 @@ card links to `LOOKUP`.
 
 | Layer id | Stratum | Publisher | Endpoint and layer | Click answer | Licence |
 |---|---|---|---|---|---|
+| `monuments` | rules | Bayerisches Landesamt für Denkmalpflege (BLfD) | `https://geoservices.bayern.de/od/wms/gdi/v1/denkmal`, `einzeldenkmalO` | `text/plain`: `funktion`, `adresse`, `aktennummer`, `beschreibung` (long). New Town Hall: "Rathaus", "Marienplatz 8", D-1-62-000-4288. 48.1200, 11.6650: "Search returned no results" | CC BY-ND 4.0, see below |
+| `ensembles` | rules | BLfD | same endpoint, `bauensembleO` | `text/plain`: `bezeichnung`, `aktennummer`, `beschreibung` (several pages). New Town Hall: "Altstadt München nach dem Wiederaufbau", E-1-62-000-1 | same |
 | `relief` | surface | Bayerische Vermessungsverwaltung | `https://geoservices.bayern.de/od/wms/dgm/v1/relief`, `by_relief_schraeglicht` (draws up to 1:3 500 000) | not asked: a picture only | CC BY 4.0, in the service's AccessConstraints |
 | `reserves` | outdoors | Bayerisches Landesamt für Umwelt (LfU) | `https://www.lfu.bayern.de/gdi/wms/natur/schutzgebiete`, `naturschutzgebiet` | `application/geo+json`: `Name`, `ID`, `Fläche [ha]`, `Schutzstatus`. At 48.2200, 11.5760: "Panzerwiese und Hartelholz" | CC BY 4.0, in the service's Fees |
 | `landscape` | outdoors | LfU | same endpoint, `landschaftsschutzgebiet` | same fields. At 48.1090, 11.5560: "Isarauen (...)" | same |
@@ -30,6 +32,12 @@ the tile service itself only asks for the credit.
 **Buildings** (`buildingheights`): saved per city, see `regions/be-flanders.md`. A city lists it in `WITHOUT` until
 `data/buildings/<id>/` is there.
 
+- **Heritage licence, CC BY-ND 4.0.** Reuse is allowed with credit, changed versions are not. The keeper chose on 2026-12-25 to
+  show it. The licence and the wording of the credit are in the [catalogue record](https://gdk.gdi-de.org/geonetwork/srv/api/records/2968f426-ca62-4d43-adb6-706cc3c8c317)
+  of the list of monuments; the state's guide (below) gives the same licence for this map service, and the service itself says only "© BLfD". So: draw the
+  agency's own picture at full opacity, show its German values as they are, and never save a copy, recolour or simplify it. Asking live also means that details an owner has had
+  taken out of the state's atlas ([its rules](https://geoportal.bayern.de/denkmalatlas/userhint.html)) are gone here too.
+- **Not listed does not mean not protected**: the agency says so, and the cards repeat it. White outline: the town was consulted; blue: not yet.
 - **Two formats at LfU.** The flood service offers `application/geojson`, the nature and geology services
   `application/geo+json`. Away from the rivers the flood service answers `text/plain` with HTTP 400, and GeoJSON
   with a tidy empty list, so the pack asks for GeoJSON.
@@ -45,7 +53,7 @@ the tile service itself only asks for the credit.
 | Stratum | What | Where | Why not | Date |
 |---|---|---|---|---|
 | rules | Road noise 2022 in the big cities (`aggroadlden2022`) | LfU, `https://www.lfu.bayern.de/gdi/wms/laerm/ballungsraeume`, CC BY 4.0 | **Best next candidate.** Clicks are reliable (`text/plain`, `Classify.Pixel Value`: 70.6 dB every time at 48.1392, 11.5660), but the map is not: the same tile came back full once and empty or nearly empty another time, at zoom 14 and 16, and a picture of the whole city was blank. An empty tile would show a loud street as quiet. Look again; if it draws steadily, add it with `value: { field: 'Classify.Pixel Value', unit: 'dB', digits: 0, valid: [40, 100] }` | 2026-12-25 |
-| rules | Protected buildings, ensembles and archaeology (`einzeldenkmalO`, `bauensembleO`, `bodendenkmalO`) | Bayerisches Landesamt für Denkmalpflege, `https://geoservices.bayern.de/od/wms/gdi/v1/denkmal` | EPSG:3857 and `text/plain` are listed, but the licence is CC BY-ND 4.0 ([record](https://gdk.gdi-de.org/geonetwork/srv/api/records/2968f426-ca62-4d43-adb6-706cc3c8c317)): no changed versions. Showing it unchanged may be allowed; left out for the keeper to decide. Not clicked | 2026-12-25 |
+| rules | Archaeology (`bodendenkmalO`) | the same heritage service as `monuments` | In GetCapabilities, not looked at: the keeper asked for protected buildings | 2026-12-25 |
 | water | Drinking water protection areas | LfU, `https://www.lfu.bayern.de/gdi/wms/wasser/wsg` | Not tried. The state's guide lists it as CC BY-SA 4.0 | 2026-12-25 |
 | underground | Soil map 1:25 000 | LfU, `https://www.lfu.bayern.de/gdi/wms/boden/uebk25` | Not tried: the geology map covers the stratum | 2026-12-25 |
 

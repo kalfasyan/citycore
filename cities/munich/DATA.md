@@ -13,12 +13,14 @@ Started 2026-12-25.
 
 ## Regional layers
 
-Seven layers and the aerial photo come from `regions/de-bavaria.js`; endpoints, fields and licences are in
+Nine layers and the aerial photo come from `regions/de-bavaria.js`; endpoints, fields and licences are in
 `regions/de-bavaria.md`. All were checked live at points in Munich on 2026-12-25, in a browser, because the sandbox
 shell could not reach the servers:
 
 | Layer | Point | Answer |
 |---|---|---|
+| `monuments` (`einzeldenkmalO`) | New Town Hall; 48.1093, 11.5590 | "Rathaus", Marienplatz 8; "Park", Isarauen 2 (the Flaucher) |
+| `ensembles` (`bauensembleO`) | New Town Hall | "Altstadt München nach dem Wiederaufbau" |
 | `relief` (`by_relief_schraeglicht`) | map of the Isar valley | the river banks and railway cuttings show |
 | `reserves` (`naturschutzgebiet`) | 48.2200, 11.5760 | "Panzerwiese und Hartelholz" |
 | `landscape` (`landschaftsschutzgebiet`) | 48.1090, 11.5560 | "Isarauen (...)" |
@@ -43,7 +45,7 @@ The city's own layer:
 
 ## Searched, nothing usable
 
-Bavaria-wide searches (noise, heritage, drinking water, soil) are in `regions/de-bavaria.md`.
+Bavaria-wide searches (noise, archaeology, drinking water, soil) are in `regions/de-bavaria.md`.
 
 | Stratum | Looked for | Where | Result | Date |
 |---|---|---|---|---|

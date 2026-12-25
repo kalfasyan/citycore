@@ -29,7 +29,7 @@ export const CITY = {
     { name: '🏰 Nymphenburg Palace', lat: 48.15833, lon: 11.50329 }, // relation/2144986
     { name: '🗼 Olympic Tower', lat: 48.17442, lon: 11.55376 }, // way/164084344
   ],
-  welcomeLayers: ['landuse', 'flood100', 'geology', 'landscape'], // offered on the welcome card
+  welcomeLayers: ['monuments', 'landuse', 'flood100', 'geology'], // offered on the welcome card
   surprise: '🎲 Somewhere in Munich…', // optional local joke for "Surprise me"
 };
 
