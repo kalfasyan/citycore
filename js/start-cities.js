@@ -5,6 +5,7 @@ export const START_CITIES = [
   {"id":"antwerp","name":"Antwerp","country":"BE","center":[51.2211,4.3997],"zoom":13,"bounds":[[51.14,4.21],[51.38,4.51]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
   {"id":"bruges","name":"Bruges","country":"BE","center":[51.209,3.227],"zoom":13,"bounds":[[51.15,3.13],[51.37,3.31]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
   {"id":"brussels","name":"Brussels","country":"BE","center":[50.846,4.357],"zoom":12,"bounds":[[50.71,4.13],[51,4.62]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil"]},
+  {"id":"copenhagen","name":"Copenhagen","country":"DK","center":[55.687,12.57],"zoom":13,"bounds":[[55.61,12.45],[55.74,12.74]],"layers":["radar"]},
   {"id":"ghent","name":"Ghent","country":"BE","center":[51.05464,3.72223],"zoom":13,"bounds":[[50.97,3.57],[51.2,3.86]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
   {"id":"leuven","name":"Leuven","country":"BE","center":[50.8798,4.7005],"zoom":13,"bounds":[[50.82,4.59],[50.95,4.81]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
   {"id":"liege","name":"Liège","country":"BE","center":[50.6447,5.5731],"zoom":13,"bounds":[[50.56,5.52],[50.69,5.68]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil"]},
