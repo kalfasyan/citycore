@@ -19,7 +19,7 @@ npm run new-city -- porto --name Porto --country PT
 
 This writes `cities/porto/city.js` and `cities/porto/DATA.md`, looking up the city's boundary, box,
 centre, time zone and a few landmarks in OpenStreetMap, and the emergency number and languages for
-the country. If the city lies in a region we already have (England, Flanders: see `regions/`), it starts with
+the country. If the city lies in a region we already have (England, Flanders, Wallonia: see `regions/`), it starts with
 all of that region's map layers. It also writes the city's page and ends with a check of the new file. Picked the wrong Porto? Find the boundary on
 [openstreetmap.org](https://www.openstreetmap.org) and add `--relation <id> --force`.
 

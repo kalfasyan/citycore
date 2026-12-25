@@ -44,6 +44,11 @@ test('a layer of REGION.overview exists in its pack and draws far out', async ()
     }
   }
   assert.ok(Object.keys(START_LAYERS).length);
+  // One button and one address (#l=<id>) per layer: two regions' own terrain maps cannot both be 'dtm' here.
+  for (const [c, packs] of Object.entries(START_LAYERS)) {
+    const ids = packs.flatMap((p) => [...p.country, ...p.region]);
+    assert.equal(new Set(ids).size, ids.length, `${c}: a layer is offered by two packs`);
+  }
 });
 
 test('links from before the start map still open a city', () => {
@@ -127,7 +132,10 @@ test('a spot gets the layers of its own region, and of another region only those
   const flanders = ids('BE', { country: 'BE', iso: ['BE-VBR', 'BE-VLG'] });
   for (const id of ['airindex', 'soil', 'flood', 'zoning', 'plans']) assert.ok(flanders.includes(id), id);
   assert.ok(!flanders.includes('buildingage') && !flanders.includes('sewerareas'), 'layers saved or loaded per city have nothing out here');
-  assert.deepEqual(ids('BE', { country: 'BE', iso: ['BE-WNA', 'BE-WAL'] }), ['airindex', 'no2', 'pm25', 'soot'], 'Flemish maps say nothing about Wallonia');
+  const wallonia = layersAt(of('BE'), 'BE', { country: 'BE', iso: ['BE-WNA', 'BE-WAL'] });
+  assert.deepEqual([...new Set(wallonia.map((l) => l.pack.REGION.id))], ['be-wallonia'], 'Flemish maps say nothing about Wallonia');
+  for (const id of ['airindex', 'soil', 'flood', 'zoning', 'natura']) assert.equal(wallonia.filter((l) => l.cfg.id === id).length, 1, `${id}, once`);
+  assert.deepEqual(ids('BE', { country: 'BE', iso: ['BE-BRU'] }), ['airindex', 'no2', 'pm25', 'soot'], 'a region without a pack: what covers the whole country');
   assert.deepEqual(ids('BE', null), ['airindex', 'no2', 'pm25', 'soot'], 'region unknown: nothing is guessed');
   assert.deepEqual(ids('BE', { country: 'NL', iso: ['NL-LI'] }), [], 'across the border');
   assert.ok(ids('ES', { country: 'ES', iso: ['ES-AR'] }).includes('flood100'));
