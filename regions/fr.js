@@ -53,7 +53,7 @@ const wmts = (layer, style, format) =>
   + '&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
 export const BASEMAPS = [
   { id: 'ortho', name: 'Aerial photo (latest)', source: 'ign_ortho', maxNativeZoom: 19, url: wmts('ORTHOIMAGERY.ORTHOPHOTOS', 'normal', 'image/jpeg') },
-  { id: 'ortho1950', name: 'Aerial photo (1950 to 1965)', source: 'ign_ortho_old', maxNativeZoom: 18, url: wmts('ORTHOIMAGERY.ORTHOPHOTOS.1950-1965', 'BDORTHOHISTORIQUE', 'image/png') },
+  { id: 'ortho1950', name: 'Aerial photo, 1950 to 1965', source: 'ign_ortho_old', maxNativeZoom: 18, url: wmts('ORTHOIMAGERY.ORTHOPHOTOS.1950-1965', 'BDORTHOHISTORIQUE', 'image/png') },
   { id: 'planign', name: 'Official map (Plan IGN)', source: 'ign_plan', maxNativeZoom: 19, url: wmts('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'normal', 'image/png') },
 ];
 
@@ -115,7 +115,7 @@ export const LOOKUP = {
 export const TRANSLATIONS = {
   fr: {
     'Aerial photo (latest)': 'Photo aérienne (la plus récente)',
-    'Aerial photo (1950 to 1965)': 'Photo aérienne (1950 à 1965)',
+    'Aerial photo, 1950 to 1965': 'Photo aérienne, 1950 à 1965',
     'Official map (Plan IGN)': 'Carte officielle (Plan IGN)',
     'Land use plan (zones)': "Plan local d'urbanisme (zones)",
     'Listed monuments and their surroundings': 'Monuments historiques et leurs abords',
