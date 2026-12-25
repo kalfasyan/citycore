@@ -8,16 +8,34 @@ Started 2026-12-25.
 ## City profile
 
 - OpenStreetMap boundary, from Nominatim: relation 2775550 "Oslo" admin_level 7 (https://www.openstreetmap.org/relation/2775550)
-- Landmarks from OpenStreetMap, through Overpass (town hall, station, places with a Wikidata entry): 🏛️ Oslo rådhus, 🚆 Oslo S, 📍 Ole Høilands hule, 📍 Fontenen i Vigelandsanlegget, 🏰 Niels Henrik Abel
+- Start view: Karl Johans gate (way 977640112). The middle of the municipality is in the forest, so it was not used.
+- `tryHere`: Oslo rådhus (way 24900009), Operahuset (way 810259696), Akershus festning (relation 12391390), Frognerparken
+  (way 4334023), Holmenkollbakken (way 173145217), coordinates from Nominatim, 2026-12-25
+- Region pack `regions/no.js`: map layers and a topographic base map for Norway
 
 ## Regional layers
 
-Checked against the live servers: GetCapabilities has the layer, GetMap draws over the city,
-GetFeatureInfo answers at a known point, and whether the server sends `Access-Control-Allow-Origin`.
+All but `marka` come from `regions/no.js` (endpoints, licences and open questions in `regions/no.md`). Seen here on 2026-12-25, in a
+browser; CORS was not checked then:
 
-| Layer id | Stratum | Publisher | Endpoint and layer | INFO_FORMAT, fields | Licence | CORS | Checked |
-|---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| Layer id and layer | What it showed in Oslo |
+|---|---|
+| `noise`: `Strategiskstoykart_lden` | the main streets in the centre. Click at 59.9128, 10.7372: 55 and 60 dB bands |
+| `heritage`: `Lokaliteter,Lokalitetsikoner` | hundreds of sites in the centre. Click at 59.9076, 10.7372: "Akershus Festning - ytre festning/forterreng", Forskriftsfredet |
+| `marka`: `Markagrensen` | see below |
+| `quickclay`: `KvikkleireFaregrad` | zones in the east and north-west. Click at 59.9061, 10.7744: "Lodalen", faregrad Lav, risikoklasse 4 |
+| `surge`: `stormflo200ar_klimaarna` | the harbour. Click at 59.905, 10.728 (in the fjord): 190 |
+| `surge2100`: `stormflo200ar_klimaar2100` | the harbour and parts of Bjørvika. No click read |
+| `reserves`: `naturvern_klasser_omrade` | the islands and Østensjøvannet. Click on the islands: "Gressholmen-Rambergøya naturreservat", 02.10.1992 |
+| `soil`: `Losmasser_lokal_losmassetyper` | filled ground in the centre, sea clay and thin soil around it. Click at 59.9128, 10.7372: "Fyllmasse (antropogent materiale)" |
+| `bedrock`: `Berggrunn_lokal_hovedbergarter` | click at 59.9128, 10.7372: "Leirskifer", with Kalkstein |
+
+Oslo's own layer, `marka` (rules): the area where the Marka Act applies. Publisher: Klima- og miljødepartementet, served by Kartverket.
+Endpoint `https://wms.geonorge.no/skwms1/wms.markagrensen`, layer `Markagrensen`, `text/plain`: `lovkortnavn`, `lovikrafttredelsesdato`,
+`geografiskvirkeomrade`. Licence CC BY 4.0 ([record](https://www.geonorge.no/geonetworktest/srv/api/records/4d0fd462-aa69-4d49-b773-52382dc0e450)).
+Drew around the whole city; click at 60.02, 10.70: "Markaloven". Checked 2026-12-25.
+
+Saved data, made by the repository's workflows on 2026-12-25: `data/osm/oslo/`, `data/overture/oslo/`, `data/buildings/oslo/` (`buildingheights`).
 
 ## Searched, nothing usable
 
@@ -26,8 +44,21 @@ where you looked, so the next person does not search again.
 
 | Stratum | Looked for | Where | Result | Date |
 |---|---|---|---|---|
-| | | | | |
+| water | River flood zones | NVE's `FlomsoneAnalyseomraade` over the Oslo region | The studied areas lie around Oslo, apart from two small ones in the east where the 200-year layer drew nothing, so the pack's `flood200` is left out (`WITHOUT`) | 2026-12-25 |
+| water | Cloudburst floods | not searched beyond NVE | Try the city's water agency (Vann- og avløpsetaten) | 2026-12-25 |
+| rules | Zoning (reguleringsplaner) | web search for the Planning and Building Agency's open map services | Only its own viewer, `https://od2.pbe.oslo.kommune.no/kart/`, was found, without an open licence. The national service: see `regions/no.md` | 2026-12-25 |
+| rules | Tram, metro and train noise | the city's noise action plan 2024-2029 | A PDF, no map service found | 2026-12-25 |
+| surface | Land cover copy (`CITY.worldcover`) | ESA WorldCover on AWS | Not made. Run `scripts/clip-worldcover.py` | 2026-12-25 |
 
 ## Local touches
 
-Transit providers, place extras, feeds, lookup links, and where each came from.
+- Emergency number: 113 is the number for an ambulance in Norway (112 is the police), so the note on defibrillators says 113.
+- Transit: `transitous`, the default. Its answer for a stop in Oslo was not checked.
+- The Norwegian (bokmål) texts (`locales/no.json`, and the names in `lib/global-names.js` and `regions/no.js`) were written by an AI and not
+  yet read by a native speaker.
+- `CITY.stopWords`: `js/stopwords.js` has no Norwegian yet, so the city brings its own.
+
+## Warnings that stay
+
+- `data/osm/oslo/` has no `biz_notary`: OpenStreetMap has none mapped in the city, and Norway has no separate profession of notaries.
+- `data/osm/oslo/graph.json` is large (7.7 MB) because the municipality includes the forests of Nordmarka and Østmarka with their paths.
