@@ -56,3 +56,12 @@ The city's open data site, opendata.paris.fr, was not searched: the shell could 
 - Transit: `transitous`. Its stop list has the metro and bus stops around Hôtel de Ville from Île-de-France Mobilités (read 2026-12-25).
 - French: the shared translation (`locales/fr.json`). The French names of the French layers were written by an AI agent and have not been read by a native speaker.
 - Home prices: no provider for France in `js/housing.js`, so none are shown.
+
+## Saved data
+
+Made on 2026-12-25 by the GitHub jobs, and refreshed by them from then on:
+
+- OpenStreetMap: every layer, `data/osm/paris/`. `check-city` warns that `places.json` (6.1 MB) and `graph.json` (6.7 MB)
+  are large. Paris is full: the box is already tight around the city limits, and other big cities have files of this
+  size too (Brussels' `graph.json` is 8.3 MB, London's 6.7 MB).
+- Overture Maps: `data/overture/paris/` (places OpenStreetMap lacks) and `data/buildings/paris/` (building heights).

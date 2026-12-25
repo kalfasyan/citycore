@@ -61,7 +61,8 @@ W_c     = 2^(level_c − 1), and 0 for level 0
   half-score time is 15 minutes rather than 5, because people go further for a train than for a
   bus. The "Commuter" preset puts it first and assumes the bike, the usual way to the station.
   Metro, premetro and light rail stations (OpenStreetMap `station=subway` or `station=light_rail`) are
-  not train stations: they are their own place kind and do not count here.
+  not train stations: they are their own place kind and do not count here. Funicular stops
+  (`station=funicular`) do not count either.
 * Grades: 80 and up excellent, 65 very good, 50 good, 35 fair, below that limited.
 * Minutes come from the distance along streets and the speed of the travel mode chosen under
   Nearby: walking 4.8 km/h, slower walking 3.2, wheelchair 3.6, bike 15. Walking modes use the

@@ -34,6 +34,9 @@ test('metro and premetro stations are not train stations', () => {
   const lightRail = { railway: 'station', station: 'light_rail' };
   assert.ok(matchesPlace(train, kind('station')) && !matchesPlace(train, kind('metro')));
   for (const t of [metro, premetro, lightRail]) assert.ok(matchesPlace(t, kind('metro')) && !matchesPlace(t, kind('station')));
+  // A funicular stop (OpenStreetMap node 4447955596, checked 2026-12-25) is neither.
+  const funicular = { railway: 'station', public_transport: 'station', station: 'funicular' };
+  assert.ok(!matchesPlace(funicular, kind('station')) && !matchesPlace(funicular, kind('metro')));
 });
 
 test('no saved copy files a metro station under train stations', async () => {
@@ -41,7 +44,8 @@ test('no saved copy files a metro station under train stations', async () => {
   const root = new URL('../data/osm/', import.meta.url);
   for (const id of await readdir(root)) {
     const snap = JSON.parse(await readFile(new URL(`${id}/places.json`, root), 'utf8'));
-    const bad = (snap.data.station || []).filter((p) => /metro|de lijn/i.test(`${p.tags?.operator} ${p.tags?.network}`));
+    // "Metro del Vallès" is the name of a commuter railway (FGC): its stations are train stations.
+    const bad = (snap.data.station || []).filter((p) => /metro(?! del vallès)|de lijn/i.test(`${p.tags?.operator} ${p.tags?.network}`));
     assert.deepEqual(bad.map((p) => p.name), [], `${id}: metro stations filed as train stations`);
   }
 });
