@@ -1,12 +1,14 @@
 // Lisbon, PT: everything that makes the map about Lisbon. Made by scripts/new-city.mjs from
 // cities/_template/city.js. Fill in the rest step by step with AGENTS.md; check with `npm run check-city -- lisbon`.
 
+import * as pt from '../../regions/pt.js';
+
 // ---------- 1. Who and where (required) ----------
 export const CITY = {
   id: 'lisbon',
   name: 'Lisbon',
   country: 'PT',
-  region: 'Lisbon', // where the regional layers apply, for messages (e.g. the region or country)
+  region: 'mainland Portugal', // where the regional layers apply, for messages (e.g. the region or country)
   center: [38.7078, -9.1366], zoom: 13, // start view: [lat, lon] and Leaflet zoom
   bounds: [[38.69, -9.23], [38.8, -9.08]], // [[south, west], [north, east]] around the municipality
   // The boundary in OpenStreetMap. `relation` is exact; name + adminLevel is the fallback.
@@ -14,12 +16,19 @@ export const CITY = {
   timezone: 'Europe/Lisbon',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'pt', viewbox: [-9.23, 38.8, -9.08, 38.69] }, // west, north, east, south
-  languages: ['en'], // add 'pt' once locales/pt.json exists (AGENTS.md step 6)
-  tryHere: [ // TODO(new-city): 3 to 5 well-known spots with coordinates (Nominatim)
-    { name: '🏛️ Town hall', lat: 38.7078, lon: -9.1366 },
-    { name: '🚆 Main station', lat: 38.7078, lon: -9.1366 },
-    { name: '🌳 Main park', lat: 38.7078, lon: -9.1366 },
+  languages: ['en', 'pt'],
+  aliases: ['lisboa', 'lisbonne', 'lissabon', 'lisbona'], // its name in Portuguese (and Spanish), French, German (and Dutch, Danish, Swedish) and Italian
+  // Coordinates from OpenStreetMap (data/osm/lisbon/places.json), 2026-12-25.
+  tryHere: [
+    { name: '🏰 Castelo de São Jorge', lat: 38.71212, lon: -9.13374 },
+    { name: '🌅 Miradouro da Senhora do Monte', lat: 38.71908, lon: -9.13291 },
+    { name: '⛵ Torre de Belém', lat: 38.69169, lon: -9.21591 },
+    { name: '🌳 Parque Eduardo VII', lat: 38.7283, lon: -9.15314 },
+    { name: '🌲 Panorâmico de Monsanto', lat: 38.72862, lon: -9.18461 },
   ],
+  welcomeLayers: ['aerial', 'landuse', 'flood'], // offered on the welcome card
+  // "Surprise me" stays on land, north of the Tagus.
+  surpriseBounds: [[38.715, -9.195], [38.765, -9.125]],
   surprise: '🎲 Somewhere in Lisbon…', // optional local joke for "Surprise me"
 };
 
@@ -27,7 +36,7 @@ export const CITY = {
 // region, in regions/<id>.js. new-city adds the ones that cover the city. The sections below add to them, or
 // change them: { id: 'flood', explain: 'Where the Thames can flood.' } in OVERLAYS changes only that field of
 // the region's layer. `export const WITHOUT = ['<layer id>']` leaves a layer out. See lib/city-parts.js.
-export const REGIONS = [];
+export const REGIONS = [pt]; // everything of regions/pt.js
 
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.
