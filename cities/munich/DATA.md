@@ -55,4 +55,7 @@ Bavaria-wide searches (noise, archaeology, drinking water, soil) are in `regions
 
 - Lookup links: GeoPortal München for the land-use plan, UmweltAtlas Bayern and BayernAtlas for the rest.
 - Transit: `transitous`. [transitous.org/sources](https://transitous.org/sources/) lists Munich's buses, trams, U-Bahn and S-Bahn in the German timetable published by DELFI e.V. (read 2026-12-25). No live feed is named for Munich in the part that was read, so times may be timetable only.
+- OpenStreetMap copies, Overture places and buildings: saved 2026-12-25 by the repository's own jobs. City limits on the start map: from the saved boundary.
+- `check-city` warns that `graph.json` (9.0 MB, about 3.0 MB compressed) and `places.json` (5.3 MB) are large. That is the size of the whole municipality, about 1.5 million
+  people; the box is the municipality's own, so there is nothing to cut without leaving out a part of the city.
 - German: `locales/de.json` and the German names in `lib/global-names.js` were written by an AI and have not been read by a native speaker.
