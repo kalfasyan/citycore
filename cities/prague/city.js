@@ -33,8 +33,7 @@ export const CITY = {
 // The region packs this city uses: publishers, map layers and words shared by every city of a country or
 // region, in regions/<id>.js. new-city adds the ones that cover the city. The sections below add to them, or
 // change them: { id: 'flood', explain: 'Where the Thames can flood.' } in OVERLAYS changes only that field of
-// the region's layer. `export const WITHOUT = ['<layer id>']` leaves a layer out. See lib/city-parts.js.
-export const REGIONS = [cz]; // Czechia: aerial photo, topographic map, noise, terrain, geology, radon, building heights
+// the region's layer. `export const REGIONS = [cz]; // Czechia: aerial photo, topographic map, noise, terrain, geology, radon, building heights
 export const WITHOUT = ['buildingheights']; // until data/buildings/prague/ is saved
 
 // ---------- 2. Local and regional publishers (optional) ----------
