@@ -6,7 +6,8 @@ checked at a point in that city.
 ## Layers
 
 Checked 2026-12-26 against the live server in a browser: the layer is in GetCapabilities (EPSG:3857 is offered), a map picture (GetMap in
-EPSG:3857) was looked at, and a click (GetFeatureInfo) was read. CORS: not checked yet; it shows on the published site.
+EPSG:3857) was looked at, and a click (GetFeatureInfo) was read. CORS: yes for both, whose cards answered on the published
+site on 2026-12-26 (`cities/sofia/DATA.md`, "Live check").
 
 | Layer id | Stratum | Publisher | Endpoint and layer | Click answer | Licence |
 |---|---|---|---|---|---|
