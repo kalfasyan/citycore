@@ -84,7 +84,7 @@ export const OVERLAYS = [
   // Draws only at 1:236 235 or wider: the pictures of zoom 11 are enlarged closer in. A click answers at any zoom.
   { id: 'geology', group: 'underground', name: 'What the ground is made of', kind: 'wms', source: 'pig',
     url: 'https://cbdgmapa.pgi.gov.pl/arcgis/services/kartografia/mgp500k/MapServer/WMSServer', layer: '0', opacity: 0.55, maxNativeZoom: 11, query: true,
-    infoFormat: 'application/geo+json', fields: ['Lithology', 'Litologia', 'Stratigraphy_from', 'Stratigraphy_to'],
+    infoFormat: 'application/geo+json', fields: ['Lithology', 'Litologia', 'Stratigraphy_from'], // Stratigraphy_to is a blank most of the time
     explain: 'The sand, gravel, clay or rock just under the soil, and when it was left there. Much of it was brought by ice sheets and rivers. A coarse map of the whole country, so the edges are rough.' },
 ];
 
@@ -98,7 +98,7 @@ export const GLOSSARY = {
   'species cd': 'main tree', 'species age': 'age of the trees in the survey year', 'a year': 'survey year',
   so: 'pine', md: 'larch', 'św': 'spruce', jd: 'fir', db: 'oak', js: 'ash', jw: 'sycamore', gb: 'hornbeam', bk: 'beech',
   ol: 'alder', brz: 'birch', ak: 'black locust', tp: 'poplar', os: 'aspen',
-  lithology: 'ground', litologia: 'in Polish', 'stratigraphy from': 'from the time of', 'stratigraphy to': 'until',
+  lithology: 'ground', litologia: 'in Polish', 'stratigraphy from': 'laid down from',
 };
 
 // ---------- 7. Where to look things up by hand ----------

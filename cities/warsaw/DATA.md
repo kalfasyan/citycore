@@ -28,7 +28,15 @@ Saved data, made by the repository's workflows on 2026-12-26: `data/osm/warsaw/`
 
 ## Live check
 
-Not done yet: after the merge, open https://citycore.dev/warsaw/ in a browser, click a central spot and note here which cards answer (CORS).
+https://citycore.dev/warsaw/ on 2026-12-26, in a browser. CORS works for all three layers that are asked about a spot:
+
+- `flood`: at the Praga harbour (52.2465, 21.0370) once in 100 and 500 years. The spot is on the very edge of the once-in-10-years zone, which
+  the publisher's own answer includes a few centimetres further on. At the Palace of Culture: no zone.
+- `forest`: in the Kabaty forest (52.1099, 21.0656) pine, 109 years, 2012.
+- `geology`: at the Palace of Culture (52.2318, 21.0058) "Outwash sands and gravels". It timed out on the first tries, see `regions/pl.md`.
+
+`heritage`, `flood`, `forest`, `geology` and `buildingheights` were on without an error. Live departures of buses and trains came from
+Transitous. The Polish interface was looked at. The weather forecast did not answer in the test browser; it is the same service as for every city.
 
 ## Searched, nothing usable
 
@@ -44,7 +52,7 @@ where you looked, so the next person does not search again. For national service
 ## Local touches
 
 - Emergency number: 112, from `lib/countries.js`.
-- Transit: `transitous`, the default. Not checked yet at a stop in Warsaw.
+- Transit: `transitous`, the default. Answered with live times for buses and trains, 2026-12-26.
 - `CITY.stopWords`: `js/stopwords.js` has no Polish yet, so the city brings its own.
 - The Polish texts (`locales/pl.json`, and the names in `lib/global-names.js` and `regions/pl.js`) were written by an AI and not yet read by a
   native speaker.
