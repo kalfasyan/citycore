@@ -1,12 +1,14 @@
 // Prague, CZ: everything that makes the map about Prague. Made by scripts/new-city.mjs from
 // cities/_template/city.js. Fill in the rest step by step with AGENTS.md; check with `npm run check-city -- prague`.
 
+import * as cz from '../../regions/cz.js';
+
 // ---------- 1. Who and where (required) ----------
 export const CITY = {
   id: 'prague',
   name: 'Prague',
   country: 'CZ',
-  region: 'Prague', // where the regional layers apply, for messages (e.g. the region or country)
+  region: 'Czechia', // where the regional layers apply, for messages
   center: [50.087, 14.421], zoom: 13, // start view: between Charles Bridge and the Old Town Square
   bounds: [[49.94, 14.22], [50.18, 14.71]], // [[south, west], [north, east]] around the municipality
   // The boundary in OpenStreetMap. `relation` is exact; name + adminLevel is the fallback.
@@ -14,7 +16,10 @@ export const CITY = {
   timezone: 'Europe/Prague',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'cz', viewbox: [14.22, 50.18, 14.71, 49.94] }, // west, north, east, south
-  languages: ['en'], // add 'cs' once locales/cs.json exists (AGENTS.md step 6)
+  languages: ['en', 'cs'],
+  aliases: ['praha', 'prag', 'praga'],
+  // js/stopwords.js has no Czech: the little words the search box ignores, and legal forms in names.
+  stopWords: { cs: { search: 'a i v ve na u k ke o z ze do od pro je jsou kde kam nejblizsi blizko blizky tady tu zde chci najit hledam prosim muj moje', name: 'a u na v sro as spol ops zs' } },
   tryHere: [ // coordinates from OpenStreetMap (Nominatim), 2026-12-26
     { name: '🏰 Pražský hrad', lat: 50.09081, lon: 14.40052 },
     { name: '🌉 Karlův most', lat: 50.08663, lon: 14.41015 },
@@ -29,12 +34,20 @@ export const CITY = {
 // region, in regions/<id>.js. new-city adds the ones that cover the city. The sections below add to them, or
 // change them: { id: 'flood', explain: 'Where the Thames can flood.' } in OVERLAYS changes only that field of
 // the region's layer. `export const WITHOUT = ['<layer id>']` leaves a layer out. See lib/city-parts.js.
-export const REGIONS = [];
+export const REGIONS = [cz]; // Czechia: aerial photo, topographic map, noise, terrain, geology, radon, building heights
+export const WITHOUT = ['buildingheights']; // until data/buildings/prague/ is saved
 
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.
 // { title, publisher, licence, url, via, note }
-export const SOURCES = {};
+export const SOURCES = {
+  vuv: {
+    title: 'Flooded areas, 100-year flood', publisher: 'VÚV TGM (T. G. Masaryk Water Research Institute) for the Ministry of the Environment of the Czech Republic',
+    licence: 'CC BY 4.0', url: 'https://inspire-geoportal.ec.europa.eu/srv/api/records/CZ-VUV-MD-FD-FA',
+    via: 'Saved weekly in cities/prague/feeds/ by scripts/fetch-feeds.mjs',
+    note: 'How far a 100-year flood of the Vltava and Berounka reaches, from the flood maps of 2013 for the EU floods directive. Small streams are not in it.',
+  },
+};
 
 // ---------- 3. Regional map layers (optional) ----------
 // WMS layers from your region's open map services. `group` is a stratum of the core sample:
@@ -46,7 +59,17 @@ export const BASEMAPS = [];
 // Request rules for these hosts, if the publisher states limits: { 'host': { concurrency, gap, ttl } }.
 // Hosts without a rule get the mild default (2 at a time, 0.15 s apart, cached 10 minutes).
 export const HOSTS = {};
-export const OVERLAYS = [];
+/** The national map has one shape per river stretch and no words of its own. */
+export const pragueFlood = ({ polygons }) => ({ key: 'q100', label: 'Within reach of a 100-year flood', color: '#0284c7', polygons,
+  info: 'From the national flood maps of 2013. Flood walls put up by the city may keep the water out; the map does not say where.' });
+export const OVERLAYS = [
+  { id: 'flood', group: 'water', name: 'River floods (1 in 100 years)', kind: 'areas', source: 'vuv', opacity: 0.45, query: true,
+    areasUrl: 'cities/prague/feeds/flood.json', toAreas: (f) => (f.areas || []).map(pragueFlood),
+    none: 'Outside the mapped 100-year flood of the Vltava and Berounka. That does not mean no risk: small streams such as the Botič and Rokytka, and cloudbursts, are not on this map.',
+    legend: { lead: 'Land a very large flood of the Vltava or Berounka could cover, one with a 1 in 100 chance each year.', items: [{ c: '#0284c7', label: 'could be under water' }],
+      note: 'No colour does not mean no risk: small streams and cloudbursts are not on this map.' },
+    explain: 'How far the Vltava and Berounka could reach in a very large flood, one with a 1 in 100 chance each year. Flood walls may protect some of this land.' },
+];
 
 // ---------- 4. Local additions to the everyday places (optional) ----------
 // add:   kinds only this city has, kept by hand: { after, id, name, icon, color, source, points: [{ name, lat, lon, tags }] }
@@ -65,7 +88,12 @@ export const PLACE_EXTRAS = {
 // An area map (zones drawn as shapes) uses kind: 'kml-areas', starts as `{ fetched: '', url: '', areas: [] }`,
 // and feeds an overlay of kind 'areas' (see cities/leuven/city.js, parking zones).
 // A GeoJSON file of areas, http:// too, uses kind: 'geojson-areas' and a .json file (see cities/athens/city.js).
-export const FEEDS = [];
+// The publisher's server for this layer answers with shapes, not pictures, so the shape is saved every week.
+// Only the river stretch that crosses the city; coordinates to about 1 m.
+export const FEEDS = [
+  { id: 'flood', kind: 'geojson-areas', file: 'cities/prague/feeds/flood.json', fields: [], tolerance: 2,
+    url: "https://ags.vuv.cz/arcgis/rest/services/inspire/FD_FA/MapServer/0/query?where=EU_CD_HMP%3D%27CZ_5000_PVL-12-13-15%27&outFields=EU_CD_HMP&returnGeometry=true&outSR=4326&geometryPrecision=5&f=geojson" },
+];
 
 // ---------- 4b. Public transport (optional) ----------
 // Next departures from the stops near a spot. Providers are tried in order (js/transit.js):
@@ -101,17 +129,19 @@ export const GLOSSARY = {};
 // ---------- 7. Where to look things up by hand (optional) ----------
 // `default` is the official map viewer for your region; add one per source id if useful.
 // { default: { text: 'PDOK viewer', url: (lat, lon) => `https://...` } }
-export const LOOKUP = {};
+export const LOOKUP = {
+  default: { text: 'Prague Geoportal', url: () => 'https://geoportalpraha.cz/en' },
+};
 
 // ---------- 8. Translating the names on the map (optional) ----------
 // If CITY.languages offers more than English, translate the names of the layers, base maps and place kinds
 // you add here, keyed by the exact English name. The names every city shares (Parks, Pharmacies, ...) come
 // from lib/global-names.js, a region's from its pack. check-city lists the names still missing.
 // See cities/leuven/city.js for a worked example.
-export const TRANSLATIONS = {}; // { nl: { 'Flood-prone areas': 'Overstromingsgevoelige gebieden' } }
+export const TRANSLATIONS = { cs: { 'River floods (1 in 100 years)': 'Povodně na řekách (stoletá voda)' } };
 
 // ---------- 9. Local names in the search box (optional) ----------
 // Names people use for places that only make sense in this city, keyed by the kind they belong to
 // (a place kind such as hospital, a search-only kind such as university or museum, or a layer id).
 // Plain words for kinds of place ("toilet", "bin") are shared and need nothing here.
-export const SEARCH_WORDS = {}; // { hospital: ['wilhelmina'], university: ['uu'] }
+export const SEARCH_WORDS = { flood: ['povodeň', 'povodně', 'záplavy', 'záplavové území', 'stoletá voda'] };
