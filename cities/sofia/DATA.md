@@ -44,3 +44,12 @@ So the strata `water` and `outdoors` have no layer of their own yet.
 - OpenStreetMap copies, Overture places and buildings: saved 2026-12-26 by the GitHub jobs.
 - Land cover (`CITY.worldcover`): not made, because the build environment could not reach ESA's files on AWS. To add it (needs Python + rasterio), run
   `python scripts/clip-worldcover.py --bounds 42.55 23.16 42.87 23.63 --out data/worldcover-sofia.tif` and add the line it prints to `CITY`.
+
+## Live check
+
+On https://citycore.dev/sofia/, 2026-12-26, at Alexander Nevsky Cathedral (42.6958, 23.3328), in a browser running in the cloud:
+
+- **CORS: yes** for `groundwater` and `industry`: both cards answered. Groundwater: the two bodies of the Sofia valley. Industry: no site at this spot.
+- The three layers draw: buildings by height, groundwater, and the industrial sites with their names.
+- Departures nearby came with live times. The Bulgarian version opens with `?lang=bg`.
+- Open-Meteo's weather and height did not answer in that browser; its air quality did. The same happened in other cities checked from there.

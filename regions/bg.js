@@ -42,7 +42,8 @@ export const OVERLAYS = [
 ];
 
 // ---------- 6. Glossary ----------
-export const GLOSSARY = {};
+// Field names, looked up in lowercase.
+export const GLOSSARY = { name: 'name' };
 
 // ---------- 7. Where to look things up by hand ----------
 export const LOOKUP = {};
@@ -55,8 +56,8 @@ export const TRANSLATIONS = {
   },
 };
 
-// Everyday Bulgarian for the layers in the search box.
+// Everyday words for the layers in the search box, in English and Bulgarian.
 export const SEARCH_WORDS = {
-  industry: ['промишленост', 'завод', 'заводи', 'фабрика', 'тец', 'замърсители'],
-  groundwater: ['подземни води', 'подпочвени води', 'грунтови води'],
+  industry: ['industry', 'factory', 'factories', 'power station', 'промишленост', 'завод', 'заводи', 'фабрика', 'тец', 'замърсители'],
+  groundwater: ['groundwater', 'underground water', 'подземни води', 'подпочвени води', 'грунтови води'],
 };
