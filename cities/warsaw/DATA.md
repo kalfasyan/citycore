@@ -24,6 +24,8 @@ All come from `regions/pl.js` (endpoints, licences and open questions in `region
 | `forest`: `0,1` | the Kabaty forest in the south. Click at 52.1099, 21.0656: `SO` (pine), 109 years, 2012 |
 | `geology`: `0` | the valley of the Vistula and the plateau west of it. Click at 52.2318, 21.0058: "Outwash sands and gravels", Middle Polish Glaciations; at 52.2150, 21.0650: "Fluvial sands, gravels, muds, peats and organic silts", Holocene |
 
+Saved data, made by the repository's workflows on 2026-12-26: `data/osm/warsaw/`, `data/overture/warsaw/`, `data/buildings/warsaw/` (`buildingheights`).
+
 ## Live check
 
 Not done yet: after the merge, open https://citycore.dev/warsaw/ in a browser, click a central spot and note here which cards answer (CORS).
@@ -46,3 +48,8 @@ where you looked, so the next person does not search again. For national service
 - `CITY.stopWords`: `js/stopwords.js` has no Polish yet, so the city brings its own.
 - The Polish texts (`locales/pl.json`, and the names in `lib/global-names.js` and `regions/pl.js`) were written by an AI and not yet read by a
   native speaker.
+
+## Warnings that stay
+
+- `data/osm/warsaw/places.json` (7.0 MB) and `graph.json` (16.6 MB, 5.3 MB compressed) are large: Warsaw is a big city, and the box is the
+  municipality's own. `graph.json` is the largest of all cities so far; if phones struggle with it, tighten the bounds.
