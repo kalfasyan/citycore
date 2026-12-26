@@ -8,6 +8,7 @@ checked at a point in that city.
 All from one service, `https://wms.geo.admin.ch/`, run by the Federal Spatial Data Infrastructure (geo.admin.ch) for all
 federal offices. Checked 2026-12-25 against the live server in a browser, at points in and around Basel: for each layer a
 map picture (GetMap in EPSG:3857) was looked at and, where it answers clicks, a GetFeatureInfo answer was read.
+**CORS: yes** for every layer that answers a click, checked 2026-12-26 on the published site (see `cities/basel/DATA.md`).
 
 | Layer id | Stratum | Publisher | Layer | Click answer (`text/plain` unless said) | Licence |
 |---|---|---|---|---|---|
