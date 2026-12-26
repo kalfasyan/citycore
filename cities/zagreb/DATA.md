@@ -13,6 +13,8 @@ Started 2026-12-26.
   `new-city` through Overpass.
 - Aliases: `zagabria` (Italian) and `agram` (the older German name).
 - Region pack: `regions/hr.js` (Croatia, made for this city).
+- `check-city` warns that `data/osm/zagreb/graph.json` (streets and paths, for walking areas and loops) is 5.3 MB. The City of Zagreb is large
+  (641 km²) and the whole of it stays on the map. The file is compressed on the way to visitors.
 
 ## Regional layers
 
