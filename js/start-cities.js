@@ -9,6 +9,7 @@ export const START_CITIES = [
   {"id":"basel","name":"Basel","country":"CH","center":[47.558,7.588],"zoom":13,"bounds":[[47.51,7.55],[47.59,7.64]],"layers":["radar"]},
   {"id":"bruges","name":"Bruges","country":"BE","center":[51.209,3.227],"zoom":13,"bounds":[[51.15,3.13],[51.37,3.31]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
   {"id":"brussels","name":"Brussels","country":"BE","center":[50.846,4.357],"zoom":12,"bounds":[[50.71,4.13],[51,4.62]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil"]},
+  {"id":"bucharest","name":"Bucharest","country":"RO","center":[44.436,26.103],"zoom":12,"bounds":[[44.33,25.96],[44.55,26.23]],"layers":["radar"]},
   {"id":"copenhagen","name":"Copenhagen","country":"DK","center":[55.687,12.57],"zoom":13,"bounds":[[55.61,12.45],[55.74,12.74]],"layers":["radar"]},
   {"id":"dublin","name":"Dublin","country":"IE","center":[53.349,-6.261],"zoom":13,"bounds":[[53.29,-6.39],[53.42,-6.11]],"layers":["radar"]},
   {"id":"ghent","name":"Ghent","country":"BE","center":[51.05464,3.72223],"zoom":13,"bounds":[[50.97,3.57],[51.2,3.86]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
@@ -29,4 +30,4 @@ export const START_CITIES = [
   {"id":"zagreb","name":"Zagreb","country":"HR","center":[45.813,15.977],"zoom":12,"bounds":[[45.61,15.77],[45.97,16.24]],"layers":["radar"]},
 ];
 export const START_LAYERS = {"BE":[{"id":"be-flanders","name":"Flanders","country":["airindex","no2","pm25","soot"],"region":["dtm","soil","gwvuln"]},{"id":"be-wallonia","name":"Wallonia","country":[],"region":["natura","oldmines"]}],"ES":[{"id":"es","name":"Spain","country":["flood100","earthquakes"],"region":[]}],"NL":[{"id":"nl","name":"the Netherlands","country":["dtm","geology","natura2000"],"region":[]}],"NO":[{"id":"no","name":"Norway","country":["reserves"],"region":[]}],"PL":[{"id":"pl","name":"Poland","country":["geology"],"region":[]}],"SE":[{"id":"se","name":"Sweden","country":["reserves"],"region":[]}]};
-export const START_PACKS = {"BE":["be-flanders","be-wallonia"],"CH":["ch"],"CZ":["cz"],"DE":["de-bavaria"],"ES":["es","es-catalonia"],"FR":["fr"],"GB":["gb-england"],"HR":["hr"],"IT":["it-lazio"],"NL":["nl"],"NO":["no"],"PL":["pl"],"PT":["pt"],"SE":["se"],"SI":["si"]};
+export const START_PACKS = {"BE":["be-flanders","be-wallonia"],"CH":["ch"],"CZ":["cz"],"DE":["de-bavaria"],"ES":["es","es-catalonia"],"FR":["fr"],"GB":["gb-england"],"HR":["hr"],"IT":["it-lazio"],"NL":["nl"],"NO":["no"],"PL":["pl"],"PT":["pt"],"RO":["ro"],"SE":["se"],"SI":["si"]};
