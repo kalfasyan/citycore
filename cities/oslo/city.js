@@ -33,8 +33,8 @@ export const CITY = {
 // region, in regions/<id>.js. new-city adds the ones that cover the city. The sections below add to them, or
 // change them: { id: 'flood', explain: 'Where the Thames can flood.' } in OVERLAYS changes only that field of
 // the region's layer. `export const WITHOUT = ['<layer id>']` leaves a layer out. See lib/city-parts.js.
-export const REGIONS = [no]; // Norway: noise, heritage, quick clay, storm surge, protected nature, soil, bedrock
-export const WITHOUT = ['flood200']; // no studied river flood zone reaches Oslo (DATA.md)
+export const REGIONS = [no]; // Norway: noise, heritage, quick clay, storm surge, river floods, protected nature, soil, bedrock
+export const WITHOUT = ['flood200']; // no zone of today's climate in Oslo, only two for 2100 (DATA.md)
 
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.

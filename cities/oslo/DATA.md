@@ -26,7 +26,8 @@ browser; CORS was not checked then:
 | `quickclay`: `KvikkleireFaregrad` | zones in the east and north-west. Click at 59.9061, 10.7744: "Lodalen", faregrad Lav, risikoklasse 4 |
 | `surge`: `stormflo200ar_klimaarna` | the harbour. Click at 59.905, 10.728 (in the fjord): 190 |
 | `surge2100`: `stormflo200ar_klimaar2100` | the harbour and parts of Bjørvika. No click read |
-| `reserves`: `naturvern_klasser_omrade` | the islands and Østensjøvannet. Click on the islands: "Gressholmen-Rambergøya naturreservat", 02.10.1992 |
+| `flood2100`: `Flomsone_200arsflom_klima` | two small zones in the east, near 59.923, 10.844 and 59.950, 10.854. Click at the first: gjentaksinterval 2100, in force |
+| `reserves`: `naturvern_klasser_omrade` | the islands, and areas in the south and west. Click on the islands: "Gressholmen-Rambergøya naturreservat", 02.10.1992 |
 | `soil`: `Losmasser_lokal_losmassetyper` | filled ground in the centre, sea clay and thin soil around it. Click at 59.9128, 10.7372: "Fyllmasse (antropogent materiale)" |
 | `bedrock`: `Berggrunn_lokal_hovedbergarter` | click at 59.9128, 10.7372: "Leirskifer", with Kalkstein |
 
@@ -44,7 +45,7 @@ where you looked, so the next person does not search again.
 
 | Stratum | Looked for | Where | Result | Date |
 |---|---|---|---|---|
-| water | River flood zones | NVE's `FlomsoneAnalyseomraade` over the Oslo region | The studied areas lie around Oslo, apart from two small ones in the east where the 200-year layer drew nothing, so the pack's `flood200` is left out (`WITHOUT`) | 2026-12-25 |
+| water | River flood zones of today's climate | NVE's `Flomsone_200arsflom` | Drew nothing in the city, so the pack's `flood200` is left out (`WITHOUT`); `flood2100` has two small zones | 2026-12-25 |
 | water | Cloudburst floods | not searched beyond NVE | Try the city's water agency (Vann- og avløpsetaten) | 2026-12-25 |
 | rules | Zoning (reguleringsplaner) | web search for the Planning and Building Agency's open map services | Only its own viewer, `https://od2.pbe.oslo.kommune.no/kart/`, was found, without an open licence. The national service: see `regions/no.md` | 2026-12-25 |
 | rules | Tram, metro and train noise | the city's noise action plan 2024-2029 | A PDF, no map service found | 2026-12-25 |

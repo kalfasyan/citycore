@@ -63,6 +63,8 @@ export const BASEMAPS = [
 ];
 
 const NVE = 'https://kart.nve.no/enterprise/services';
+const FLOODS = `${NVE}/Flomsoner2/MapServer/WMSServer`;
+const NO_FLOOD = 'No flood zone mapped here. That does not mean no risk: only some rivers have been studied, and cloudbursts are not on this map.';
 const SURGE = 'https://wms.geonorge.no/skwms1/wms.stormflo_havniva';
 // In both languages: map keys are not translated, and these are warnings.
 const NOT_CLOUDBURST = 'No colour does not mean no risk: cloudbursts, waves and rivers are not on this map. / Ingen farge betyr ikke ingen risiko: styrtregn, bølger og elver er ikke med i dette kartet.';
@@ -105,11 +107,15 @@ export const OVERLAYS = [
     url: SURGE, layer: 'stormflo200ar_klimaar2100', opacity: 0.6, minZoom: 13, query: true, infoFormat: 'text/plain', value: surgeHeight, none: NO_SURGE,
     legend: surgeKey('How far the sea could reach in a storm surge that happens about once in 200 years, with the sea level expected in 2100.'),
     explain: 'The same very high storm surge, with the higher sea expected in the year 2100. Municipalities use this map when they plan new buildings by the sea.' },
-  { id: 'flood200', group: 'water', name: 'River floods (1 in 200 years)', kind: 'wms', source: 'nve',
-    url: `${NVE}/Flomsoner2/MapServer/WMSServer`, layer: 'Flomsone_200arsflom', opacity: 0.7, minZoom: 12, query: true, infoFormat: 'application/geo+json',
-    none: 'No flood zone mapped here. That does not mean no risk: only some rivers have been studied, and cloudbursts are not on this map.',
-    fields: ['gjentaksinterval', 'statusKartlegging', 'statusDato'],
+  { id: 'flood200', group: 'water', name: 'River floods today (1 in 200 years)', kind: 'wms', source: 'nve',
+    url: FLOODS, layer: 'Flomsone_200arsflom', opacity: 0.7, minZoom: 12, query: true, infoFormat: 'application/geo+json', none: NO_FLOOD,
+    classes: { field: 'gjentaksinterval', values: { 200: 'Could flood about once every 200 years' } },
     explain: 'Land that a studied river or lake could flood about once every 200 years. Only some rivers have been studied: a place without colour can still flood.' },
+  // The service writes the year 2100, not 200, in this layer's gjentaksinterval.
+  { id: 'flood2100', group: 'water', name: 'River floods in 2100 (1 in 200 years)', kind: 'wms', source: 'nve',
+    url: FLOODS, layer: 'Flomsone_200arsflom_klima', opacity: 0.7, minZoom: 12, query: true, infoFormat: 'application/geo+json', none: NO_FLOOD,
+    classes: { field: 'gjentaksinterval', values: { 2100: 'Could flood about once every 200 years, in the climate expected in 2100' } },
+    explain: 'Land that a studied river or lake could flood about once every 200 years in the climate expected around 2100, with heavier rain. Only some rivers have been studied: a place without colour can still flood.' },
   { id: 'reserves', group: 'outdoors', name: 'Protected nature', kind: 'wms', source: 'miljodir',
     url: 'https://kart.miljodirektoratet.no/arcgis/services/vern/mapserver/WMSServer', layer: 'naturvern_klasser_omrade', opacity: 0.8, query: true, infoFormat: 'application/geo+json',
     fields: ['offisielt navn', 'verneform', 'vernedato', 'verneplan'],
@@ -136,7 +142,6 @@ export const GLOSSARY = {
   skrdomrnvn: 'zone', faregrad: 'chance of a slide', konsekvens: 'damage if it slides', risiko: 'risk class (5 is highest)', sonestatus: 'how far the study is',
   lav: 'low', middels: 'medium', 'høy': 'high', ingen: 'none', 'mindre alvorlig': 'less serious', alvorlig: 'serious', 'meget alvorlig': 'very serious',
   'risikoklasse 1': 'risk class 1', 'risikoklasse 2': 'risk class 2', 'risikoklasse 3': 'risk class 3', 'risikoklasse 4': 'risk class 4', 'risikoklasse 5': 'risk class 5',
-  gjentaksinterval: 'happens about once in (years)', statuskartlegging: 'status', statusdato: 'status date', gjeldende: 'in force',
   'løsmassetypenavn': 'soil', 'fyllmasse (antropogent materiale)': 'ground filled in by people',
   'hovedbergart tekst': 'main rock', 'tilleggsbergart1 tekst': 'also', 'gruppe tekst': 'rock group',
   leirskifer: 'shale', kalkstein: 'limestone', sandstein: 'sandstone', dolomittstein: 'dolomite', gneis: 'gneiss', granitt: 'granite', syenitt: 'syenite', basalt: 'basalt', gabbro: 'gabbro',
@@ -160,7 +165,8 @@ export const TRANSLATIONS = {
     'Quick clay danger zones': 'Faresoner for kvikkleire',
     'Storm surge today (1 in 200 years)': 'Stormflo i dag (200-årsnivå)',
     'Storm surge in 2100 (1 in 200 years)': 'Stormflo i 2100 (200-årsnivå)',
-    'River floods (1 in 200 years)': 'Elveflom (200-årsflom)',
+    'River floods today (1 in 200 years)': 'Elveflom i dag (200-årsflom)',
+    'River floods in 2100 (1 in 200 years)': 'Elveflom i 2100 (200-årsflom)',
     'Protected nature': 'Vernet natur',
     'Buildings by height': 'Bygninger etter høyde',
     'Soil types': 'Løsmasser',
@@ -176,6 +182,7 @@ export const SEARCH_WORDS = {
   surge: ['stormflo', 'havnivå', 'springflo'],
   surge2100: ['havnivåstigning'],
   flood200: ['flom', 'elveflom', 'flomsone'],
+  flood2100: ['flom', 'elveflom', 'flomsone'],
   reserves: ['naturreservat', 'nasjonalpark', 'verneområde'],
   soil: ['løsmasser', 'jordsmonn', 'leire'],
   bedrock: ['berggrunn', 'bergart', 'geologi'],
