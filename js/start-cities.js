@@ -19,10 +19,10 @@ export const START_CITIES = [
   {"id":"munich","name":"Munich","country":"DE","center":[48.137,11.575],"zoom":12,"bounds":[[48.06,11.36],[48.25,11.73]],"layers":["radar"]},
   {"id":"oslo","name":"Oslo","country":"NO","center":[59.9142,10.7375],"zoom":13,"bounds":[[59.8,10.48],[60.14,10.96]],"layers":["radar","reserves"]},
   {"id":"paris","name":"Paris","country":"FR","center":[48.853,2.348],"zoom":13,"bounds":[[48.81,2.22],[48.91,2.47]],"layers":["radar"]},
-  {"id":"prague","name":"Prague","country":"CZ","center":[50.087,14.421],"zoom":12,"bounds":[[49.94,14.22],[50.18,14.71]],"layers":["radar"]},
+  {"id":"prague","name":"Prague","country":"CZ","center":[50.087,14.421],"zoom":13,"bounds":[[49.94,14.22],[50.18,14.71]],"layers":["radar"]},
   {"id":"rome","name":"Rome","country":"IT","center":[41.893,12.483],"zoom":11,"bounds":[[41.65,12.23],[42.15,12.86]],"layers":["radar"]},
   {"id":"stockholm","name":"Stockholm","country":"SE","center":[59.325,18.071],"zoom":13,"bounds":[[59.22,17.76],[59.45,18.21]],"layers":["radar","reserves"]},
   {"id":"thessaloniki","name":"Thessaloniki","country":"GR","center":[40.6264,22.9483],"zoom":14,"bounds":[[40.55,22.89],[40.66,23]],"layers":["radar"]},
 ];
 export const START_LAYERS = {"BE":[{"id":"be-flanders","name":"Flanders","country":["airindex","no2","pm25","soot"],"region":["dtm","soil","gwvuln"]},{"id":"be-wallonia","name":"Wallonia","country":[],"region":["natura","oldmines"]}],"ES":[{"id":"es","name":"Spain","country":["flood100","earthquakes"],"region":[]}],"NL":[{"id":"nl","name":"the Netherlands","country":["dtm","geology","natura2000"],"region":[]}],"NO":[{"id":"no","name":"Norway","country":["reserves"],"region":[]}],"SE":[{"id":"se","name":"Sweden","country":["reserves"],"region":[]}]};
-export const START_PACKS = {"BE":["be-flanders","be-wallonia"],"CH":["ch"],"DE":["de-bavaria"],"ES":["es","es-catalonia"],"FR":["fr"],"GB":["gb-england"],"IT":["it-lazio"],"NL":["nl"],"NO":["no"],"PT":["pt"],"SE":["se"]};
+export const START_PACKS = {"BE":["be-flanders","be-wallonia"],"CH":["ch"],"CZ":["cz"],"DE":["de-bavaria"],"ES":["es","es-catalonia"],"FR":["fr"],"GB":["gb-england"],"IT":["it-lazio"],"NL":["nl"],"NO":["no"],"PT":["pt"],"SE":["se"]};
