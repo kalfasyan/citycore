@@ -49,6 +49,22 @@ So the strata `rules`, `underground` and `outdoors` have no layer of their own y
 - Languages: English and Portuguese (European). The Portuguese texts (`locales/pt.json`, and the names in `lib/global-names.js`,
   `regions/pt.js` and `city.js`) were written by an AI and not yet read by a native speaker.
 
+## Live check
+
+On https://citycore.dev/lisbon/, 2026-12-26, at Doca de Alcântara (38.7016, -9.1691) and in the Baixa (38.7099, -9.1359):
+
+- **CORS: yes** for `landuse` and `flood`: their cards answered. The dock: "marinas and fishing docks", and 2.53, 2.53 and 2.55 m deep
+  (once in 20, 100 and 1,000 years). The Baixa: "dense housing, mostly apartment blocks", no flood water mapped; all 10 readings answered.
+- `aerial`, `landuse`, `flood` and `buildingheights` were seen drawing, and the flood colours match the depths on the card.
+- `flood` is slow and unreliable: its card timed out on 2 of 5 page loads, and pieces of the picture stayed blank until the map was
+  zoomed. See `regions/pt.md`.
+- The land use card called its field "cos25v1 n4 l"; the glossary key was corrected after this check.
+- Weather, height and air (Open-Meteo) each failed to answer once and worked on other loads.
+- Departures answered, some live. A few buses showed a delay of about 1,440 minutes, a full day, just after midnight: it comes with the
+  Transitous answer or how it is read, not from this city's file.
+- Portuguese: the interface and layer names are in Portuguese. Some shared texts are still English ("Base map", map keys, explanations).
+  In lists of nearby places the last "s" is cut to make a singular, which is wrong in Portuguese ("Vidrõe" for "Vidrão"): shared code.
+
 ## Saved data
 
 All made on 2026-12-25 by the repository's own jobs on GitHub:
