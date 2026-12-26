@@ -19,7 +19,7 @@ From the pack, seen at points in this city on 2026-12-26, in a browser (endpoint
 
 | Layer id | Layer | What it showed in Sofia |
 |---|---|---|
-| `groundwater` | `inspire:AM.WaterBodyForWFD.WFDGroundWaterBody` | Near Eagles' Bridge: "Porous water in Neogene of Sofiiska valley" and "Porous water in Neogene-Quaternary of Sofiiska valley" |
+| `groundwater` | `inspire:AM.WaterBodyForWFD.WFDGroundWaterBody` | South of the National Palace of Culture (42.6827, 23.3212): "Porous water in Neogene of Sofiiska valley" and "Porous water in Neogene-Quaternary of Sofiiska valley" |
 | `industry` | `inspire:PF.ProductionSiteIEDInstallations` | seven points in and around the city, among them the district heating plants "Sofia power station" and "Sofia East power station" |
 
 `buildingheights` (surface): building footprints from Overture Maps (ODbL 1.0), saved in `data/buildings/sofia/` on 2026-12-26.
@@ -42,4 +42,5 @@ So the strata `water` and `outdoors` have no layer of their own yet.
 - Languages: English and Bulgarian. The Bulgarian texts (`locales/bg.json`, and the names in `lib/global-names.js`, `regions/bg.js` and `city.js`)
   were written by an AI and not yet read by a native speaker.
 - OpenStreetMap copies, Overture places and buildings: saved 2026-12-26 by the GitHub jobs.
-- Land cover (`CITY.worldcover`): not made.
+- Land cover (`CITY.worldcover`): not made, because the build environment could not reach ESA's files on AWS. To add it (needs Python + rasterio), run
+  `python scripts/clip-worldcover.py --bounds 42.55 23.16 42.87 23.63 --out data/worldcover-sofia.tif` and add the line it prints to `CITY`.
