@@ -20,7 +20,7 @@ GetFeatureInfo answers at a known point, and whether the server sends `Access-Co
 | Layer id | Stratum | Publisher | Endpoint and layer | INFO_FORMAT, fields | Licence | CORS | Checked |
 |---|---|---|---|---|---|---|---|
 | `zoning` | rules | Dublin City Council | 13 GeoJSON files (Z1 to Z12 and Z14) of [Development Plan DCC 2022-2028](https://data.smartdublin.ie/dataset/development-plan-dcc-2022-2028), saved by `scripts/fetch-feeds.mjs` in `feeds/` | property `Zone` ("Zone Z9 - DEV PLAN 2022-2028"), longitude and latitude (CRS84) | CC BY (dataset page) | not needed: read by a script | 2026-12-26 |
-| `conservation` | rules | Dublin City Council | `https://data.smartdublin.ie/geoserver/sd/wms`, `ACA_2157` | `application/json`: `ACA` (name), `Apas_code`; O'Connell Street answers "O'Connell Street" | CC BY ([data.gov.ie](https://data.gov.ie/ga/dataset/dcc-development-plan-2016-2022/resource/955a1d56-57b7-4aba-97fc-4b4788c5a933)) | see "Live check" | 2026-12-26 |
+| `conservation` | rules | Dublin City Council | `https://data.smartdublin.ie/geoserver/sd/wms`, `ACA_2157` | `application/json`: `ACA` (name), `Apas_code`; O'Connell Street answers "O'Connell Street" | CC BY ([data.gov.ie](https://data.gov.ie/ga/dataset/dcc-development-plan-2016-2022/resource/955a1d56-57b7-4aba-97fc-4b4788c5a933)) | yes ("Live check") | 2026-12-26 |
 | `buildingheights` | surface | Overture Maps | saved in `data/buildings/dublin/` by the monthly job | height or floors, where recorded | ODbL 1.0 | not needed: saved with the site | 2026-12-26 |
 
 - **Checked how:** the shell this was made in could not reach the Irish servers. The services were opened in a browser, and map
@@ -35,6 +35,15 @@ GetFeatureInfo answers at a known point, and whether the server sends `Access-Co
 - **Conservation areas:** outlines of the 2016-2022 plan. The council's page for the new plan says the only area added since is North
   Great Georges Street (2021), which is missing. The 2016-2022 dataset is gone from data.smartdublin.ie (404 on 2026-12-26) but is still
   listed on data.gov.ie, and the service answers. If it stops, look for a newer layer. The service draws the areas in grey only.
+
+## Live check
+
+On https://citycore.dev/dublin/, 2026-12-26, at O'Connell Street (53.3494, -6.2609):
+
+- **CORS: yes** for `conservation`: its card answered "O'Connell Street". `zoning` answered "City centre (Z5)".
+- `zoning`, `conservation` and `buildingheights` were seen drawing.
+- 8 of 10 readings answered. Weather and height did not: Open-Meteo said the daily limit was used up for the shared address of the
+  browser used. That has nothing to do with the city; the weather answered in a local test the same morning.
 
 ## Searched, nothing usable
 
@@ -56,7 +65,7 @@ where you looked, so the next person does not search again.
 
 Transit providers, place extras, feeds, lookup links, and where each came from.
 
-- **Transit:** `transitous`, the default; not checked against its list of operators.
+- **Transit:** `transitous`, the default. On the live site it answered with city buses and the Luas, with live times.
 - **Other names:** `dublino` (Italian). The Irish name, `baile-atha-cliath`, is left out: `npm run brand` writes an alias with a dash
   without quotes in `js/city-aliases.js`, which breaks every page. Add it once that shared script quotes its names.
 - **Emergency number:** 112 or 999, from `lib/countries.js`.
