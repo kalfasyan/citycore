@@ -20,6 +20,7 @@ export const START_CITIES = [
   {"id":"oslo","name":"Oslo","country":"NO","center":[59.9142,10.7375],"zoom":13,"bounds":[[59.8,10.48],[60.14,10.96]],"layers":["radar","reserves"]},
   {"id":"paris","name":"Paris","country":"FR","center":[48.853,2.348],"zoom":13,"bounds":[[48.81,2.22],[48.91,2.47]],"layers":["radar"]},
   {"id":"rome","name":"Rome","country":"IT","center":[41.893,12.483],"zoom":11,"bounds":[[41.65,12.23],[42.15,12.86]],"layers":["radar"]},
+  {"id":"sofia","name":"Sofia","country":"BG","center":[42.698,23.322],"zoom":12,"bounds":[[42.55,23.16],[42.87,23.63]],"layers":["radar"]},
   {"id":"stockholm","name":"Stockholm","country":"SE","center":[59.325,18.071],"zoom":13,"bounds":[[59.22,17.76],[59.45,18.21]],"layers":["radar","reserves"]},
   {"id":"thessaloniki","name":"Thessaloniki","country":"GR","center":[40.6264,22.9483],"zoom":14,"bounds":[[40.55,22.89],[40.66,23]],"layers":["radar"]},
 ];
