@@ -6,7 +6,8 @@ checked at a point in that city.
 ## Layers
 
 Checked 2026-12-26 against the live servers in a browser, at points in Warsaw. For each layer a map picture (GetMap in EPSG:3857) was
-looked at and a click (GetFeatureInfo) read. **CORS: not checked yet**: it shows on the live site, once a city uses the pack.
+looked at and a click (GetFeatureInfo) read. **CORS: yes** for
+`flood`, `forest` and `geology`, checked 2026-12-26 on the live site (https://citycore.dev/warsaw/): their cards were filled.
 
 | Layer id | Stratum | Publisher | Endpoint and layer | Click answer | Licence |
 |---|---|---|---|---|---|
@@ -28,6 +29,9 @@ looked at and a click (GetFeatureInfo) read. **CORS: not checked yet**: it shows
   layer's texts say so: keep it that way.
 - **Forest:** the codes are the Polish foresters' tree codes; those in the legend are translated in `GLOSSARY`. Codes outside it (lime, maple, ...)
   show as they are. `a_year` was read as the survey year. For the keeper to confirm.
+- **Geology is slow to wake up:** the first questions after a quiet time took 30 seconds or more, longer than the 12 seconds a card waits, so
+  the card then says that the lookup timed out. After that it answers in 2 seconds. `Stratigraphy_to` was a blank (a space) at every spot asked,
+  so it is not shown.
 - **Geology:** GetCapabilities does not list EPSG:3857, but the server draws in it, and the Vistula valley was in the right place. The map stops
   drawing close in (`maxNativeZoom: 11`), but a click answers at every zoom. That `mgp500k` is the 2006 edition is taken from the institute's
   list, which has the 2022 edition apart; the licence is that of the institute's INSPIRE service of the same map.
