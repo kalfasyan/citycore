@@ -1,12 +1,14 @@
 // Bucharest, RO: everything that makes the map about Bucharest. Made by scripts/new-city.mjs from
 // cities/_template/city.js. Fill in the rest step by step with AGENTS.md; check with `npm run check-city -- bucharest`.
 
+import * as ro from '../../regions/ro.js';
+
 // ---------- 1. Who and where (required) ----------
 export const CITY = {
   id: 'bucharest',
   name: 'Bucharest',
   country: 'RO',
-  region: 'Bucharest', // where the regional layers apply, for messages (e.g. the region or country)
+  region: 'Romania', // where the regional layers apply, for messages (e.g. the region or country)
   center: [44.436, 26.103], zoom: 12, // start view: [lat, lon] and Leaflet zoom
   bounds: [[44.33, 25.96], [44.55, 26.23]], // [[south, west], [north, east]] around the municipality
   // The boundary in OpenStreetMap. `relation` is exact; name + adminLevel is the fallback.
@@ -14,14 +16,19 @@ export const CITY = {
   timezone: 'Europe/Bucharest',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'ro', viewbox: [25.96, 44.55, 26.23, 44.33] }, // west, north, east, south
-  languages: ['en'], // add 'ro' once locales/ro.json exists (AGENTS.md step 6)
-  tryHere: [ // picked from OpenStreetMap; swap in better-known spots if you know them
-    { name: '🏛️ Primăria Municipiului București', lat: 44.43428, lon: 26.09317 },
-    { name: '🚆 București Nord', lat: 44.44674, lon: 26.07384 },
-    { name: '📍 Piața Universității', lat: 44.43498, lon: 26.1009 },
-    { name: '🏰 Palatul Băncii Marmorosch Blank', lat: 44.43363, lon: 26.09891 },
-    { name: '🏰 Palatul Suțu', lat: 44.43475, lon: 26.10221 },
+  languages: ['en', 'ro'],
+  aliases: ['bucuresti', 'bucarest', 'bukarest', 'boekarest', 'bucareste'], // its name in Romanian, French (and Italian and Spanish), German (and Danish, Swedish), Dutch and Portuguese
+  // Little words the search box ignores, and legal forms that don't tell two names apart.
+  stopWords: { ro: { search: 'un o niste al ai ale lui la in din de cu pe pentru unde este sunt e cel cea mai aproape apropiat apropiata langa aici vreau caut gasesc', name: 'si de la lui al ai ale srl sa pfa ii' } },
+  // Coordinates from OpenStreetMap, through Nominatim, 2026-12-26.
+  tryHere: [
+    { name: '🎼 Ateneul Român', lat: 44.44136, lon: 26.09736 },
+    { name: '🌳 Parcul Cișmigiu', lat: 44.43726, lon: 26.0906 },
+    { name: '🏛️ Palatul Parlamentului', lat: 44.42751, lon: 26.08725 },
+    { name: '🦆 Parcul Natural Văcărești', lat: 44.39947, lon: 26.13375 },
+    { name: '🏘️ Muzeul Satului', lat: 44.47158, lon: 26.07791 },
   ],
+  welcomeLayers: ['protectednature', 'roadnoise'], // offered on the welcome card
   surprise: '🎲 Somewhere in Bucharest…', // optional local joke for "Surprise me"
 };
 
@@ -29,7 +36,7 @@ export const CITY = {
 // region, in regions/<id>.js. new-city adds the ones that cover the city. The sections below add to them, or
 // change them: { id: 'flood', explain: 'Where the Thames can flood.' } in OVERLAYS changes only that field of
 // the region's layer. `export const WITHOUT = ['<layer id>']` leaves a layer out. See lib/city-parts.js.
-export const REGIONS = [];
+export const REGIONS = [ro]; // everything of regions/ro.js
 
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.
