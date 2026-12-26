@@ -13,7 +13,7 @@ import { LEGENDS, legendHtml } from './legend-html.js';
 import { START_CITIES, START_LAYERS, START_PACKS } from './start-cities.js';
 import { initThemeButton } from './theme-button.js';
 import { isDark, onThemeChange } from './theme.js';
-import { anchorAt, byCountry, cityHref, countryAt, formatStart, inBox, nearestCity, parseStart, placeLabels } from '../lib/start-map.js';
+import { anchorAt, byCountry, cityHref, countryAt, formatStart, inBox, inlandSpots, nearestCity, parseStart, placeCountries, placeLabels } from '../lib/start-map.js';
 
 const L = window.L;
 const COUNTRIES = byCountry(START_CITIES);
@@ -69,9 +69,11 @@ function show(bounds, { animate = true, margin = 16 } = {}) {
   if (animate && !calm()) map.flyToBounds(bounds, { ...opts, duration: 0.8 }); else map.fitBounds(bounds, { ...opts, animate: false });
 }
 const countryBounds = (code) => outlines[code]?.bounds || L.latLngBounds(COUNTRIES[code].flatMap((c) => c.bounds));
-const middleOf = (code) => L.latLngBounds(countryBounds(code)).getCenter();
-// All countries: their names must fit, not every island. A name is about 150 px wide, centred on its country.
-const showCountry = (opts) => (country ? show(countryBounds(country), opts) : show(L.latLngBounds(Object.keys(COUNTRIES).map(middleOf)), { margin: 82, ...opts }));
+const inland = {}; // country -> the points its name can go, the best one first
+const spotsOf = (code) => (outlines[code] ? (inland[code] ||= inlandSpots(outlines[code].rings)) : [L.latLngBounds(countryBounds(code)).getCenter()]);
+const middleOf = (code) => spotsOf(code)[0];
+// All countries: their names must fit, not every island. On a phone most are only a flag, so the map can be larger.
+const showCountry = (opts) => (country ? show(countryBounds(country), opts) : show(L.latLngBounds(Object.keys(COUNTRIES).map(middleOf)), { margin: isPhone() ? 36 : 82, ...opts }));
 map.setView(L.latLngBounds(START_CITIES.map((c) => c.center)).getCenter(), 4, { animate: false });
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, className: 'base-light',
@@ -112,10 +114,18 @@ const measure = document.createElement('canvas').getContext('2d');
 function label() {
   marks.clearLayers();
   if (!country) {
-    for (const [code, cities] of Object.entries(COUNTRIES)) {
-      const icon = L.divIcon({ className: 'st-country', iconSize: [0, 0], html: `<span>${flag(code)} <b>${esc(countryName(code))}</b> <small>${cities.length}</small></span>` });
+    // A flag for every country, its name where there is room, and its number of cities where there are more than one.
+    measure.font = '600 13px Onest, sans-serif';
+    const items = Object.entries(COUNTRIES).map(([code, cities]) => {
+      const b = L.latLngBounds(countryBounds(code));
+      const small = 36 + (cities.length > 1 ? 23 : 0);
+      return { id: code, spots: spotsOf(code).map((p) => map.latLngToContainerPoint(p)), small, full: small + 5 + measure.measureText(countryName(code)).width, h: 28, size: (b.getNorth() - b.getSouth()) * (b.getEast() - b.getWest()), weight: cities.length };
+    });
+    for (const [code, { x, y, full }] of Object.entries(placeCountries(items, free()))) {
+      const n = COUNTRIES[code].length;
+      const icon = L.divIcon({ className: 'st-country', iconSize: [0, 0], html: `<span><i>${flag(code)}</i>${full ? `<b>${esc(countryName(code))}</b>` : ''}${n > 1 ? `<small>${n}</small>` : ''}</span>` });
       // The panel below lists the same countries as buttons, so these stay out of the tab order.
-      L.marker(middleOf(code), { icon, keyboard: false, title: plural(cities.length) }).addTo(marks).on('click', () => openCountry(code));
+      L.marker(map.containerPointToLatLng([x, y]), { icon, keyboard: false, title: `${countryName(code)}: ${plural(n)}` }).addTo(marks).on('click', () => openCountry(code));
     }
     return;
   }
@@ -384,6 +394,9 @@ map.getContainer().addEventListener('wheel', (e) => { moved = true; aim = map.mo
 map.getContainer().addEventListener('touchmove', byHand, { passive: true });
 $('.leaflet-control-zoom').addEventListener('click', byHand);
 map.on('zoomend', () => { if (country) label(); });
+// Where the countries' names fit depends on the zoom: they step aside while it changes, and find their places after.
+map.on('zoomstart', () => document.body.classList.add('zooming'));
+map.on('moveend', () => { document.body.classList.remove('zooming'); if (!country) label(); });
 map.on('moveend', () => {
   if (!moved || settling || document.body.classList.contains('leaving')) return;
   // Zooming in over a country opens it, zooming far out closes it: the buttons are never the only way.

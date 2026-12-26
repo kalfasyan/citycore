@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { START_CITIES, START_LAYERS } from '../js/start-cities.js';
-import { anchorAt, byCountry, cityHref, countryAt, formatStart, layersAt, nearestCity, parseStart, placeLabels } from '../lib/start-map.js';
+import { anchorAt, byCountry, cityHref, countryAt, formatStart, inlandSpots, layersAt, nearestCity, parseStart, placeCountries, placeLabels } from '../lib/start-map.js';
 import { outerRings, simplify } from '../lib/outline.js';
 import { moduleGraph } from '../lib/preload.js';
 import { loadRegions } from '../lib/regions.js';
@@ -106,6 +106,27 @@ test('two cities side by side get their names on opposite sides', () => {
   const at = (id, x) => ({ id, x, y: 50, w: 60, h: 24 });
   assert.deepEqual(placeLabels([at('a', 100), at('b', 132)]), { a: 'left', b: 'right' });
   assert.deepEqual(placeLabels([at('a', 100)]), { a: 'right' });
+});
+
+test('the name of a country goes inside that country', () => {
+  const countries = JSON.parse(read('data/start/countries.json'));
+  for (const [code, { rings }] of Object.entries(countries)) for (const [lat, lon] of inlandSpots(rings)) assert.equal(countryAt(lat, lon, countries), code);
+});
+
+test('no country covers another, on any screen, and a name is written out where there is room', () => {
+  const countries = JSON.parse(read('data/start/countries.json'));
+  const rad = Math.PI / 180;
+  for (const zoom of [3, 3.5, 4, 4.5, 5]) {
+    const px = ([lat, lon]) => { const k = 256 * 2 ** zoom / 360; return { x: (lon + 40) * k, y: (100 - Math.log(Math.tan((45 + lat / 2) * rad)) / rad) * k }; };
+    const items = Object.entries(countries).map(([id, { rings, bounds: [[s, w], [n, e]] }]) => ({ id, spots: inlandSpots(rings).map(px), small: 59, full: 150, h: 28, size: (n - s) * (e - w), weight: 1 }));
+    const put = placeCountries(items, { left: 0, top: 0, right: 1e5, bottom: 1e5 });
+    const boxes = Object.entries(put).map(([id, p]) => ({ id, ...p, w: p.full ? 150 : 59 }));
+    for (const a of boxes) for (const b of boxes) if (a.id < b.id) assert.ok(Math.abs(a.x - b.x) >= (a.w + b.w) / 2 || Math.abs(a.y - b.y) >= 28, `${a.id} and ${b.id} at zoom ${zoom}`);
+    if (zoom === 5) assert.ok(boxes.filter((b) => b.full).length > boxes.length / 2);
+  }
+  const one = [{ id: 'a', spots: [{ x: 50, y: 50 }], small: 30, full: 90, h: 20, size: 1, weight: 1 }];
+  assert.equal(placeCountries(one, { left: 0, top: 0, right: 100, bottom: 100 }).a.full, true);
+  assert.equal(placeCountries(one, { left: 20, top: 0, right: 100, bottom: 100 }).a.full, false, 'a name that would be cut off stays a flag');
 });
 
 test('loose lines become one closed outline, without the borders inside', () => {
