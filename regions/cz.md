@@ -20,7 +20,8 @@ Base maps, both CC BY 4.0 from ČÚZK, tiles in Web Mercator: `ortho` `https://a
 (one tile at zoom 17 looked at) and `topo` `.../ZTM_WM/MapServer/tile/{z}/{y}/{x}` (one at zoom 16). The services say they go to 1:564 and
 1:1 128; the deepest zooms were not looked at.
 
-- **CORS:** not checked yet. The shell used could not reach these servers; the live site will show it.
+- **CORS: yes** for `geology` and `radon`, checked 2026-12-26 on the live site (https://citycore.dev/, over the capital): both cards were filled.
+  The other layers are pictures without a click answer and do not need it.
 - **Projection:** GetCapabilities of `geology` and `radon` does not list EPSG:3857 and that of `noise` lists only its old name (102100), but all
   three drew correctly in EPSG:3857, and `geology` and `radon` answered clicks in it.
 - **Noise:** the total of all sources, day, evening and night. The key's colours were read from the legend of the road noise map of the
