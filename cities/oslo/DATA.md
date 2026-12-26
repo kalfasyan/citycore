@@ -16,7 +16,7 @@ Started 2026-12-25.
 ## Regional layers
 
 All but `marka` come from `regions/no.js` (endpoints, licences and open questions in `regions/no.md`). Seen here on 2026-12-25, in a
-browser; CORS was not checked then:
+browser; the live site was checked on 2026-12-26 (below):
 
 | Layer id and layer | What it showed in Oslo |
 |---|---|
@@ -25,7 +25,7 @@ browser; CORS was not checked then:
 | `marka`: `Markagrensen` | see below |
 | `quickclay`: `KvikkleireFaregrad` | zones in the east and north-west. Click at 59.9061, 10.7744: "Lodalen", faregrad Lav, risikoklasse 4 |
 | `surge`: `stormflo200ar_klimaarna` | the harbour. Click at 59.905, 10.728 (in the fjord): 190 |
-| `surge2100`: `stormflo200ar_klimaar2100` | the harbour and parts of Bjørvika. No click read |
+| `surge2100`: `stormflo200ar_klimaar2100` | the harbour and parts of Bjørvika. Click at 59.905, 10.728: 240 |
 | `flood2100`: `Flomsone_200arsflom_klima` | two small zones in the east, near 59.923, 10.844 and 59.950, 10.854. Click at the first: gjentaksinterval 2100, in force |
 | `reserves`: `naturvern_klasser_omrade` | the islands, and areas in the south and west. Click on the islands: "Gressholmen-Rambergøya naturreservat", 02.10.1992 |
 | `soil`: `Losmasser_lokal_losmassetyper` | filled ground in the centre, sea clay and thin soil around it. Click at 59.9128, 10.7372: "Fyllmasse (antropogent materiale)" |
@@ -37,6 +37,12 @@ Endpoint `https://wms.geonorge.no/skwms1/wms.markagrensen`, layer `Markagrensen`
 Drew around the whole city; click at 60.02, 10.70: "Markaloven". Checked 2026-12-25.
 
 Saved data, made by the repository's workflows on 2026-12-25: `data/osm/oslo/`, `data/overture/oslo/`, `data/buildings/oslo/` (`buildingheights`).
+
+## Live check
+
+https://citycore.dev/oslo/ on 2026-12-26, in a browser: at Akershus festning (59.9076, 10.7372), Lodalen (59.9061, 10.7744) and the harbour
+(59.905, 10.728) every regional card was filled, so CORS works for all services (the weather forecast missed one of the three, and answered
+at the others). The Topographic map, `quickclay`, `noise`, `soil`, `surge2100` and `bedrock` were on and drew; the Norwegian interface was looked at.
 
 ## Searched, nothing usable
 
@@ -54,7 +60,7 @@ where you looked, so the next person does not search again.
 ## Local touches
 
 - Emergency number: 113 is the number for an ambulance in Norway (112 is the police), so the note on defibrillators says 113.
-- Transit: `transitous`, the default. Its answer for a stop in Oslo was not checked.
+- Transit: `transitous`, the default. Answered with live times for trams and buses in Oslo, 2026-12-26.
 - The Norwegian (bokmål) texts (`locales/no.json`, and the names in `lib/global-names.js` and `regions/no.js`) were written by an AI and not
   yet read by a native speaker.
 - `CITY.stopWords`: `js/stopwords.js` has no Norwegian yet, so the city brings its own.

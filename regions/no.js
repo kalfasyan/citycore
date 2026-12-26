@@ -144,7 +144,9 @@ export const GLOSSARY = {
   'risikoklasse 1': 'risk class 1', 'risikoklasse 2': 'risk class 2', 'risikoklasse 3': 'risk class 3', 'risikoklasse 4': 'risk class 4', 'risikoklasse 5': 'risk class 5',
   'løsmassetypenavn': 'soil', 'fyllmasse (antropogent materiale)': 'ground filled in by people',
   'hovedbergart tekst': 'main rock', 'tilleggsbergart1 tekst': 'also', 'gruppe tekst': 'rock group',
-  leirskifer: 'shale', kalkstein: 'limestone', sandstein: 'sandstone', dolomittstein: 'dolomite', gneis: 'gneiss', granitt: 'granite', syenitt: 'syenite', basalt: 'basalt', gabbro: 'gabbro',
+  'hav- og fjordavsetning, sammenhengende dekke, stedvis med stor mektighet': 'clay and other deposits from the sea, in places thick',
+  byanlegg: 'town site', 'supplerende undersøkelser / stabilitet': 'extra studies of stability done',
+  'granittisk gneis': 'granitic gneiss', 'granodiorittisk gneis': 'granodioritic gneiss', leirskifer: 'shale', kalkstein: 'limestone', sandstein: 'sandstone', dolomittstein: 'dolomite', gneis: 'gneiss', granitt: 'granite', syenitt: 'syenite', basalt: 'basalt', gabbro: 'gabbro',
 };
 
 // ---------- 7. Where to look things up by hand ----------

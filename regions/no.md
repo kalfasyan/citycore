@@ -6,9 +6,9 @@ checked at a point in that city.
 ## Layers
 
 Checked 2026-12-25 against the live servers in a browser, at points in Oslo (`flood200`: at Lillestrøm). For each layer a map picture
-(GetMap in EPSG:3857) was looked at and a click (GetFeatureInfo) read, except `surge2100`, of which only the picture was looked at.
-**CORS was not checked** then (the browser opened the services directly, not from the site's own address). If a service sends no CORS
-header, its layer still draws and its card links to `LOOKUP`. NLOD is the Norwegian Licence for Open Government Data.
+(GetMap in EPSG:3857) was looked at and a click (GetFeatureInfo) read, except `surge2100`, whose click was read on the live site, 2026-12-26.
+**CORS: yes** for every service, checked 2026-12-26 on the live site (https://citycore.dev/oslo/): all cards were filled. `flood200` was not
+asked there, but is on the same server as `flood2100`. NLOD is the Norwegian Licence for Open Government Data.
 
 | Layer id | Stratum | Publisher | Endpoint and layer | Click answer | Licence |
 |---|---|---|---|---|---|
@@ -16,7 +16,7 @@ header, its layer still draws and its card links to `LOOKUP`. NLOD is the Norweg
 | `heritage` | rules | Riksantikvaren | `https://kart.ra.no/wms/kulturminner2`, `Lokaliteter,Lokalitetsikoner`: outlines from 1:25 000, icons from 1:450 000 | `text/plain`: `navn`, `vernetype`, `lokalitetsart`, `vernedato` | NLOD ([Riksantikvaren's own API page](https://api.ra.no/LokaliteterEnkeltminnerOgSikringssoner/collections/lokaliteter)) |
 | `quickclay` | underground | NVE | `https://kart.nve.no/enterprise/services/SkredKvikkleire2/MapServer/WMSServer`, `KvikkleireFaregrad`, draws from 1:151 000 | `application/geo+json`: `skrdOmrNvn`, `faregrad`, `konsekvens`, `risiko`, `soneStatus` | NLOD (the service's AccessConstraints) |
 | `surge` | water | Kartverket | `https://wms.geonorge.no/skwms1/wms.stormflo_havniva`, `stormflo200ar_klimaarna`, draws from 1:80 000 | `text/plain`: `vannstandovernn2000` | CC BY 4.0 ([data.norge.no](https://data.norge.no/nb/data-services/f214f9f7-3f97-33b6-bc79-2393ecb9f2cc/stormflo-og-havniva-wms)) |
-| `surge2100` | water | Kartverket | same endpoint, `stormflo200ar_klimaar2100` | not read; expected to be the same fields | same |
+| `surge2100` | water | Kartverket | same endpoint, `stormflo200ar_klimaar2100` | `text/plain`: `vannstandovernn2000` | same |
 | `flood200` | water | NVE | `https://kart.nve.no/enterprise/services/Flomsoner2/MapServer/WMSServer`, `Flomsone_200arsflom`, draws from 1:151 000 | read as `text/plain`: `gjentaksinterval` = 200; the pack asks `application/geo+json`, which `flood2100` answered | NLOD (the service's AccessConstraints and the product sheet) |
 | `flood2100` | water | NVE | same endpoint, `Flomsone_200arsflom_klima` | `application/geo+json`: `gjentaksinterval` = 2100 (the year, not a return period) | same |
 | `reserves` | outdoors | Miljødirektoratet | `https://kart.miljodirektoratet.no/arcgis/services/vern/mapserver/WMSServer`, `naturvern_klasser_omrade` | `application/geo+json`: `offisielt navn`, `verneform`, `vernedato`, `verneplan` | NLOD (the service's AccessConstraints) |
