@@ -112,7 +112,7 @@ export const OVERLAYS = [
     url: WMS, layer: 'ERDWAERMEPOTOGD', opacity: 0.6, ...CLICK, fields: ['WLF_200m', 'TYP'],
     legend: {
       lead: 'How well the ground passes on heat, down to 200 m (watts per metre per degree).',
-      items: key([['#BA713A', '1.7'], ['#CB9A58', '1.75'], ['#E5BF80', '1.8'], ['#F4E9AB', '1.85'], ['#E5F1A7', '1.9'], ['#AED07C', '1.95'], ['#7FB057', '2 to 2.05'], ['#548F25', '2.05'], ['#1F7700', '2.1']]),
+      items: key([['#BA713A', '1.7'], ['#CB9A58', '1.75'], ['#E5BF80', '1.8'], ['#F4E9AB', '1.85'], ['#E5F1A7', '1.9'], ['#AED07C', '1.95'], ['#7FB057', '2'], ['#548F25', '2.05'], ['#1F7700', '2.1']]),
     },
     explain: 'How well the ground passes on heat. The higher the number, the more a heat pump with a deep borehole can draw from it.' },
 ];
@@ -167,8 +167,9 @@ export const ROUTE_HEIGHTS = null;
 // { 'woongebied': 'residential area' }. Keys are lowercase.
 // Seen live, or in the service's own legend, 2026-12-26.
 export const GLOSSARY = {
-  widmungsklasse_txt: 'meant for', widmung_txt: 'in detail', slang: 'zone', bezeichnung: 'name',
-  wlf_200m: 'heat conductivity to 200 m (W/m/K)', typ: 'rule for drilling',
+  // Field names: the cards show '_' as a space and look the word up like that.
+  'widmungsklasse txt': 'meant for', 'widmung txt': 'in detail', slang: 'zone', bezeichnung: 'name',
+  'wlf 200m': 'heat conductivity to 200 m (W/m/K)', typ: 'rule for drilling',
   wohngebiet: 'homes', 'gemischtes baugebiet': 'mixed: homes and businesses', industriegebiet: 'industry', gartensiedlungsgebiet: 'garden homes',
   'ländliches gebiet': 'countryside and farming', schutzgebiet: 'protected green', erholungsgebiet: 'recreation', friedhof: 'cemetery',
   sondergebiet: 'special use', verkehrsband: 'roads and railways',
