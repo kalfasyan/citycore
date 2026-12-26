@@ -21,7 +21,13 @@ From the pack, seen in this city on 2026-12-26 in a browser (endpoints and licen
 
 `buildingheights` (surface): building footprints from Overture Maps (ODbL 1.0), saved in `data/buildings/bucharest/` on 2026-12-26, release 2026-12-16.0.
 
-CORS of both: not checked yet, see "Live check" once the city is published.
+**Live check, 2026-12-26**, https://citycore.dev/bucharest/ in a browser:
+
+- **CORS: yes** for `protectednature` and `roadnoise`: their cards answered. Văcărești (44.4000, 26.1320): "Parcul Natural Văcărești". The ring
+  road in the north (44.5393, 26.1054): 75 dB, with the noise bands drawn along the road.
+- `buildingheights` draws in the centre. Buses at Universitate had live times. Romanian works, also from https://citycore.dev/bucuresti/.
+- Open-Meteo's weather and height did not answer in that browser, at any of the spots (air quality did at two of three). It is the worldwide service that
+  every city uses, so nothing here to repair.
 
 ## Searched, nothing usable
 
