@@ -32,6 +32,9 @@ Berounka) and saved weekly in `cities/prague/feeds/flood.json`. Licence CC BY 4.
 Environment of the Czech Republic. The data are from the first round of flood maps, 2013. Checked 2026-12-26: a point on the Vltava by Charles Bridge
 (50.0866, 14.4095) is inside. Small streams (Botič, Rokytka) are not in it, and it does not say what flood walls protect: the texts say both.
 
+Saved data, made by the repository's workflows on 2026-12-26: `data/osm/prague/`, `data/overture/prague/`, `data/buildings/prague/`
+(`buildingheights`) and `cities/prague/feeds/flood.json`.
+
 **CORS:** not checked yet for any of these; the live check will show it (`flood` is a file on our own site).
 
 ## Searched, nothing usable
@@ -56,3 +59,8 @@ where you looked, so the next person does not search again.
 - `LOOKUP.default`: Geoportal Praha, the city's own map portal.
 - The Czech texts (`locales/cs.json`, and the names in `lib/global-names.js`, `regions/cz.js` and here) were written by an AI and not yet
   read by a native speaker.
+
+## Warnings that stay
+
+- `data/osm/prague/places.json` (5.9 MB) and `graph.json` (9.8 MB) are large: Prague is a big city, and the box is the municipality's own.
+- `npm run finish-city` was run with `--offline`: the shell could not reach the map services, which were checked in a browser instead.
