@@ -32,7 +32,11 @@ Checked live on 2026-12-25, in a browser, because the sandbox shell could not re
 | `flood100` (`ch.bafu.aquaprotect_100`) | 47.5745, 7.6190 (Lange Erlen) | inside the area |
 | `geology` (`ch.swisstopo.geologie-geocover`) | town hall; Basel SBB; 47.5270, 7.5819 | river deposits; meltwater gravel; loess |
 
-**CORS**: not checked yet. It is read on the published site after the merge.
+**CORS**: yes, for every layer that answers clicks. Checked on 2026-12-26 on the published site, `https://citycore.dev/basel/`, by drilling the Minster
+(47.55642, 7.59224), Aeschenplatz (47.55160, 7.59530; road noise 67 dB by day, 56 dB at night) and the Lange Erlen (47.57450, 7.61900; inside the flood
+area). All ten clickable layers gave the server's own answers at each. Only Open-Meteo missed a few readings (weather, air or height, a different one each time).
+Seen drawing on the live map: the aerial photo, `noisenight`, `railnoise`, `heritage`, `solar`, `runoff`, `flood100`, `zones` and `geology`. The others were
+not switched on there. The Minster has no noise figure: the noise map has gaps, there and at some other buildings.
 
 ## Searched, nothing usable
 
@@ -45,8 +49,8 @@ Country-wide searches (townscapes, earthquakes) are in `regions/ch.md`.
 ## Local touches
 
 - Lookup links: map.geo.admin.ch and sonnendach.ch, from the region pack.
-- Transit: `transitous`. The list at [transitous.org/sources](https://transitous.org/sources/) is too long to read whole from here, so Basel's operators were not
-  seen in it; departures are checked on the published site after the merge.
+- Transit: `transitous`. On the published site the trams around the Minster and Aeschenplatz showed their departures (2026-12-26, in the night, so no
+  live times were seen). The list at [transitous.org/sources](https://transitous.org/sources/) was too long to read whole from here.
 - Languages: English, German, French and Italian. The local language is German; Swiss spelling (ss, not ß) is used only in the pack's own names.
 - OpenStreetMap copies, Overture places and buildings: saved 2026-12-25 by the repository's own jobs. City limits on the start map: from the saved boundary.
 - `check-city` warns that `biz_fish`, `biz_notary` and `biz_funeral` are missing: OpenStreetMap had no fishmonger, notary or funeral director inside the
