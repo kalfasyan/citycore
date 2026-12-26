@@ -6,7 +6,8 @@ checked at a point in that city.
 ## Layers
 
 Checked 2026-12-26 against the live server in a browser, at points in Zagreb: GetCapabilities read, a map picture (GetMap in
-EPSG:3857) looked at, a click (GetFeatureInfo) read. CORS: not checked yet, see the live check in `cities/zagreb/DATA.md`.
+EPSG:3857) looked at, a click (GetFeatureInfo) read. CORS: no (2026-12-26, from
+https://citycore.dev): the layer draws, but its card can only link to the register. See the live check in `cities/zagreb/DATA.md`.
 
 | Layer id | Stratum | Publisher | Endpoint and layer | Click answer (`text/plain`) | Licence |
 |---|---|---|---|---|---|

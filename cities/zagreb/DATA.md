@@ -19,7 +19,7 @@ Started 2026-12-26.
 ## Regional layers
 
 Checked 2026-12-26 in a browser against the live servers (this session's shell could not reach them): GetCapabilities read, a map picture
-(GetMap in EPSG:3857) looked at over the city, and a click (GetFeatureInfo) read where the layer answers. CORS: **not checked yet**, see
+(GetMap in EPSG:3857) looked at over the city, and a click (GetFeatureInfo) read where the layer answers. CORS: **no**, see
 "Live check". All are from the City of Zagreb; "no conditions" is short for "nema uvjeta za pristup i korištenje" (no conditions for
 access and use), the terms given in the national metadata catalogue (NIPP).
 
@@ -65,4 +65,14 @@ National services (floods, geology, protected areas, aerial photos of 2022): see
 
 ## Live check
 
-Not done yet: after the merge, on https://citycore.dev/zagreb/.
+Done 2026-12-26 in a browser on https://citycore.dev/zagreb/, after the merge (#233).
+
+- **Drawing: yes.** `plan`, `roadnoise`, `railnoise`, `aerial`, `nature`, `wellzones`, `heritage` and `buildingheights` all draw.
+- **Shared cards: yes.** At Zagreb Cathedral (45.81446, 15.97986) the nearby places, cityScore, routes, ZET departures (some of them live),
+  weather, air and height answered. The page also works in Croatian.
+- **Clicks on the Croatian services: no.** At the cathedral, `plan`, `railnoise`, `nature`, `wellzones` (geoportal.zagreb.hr) and `heritage`
+  (geoportal.kulturnadobra.hr) said "Live lookup blocked or unreachable" and showed their look-up link. The same kind of request answers
+  when opened directly, so the likely cause is that these servers send no CORS header; the browser's own error text could not be read.
+  Checked at one spot. The layers stay on, because the map and its key work without it.
+
+To make the cards answer, the City of Zagreb and the Ministry of Culture and Media would have to allow requests from other websites (CORS).
