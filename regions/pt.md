@@ -7,7 +7,8 @@ checked at a point in that city.
 
 Checked 2026-12-25 against the live servers in a browser, at points in Lisbon: the layer is in GetCapabilities, a map picture
 (GetMap in EPSG:3857) was looked at and, where the layer answers clicks, a click (GetFeatureInfo) was read.
-CORS: see the live check in `cities/lisbon/DATA.md`.
+CORS: yes for `landuse` and `flood`, whose cards answered on the published site on 2026-12-26 (`cities/lisbon/DATA.md`, "Live check");
+`aerial` is only drawn, so it does not need it.
 
 | Layer id | Stratum | Publisher | Endpoint and layer | Click answer | Licence |
 |---|---|---|---|---|---|
@@ -21,6 +22,9 @@ CORS: see the live check in `cities/lisbon/DATA.md`.
   compared with the ones in EPSG:4326 and with the river.
 - **Floods, scale:** blank with the whole country in view, draws at zoom 12 and closer. The sibling layers state a
   MinScaleDenominator of 4 724.7, so past zoom 16 the last tiles are enlarged. Clicks answer closer than that too (30 m box).
+- **Floods, speed:** the server is slow and drops pictures when many are asked for at once. On the published site, 2026-12-26, a page
+  opened at a spot stayed without flood colours for two and a half minutes, then drew them within 30 seconds of zooming out and in. A click
+  timed out on 2 of 5 page loads. The map key says so, because a blank map could be read as "no flood".
 - **Floods, `text/plain`** gives HTTP 400, so the pack asks for `text/html`. One layer holds the three scenarios, drawn over each other.
 - **Floods, coverage:** only the stretches of the EU Floods Directive, 2nd cycle, river bed included. The texts say that no colour does
   not mean no risk: keep it that way. Colours in the map key were read off a picture of the legend and can be a shade off.

@@ -52,7 +52,8 @@ export const OVERLAYS = [
       items: [['#b4f0f0', 'up to 0.5 m'], ['#96cdf0', '0.5 to 1 m'], ['#78b4f0', '1 to 1.5 m'], ['#5aa0eb', '1.5 to 2 m'], ['#3c8ce6', '2 to 3 m'], ['#2378dc', '3 to 4 m'], ['#1e5ac8', '4 to 6 m'], ['#193cb4', '6 to 8 m'], ['#0f1ea0', '8 to 10 m'], ['#000082', 'more than 10 m']]
         .map(([c, label]) => ({ c, label })),
       // In both languages: map keys are not translated, and this is a warning.
-      note: 'No colour does not mean no risk: only some rivers and stretches of coast have been studied. / Sem cor não significa sem risco: só alguns rios e troços de costa foram estudados.',
+      note: 'No colour does not mean no risk: only some rivers and stretches of coast have been studied. / Sem cor não significa sem risco: só alguns rios e troços de costa foram estudados. '
+        + 'This map loads slowly and pieces can stay blank: zoom in or out to load them again. / Este mapa é lento e pode ficar com partes em branco: aproxime ou afaste para as voltar a carregar.',
     },
     explain: 'Where rivers and the sea could flood the land, and how deep, in a flood that comes about once in 20, 100 or 1,000 years. The river bed itself is coloured too. Only studied stretches are on this map: a place without colour can still flood, for example after heavy rain.' },
 ];
@@ -61,7 +62,8 @@ export const OVERLAYS = [
 // Portuguese to English, for the names and values the services answer in. Land use classes: the COS specification,
 // https://geo2.dgterritorio.gov.pt/cos/ET/COS-Serie2-EspecificacoesTecnicas.pdf (mixed farmland classes are not translated).
 export const GLOSSARY = {
-  cos25v1_n4_l: 'land use', pretorno: 'how often', profundidade: 'depth in metres',
+  // Field names are looked up with their underscores read as spaces.
+  'cos25v1 n4 l': 'land use', pretorno: 'how often', profundidade: 'depth in metres',
   t0020: 'about once in 20 years', t0100: 'about once in 100 years', t1000: 'about once in 1,000 years',
   'áreas edificadas residenciais contínuas predominantemente verticais': 'dense housing, mostly apartment blocks',
   'áreas edificadas residenciais contínuas predominantemente horizontais': 'dense housing, mostly low houses',
