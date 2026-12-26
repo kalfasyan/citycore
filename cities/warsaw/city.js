@@ -1,12 +1,14 @@
 // Warsaw, PL: everything that makes the map about Warsaw. Made by scripts/new-city.mjs from
 // cities/_template/city.js. Fill in the rest step by step with AGENTS.md; check with `npm run check-city -- warsaw`.
 
+import * as pl from '../../regions/pl.js';
+
 // ---------- 1. Who and where (required) ----------
 export const CITY = {
   id: 'warsaw',
   name: 'Warsaw',
   country: 'PL',
-  region: 'Masovian Voivodeship', // where the regional layers apply, for messages (e.g. the region or country)
+  region: 'Poland', // where the regional layers apply, for messages
   center: [52.232, 21.007], zoom: 13, // start view: [lat, lon] and Leaflet zoom
   bounds: [[52.09, 20.85], [52.37, 21.28]], // [[south, west], [north, east]] around the municipality
   // The boundary in OpenStreetMap. `relation` is exact; name + adminLevel is the fallback.
@@ -14,7 +16,9 @@ export const CITY = {
   timezone: 'Europe/Warsaw',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'pl', viewbox: [20.85, 52.37, 21.28, 52.09] }, // west, north, east, south
-  languages: ['en'], // add 'pl' once locales/pl.json exists (AGENTS.md step 6)
+  languages: ['en', 'pl'],
+  // js/stopwords.js has no Polish: the little words the search box ignores, and legal forms in names.
+  stopWords: { pl: { search: 'w we na do i z ze o od po u gdzie jest sa najblizszy najblizsza najblizsze blisko kolo obok tu tutaj szukam chce', name: 'i w na pod sp zoo oo sa' } },
   tryHere: [ // coordinates from OpenStreetMap (Nominatim), 2026-12-26
     { name: '🏘️ Rynek Starego Miasta', lat: 52.24977, lon: 21.01252 },
     { name: '🏙️ Pałac Kultury i Nauki', lat: 52.23177, lon: 21.00580 },
@@ -30,7 +34,8 @@ export const CITY = {
 // region, in regions/<id>.js. new-city adds the ones that cover the city. The sections below add to them, or
 // change them: { id: 'flood', explain: 'Where the Thames can flood.' } in OVERLAYS changes only that field of
 // the region's layer. `export const WITHOUT = ['<layer id>']` leaves a layer out. See lib/city-parts.js.
-export const REGIONS = [];
+export const REGIONS = [pl]; // Poland: registered monuments, river floods, forests, geology, buildings by height
+export const WITHOUT = ['buildingheights']; // until its data is saved (data/buildings/warsaw/)
 
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.
