@@ -33,7 +33,10 @@ The catalogue entry of each single data set was not opened.
 | `natura` | outdoors | `NATURA2TOGD` | `BEZEICHNUNG`. 1805500, 6136000: "Naturschutzgebiet Lainzer Tiergarten" |
 | `groundheat` | underground | `ERDWAERMEPOTOGD` | `WLF_200m`, `TYP`. 1822000, 6141625: 1,85, "Bewilligungspflicht" |
 
-- **CORS**: not checked yet. It shows on the published site, once the city is there.
+- **CORS**: yes. Checked 2026-12-26 on the published site, `https://citycore.dev/vienna/`, by drilling the Stephansdom (48.20849, 16.37313) and
+  the Lainzer Tiergarten (48.1748, 16.2193). The cards that ask showed the server's answers, and "Nothing mapped at this spot" where that is so.
+  Seen drawing: the aerial photo, `floods` with its key, `landuse` and the nature layers. 13 of 15 readings came back each time; the
+  weather and the height, both from Open-Meteo, had not answered after about 15 seconds. The Water part of the core sample is empty, as both its layers are map only.
 - **Layer names.** GetCapabilities downloads as a file, which the browser could not show. The names were read in the search
   engine's copy of it and in the [Spatineo directory](https://directory.spatineo.com/service/1904/), and each one used here then answered live.
 - **Two addresses.** The newer address, `https://data.wien.gv.at/daten/geo`, gave HTTP 500 for most requests that day. `daten/wms` was steady.
@@ -62,5 +65,5 @@ OpenStreetMap copies, Overture places and Overture buildings were saved by the G
 
 ## Local touches
 
-- Transit: `transitous`. [transitous.org/sources](https://transitous.org/sources/) has a section for Austria (seen 2026-12-26); the operators in it were not read.
+- Transit: `transitous`. [transitous.org/sources](https://transitous.org/sources/) has a section for Austria (seen 2026-12-26); the operators in it were not read. On the published site U-Bahn, S-Bahn, trams and buses showed departures at Stephansplatz and Praterstern (same day).
 - Lookup link: ViennaGIS, https://www.wien.gv.at/viennagis/. Found through a web search (2026-12-26); `www.wien.gv.at` would not open in the browser used here, so the page itself was not looked at.
