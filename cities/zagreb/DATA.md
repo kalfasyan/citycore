@@ -30,7 +30,8 @@ access and use), the terms given in the national metadata catalogue (NIPP).
 | `railnoise` | rules | same endpoint, `R3_Zeljeznicki_promet_Lnight` | `lnight`: 65.0 beside the line west of the main station | same |
 | `aerial` | surface | `https://geoportal.zagreb.hr/Public/Ortofoto2018_Public/MapServer/WMSServer`, `ZGCDOF2018` | not asked: a photo | no conditions ([record](https://geoportal.nipp.hr/geonetwork/srv/hrv/catalog.search#/metadata/d65ccc1b-9f5f-4a68-8a9d-63a04fec679c)) |
 
-From the pack: `heritage` answered at the cathedral ("Kompleks Katedrale Uznesenja Marijina", Z-202) and near the main station ("Zelena potkova", Z-1536).
+From the pack: `buildingheights` (surface), building footprints from Overture Maps (ODbL 1.0), saved in `data/buildings/zagreb/` on 2026-12-26,
+release 2026-12-16.0: 270,556 buildings, a height or floors known for 8,288 of them, so most of the map is grey. And `heritage` answered at the cathedral ("Kompleks Katedrale Uznesenja Marijina", Z-202) and near the main station ("Zelena potkova", Z-1536).
 
 - **EPSG:3857 is not listed** in the GetCapabilities of the city's three services (they list 4326, 3765 and CRS:84), but every layer above
   drew in it and answered clicks in it, 2026-12-26. If a layer goes blank one day, look here first.
