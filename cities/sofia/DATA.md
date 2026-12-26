@@ -7,27 +7,39 @@ Started 2026-12-26.
 
 ## City profile
 
-- OpenStreetMap boundary, from Nominatim: relation 4283101 "София" admin_level 8 (https://www.openstreetmap.org/relation/4283101)
-- Landmarks from OpenStreetMap, through Overpass (town hall, station, places with a Wikidata entry): 🏛️ Район Средец, 🚆 Централна гара София, 📍 Баня баши джамия, 🏰 Софийски римски амфитеатър, 🏰 Братска могила
+- OpenStreetMap boundary, from Nominatim: relation 4283101 "София", admin_level 8 (https://www.openstreetmap.org/relation/4283101). It is the
+  territory of the city itself. Sofia Municipality (Столична община) is larger, with villages and most of Vitosha, and is not covered.
+- `tryHere`, OpenStreetMap, 2026-12-26: Alexander Nevsky (way 155447771), Zhenski Pazar (way 267646679), Borisova Gradina (relation 14376983), from
+  Nominatim; the Roman amphitheatre and the Central Station from the first lookup (`npm run new-city`).
+- Region pack: `regions/bg.js` (Bulgaria, made for this city).
 
 ## Regional layers
 
-Checked against the live servers: GetCapabilities has the layer, GetMap draws over the city,
-GetFeatureInfo answers at a known point, and whether the server sends `Access-Control-Allow-Origin`.
+From the pack, seen at points in this city on 2026-12-26, in a browser (endpoints and licences in `regions/bg.md`):
 
-| Layer id | Stratum | Publisher | Endpoint and layer | INFO_FORMAT, fields | Licence | CORS | Checked |
-|---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| Layer id | Layer | What it showed in Sofia |
+|---|---|---|
+| `groundwater` | `inspire:AM.WaterBodyForWFD.WFDGroundWaterBody` | Near Eagles' Bridge: "Porous water in Neogene of Sofiiska valley" and "Porous water in Neogene-Quaternary of Sofiiska valley" |
+| `industry` | `inspire:PF.ProductionSiteIEDInstallations` | seven points in and around the city, among them the district heating plants "Sofia power station" and "Sofia East power station" |
+
+`buildingheights` (surface): building footprints from Overture Maps (ODbL 1.0), saved in `data/buildings/sofia/` on 2026-12-26.
 
 ## Searched, nothing usable
 
-Strata or kinds of data that were looked for and not found (or found without an open licence), with
-where you looked, so the next person does not search again.
+National services (cadastre, floods, noise, aerial photo, geology, soil, protected areas): see `regions/bg.md`.
 
 | Stratum | Looked for | Where | Result | Date |
 |---|---|---|---|---|
-| | | | | |
+| rules, surface, outdoors | The city's open data: aerial photos 2024, 2020 and 2011 (WMS), cultural monuments, green areas, addresses | GIS Sofia, on https://urbandata.sofia.bg | The city's general terms name CC BY 4.0, but the portal asks visitors to type a code from a picture, so it was not opened. The addresses of the services are not known. **Needs a person**: the best thing to add next | 2026-12-26 |
+| rules | Zoning and the general plan (ОУП) | Sofiaplan, https://sofiaplan.bg | Its [terms](https://sofiaplan.bg/en/right-of-use-for-published-materials/) ask for a credit but name no licence, so its data was not used | 2026-12-26 |
+
+So the strata `water` and `outdoors` have no layer of their own yet.
 
 ## Local touches
 
-Transit providers, place extras, feeds, lookup links, and where each came from.
+- Transit: Transitous lists the city's own feed (Център за градска мобилност, `gtfs.sofiatraffic.bg`, with live times) and the trains of БДЖ
+  (https://transitous.org/sources/, 2026-12-26).
+- Languages: English and Bulgarian. The Bulgarian texts (`locales/bg.json`, and the names in `lib/global-names.js`, `regions/bg.js` and `city.js`)
+  were written by an AI and not yet read by a native speaker.
+- OpenStreetMap copies, Overture places and buildings: saved 2026-12-26 by the GitHub jobs.
+- Land cover (`CITY.worldcover`): not made.

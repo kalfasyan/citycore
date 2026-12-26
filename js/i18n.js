@@ -25,7 +25,7 @@ let vars0 = {};
 export let lang = 'en';
 
 // Native names for the switcher. Add a line when you add a language.
-export const LANGUAGE_NAMES = { en: 'English', nl: 'Nederlands', fr: 'Français', de: 'Deutsch', es: 'Español', ca: 'Català', it: 'Italiano', pt: 'Português', pl: 'Polski', sv: 'Svenska', el: 'Ελληνικά', da: 'Dansk', no: 'Norsk', tr: 'Türkçe', ar: 'العربية', uk: 'Українська', zh: '中文', ja: '日本語' };
+export const LANGUAGE_NAMES = { en: 'English', nl: 'Nederlands', fr: 'Français', de: 'Deutsch', es: 'Español', ca: 'Català', it: 'Italiano', pt: 'Português', pl: 'Polski', sv: 'Svenska', el: 'Ελληνικά', bg: 'Български', da: 'Dansk', no: 'Norsk', tr: 'Türkçe', ar: 'العربية', uk: 'Українська', zh: '中文', ja: '日本語' };
 const RTL = new Set(['ar', 'he', 'fa', 'ur']);
 
 export function pickLanguage(available, { url = globalThis.location?.href, stored } = {}) {

@@ -1,27 +1,38 @@
 // Sofia, BG: everything that makes the map about Sofia. Made by scripts/new-city.mjs from
 // cities/_template/city.js. Fill in the rest step by step with AGENTS.md; check with `npm run check-city -- sofia`.
 
+import * as bg from '../../regions/bg.js';
+
 // ---------- 1. Who and where (required) ----------
 export const CITY = {
   id: 'sofia',
   name: 'Sofia',
   country: 'BG',
-  region: 'Sofia-City', // where the regional layers apply, for messages (e.g. the region or country)
+  region: 'Bulgaria', // where the regional layers apply, for messages (e.g. the region or country)
   center: [42.698, 23.322], zoom: 12, // start view: [lat, lon] and Leaflet zoom
   bounds: [[42.55, 23.16], [42.87, 23.63]], // [[south, west], [north, east]] around the municipality
-  // The boundary in OpenStreetMap. `relation` is exact; name + adminLevel is the fallback.
+  // The boundary in OpenStreetMap: the city itself, not the larger Sofia Municipality. `relation` is exact; name + adminLevel is the fallback.
   osmArea: { name: 'София', adminLevel: 8, relation: 4283101 },
   timezone: 'Europe/Sofia',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'bg', viewbox: [23.16, 42.87, 23.63, 42.55] }, // west, north, east, south
-  languages: ['en'], // add 'bg' once locales/bg.json exists (AGENTS.md step 6)
-  tryHere: [ // picked from OpenStreetMap; swap in better-known spots if you know them
-    { name: '🏛️ Район Средец', lat: 42.69558, lon: 23.32396 },
-    { name: '🚆 Централна гара София', lat: 42.71223, lon: 23.32077 },
-    { name: '📍 Баня баши джамия', lat: 42.69951, lon: 23.32256 },
-    { name: '🏰 Софийски римски амфитеатър', lat: 42.69747, lon: 23.32822 },
-    { name: '🏰 Братска могила', lat: 42.68343, lon: 23.3449 },
+  languages: ['en', 'bg'],
+  aliases: ['sofiya', 'sofija'], // other spellings of its name in Latin letters
+  // Bulgarian words the search box ignores, and legal forms that don't tell two place names apart (js/stopwords.js has no list for it).
+  stopWords: { bg: {
+    search: 'в във на до от за с със и къде е има ли най близо близък близка близко близкия близката най-близкия най-близката най-близкото тук търся искам намери покажи',
+    name: 'и на в еоод оод ад еад ет сд',
+  } },
+  // Coordinates from OpenStreetMap: Nominatim and data/osm/sofia, 2026-12-26.
+  tryHere: [
+    { name: '⛪ Alexander Nevsky Cathedral', lat: 42.69581, lon: 23.33279 },
+    { name: '🏛️ Roman amphitheatre of Serdica', lat: 42.69747, lon: 23.32822 },
+    { name: '🍅 Zhenski Pazar market', lat: 42.70286, lon: 23.31984 },
+    { name: '🌳 Borisova Gradina', lat: 42.68401, lon: 23.33994 },
+    { name: '🚆 Central Station', lat: 42.71223, lon: 23.32077 },
   ],
+  welcomeLayers: ['buildingheights', 'groundwater', 'industry'], // offered on the welcome card
+  surpriseBounds: [[42.64, 23.25], [42.74, 23.42]], // the built-up city, without Vitosha and the fields around it
   surprise: '🎲 Somewhere in Sofia…', // optional local joke for "Surprise me"
 };
 
@@ -29,12 +40,19 @@ export const CITY = {
 // region, in regions/<id>.js. new-city adds the ones that cover the city. The sections below add to them, or
 // change them: { id: 'flood', explain: 'Where the Thames can flood.' } in OVERLAYS changes only that field of
 // the region's layer. `export const WITHOUT = ['<layer id>']` leaves a layer out. See lib/city-parts.js.
-export const REGIONS = [];
+export const REGIONS = [bg]; // everything of regions/bg.js
 
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.
 // { title, publisher, licence, url, via, note }
-export const SOURCES = {};
+export const SOURCES = {
+  overture_buildings: {
+    title: 'Overture Maps buildings', publisher: 'Overture Maps Foundation (contains OpenStreetMap data)',
+    licence: 'ODbL 1.0', url: 'https://docs.overturemaps.org/attribution/',
+    via: 'Saved monthly in data/buildings/sofia/ by scripts/fetch-buildings.py',
+    note: 'Footprints of every building, with the height or the number of floors where Overture or OpenStreetMap has one. Where neither is known the map says so.',
+  },
+};
 
 // ---------- 3. Regional map layers (optional) ----------
 // WMS layers from your region's open map services. `group` is a stratum of the core sample:
@@ -46,7 +64,10 @@ export const BASEMAPS = [];
 // Request rules for these hosts, if the publisher states limits: { 'host': { concurrency, gap, ttl } }.
 // Hosts without a rule get the mild default (2 at a time, 0.15 s apart, cached 10 minutes).
 export const HOSTS = {};
-export const OVERLAYS = [];
+export const OVERLAYS = [
+  { id: 'buildingheights', group: 'surface', name: 'Buildings by height', kind: 'buildings', source: 'overture_buildings', minZoom: 15,
+    explain: 'Every building, coloured by how tall it is. Tap one for its height or number of floors; "not known" means nobody has recorded it.' },
+];
 
 // ---------- 4. Local additions to the everyday places (optional) ----------
 // add:   kinds only this city has, kept by hand: { after, id, name, icon, color, source, points: [{ name, lat, lon, tags }] }
@@ -108,7 +129,9 @@ export const LOOKUP = {};
 // you add here, keyed by the exact English name. The names every city shares (Parks, Pharmacies, ...) come
 // from lib/global-names.js, a region's from its pack. check-city lists the names still missing.
 // See cities/leuven/city.js for a worked example.
-export const TRANSLATIONS = {}; // { nl: { 'Flood-prone areas': 'Overstromingsgevoelige gebieden' } }
+export const TRANSLATIONS = {
+  bg: { 'Buildings by height': 'Сгради по височина' },
+};
 
 // ---------- 9. Local names in the search box (optional) ----------
 // Names people use for places that only make sense in this city, keyed by the kind they belong to
