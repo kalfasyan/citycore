@@ -38,7 +38,11 @@ Rokytka) are not in it. The texts say so: keep it that way.
 Saved data, made by the repository's workflows on 2026-12-26: `data/osm/prague/`, `data/overture/prague/`, `data/buildings/prague/`
 (`buildingheights`) and `cities/prague/feeds/flood.json`.
 
-**CORS:** not checked yet for any of these; the live check will show it (`flood` is a file on our own site).
+## Live check
+
+https://citycore.dev/prague/ on 2026-12-26, in a browser: at the Old Town Square (50.0866, 14.4207) all 11 readings answered, among them
+`geology` (filled ground, Quaternary) and `radon` (medium), so CORS works for both. `flood`, `noise`, `relief`, `geology`, `radon`,
+`buildingheights` and both base maps were on and drew. Live departures came from Transitous. The Czech interface was looked at.
 
 ## Searched, nothing usable
 
@@ -57,7 +61,7 @@ where you looked, so the next person does not search again.
 ## Local touches
 
 - Emergency number: 112, from `lib/countries.js`.
-- Transit: `transitous`, the default. To be seen on the live site.
+- Transit: `transitous`, the default. Answered with live times for buses at the Old Town Square, 2026-12-26.
 - `CITY.stopWords`: `js/stopwords.js` has no Czech yet, so the city brings its own.
 - `LOOKUP.default`: Geoportal Praha, the city's own map portal.
 - The Czech texts (`locales/cs.json`, and the names in `lib/global-names.js`, `regions/cz.js` and here) were written by an AI and not yet
