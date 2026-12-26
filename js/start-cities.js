@@ -22,4 +22,4 @@ export const START_CITIES = [
   {"id":"thessaloniki","name":"Thessaloniki","country":"GR","center":[40.6264,22.9483],"zoom":14,"bounds":[[40.55,22.89],[40.66,23]],"layers":["radar"]},
 ];
 export const START_LAYERS = {"BE":[{"id":"be-flanders","name":"Flanders","country":["airindex","no2","pm25","soot"],"region":["dtm","soil","gwvuln"]},{"id":"be-wallonia","name":"Wallonia","country":[],"region":["natura","oldmines"]}],"ES":[{"id":"es","name":"Spain","country":["flood100","earthquakes"],"region":[]}],"NL":[{"id":"nl","name":"the Netherlands","country":["dtm","geology","natura2000"],"region":[]}],"SE":[{"id":"se","name":"Sweden","country":["reserves"],"region":[]}]};
-export const START_PACKS = {"BE":["be-flanders","be-wallonia"],"DE":["de-bavaria"],"ES":["es","es-catalonia"],"FR":["fr"],"GB":["gb-england"],"IT":["it-lazio"],"NL":["nl"],"SE":["se"]};
+export const START_PACKS = {"BE":["be-flanders","be-wallonia"],"CH":["ch"],"DE":["de-bavaria"],"ES":["es","es-catalonia"],"FR":["fr"],"GB":["gb-england"],"IT":["it-lazio"],"NL":["nl"],"SE":["se"]};

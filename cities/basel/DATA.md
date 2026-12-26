@@ -22,15 +22,15 @@ Checked live on 2026-12-25, in a browser, because the sandbox shell could not re
 | `zones` (`ch.are.bauzonen`) | town hall | "Zentrumszonen" |
 | `noise` (`ch.bafu.laerm-strassenlaerm_tag`) | 47.5516, 7.5953; town hall | 67.4 dB; 28.4 dB |
 | `noisenight` (`ch.bafu.laerm-strassenlaerm_nacht`) | 47.5516, 7.5953 | 56.1 dB |
-| `railnoise` (`ch.bafu.laerm-bahnlaerm_nacht`) | the line east of the Rhine | 46.3 dB; no figure at Basel SBB station's front |
+| `railnoise` (`ch.bafu.laerm-bahnlaerm_nacht`) | 47.5657, 7.6110 | 46.3 dB; no figure at Basel SBB station's front |
 | `heritage` (`ch.babs.kulturgueter`) | Minster | "Münster mit Kreuzgängen und Pfalz", "Bischofshof mit Stift" |
 | `relief` (`ch.swisstopo.swissalti3d-reliefschattierung`) | map of the city | the river terraces and the Bruderholz show |
 | `solar` (`ch.bfe.solarenergie-eignung-daecher`) | roofs around the Minster | classes 1, 2, 4 and 5, as coloured on the map |
-| `drymeadows` (`ch.bafu.bundesinventare-trockenwiesen_trockenweiden`) | the railway bank in the west | "Elsässer Bahn" |
-| `amphibians` (`ch.bafu.bundesinventare-amphibien`) | south-west of the city | "Herzogenmatt" (in the next canton) |
+| `drymeadows` (`ch.bafu.bundesinventare-trockenwiesen_trockenweiden`) | 47.5560, 7.5660, a railway bank | "Elsässer Bahn" |
+| `amphibians` (`ch.bafu.bundesinventare-amphibien`) | 47.5338, 7.5547, just south-west of the city | "Herzogenmatt" (in the next canton) |
 | `runoff` (`ch.bafu.gefaehrdungskarte-oberflaechenabfluss`) | map of the city | deepest in the streets behind the SBB station |
 | `flood100` (`ch.bafu.aquaprotect_100`) | 47.5745, 7.6190 (Lange Erlen) | inside the area |
-| `geology` (`ch.swisstopo.geologie-geocover`) | town hall; Basel SBB; the Bruderholz | river deposits; meltwater gravel; loess |
+| `geology` (`ch.swisstopo.geologie-geocover`) | town hall; Basel SBB; 47.5270, 7.5819 | river deposits; meltwater gravel; loess |
 
 **CORS**: not checked yet. It is read on the published site after the merge.
 
@@ -48,3 +48,6 @@ Country-wide searches (townscapes, earthquakes) are in `regions/ch.md`.
 - Transit: `transitous`. The list at [transitous.org/sources](https://transitous.org/sources/) is too long to read whole from here, so Basel's operators were not
   seen in it; departures are checked on the published site after the merge.
 - Languages: English, German, French and Italian. The local language is German; Swiss spelling (ss, not ß) is used only in the pack's own names.
+- OpenStreetMap copies, Overture places and buildings: saved 2026-12-25 by the repository's own jobs. City limits on the start map: from the saved boundary.
+- `check-city` warns that `biz_fish`, `biz_notary` and `biz_funeral` are missing: OpenStreetMap had no fishmonger, notary or funeral director inside the
+  city limits on 2026-12-25 (Overpass answered with an empty list), so there is no file to save.
