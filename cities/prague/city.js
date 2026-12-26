@@ -60,14 +60,14 @@ export const BASEMAPS = [];
 export const HOSTS = {};
 /** The national map has one shape per river stretch and no words of its own. */
 export const pragueFlood = ({ polygons }) => ({ key: 'q100', label: 'Within reach of a 100-year flood', color: '#0284c7', polygons,
-  info: 'From the national flood maps of 2013. Flood walls put up by the city may keep the water out; the map does not say where.' });
+  info: 'From the national flood maps of 2013. A flood can also go beyond this area, as in 2002.' });
 export const OVERLAYS = [
   { id: 'flood', group: 'water', name: 'River floods (1 in 100 years)', kind: 'areas', source: 'vuv', opacity: 0.45, query: true,
     areasUrl: 'cities/prague/feeds/flood.json', toAreas: (f) => (f.areas || []).map(pragueFlood),
-    none: 'Outside the mapped 100-year flood of the Vltava and Berounka. That does not mean no risk: small streams such as the Botič and Rokytka, and cloudbursts, are not on this map.',
+    none: 'Outside the official 100-year flood area. That does not mean safe: Kampa and Karlín are outside it too, and the flood of 2002 reached both. Small streams such as the Botič and Rokytka, and cloudbursts, are not on this map.',
     legend: { lead: 'Land a very large flood of the Vltava or Berounka could cover, one with a 1 in 100 chance each year.', items: [{ c: '#0284c7', label: 'could be under water' }],
-      note: 'No colour does not mean no risk: small streams and cloudbursts are not on this map.' },
-    explain: 'How far the Vltava and Berounka could reach in a very large flood, one with a 1 in 100 chance each year. Flood walls may protect some of this land.' },
+      note: 'No colour does not mean safe: the flood of 2002 went further, and small streams and cloudbursts are not on this map.' },
+    explain: 'How far the Vltava and Berounka could reach in a very large flood, one with a 1 in 100 chance each year. A bigger flood goes further: in 2002 the water also reached places outside this area, such as Kampa and Karlín.' },
 ];
 
 // ---------- 4. Local additions to the everyday places (optional) ----------

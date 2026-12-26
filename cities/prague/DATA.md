@@ -30,7 +30,10 @@ Prague's own layer, `flood` (water): the extent of a 100-year flood. Publisher: 
 Berounka) and saved weekly in `cities/prague/feeds/flood.json`. Licence CC BY 4.0
 ([record](https://inspire-geoportal.ec.europa.eu/srv/api/records/CZ-VUV-MD-FD-FA/formatters/xml)); the source to name is the Ministry of the
 Environment of the Czech Republic. The data are from the first round of flood maps, 2013. Checked 2026-12-26: a point on the Vltava by Charles Bridge
-(50.0866, 14.4095) is inside. Small streams (Botič, Rokytka) are not in it, and it does not say what flood walls protect: the texts say both.
+(50.0866, 14.4095) is inside. Kampa (50.0845, 14.4078)
+and Karlín (50.0925, 14.4500) are outside, on the publisher's server as in our copy, though the flood of 2002 reached both (from general
+knowledge, not from this source; perhaps the zone counts on the flood barriers built since: **for the keeper to confirm**). Small streams (Botič,
+Rokytka) are not in it. The texts say so: keep it that way.
 
 Saved data, made by the repository's workflows on 2026-12-26: `data/osm/prague/`, `data/overture/prague/`, `data/buildings/prague/`
 (`buildingheights`) and `cities/prague/feeds/flood.json`.
