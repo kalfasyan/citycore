@@ -19,6 +19,8 @@ From the pack, seen in this city on 2026-12-26 in a browser (endpoints and licen
 | `protectednature` | `11` | one area in the city's box: "Parcul Natural Văcărești", Hotărârea de guvern nr. 349/2016 (clicked at 44.400, 26.132) |
 | `roadnoise` | `1` | the ring road and the ends of the main roads into town, nothing in the centre. DN1 at Băneasa: bands 55 to 70. The ring road in the north: 55 to 75. |
 
+`buildingheights` (surface): building footprints from Overture Maps (ODbL 1.0), saved in `data/buildings/bucharest/` on 2026-12-26, release 2026-12-16.0.
+
 CORS of both: not checked yet, see "Live check" once the city is published.
 
 ## Searched, nothing usable
@@ -37,3 +39,9 @@ So the strata `water` and `underground` have no layer of their own yet, and `sur
 - Transit: Transitous has the city's buses and metro (`ro-Bucuresti-Ilfov`), seen as stops at Universitate, 2026-12-26.
 - Languages: English and Romanian. The Romanian texts (`locales/ro.json`, the names in `lib/global-names.js`, `regions/ro.js`) and the search
   words were written by an AI and not yet read by a native speaker.
+
+## Remaining warning of the city check
+
+- `data/osm/bucharest/: missing routes`: OpenStreetMap's server gave an empty answer for signposted walking and cycling routes in the city's
+  box, in the saved-data job and again by hand on 2026-12-26, so no file was written. A separate count to confirm it failed (server busy). The
+  weekly refresh asks again.
