@@ -1,9 +1,12 @@
 // Ljubljana, SI: everything that makes the map about Ljubljana. Made by scripts/new-city.mjs from
 // cities/_template/city.js. Fill in the rest step by step with AGENTS.md; check with `npm run check-city -- ljubljana`.
 
+import * as si from '../../regions/si.js';
+
 // ---------- 1. Who and where (required) ----------
 export const CITY = {
   id: 'ljubljana',
+  aliases: ['laibach', 'lubiana'], // German and Italian
   name: 'Ljubljana',
   country: 'SI',
   region: 'Slovenia', // where the regional layers apply, for messages
@@ -14,7 +17,9 @@ export const CITY = {
   timezone: 'Europe/Ljubljana',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'si', viewbox: [14.4, 46.15, 14.76, 45.97] }, // west, north, east, south
-  languages: ['en'], // add 'sl' once locales/sl.json exists (AGENTS.md step 6)
+  languages: ['en', 'sl'],
+  // js/stopwords.js has no Slovene: the little words the search box ignores, and legal forms in names.
+  stopWords: { sl: { search: 'v na ob pri za do od in ali je so kje najbližji najbližja najbližje blizu tukaj jaz želim najti iščem', name: 'in na pri v doo dd sp zavod' } },
   tryHere: [ // coordinates from OpenStreetMap (Nominatim), 2026-12-26
     { name: '🌉 Tromostovje', lat: 46.05113, lon: 14.50621 },
     { name: '🏰 Ljubljanski grad', lat: 46.04878, lon: 14.50854 },
@@ -29,7 +34,8 @@ export const CITY = {
 // region, in regions/<id>.js. new-city adds the ones that cover the city. The sections below add to them, or
 // change them: { id: 'flood', explain: 'Where the Thames can flood.' } in OVERLAYS changes only that field of
 // the region's layer. `export const WITHOUT = ['<layer id>']` leaves a layer out. See lib/city-parts.js.
-export const REGIONS = [];
+export const REGIONS = [si]; // Slovenia: land-use plan, heritage, drinking water, aerial photo, geology, buildings
+export const WITHOUT = ['buildingheights']; // until data/buildings/ljubljana/ is saved
 
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.

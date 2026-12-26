@@ -8,26 +8,34 @@ Started 2026-12-26.
 ## City profile
 
 - OpenStreetMap boundary, from Nominatim: relation 1675898 "Ljubljana" admin_level 8 (https://www.openstreetmap.org/relation/1675898)
-- Landmarks from OpenStreetMap, through Overpass (town hall, station, places with a Wikidata entry): 🏛️ Mestna občina Ljubljana, 🚆 Ljubljana Rakovnik, 📍 Astronomsko geofizikalni observatorij Golovec, 📍 Zmajski most, 🏰 Fužinski grad
+- Landmarks (Tromostovje, Ljubljanski grad, Zmajski most, Koseški bajer, Šmarna gora) and the start view (Prešernov trg): Nominatim, 2026-12-26.
+- Other names (`aliases`): Laibach (German) and Lubiana (Italian).
 
 ## Regional layers
 
-Checked against the live servers: GetCapabilities has the layer, GetMap draws over the city,
-GetFeatureInfo answers at a known point, and whether the server sends `Access-Control-Allow-Origin`.
+All layers come from the pack for Slovenia (`regions/si.md` has endpoints, licences and answers). Looked at over Ljubljana, 2026-12-26:
 
-| Layer id | Stratum | Publisher | Endpoint and layer | INFO_FORMAT, fields | Licence | CORS | Checked |
-|---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| Layer id | Checked in Ljubljana |
+|---|---|
+| `zoning` | Prešernov trg: other traffic areas. Tivoli: parks. Bežigrad and Fužine: homes. Ljubljansko barje: protected farmland. Golovec: forest. BTC: other areas. The plan is in force since 4 August 2026 |
+| `heritage` | Draws over the old centre and much of the inner city. Picture only |
+| `waterprotection` | Large areas in the north and the south of the city. Picture only |
+| `aerial` | The castle hill, sharp |
+| `geology` | Prešernov trg and Fužine: river deposits. Barje: lake and marsh deposits. Castle and Rožnik: sandstone and shale. Šmarna gora: dolomite |
+
+CORS was not checked: to do on the live site, by clicking a spot and reading the `zoning` and `geology` cards.
 
 ## Searched, nothing usable
 
-Strata or kinds of data that were looked for and not found (or found without an open licence), with
-where you looked, so the next person does not search again.
-
 | Stratum | Looked for | Where | Result | Date |
 |---|---|---|---|---|
-| | | | | |
+| water | Flood zones | GeoHub-SI, IKPN | Good data over the city, CC BY 4.0, but no WMS: see `regions/si.md` | 2026-12-26 |
+| rules | Noise map of Ljubljana | Environment agency (ARSO) map server | An old listing has the layers (`arso:KRT_HRUP_MOL_ALL_RDS_LDVN`), but the server says it is temporarily unavailable | 2026-12-26 |
+| outdoors | Protected nature | ARSO map server | Same | 2026-12-26 |
+| rules | The city's own map services (Urbinfo) | web search | No open map service found | 2026-12-26 |
+| home | Home prices | not searched | Outside Belgium this needs shared code first (AGENTS.md section 6) | 2026-12-26 |
 
 ## Local touches
 
-Transit providers, place extras, feeds, lookup links, and where each came from.
+- Slovene (`sl`): interface, everyday names and layer names were written by an AI and not yet read by a native speaker.
+- Public transport: Transitous, the default. Whether it lists Ljubljana's operators was not confirmed: check a bus stop on the live site.
