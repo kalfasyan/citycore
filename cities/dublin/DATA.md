@@ -54,7 +54,8 @@ where you looked, so the next person does not search again.
 Transit providers, place extras, feeds, lookup links, and where each came from.
 
 - **Transit:** `transitous`, the default; not checked against its list of operators.
-- **Other names:** `baile-atha-cliath` (Irish) and `dublino` (Italian).
+- **Other names:** `dublino` (Italian). The Irish name, `baile-atha-cliath`, is left out: `npm run brand` writes an alias with a dash
+  without quotes in `js/city-aliases.js`, which breaks every page. Add it once that shared script quotes its names.
 - **Emergency number:** 112 or 999, from `lib/countries.js`.
 
 ## Remaining warnings of the city check

@@ -15,7 +15,7 @@ export const CITY = {
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'ie', viewbox: [-6.39, 53.42, -6.11, 53.29] }, // west, north, east, south
   languages: ['en'], // add 'ga' once locales/ga.json exists (AGENTS.md step 6; see DATA.md, "Local touches")
-  aliases: ['baile-atha-cliath', 'dublino'], // its name in Irish (Baile Átha Cliath) and Italian
+  aliases: ['dublino'], // its name in Italian; the Irish one is in DATA.md, "Local touches"
   tryHere: [ // coordinates from OpenStreetMap, through Nominatim, 2026-12-26
     { name: '🏰 Dublin Castle', lat: 53.34266, lon: -6.267 },
     { name: '🌳 St Stephen\'s Green', lat: 53.33805, lon: -6.25902 },
