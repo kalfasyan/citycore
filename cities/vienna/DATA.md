@@ -11,6 +11,8 @@ Started 2026-12-26.
 - Starting points: coordinates from Nominatim, 2026-12-26; the object ids are next to them in `city.js`.
 - Aliases: `wien` (German, Danish, Swedish), `wenen` (Dutch), `vienne` (French), `viena` (Spanish, Portuguese).
 
+- **Remaining check-city warnings:** `places.json` (7.8 MB) and `graph.json` (8.9 MB) are large to download. The box already fits the municipality tightly; Vienna is simply a big city, so they stay.
+
 ## Regional layers
 
 The aerial photo comes from `regions/at.js`. The rest are the city's own, all from one service of the City of Vienna,
@@ -53,6 +55,10 @@ National geology and flood maps are in `regions/at.md`.
 | surface | Age of buildings (`BAUPERIODEDETAILOGD`, `GEBAEUDEINFOOGD`) | same service | Both drew an empty picture | 2026-12-26 |
 | water | Danger zones along the streams (`HWGEFAHRZOGD`) | same service | Draws (Liesing and western streams). Left out: its legend and clicks were not read, and `floods` covers the stratum | 2026-12-26 |
 | underground | Soil, geology | same service | No such layer; `groundheat` is there instead | 2026-12-26 |
+
+## Saved data
+
+OpenStreetMap copies, Overture places and Overture buildings were saved by the GitHub jobs on 2026-12-26. `buildingheights` (from `regions/at.js`) draws the last one.
 
 ## Local touches
 
