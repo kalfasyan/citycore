@@ -23,7 +23,8 @@ All layers come from the pack for Slovenia (`regions/si.md` has endpoints, licen
 | `aerial` | The castle hill, sharp |
 | `geology` | Prešernov trg and Fužine: river deposits. Barje: lake and marsh deposits. Castle and Rožnik: sandstone and shale. Šmarna gora: dolomite |
 
-CORS was not checked: to do on the live site, by clicking a spot and reading the `zoning` and `geology` cards.
+**Live check, 2026-12-26**, https://citycore.dev/ljubljana/ in a browser, at the castle, Rožnik and Tromostovje: all six layers draw. The
+`zoning` card answers (CORS yes); the `geology` card cannot be read from the site (CORS no) and links to the survey's viewer. Slovene works.
 
 ## Searched, nothing usable
 
@@ -38,4 +39,4 @@ CORS was not checked: to do on the live site, by clicking a spot and reading the
 ## Local touches
 
 - Slovene (`sl`): interface, everyday names and layer names were written by an AI and not yet read by a native speaker.
-- Public transport: Transitous, the default. Whether it lists Ljubljana's operators was not confirmed: check a bus stop on the live site.
+- Public transport: Transitous, the default. On the live site it gave city buses (lines 2, 13, 20Z) and regional buses, most with live times, 2026-12-26.

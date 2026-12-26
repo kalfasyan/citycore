@@ -45,7 +45,8 @@ export const SOURCES = {
 export const BASEMAPS = [];
 
 const IPI = 'https://ipi.eprostor.gov.si';
-// All checked 2026-12-26. The national INSPIRE server (wms-si-gurs-ins) draws its layers but finds nothing on a
+// All checked 2026-12-26. The geological survey's server sends no CORS header: its card links to the viewer instead.
+// The national INSPIRE server (wms-si-gurs-ins) draws its layers but finds nothing on a
 // click, so heritage and drinking water have no `query`.
 export const OVERLAYS = [
   { id: 'zoning', group: 'rules', name: 'Land-use plan (zoning)', kind: 'wms', source: 'mnvp',
@@ -68,13 +69,14 @@ export const OVERLAYS = [
     legend: { lead: 'Grey areas protect the groundwater that becomes tap water. Lines separate the zones.', items: [{ c: '#808080', label: 'drinking water protection area' }], note: 'The rules are strictest close to the wells. The map does not say which zone is which.' },
     explain: 'Land where rain sinks down to the wells that supply drinking water. Here there are extra rules for building, heating oil, farming and anything else that could pollute the water.' },
   { id: 'aerial', group: 'surface', name: 'Aerial photo', kind: 'wms', source: 'gurs',
-    url: `${IPI}/wms-si-gurs-dts/wms`, layer: 'SI.GURS.ZPDZ:DOF025_3857', opacity: 1, minZoom: 13,
-    explain: 'The national aerial photo, sharp enough to see single trees and cars. It can take a few seconds to appear.' },
+    url: `${IPI}/wms-si-gurs-dts/wms`, layer: 'SI.GURS.ZPDZ:DOF025_3857', opacity: 1, minZoom: 15,
+    explain: 'The national aerial photo, sharp enough to see single trees and cars. Zoom in to see it. The service is slow at times: some squares can take a while or stay empty.' },
   { id: 'buildingheights', group: 'surface', name: 'Buildings by height', kind: 'buildings', source: 'overture_buildings', minZoom: 15,
     explain: 'Every building, coloured by how tall it is. Tap one for its height or number of floors; "not known" means nobody has recorded it.' },
   { id: 'geology', group: 'underground', name: 'Geological map', kind: 'wms', source: 'geozs',
     url: 'https://mapserver.geo-zs.si/cgi-bin/ogk100', layer: 'OGK_slopoly', opacity: 0.6, minZoom: 11, query: true, infoFormat: 'text/html',
     fields: ['Opis'],
+    legend: { lead: 'Each colour is a different kind of ground. The map is drawn for a scale of 1:100 000.', items: [{ c: '#869370', label: 'sandstone, shale and conglomerate' }], note: 'White: river gravel and sand, or marsh deposits. For the other colours, look the spot up in the survey\'s own viewer.' },
     explain: 'What the ground is made of: river gravel, clay and peat of old lakes and marshes, or solid rock such as limestone, dolomite and sandstone. Drawn for a scale of 1:100 000, so borders can be a street or more off. Some river deposits are drawn in white.' },
 ];
 
@@ -83,7 +85,7 @@ export const OVERLAYS = [
 // The geological map writes č, š, ž without their marks.
 export const GLOSSARY = {
   'nrp opis': 'meant for', 'nrp ozn': 'code in the plan', 'eup ozn': 'planning unit', 'naziv pa': 'plan', opis: 'ground',
-  'stanovanjske površine': 'homes', 'površine za parke': 'parks', 'gozdna zemljišča': 'forest',
+  'stanovanjske površine': 'homes', 'površine družbenih dejavnosti': 'public services: culture, schools, care', 'površine za parke': 'parks', 'gozdna zemljišča': 'forest',
   'ostale prometne površine': 'other traffic areas (squares, parking, paths)', 'površine drugih območij': 'other built areas (such as large shops and events)',
   'trajno varovana kmetijska zemljišča': 'farmland, protected for good', 'najboljša kmetijska zemljišča': 'best farmland', 'druga kmetijska zemljišča': 'other farmland',
   'osrednja območja centralnih dejavnosti': 'town centre: shops, offices, services and homes', 'druga območja centralnih dejavnosti': 'local centre: services such as schools, care or worship',

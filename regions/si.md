@@ -6,8 +6,9 @@ checked at a point in that city.
 ## Layers
 
 Checked 2026-12-26 against the live servers in a browser, over Ljubljana. For each layer a map picture (GetMap in
-EPSG:3857) was looked at and a click (GetFeatureInfo) read. **CORS: not checked yet** (the shell could not reach the
-services, and the browser opened them directly, not from the site); it only matters for `zoning` and `geology`.
+EPSG:3857) was looked at and a click (GetFeatureInfo) read. **CORS**, checked 2026-12-26 on the live site
+(https://citycore.dev/ljubljana/): **yes** for `zoning`, whose card was filled; **no** for `geology`, which draws, and whose card links to the
+survey's viewer. The other layers have no card. All six layers drew on the live site.
 
 | Layer id | Stratum | Publisher | Endpoint and layer | Click answer | Licence |
 |---|---|---|---|---|---|
@@ -20,7 +21,8 @@ services, and the browser opened them directly, not from the site); it only matt
 
 - **Grey areas:** the national INSPIRE server draws everything in its default grey with black lines. A blue style exists for
   drinking water (`inspire_vodovarstvena_obmocja`), but the app does not send a style name.
-- **Aerial photo:** the first picture asked for ran into "Gateway Timeout", the next came at once.
+- **Aerial photo:** the service is uneven. One direct request ran into "Gateway Timeout", and on the live site some squares were still missing
+  after 15 seconds at zoom 14 and after 7 at zoom 16. It starts at zoom 15, and its text says so.
 - **Geology:** an old service entry elsewhere calls the map "restricted"; the publisher's own INSPIRE record says CC BY 4.0, which the
   pack states. The `GetCapabilities` of this server was not read; the layer name is from a public listing of the service and was confirmed by its
   picture, its click answer and its legend.
