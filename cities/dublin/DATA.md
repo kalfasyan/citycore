@@ -19,11 +19,14 @@ GetFeatureInfo answers at a known point, and whether the server sends `Access-Co
 
 | Layer id | Stratum | Publisher | Endpoint and layer | INFO_FORMAT, fields | Licence | CORS | Checked |
 |---|---|---|---|---|---|---|---|
-| `zoning` | rules | Dublin City Council | 13 GeoJSON files (Z1 to Z12 and Z14) of [Development Plan DCC 2022-2028](https://data.smartdublin.ie/dataset/development-plan-dcc-2022-2028), saved by `scripts/fetch-feeds.mjs` in `feeds/` | property `Zone` ("Zone Z9 - DEV PLAN 2022-2028"), longitude and latitude (CRS84) | CC BY (dataset page) | not needed: read by a script | 2026-12-26 (Z9 read) |
+| `zoning` | rules | Dublin City Council | 13 GeoJSON files (Z1 to Z12 and Z14) of [Development Plan DCC 2022-2028](https://data.smartdublin.ie/dataset/development-plan-dcc-2022-2028), saved by `scripts/fetch-feeds.mjs` in `feeds/` | property `Zone` ("Zone Z9 - DEV PLAN 2022-2028"), longitude and latitude (CRS84) | CC BY (dataset page) | not needed: read by a script | 2026-12-26 |
 | `conservation` | rules | Dublin City Council | `https://data.smartdublin.ie/geoserver/sd/wms`, `ACA_2157` | `application/json`: `ACA` (name), `Apas_code`; O'Connell Street answers "O'Connell Street" | CC BY ([data.gov.ie](https://data.gov.ie/ga/dataset/dcc-development-plan-2016-2022/resource/955a1d56-57b7-4aba-97fc-4b4788c5a933)) | see "Live check" | 2026-12-26 |
+| `buildingheights` | surface | Overture Maps | saved in `data/buildings/dublin/` by the monthly job | height or floors, where recorded | ODbL 1.0 | not needed: saved with the site | 2026-12-26 |
 
 - **Checked how:** the shell this was made in could not reach the Irish servers. The services were opened in a browser, and map
   pictures (GetMap, EPSG:3857) and a click (GetFeatureInfo) were looked at there.
+- **Zoning, checked:** all 13 files saved, no two zones overlap on a grid of 736 points, and known spots answer as expected: Phoenix Park Z9,
+  O'Connell Street Z5, Merrion Square Z8, Dublin Port Z7, the bay nothing.
 - **Zoning, why not the WMS:** the council also publishes each zone as a WMS layer (`zone-z1-dev-plan-2022-2028.shp` and so on), but
   its pictures are a tangle of lines across the city. The GeoJSON files of the same dataset are sound.
 - **Zoning, what is missing:** Z15 (community and social infrastructure: schools, hospitals) is only a zipped shapefile there, which
@@ -46,7 +49,7 @@ where you looked, so the next person does not search again.
 | rules | Noise from roads, rail and the airport (round 4, 2022) | EPA, `https://gis.epa.ie/geoserver/EPA/wms`, CC BY 4.0 | Behind a bot check (Azure WAF), so not used (rule 4). The same goes for EPA's soil, water and land cover layers. The council's own noise maps are of 2012 | 2026-12-26 |
 | water | River and coastal flood maps (CFRAM, NIFM, NCFHM) | Office of Public Works, `https://www.floodinfo.ie/geoserver/opw/wms` | Works, but the licence is CC BY-NC-ND 4.0 and the site's terms forbid commercial use. Its copy of the zoning map and its past flood events fall under the same terms. The council's own flood data is CC BY-NC | 2026-12-26 |
 | water | Groundwater flooding | Geological Survey Ireland | CC BY-NC-ND 4.0 | 2026-12-26 |
-| underground | Bedrock (1:500,000) and quaternary sediments (1:50,000) | Geological Survey Ireland, `https://gsi.geodata.gov.ie/server/services/Bedrock/IE_GSI_GSNI_Bedrock_Geology_Datasets_500K_IE32_ITM/MapServer/WMSServer` and `.../Quaternary/IE_GSI_Quaternary_Sediments_50K_IE26_ITM/MapServer/WMSServer`, CC BY 4.0 | **Try again.** Not verified: no connection, twice | 2026-12-26 |
+| underground | Bedrock (1:500,000) and quaternary sediments (1:50,000) | Geological Survey Ireland, `https://gsi.geodata.gov.ie/server/services/Bedrock/IE_GSI_GSNI_Bedrock_Geology_Datasets_500K_IE32_ITM/MapServer/WMSServer` and `.../Quaternary/IE_GSI_Quaternary_Sediments_50K_IE26_ITM/MapServer/WMSServer`, CC BY 4.0 | **Try again.** Not verified: no connection, three times, an hour apart | 2026-12-26 |
 | outdoors | Protected nature areas (SAC, SPA, NHA) | National Parks and Wildlife Service, `https://webservices.npws.ie/arcgis/services/NPWS/NPWSDesignatedAreas/MapServer/WMSServer`, CC BY 4.0 | **Try again.** Not verified: no connection over https, error 502 over http | 2026-12-26 |
 
 ## Local touches

@@ -49,6 +49,12 @@ export const SOURCES = {
     url: 'https://data.gov.ie/dataset/dcc-development-plan-2016-2022', via: 'WMS (live)',
     note: 'The outlines come from the 2016-2022 plan. North Great Georges Street, made a conservation area in 2021, is missing from them.',
   },
+  overture_buildings: {
+    title: 'Overture Maps buildings', publisher: 'Overture Maps Foundation (contains OpenStreetMap data)',
+    licence: 'ODbL 1.0', url: 'https://docs.overturemaps.org/attribution/',
+    via: 'Saved monthly in data/buildings/dublin/ by scripts/fetch-buildings.py',
+    note: 'Footprints of every building, with the height or the number of floors where Overture or OpenStreetMap has one. Where neither is known the map says so.',
+  },
 };
 
 // ---------- 3. Regional map layers (optional) ----------
@@ -89,6 +95,8 @@ export function dublinZone(n, file) {
 }
 
 export const OVERLAYS = [
+  { id: 'buildingheights', group: 'surface', name: 'Buildings by height', kind: 'buildings', source: 'overture_buildings', minZoom: 15,
+    explain: 'Every building, coloured by how tall it is. Tap one for its height or number of floors; "not known" means nobody has recorded it.' },
   { id: 'zoning', group: 'rules', name: 'Zoning (city development plan)', kind: 'areas', source: 'dcc_plan', query: true, opacity: 0.4,
     loadAreas: async ({ getJson }) => (await Promise.all(ZONES.map(async ([n]) => dublinZone(n, await getJson(zoneFile(n)))))).flat(),
     none: 'No zone on this map at this spot. It can be a street or water, land outside the city council\'s area, or land for schools, hospitals and other community services (zone Z15), which the council does not publish in a form this map can read.',
