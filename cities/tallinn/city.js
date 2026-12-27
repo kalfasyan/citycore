@@ -1,35 +1,41 @@
 // Tallinn, EE: everything that makes the map about Tallinn. Made by scripts/new-city.mjs from
 // cities/_template/city.js. Fill in the rest step by step with AGENTS.md; check with `npm run check-city -- tallinn`.
 
+import * as ee from '../../regions/ee.js';
+
 // ---------- 1. Who and where (required) ----------
 export const CITY = {
   id: 'tallinn',
+  aliases: ['reval', 'tallin', 'tallinna'], // the old German and Swedish name, Spanish, Finnish
   name: 'Tallinn',
   country: 'EE',
-  region: 'Tallinn', // where the regional layers apply, for messages (e.g. the region or country)
-  center: [59.437, 24.757], zoom: 12, // start view: [lat, lon] and Leaflet zoom
+  region: 'Estonia', // where the regional layers apply, for messages
+  center: [59.4374, 24.7452], zoom: 14, // start view: Raekoja plats, from OpenStreetMap
   bounds: [[59.35, 24.55], [59.6, 24.93]], // [[south, west], [north, east]] around the municipality
   // The boundary in OpenStreetMap. `relation` is exact; name + adminLevel is the fallback.
   osmArea: { name: 'Tallinn', adminLevel: 8, relation: 2164745 },
   timezone: 'Europe/Tallinn',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'ee', viewbox: [24.55, 59.6, 24.93, 59.35] }, // west, north, east, south
-  languages: ['en'], // add 'et' once locales/et.json exists (AGENTS.md step 6)
-  tryHere: [ // picked from OpenStreetMap; swap in better-known spots if you know them
-    { name: '🏛️ Tallinna linnavolikogu', lat: 59.43716, lon: 24.75171 },
-    { name: '🚆 Tallinn', lat: 59.43995, lon: 24.73599 },
-    { name: '🏰 Kiek in de Kök', lat: 59.4347, lon: 24.74127 },
-    { name: '🏰 Suur Tõll', lat: 59.45308, lon: 24.73866 },
-    { name: '🖼️ Eesti Ajaloomuuseum', lat: 59.43837, lon: 24.74517 },
+  languages: ['en', 'et'],
+  // js/stopwords.js has no Estonian: the little words the search box ignores, and legal forms in names.
+  stopWords: { et: { search: 'ja või on kus mis ma otsin tahan lähim lähima lähimad lähedal siin minu juures', name: 'ja oü as mtü sa tü filiaal' } },
+  tryHere: [ // coordinates from OpenStreetMap (Nominatim), 2026-12-27
+    { name: '🏛️ Raekoja plats', lat: 59.43735, lon: 24.74521 },
+    { name: '⛪ Aleksander Nevski katedraal', lat: 59.43575, lon: 24.73932 },
+    { name: '🌳 Kadrioru loss', lat: 59.43846, lon: 24.79102 },
+    { name: '⚓ Lennusadam', lat: 59.45171, lon: 24.73844 },
+    { name: '🏖️ Pirita rand', lat: 59.47816, lon: 24.83544 },
   ],
-  surprise: '🎲 Somewhere in Tallinn…', // optional local joke for "Surprise me"
+  surprise: '🎲 Somewhere Old Thomas can see from the town hall…',
 };
 
 // The region packs this city uses: publishers, map layers and words shared by every city of a country or
 // region, in regions/<id>.js. new-city adds the ones that cover the city. The sections below add to them, or
 // change them: { id: 'flood', explain: 'Where the Thames can flood.' } in OVERLAYS changes only that field of
 // the region's layer. `export const WITHOUT = ['<layer id>']` leaves a layer out. See lib/city-parts.js.
-export const REGIONS = [];
+export const REGIONS = [ee]; // Estonia: plans, heritage, noise, floods, groundwater, nature, geology, buildings, aerial photo
+export const WITHOUT = ['buildingheights']; // until data/buildings/tallinn/ is saved
 
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.
