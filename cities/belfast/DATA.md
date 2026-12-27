@@ -2,32 +2,46 @@
 
 Notes for `cities/belfast/city.js`. One row per layer or source the city adds to the global core.
 `npm run check-city -- belfast` warns when a WMS layer in `OVERLAYS` is not mentioned here. Layers from a region
-pack are written up in `regions/<id>.md`: note here only what you checked at a point in this city.
+pack are written up in `regions/gb-northern-ireland.md`: here is only what was checked at a point in this city.
 Started 2026-12-27.
 
 ## City profile
 
-- OpenStreetMap boundary, from Nominatim: relation 19414244 "Belfast City District" admin_level 7 (https://www.openstreetmap.org/relation/19414244)
-- Landmarks from OpenStreetMap, through Overpass (town hall, station, places with a Wikidata entry): 🏛️ Belfast City Hall, 🚆 Belfast Grand Central, 🏰 SS Nomadic, 📍 Titanic Belfast, 🏰 Cenotaph
+- **Boundary:** relation 19414244 "Belfast City District", admin_level 7, from Nominatim: the council area since 2015.
+- **Landmarks** (`tryHere`), from Nominatim, 2026-12-27: Titanic Belfast (way 399604756), Belfast City Hall (way 539787113),
+  St George's Market (way 26342055), Botanic Gardens (way 21532382), Belfast Castle (way 14926876).
+- **Emergency number, time zone:** `lib/countries.js` (GB).
 
 ## Regional layers
 
-Checked against the live servers: GetCapabilities has the layer, GetMap draws over the city,
-GetFeatureInfo answers at a known point, and whether the server sends `Access-Control-Allow-Origin`.
-
-| Layer id | Stratum | Publisher | Endpoint and layer | INFO_FORMAT, fields | Licence | CORS | Checked |
+| Layer id | Stratum | Publisher | Endpoint and layer | Fields | Licence | CORS | Checked |
 |---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| `bedrock`, `superficial`, `aquifer` | underground, water | Geological Survey of Northern Ireland | region pack | City Hall (54.5964, -5.9295) answers Sherwood Sandstone, Triassic; raised tidal flat deposits, Quaternary; aquifer class Bh(l-f) | OGL | see "Live check" | 2026-12-27 |
+| `monuments` | rules | Department for Communities, Historic Environment Division | `https://services2.arcgis.com/BdBkthNLO9mzGAMO/arcgis/rest/services/Historic_Environment_Division_GIS_Data/FeatureServer/10` ("Scheduled Zones"), saved in `feeds/` | `EDITED_TYP`, `TOWNLAND` | OGL v3 ([OpenDataNI](https://admin.opendatani.gov.uk/dataset/historic-environment-division-esri-rest-api)) | not needed: read by a script | 2026-12-27 |
+| `archaeology` | rules | same | same, layer 6 ("Areas of Archaeological Potential") | `LOCATION` | same | not needed | 2026-12-27 |
+| `historicparks` | outdoors | same | same, layer 9 ("Historic Parks, Gardens and Demesnes") | `SITE` | same | not needed | 2026-12-27 |
+| `nature` | outdoors | Northern Ireland Environment Agency (DAERA) | `https://gis.daera-ni.gov.uk/server/rest/services/ASSI/MapServer/0`, saved in `feeds/` | `NAME` | OGL v3 ([OpenDataNI](https://admin.opendatani.gov.uk/dataset/areas-of-special-scientific-interest)) | not needed | 2026-12-27 |
+| `birds` | outdoors | same | `.../SPA/MapServer/0` | `NAME` | OGL v3 ([OpenDataNI](https://admin.opendatani.gov.uk/dataset/special-protection-areas)) | not needed | 2026-12-27 |
+| `landscape` | outdoors | same | `.../AONB/MapServer/0` | `NAME` | OGL v3 ([OpenDataNI](https://admin.opendatani.gov.uk/dataset/areas-of-outstanding-natural-beauty)) | not needed | 2026-12-27 |
+| `buildingheights` | surface | Overture Maps | region pack, saved in `data/buildings/belfast/` by the monthly job | height or floors, where recorded | ODbL 1.0 | not needed | 2026-12-27 |
+
+- **Checked how:** the shell this was made in could not reach these servers. They were opened in a browser on 2026-12-27; the
+  weekly script then read them from GitHub.
+- **Historic parks:** the data has a `Grade` (A or B) whose meaning the service does not explain, so the map leaves it out.
+- **National nature reserves:** the agency's layer has none inside the city's box.
 
 ## Searched, nothing usable
 
-Strata or kinds of data that were looked for and not found (or found without an open licence), with
-where you looked, so the next person does not search again.
+What was looked for in all of Northern Ireland (floods, noise, base maps, listed buildings, terrain) is in `regions/gb-northern-ireland.md`.
 
 | Stratum | Looked for | Where | Result | Date |
 |---|---|---|---|---|
-| | | | | |
+| water | Floods from rivers, the sea and rain | Flood Maps (NI), DfI Rivers | Paid licence, so not on this map. Every core sample links to the official viewer | 2026-12-27 |
+| rules | Zoning (Local Development Plan 2035), conservation areas, tree preservation orders | [Belfast City Council's interactive maps](https://www.belfastcity.gov.uk/planning-and-building-control/planning/development-plan-and-policy/interactive-maps); OpenDataNI has no zoning or conservation areas for the city | Viewers only: no open licence found. Copies exist in a university's ArcGIS account, without a licence. **Worth asking** the council | 2026-12-27 |
 
 ## Local touches
 
-Transit providers, place extras, feeds, lookup links, and where each came from.
+- **Transit:** `transitous`, which reads Northern Ireland's timetables (`GTFS_NI.zip` of Transport for Ireland, feed `northern-ireland` in its `gb.json`, 2026-12-27).
+- **Lookup links:** the start pages of the official viewers; no link format with coordinates was checked.
+- **Irish and Ulster-Scots:** not offered. The interface has over 1,000 texts, and a translation should be written or read by a
+  speaker. The Irish name, `beal-feirste`, is no alias yet: names with a dash break `js/city-aliases.js` (see `cities/dublin/DATA.md`).

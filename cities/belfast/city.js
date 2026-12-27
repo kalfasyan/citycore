@@ -1,6 +1,8 @@
 // Belfast, GB: everything that makes the map about Belfast. Made by scripts/new-city.mjs from
 // cities/_template/city.js. Fill in the rest step by step with AGENTS.md; check with `npm run check-city -- belfast`.
 
+import * as northernIreland from '../../regions/gb-northern-ireland.js';
+
 // ---------- 1. Who and where (required) ----------
 export const CITY = {
   id: 'belfast',
@@ -15,13 +17,16 @@ export const CITY = {
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'gb', viewbox: [-6.07, 54.67, -5.8, 54.53] }, // west, north, east, south
   languages: ['en'],
-  tryHere: [ // picked from OpenStreetMap; swap in better-known spots if you know them
-    { name: '🏛️ Belfast City Hall', lat: 54.59643, lon: -5.92999 },
-    { name: '🚆 Belfast Grand Central', lat: 54.59515, lon: -5.93973 },
-    { name: '🚢 SS Nomadic', lat: 54.60636, lon: -5.91115 },
-    { name: '🚢 Titanic Belfast', lat: 54.60812, lon: -5.90987 },
-    { name: '🏰 Cenotaph', lat: 54.59613, lon: -5.93091 },
+  tryHere: [ // coordinates from OpenStreetMap, through Nominatim, 2026-12-27
+    { name: '🚢 Titanic Belfast', lat: 54.60814, lon: -5.90984 },
+    { name: '🏛️ Belfast City Hall', lat: 54.59644, lon: -5.92951 },
+    { name: '🧺 St George\'s Market', lat: 54.59589, lon: -5.92202 },
+    { name: '🌿 Botanic Gardens', lat: 54.58062, lon: -5.93032 },
+    { name: '🏰 Belfast Castle', lat: 54.64278, lon: -5.94216 },
   ],
+  welcomeLayers: ['historicparks', 'bedrock'], // offered on the welcome card
+  // "Surprise me" stays in the built-up city, off the lough and the hills.
+  surpriseBounds: [[54.565, -5.98], [54.625, -5.87]],
   surprise: '🎲 Somewhere in Belfast…', // optional local joke for "Surprise me"
 };
 
@@ -29,12 +34,24 @@ export const CITY = {
 // region, in regions/<id>.js. new-city adds the ones that cover the city. The sections below add to them, or
 // change them: { id: 'flood', explain: 'Where the Thames can flood.' } in OVERLAYS changes only that field of
 // the region's layer. `export const WITHOUT = ['<layer id>']` leaves a layer out. See lib/city-parts.js.
-export const REGIONS = [];
+export const REGIONS = [northernIreland];
+export const WITHOUT = ['buildingheights']; // until data/buildings/belfast/ is saved
 
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.
 // { title, publisher, licence, url, via, note }
-export const SOURCES = {};
+export const SOURCES = {
+  hed: {
+    title: 'Historic environment map data', publisher: 'Department for Communities, Historic Environment Division', licence: 'Open Government Licence v3.0',
+    url: 'https://admin.opendatani.gov.uk/dataset/historic-environment-division-esri-rest-api', via: 'ArcGIS service, saved weekly in cities/belfast/feeds/ by scripts/fetch-feeds.mjs',
+    note: 'Protected monuments, places where old remains are likely in the ground, and historic parks and gardens. The department updates it every month.',
+  },
+  niea: {
+    title: 'Protected nature and landscape areas', publisher: 'Northern Ireland Environment Agency (DAERA)', licence: 'Open Government Licence v3.0',
+    url: 'https://admin.opendatani.gov.uk/organization/northern-ireland-environment-agency-natural-environment-division', via: 'ArcGIS service, saved weekly in cities/belfast/feeds/ by scripts/fetch-feeds.mjs',
+    note: 'Areas of Special Scientific Interest, Special Protection Areas for birds, and Areas of Outstanding Natural Beauty.',
+  },
+};
 
 // ---------- 3. Regional map layers (optional) ----------
 // WMS layers from your region's open map services. `group` is a stratum of the core sample:
@@ -46,7 +63,48 @@ export const BASEMAPS = [];
 // Request rules for these hosts, if the publisher states limits: { 'host': { concurrency, gap, ttl } }.
 // Hosts without a rule get the mild default (2 at a time, 0.15 s apart, cached 10 minutes).
 export const HOSTS = {};
-export const OVERLAYS = [];
+// Names come in capitals ("BELFAST CASTLE") or not; the map shows "Belfast Castle".
+const SMALL = new Set(['and', 'of', 'the', 'in', 'at']);
+export const niceName = (s) => {
+  const v = String(s || '').trim().replace(/\s+/g, ' ');
+  if (v !== v.toUpperCase()) return v;
+  return v.toLowerCase().replace(/[a-z']+/g, (w, i) => (i && SMALL.has(w) ? w : w[0].toUpperCase() + w.slice(1)));
+};
+export const belfastMonument = ({ data = {}, polygons }) => ({ key: 'monument', label: String(data.EDITED_TYP || '').trim() || 'Protected monument', color: '#b45309', polygons,
+  info: data.TOWNLAND ? `Townland: ${niceName(data.TOWNLAND)}.` : '' });
+export const belfastArchaeology = ({ data = {}, polygons }) => ({ key: 'aap', label: `Area of archaeological potential: ${niceName(data.LOCATION) || 'Belfast'}`, color: '#9333ea', polygons, info: '' });
+export const belfastHistoricPark = ({ data = {}, polygons }) => ({ key: 'park', label: niceName(data.SITE) || 'Historic park or garden', color: '#15803d', polygons, info: '' });
+export const belfastNature = ({ data = {}, polygons }) => ({ key: 'assi', label: `${niceName(data.NAME)} (ASSI)`, color: '#16a34a', polygons, info: '' });
+export const belfastBirds = ({ data = {}, polygons }) => ({ key: 'spa', label: `${niceName(data.NAME)} (SPA)`, color: '#0284c7', polygons, info: '' });
+export const belfastLandscape = ({ data = {}, polygons }) => ({ key: 'aonb', label: `${niceName(data.NAME)} (AONB)`, color: '#65a30d', polygons, info: '' });
+
+const saved = (id, source, toArea) => ({ kind: 'areas', source, query: true, areasUrl: `cities/belfast/feeds/${id}.json`, toAreas: (f) => (f.areas || []).map(toArea) });
+export const OVERLAYS = [
+  { id: 'monuments', group: 'rules', name: 'Protected monuments (scheduled)', ...saved('monuments', 'hed', belfastMonument), opacity: 0.5,
+    none: 'Not on a scheduled monument. A listed building can still stand here: that list is not on this map.',
+    legend: { lead: 'Old forts, burial places and other remains protected by law.', items: [{ c: '#b45309', label: 'Protected monument' }], note: 'Many are small: zoom in to see them.' },
+    explain: 'Old forts, burial places, historic industry and other remains that the law protects. Digging or building there needs the consent of the Department for Communities.' },
+  { id: 'archaeology', group: 'rules', name: 'Old remains likely in the ground', ...saved('archaeology', 'hed', belfastArchaeology), opacity: 0.3,
+    none: 'Outside the mapped area of archaeological potential. Remains can still turn up anywhere.',
+    legend: { lead: 'The oldest parts of towns, where remains are likely below the streets.', items: [{ c: '#9333ea', label: 'Area of archaeological potential' }], note: 'The outlines were drawn for the Belfast Metropolitan Area Plan 2015.' },
+    explain: 'The historic core, where digging is likely to meet remains of the old town. A builder there can be asked to have the ground looked at first.' },
+  { id: 'historicparks', group: 'outdoors', name: 'Historic parks and gardens', ...saved('historicparks', 'hed', belfastHistoricPark), opacity: 0.4,
+    none: 'Not in a historic park or garden on this map.',
+    legend: { lead: 'Parks, gardens and grounds of old houses with historic value.', items: [{ c: '#15803d', label: 'Historic park or garden' }], note: 'Not all of them are open to visitors.' },
+    explain: 'Parks, gardens and grounds of old houses that the Department for Communities lists for their history, such as the Botanic Gardens. Some are private.' },
+  { id: 'nature', group: 'outdoors', name: 'Protected nature sites (ASSI)', ...saved('nature', 'niea', belfastNature), opacity: 0.45,
+    none: 'Not in an Area of Special Scientific Interest.',
+    legend: { lead: 'The best places for plants, animals or rocks, protected by law.', items: [{ c: '#16a34a', label: 'Area of Special Scientific Interest' }] },
+    explain: 'Areas of Special Scientific Interest (ASSI): places protected by law for their plants, animals or rocks. Damaging them is an offence.' },
+  { id: 'birds', group: 'outdoors', name: 'Protected bird areas (SPA)', ...saved('birds', 'niea', belfastBirds), opacity: 0.35,
+    none: 'Not in a Special Protection Area for birds.',
+    legend: { lead: 'Water and shores that matter most for rare and migrating birds.', items: [{ c: '#0284c7', label: 'Special Protection Area' }] },
+    explain: 'Special Protection Areas (SPA): places protected for rare birds and for birds that stop here on their journeys, such as the mudflats of Belfast Lough.' },
+  { id: 'landscape', group: 'outdoors', name: 'Protected landscape (AONB)', ...saved('landscape', 'niea', belfastLandscape), opacity: 0.3,
+    none: 'Not in an Area of Outstanding Natural Beauty.',
+    legend: { lead: 'Countryside protected for how it looks.', items: [{ c: '#65a30d', label: 'Area of Outstanding Natural Beauty' }] },
+    explain: 'Areas of Outstanding Natural Beauty (AONB): countryside protected for its scenery. The Lagan Valley reaches into the south of the city.' },
+];
 
 // ---------- 4. Local additions to the everyday places (optional) ----------
 // add:   kinds only this city has, kept by hand: { after, id, name, icon, color, source, points: [{ name, lat, lon, tags }] }
@@ -65,7 +123,19 @@ export const PLACE_EXTRAS = {
 // An area map (zones drawn as shapes) uses kind: 'kml-areas', starts as `{ fetched: '', url: '', areas: [] }`,
 // and feeds an overlay of kind 'areas' (see cities/leuven/city.js, parking zones).
 // A GeoJSON file of areas, http:// too, uses kind: 'geojson-areas' and a .json file (see cities/athens/city.js).
-export const FEEDS = [];
+// The publishers' servers answer with shapes, not map pictures, so the shapes that touch the city's box are saved every week.
+const HED = 'https://services2.arcgis.com/BdBkthNLO9mzGAMO/arcgis/rest/services/Historic_Environment_Division_GIS_Data/FeatureServer';
+const NIEA = 'https://gis.daera-ni.gov.uk/server/rest/services';
+const feed = (id, layer, fields) => ({ id, kind: 'geojson-areas', file: `cities/belfast/feeds/${id}.json`, fields, tolerance: 2,
+  url: `${layer}/query?where=1%3D1&geometry=-6.07,54.53,-5.8,54.67&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=${fields.join(',')}&outSR=4326&geometryPrecision=6&f=geojson` });
+export const FEEDS = [
+  feed('monuments', `${HED}/10`, ['EDITED_TYP', 'TOWNLAND']),
+  feed('archaeology', `${HED}/6`, ['LOCATION']),
+  feed('historicparks', `${HED}/9`, ['SITE']),
+  feed('nature', `${NIEA}/ASSI/MapServer/0`, ['NAME']),
+  feed('birds', `${NIEA}/SPA/MapServer/0`, ['NAME']),
+  feed('landscape', `${NIEA}/AONB/MapServer/0`, ['NAME']),
+];
 
 // ---------- 4b. Public transport (optional) ----------
 // Next departures from the stops near a spot. Providers are tried in order (js/transit.js):
@@ -101,7 +171,11 @@ export const GLOSSARY = {};
 // ---------- 7. Where to look things up by hand (optional) ----------
 // `default` is the official map viewer for your region; add one per source id if useful.
 // { default: { text: 'PDOK viewer', url: (lat, lon) => `https://...` } }
-export const LOOKUP = {};
+export const LOOKUP = {
+  dfi_rivers: { text: 'Flood Maps (NI), the official flood map', url: () => 'https://www.infrastructure-ni.gov.uk/topics/rivers-and-flooding/flood-maps-ni' },
+  hed: { text: 'Historic environment map viewer', url: () => 'https://dfcgis.maps.arcgis.com/apps/webappviewer/index.html?id=6887ca0873b446e39d2f82c80c8a9337' },
+  niea: { text: 'DAERA map viewers', url: () => 'https://www.daera-ni.gov.uk/articles/daera-map-viewers' },
+};
 
 // ---------- 8. Translating the names on the map (optional) ----------
 // If CITY.languages offers more than English, translate the names of the layers, base maps and place kinds
@@ -114,4 +188,4 @@ export const TRANSLATIONS = {}; // { nl: { 'Flood-prone areas': 'Overstromingsge
 // Names people use for places that only make sense in this city, keyed by the kind they belong to
 // (a place kind such as hospital, a search-only kind such as university or museum, or a layer id).
 // Plain words for kinds of place ("toilet", "bin") are shared and need nothing here.
-export const SEARCH_WORDS = {}; // { hospital: ['wilhelmina'], university: ['uu'] }
+export const SEARCH_WORDS = { monuments: ['heritage', 'rath', 'scheduled'], archaeology: ['heritage'], historicparks: ['demesne', 'gardens'], nature: ['assi', 'conservation'], birds: ['spa', 'belfast lough'], landscape: ['aonb', 'lagan valley'] };
