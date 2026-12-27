@@ -24,6 +24,7 @@ export const START_CITIES = [
   {"id":"paris","name":"Paris","country":"FR","center":[48.853,2.348],"zoom":13,"bounds":[[48.81,2.22],[48.91,2.47]],"layers":["radar"]},
   {"id":"prague","name":"Prague","country":"CZ","center":[50.087,14.421],"zoom":13,"bounds":[[49.94,14.22],[50.18,14.71]],"layers":["radar"]},
   {"id":"rome","name":"Rome","country":"IT","center":[41.893,12.483],"zoom":11,"bounds":[[41.65,12.23],[42.15,12.86]],"layers":["radar"]},
+  {"id":"skopje","name":"Skopje","country":"MK","center":[41.996,21.432],"zoom":13,"bounds":[[41.93,21.31],[42.08,21.54]],"layers":["radar"]},
   {"id":"sofia","name":"Sofia","country":"BG","center":[42.698,23.322],"zoom":12,"bounds":[[42.55,23.16],[42.87,23.63]],"layers":["radar","groundwater"]},
   {"id":"stockholm","name":"Stockholm","country":"SE","center":[59.325,18.071],"zoom":13,"bounds":[[59.22,17.76],[59.45,18.21]],"layers":["radar","reserves"]},
   {"id":"thessaloniki","name":"Thessaloniki","country":"GR","center":[40.6264,22.9483],"zoom":14,"bounds":[[40.55,22.89],[40.66,23]],"layers":["radar"]},
