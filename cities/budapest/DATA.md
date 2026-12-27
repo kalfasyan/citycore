@@ -37,8 +37,8 @@ CORS was not checked for any of them.
 | surface | Aerial photo | Lechner Knowledge Centre, `https://inspire.lechnerkozpont.hu/geoserver` | The photos are no longer served, only their outlines ([noted by others](https://github.com/versatiles-org/orthophotos/issues/90) in November 2026); newer photos are paid | 2026-12-27 |
 | surface | Land cover, `LC:LC.LandCoverSurfaces` | the same server | Works and is open (CC BY 4.0 and CC0 both named in its [record](https://inspire-geoportal.ec.europa.eu/srv/api/records/ed80c2d6-242c-4ebe-be04-e90d3068d576)), but it shows 1998-99 and answers with a bare code number: it would mislead | 2026-12-27 |
 | surface | Terrain (`EL.DEM25`), contour lines, land parcels | the same server | Terrain draws as a near-black picture of 25 m cells; contour lines and parcels drew nothing over Budapest | 2026-12-27 |
-| outdoors | Natura 2000 and protected areas | Ministry of Agriculture, `http://webgis.okir.hu/geoserver/inspireNatura2000/ows` and `.../inspire/ows` | HTTP 502 on both. **Worth trying again** | 2026-12-27 |
-| water | Flood hazard and risk | Water Directorate (OVF), `https://geoportal.vizugy.hu/arcgis/rest/services` | The server drops the connection. **Worth trying again** | 2026-12-27 |
+| outdoors | Natura 2000 and protected areas | Ministry of Agriculture, `http://webgis.okir.hu/geoserver/inspireNatura2000/ows` and `.../inspire/ows` | HTTP 502 on both, also when tried again an hour later. **Worth another try** | 2026-12-27 |
+| water | Flood hazard and risk | Water Directorate (OVF), `https://geoportal.vizugy.hu/arcgis/rest/services` | The server drops the connection, also an hour later. **Worth another try** | 2026-12-27 |
 | rules, water, outdoors | EU copies: noise, floods, Natura 2000 | European Environment Agency, `noise.`, `water.` and `bio.discomap.eea.europa.eu` | HTTP 403 to the browser used | 2026-12-27 |
 | rules | Noise map 2017 and 2022 | https://zajterkepek.hu | Reports and pictures; no map service or licence found | 2026-12-27 |
 | rules, outdoors | Zoning (TSZT, FRSZ), locally protected nature | the city's own [map applications](https://budapest.hu/fejlesztesek/varosfejlesztes-es-varosrendezes/terinformatikai-alkalmazasok) | Viewers "for information"; no open licence found in a search, services not opened | 2026-12-27 |
@@ -53,3 +53,9 @@ So the strata `rules`, `water`, `outdoors` and `underground` have no layer of th
   and not yet read by a native speaker.
 - Land cover (`CITY.worldcover`): not made, because the build environment could not reach ESA's files on AWS. To add it (needs Python + rasterio), run
   `python scripts/clip-worldcover.py --bounds 47.34 18.92 47.62 19.34 --out data/worldcover-budapest.tif` and add the line it prints to `CITY`.
+- OpenStreetMap copies, Overture places and buildings: saved 2026-12-27 by the GitHub jobs.
+
+## Remaining warnings of the city check
+
+- `places.json` (5.0 MB) and `graph.json` (6.0 MB) are large: Budapest is a big city, and the bounds already follow the municipality's limits, so
+  they were not made tighter.
