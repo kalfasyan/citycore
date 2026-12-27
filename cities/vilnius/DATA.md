@@ -19,9 +19,14 @@ From the pack, seen in this city on 2026-12-27 in a browser (endpoints and licen
 | `noise` | `HH.HealthDeterminantMeasure.Noise` | bands along the streets of the centre; at 54.6801, 25.2818 whole-day bands 70 and 75 dB, night bands 60 and 65 |
 | `flood` | `NZ.Flood` | the Neris with a narrow strip of its banks; in the river near the centre all three chances (10, 100, 1000 years). 56 areas touch the city's box |
 | `unstableground` | the three layers | about ten areas: a landslide slope and soft ground beside the Neris in the west, ground affected by pumping groundwater in the south-west |
-| `soil` | `SO.SoilBody` | outlines in the west; sandy soil `SDk-p` clicked there. Nothing in the built-up centre |
 
 `buildingheights` (surface): building footprints from Overture Maps (ODbL 1.0), in `data/buildings/vilnius/`.
+
+**Live check, 2026-12-27**, https://citycore.dev/vilnius/?lang=lt in a browser, at Kalvarijų g. 11 (54.6942, 25.2817):
+
+- `noise` draws along the streets, `flood` along the Neris at Žaliasis tiltas, and `buildingheights` around it. **CORS: no** for the national server, so its cards say so and link out (`regions/lt.md`).
+- Weather, air quality, everyday places, cityScore and signposted routes answered. Bus stops had live times (Lvivo st., Žaliasis tiltas, Europos aikštė).
+- Lithuanian works.
 
 ## Searched, nothing usable
 

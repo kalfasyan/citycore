@@ -161,7 +161,7 @@ test('a city starts with the layers of its region, and only its region', async (
   const packs = await loadRegions();
   const ids = (p) => regionsFor(p, packs).map((m) => m.REGION.id);
   assert.deepEqual(ids({ country: 'GB', iso: ['GB-ENG', 'GB-MAN'] }), ['gb-england']);
-  assert.deepEqual(ids({ country: 'GB', iso: ['GB-SCT'] }), []);
+  assert.deepEqual(ids({ country: 'GB', iso: ['GB-WLS'] }), []);
   assert.deepEqual(ids({ country: 'BE', iso: ['BE-WAL'] }), ['be-wallonia']);
   assert.deepEqual(ids({ country: 'BE', iso: ['BE-BRU'] }), []);
   assert.deepEqual(ids({ country: 'GB' }), [], 'region unknown: nothing is guessed');

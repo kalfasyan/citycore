@@ -161,7 +161,7 @@ test('a spot gets the layers of its own region, and of another region only those
   assert.deepEqual(ids('BE', { country: 'NL', iso: ['NL-LI'] }), [], 'across the border');
   assert.ok(ids('ES', { country: 'ES', iso: ['ES-AR'] }).includes('flood100'));
   assert.ok(ids('ES', null).includes('geology'), 'a pack for a whole country needs no region');
-  assert.deepEqual(ids('GB', { country: 'GB', iso: ['GB-SCT'] }), []);
+  assert.deepEqual(ids('GB', { country: 'GB', iso: ['GB-WLS'] }), []);
 });
 
 test('the nearest city to a spot', () => {
