@@ -17,7 +17,7 @@ Started 2026-12-27.
 
 ## Works, but waits for a licence decision
 
-The geological survey (SZTFH) runs three maps that would suit a Hungarian region pack. All three were checked on 2026-12-27 in a browser: GetMap in EPSG:3857
+The geological survey (SZTFH) runs three maps that would suit a Hungarian region pack. The first two were checked on 2026-12-27 in a browser (the boreholes were not tried): GetMap in EPSG:3857
 draws over Budapest (although GetCapabilities of the first lists only CRS:84, EPSG:4326 and EPSG:23700) and GetFeatureInfo answers. They were left out
 because the publisher contradicts itself on reuse. Its [map portal](https://map.hugeo.hu/) says the maps are its intellectual property and asks to be
 contacted before any "official use". Its own catalogue records for the first and third say "no conditions apply". **Needs a person**: ask terkepszerver@sztfh.hu.
