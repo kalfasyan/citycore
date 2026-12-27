@@ -63,14 +63,14 @@ export const BASEMAPS = [];
 // Request rules for these hosts, if the publisher states limits: { 'host': { concurrency, gap, ttl } }.
 // Hosts without a rule get the mild default (2 at a time, 0.15 s apart, cached 10 minutes).
 export const HOSTS = {};
-// Names come in capitals ("BELFAST CASTLE") or not; the map shows "Belfast Castle".
-const SMALL = new Set(['and', 'of', 'the', 'in', 'at']);
-export const niceName = (s) => {
-  const v = String(s || '').trim().replace(/\s+/g, ' ');
-  if (v !== v.toUpperCase()) return v;
-  return v.toLowerCase().replace(/[a-z']+/g, (w, i) => (i && SMALL.has(w) ? w : w[0].toUpperCase() + w.slice(1)));
-};
-export const belfastMonument = ({ data = {}, polygons }) => ({ key: 'monument', label: String(data.EDITED_TYP || '').trim() || 'Protected monument', color: '#b45309', polygons,
+// Names come in capitals, or half in capitals ("GLENCAIRN and FERNHILL"); the map shows "Glencairn and Fernhill".
+const SMALL = new Set(['and', 'of', 'the', 'in', 'at', 'with', 'de']);
+const KEEP = new Set(['WWII', 'IHR']); // World War II; the Industrial Heritage Record
+export const niceName = (s) => String(s || '').trim().replace(/\s+/g, ' ').replace(/[A-Z][A-Z']+/g, (w, i) => {
+  if (KEEP.has(w)) return w;
+  return i && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : w[0] + w.slice(1).toLowerCase();
+});
+export const belfastMonument = ({ data = {}, polygons }) => ({ key: 'monument', label: niceName(data.EDITED_TYP) || 'Protected monument', color: '#b45309', polygons,
   info: data.TOWNLAND ? `Townland: ${niceName(data.TOWNLAND)}.` : '' });
 export const belfastArchaeology = ({ data = {}, polygons }) => ({ key: 'aap', label: `Area of archaeological potential: ${niceName(data.LOCATION) || 'Belfast'}`, color: '#9333ea', polygons, info: '' });
 export const belfastHistoricPark = ({ data = {}, polygons }) => ({ key: 'park', label: niceName(data.SITE) || 'Historic park or garden', color: '#15803d', polygons, info: '' });
