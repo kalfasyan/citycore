@@ -63,6 +63,6 @@ National services (geology, soil, aerial photo): see `regions/gb-scotland.md`. T
 - Aliases: a name with a dash (Dùn Èideann, Scottish Gaelic) cannot be one yet: `npm run brand` would write a broken `js/city-aliases.js`.
 - Language: English, as for London. Scottish Gaelic is not offered: there is no `locales/gd.json`.
 - OpenStreetMap copies, Overture places and buildings: saved 2026-12-27 by the GitHub jobs.
-  `check-city` warns that `biz_notary` and `biz_therapy` are missing: OpenStreetMap answered with no such places inside the city, so no file was written.
+  `check-city` warns that `biz_notary` is missing: OpenStreetMap answered with no notaries inside the city, so no file was written.
 - Land cover (`CITY.worldcover`): not made, because the build environment could not reach ESA's files on AWS. To add it (needs Python + rasterio), run
   `python scripts/clip-worldcover.py --bounds 55.81 -3.45 56.01 -3.07 --out data/worldcover-edinburgh.tif` and add the line it prints to `CITY`.
