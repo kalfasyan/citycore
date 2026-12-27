@@ -53,3 +53,5 @@ What was looked for in all of Northern Ireland (floods, noise, base maps, listed
 
 - **`LOOKUP.dfi_rivers` is not a `SOURCES` id:** on purpose. The flood maps are not open, so no layer uses them, but the link to the
   official viewer belongs in "Check by hand" of every core sample.
+- **`data/osm/belfast/`: missing `biz_fish`, `biz_notary`:** OpenStreetMap has no fishmonger or notary inside the city limits, so there was
+  nothing to save (Overpass gave an empty answer, 2026-12-27).
