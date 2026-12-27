@@ -1,6 +1,8 @@
 // Tirana, AL: everything that makes the map about Tirana. Made by scripts/new-city.mjs from
 // cities/_template/city.js. Fill in the rest step by step with AGENTS.md; check with `npm run check-city -- tirana`.
 
+import * as al from '../../regions/al.js';
+
 // ---------- 1. Who and where (required) ----------
 export const CITY = {
   id: 'tirana',
@@ -14,7 +16,13 @@ export const CITY = {
   timezone: 'Europe/Tirane',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'al', viewbox: [19.75, 41.37, 19.88, 41.29] }, // west, north, east, south
-  languages: ['en'], // add 'sq' once locales/sq.json exists (AGENTS.md step 6)
+  languages: ['en', 'sq'],
+  aliases: ['tirane'], // its name in Albanian
+  // Albanian words the search box ignores, and legal forms that don't tell two place names apart (js/stopwords.js has no list for it).
+  stopWords: { sq: {
+    search: 'nje disa ne te tek prane afer ku eshte jane ka me i e se per nga dhe kerkoj dua gjej gjeni trego ketu afert',
+    name: 'i e te dhe shpk sha',
+  } },
   // Coordinates from OpenStreetMap, through Nominatim, 2026-12-27.
   tryHere: [
     { name: '🏛️ Skanderbeg Square', lat: 41.32814, lon: 19.81843 },
@@ -23,6 +31,7 @@ export const CITY = {
     { name: '🏰 Tirana Castle', lat: 41.32655, lon: 19.82257 },
     { name: '🌳 Grand Park', lat: 41.31149, lon: 19.82945 },
   ],
+  welcomeLayers: ['landuseplan', 'rivers', 'geology'], // offered on the welcome card
   surprise: '🎲 Somewhere in Tirana…', // optional local joke for "Surprise me"
 };
 
@@ -30,12 +39,18 @@ export const CITY = {
 // region, in regions/<id>.js. new-city adds the ones that cover the city. The sections below add to them, or
 // change them: { id: 'flood', explain: 'Where the Thames can flood.' } in OVERLAYS changes only that field of
 // the region's layer. `export const WITHOUT = ['<layer id>']` leaves a layer out. See lib/city-parts.js.
-export const REGIONS = [];
+export const REGIONS = [al]; // everything of regions/al.js
 
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.
 // { title, publisher, licence, url, via, note }
-export const SOURCES = {};
+export const SOURCES = {
+  al_rivers: {
+    title: 'Ecological state of the rivers, Ishëm basin', publisher: 'Water Resources Management Agency (AMBU)',
+    licence: 'CC BY 4.0', url: 'https://geoportal.asig.gov.al/map/', via: 'WMS (live), National Geoportal (ASIG)',
+    note: 'From the river basin management plan for the Ishëm, 2024 to 2029.',
+  },
+};
 
 // ---------- 3. Regional map layers (optional) ----------
 // WMS layers from your region's open map services. `group` is a stratum of the core sample:
@@ -47,7 +62,17 @@ export const BASEMAPS = [];
 // Request rules for these hosts, if the publisher states limits: { 'host': { concurrency, gap, ttl } }.
 // Hosts without a rule get the mild default (2 at a time, 0.15 s apart, cached 10 minutes).
 export const HOSTS = {};
-export const OVERLAYS = [];
+export const OVERLAYS = [
+  // Lines: the server finds one within a few pixels of the click, so the box is wide (about 20 m to a pixel).
+  // In the city file, not in the pack: each river basin has a layer of its own, and this one holds the Ishëm's.
+  { id: 'rivers', group: 'water', name: 'Health of the rivers', kind: 'wms', source: 'al_rivers',
+    url: 'https://geoportal.asig.gov.al/service/ambu/wms', layer: 'trupa_ujore_siperfaqesore_ishem', opacity: 1, query: true, radius: 1000, radiusForScale: true,
+    infoFormat: 'text/plain', fields: ['riv_name', 'stat_text', 'risk'],
+    none: 'No river close to this spot. Turn the layer on and tap close to a line.',
+    legend: { lead: 'How healthy each river is for fish, plants and insects.',
+      items: [{ c: '#00ffd5', label: 'Very good' }, { c: '#00ff4c', label: 'Good' }, { c: '#fbff00', label: 'Moderate' }, { c: '#ff9500', label: 'Poor' }, { c: '#ff0000', label: 'Bad' }] },
+    explain: 'The ecological state of the Lana, the Tirana river and the streams that join them, as judged in the river basin plan for 2024 to 2029. It is about life in the water, not about floods.' },
+];
 
 // ---------- 4. Local additions to the everyday places (optional) ----------
 // add:   kinds only this city has, kept by hand: { after, id, name, icon, color, source, points: [{ name, lat, lon, tags }] }
@@ -97,7 +122,7 @@ export const ROUTE_HEIGHTS = null;
 // ---------- 6. Glossary (optional) ----------
 // Translates words that your region's map services answer in the local language:
 // { 'woongebied': 'residential area' }. Keys are lowercase.
-export const GLOSSARY = {};
+export const GLOSSARY = { 'riv name': 'river', 'stat text': 'ecological state', risk: 'risk of missing the goal for clean water' };
 
 // ---------- 7. Where to look things up by hand (optional) ----------
 // `default` is the official map viewer for your region; add one per source id if useful.
@@ -109,10 +134,12 @@ export const LOOKUP = {};
 // you add here, keyed by the exact English name. The names every city shares (Parks, Pharmacies, ...) come
 // from lib/global-names.js, a region's from its pack. check-city lists the names still missing.
 // See cities/leuven/city.js for a worked example.
-export const TRANSLATIONS = {}; // { nl: { 'Flood-prone areas': 'Overstromingsgevoelige gebieden' } }
+export const TRANSLATIONS = {
+  sq: { 'Health of the rivers': 'Gjendja e lumenjve' },
+};
 
 // ---------- 9. Local names in the search box (optional) ----------
 // Names people use for places that only make sense in this city, keyed by the kind they belong to
 // (a place kind such as hospital, a search-only kind such as university or museum, or a layer id).
 // Plain words for kinds of place ("toilet", "bin") are shared and need nothing here.
-export const SEARCH_WORDS = {}; // { hospital: ['wilhelmina'], university: ['uu'] }
+export const SEARCH_WORDS = { rivers: ['river', 'lana', 'pollution', 'lumi', 'lumenjte', 'ndotja'] };

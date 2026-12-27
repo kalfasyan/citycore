@@ -7,27 +7,48 @@ Started 2026-12-27.
 
 ## City profile
 
-- OpenStreetMap boundary, from Nominatim: relation 1250106 "Tiranë" admin_level 8 (https://www.openstreetmap.org/relation/1250106)
-- Landmarks from OpenStreetMap, through Overpass (town hall, station, places with a Wikidata entry): 🏛️ Bashkia Tiranë, 🚆 Terminali i Transportit Publik Tiranë, 🏰 Monumenti i Skënderbeut, 📍 Xhamia e Et'hem Beut, 🏰 Nëna Shqipëri
+- OpenStreetMap boundary, from Nominatim: relation 1250106 "Tiranë", admin_level 8 (https://www.openstreetmap.org/relation/1250106). It is the
+  city itself. The Municipality of Tirana (Bashkia Tiranë) is far larger, with villages and mountains, and is not covered.
+- `tryHere`, OpenStreetMap through Nominatim, 2026-12-27: Skanderbeg Square (relation 21803823), Pyramid (way 174510408), New Bazaar (way 480510821),
+  Castle (node 3845187200), Grand Park (relation 3351946).
+- Emergency number: 112 answers for all services, 127 is the ambulance's own number (Canadian and Czech foreign ministries, and the ITU's list, 2026-12-27).
+- Region pack: `regions/al.js` (Albania, made for this city).
 
 ## Regional layers
 
-Checked against the live servers: GetCapabilities has the layer, GetMap draws over the city,
-GetFeatureInfo answers at a known point, and whether the server sends `Access-Control-Allow-Origin`.
+From the pack, clicked at points in this city on 2026-12-27, in a browser (endpoints and licences in `regions/al.md`):
+
+| Layer id | Layer | What it showed in Tirana |
+|---|---|---|
+| `landuseplan` | `kategorite_propozuara_perdorimit_te_tokes` | Whole city in colour. Skanderbeg Square: `S+IS+AR+A`; a block north-east of it: `A.Banim` (housing) |
+| `heritage` | `zonatembrojturatetrashegimisekulturore22_07_2026` | Skanderbeg Square: "Qendra Historike e Qytetit të Tiranës" and its protected zone, decision 582 of 03.10.2018 |
+| `protectednature` | `zonat_mbrojtura_081124` | Only the north-east corner of the map: "Park Kombëtar Mali i Dajtit", decision 59 of 26.01.2022 |
+| `geology` | `harta_gjeologjike_100k` | Skanderbeg Square: "Pleistocene - Holocene. Mixed alluvial-proluvial sediments: sands, gravels, silts." |
+| `soil` | `pedologjia_23042024` | "City" for the built-up centre; Gleyic Fluvisol, Calcaric Gleysol, Rhodic Luvisol, Luvic Phaeozem and Vertic Luvisol around it |
+
+The city's own:
 
 | Layer id | Stratum | Publisher | Endpoint and layer | INFO_FORMAT, fields | Licence | CORS | Checked |
 |---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| `rivers` | water | Water Resources Management Agency (AMBU) | `https://geoportal.asig.gov.al/service/ambu/wms`, `trupa_ujore_siperfaqesore_ishem` | `text/plain`: `riv_name`, `stat_text`, `risk` | CC BY 4.0 (`regions/al.md`) | see "Live check" | 2026-12-27: the Lana: "Bad", "At Risk" |
+
+`buildingheights` (surface): building footprints from Overture Maps (ODbL 1.0), saved in `data/buildings/tirana/`.
 
 ## Searched, nothing usable
 
-Strata or kinds of data that were looked for and not found (or found without an open licence), with
-where you looked, so the next person does not search again.
+National services: see `regions/al.md`.
 
 | Stratum | Looked for | Where | Result | Date |
 |---|---|---|---|---|
-| | | | | |
+| water | Flood maps | National Geoportal, service `ambu` | The Ishëm and Erzen maps stop north and west of the city: nothing for Tirana itself | 2026-12-27 |
+| surface, rules | The municipality's buildings, streets and bus lines, given to OpenStreetMap | Open Labs geoportal, https://geoportal.openlabs.cc | Connection timed out | 2026-12-27 |
+| rules | Maps from the city | https://opendata.tirana.al | Described elsewhere as tables of figures, not maps. Not opened | 2026-12-27 |
 
 ## Local touches
 
-Transit providers, place extras, feeds, lookup links, and where each came from.
+- Transit: Transitous lists the Municipality of Tirana's own feed (from pt.tirana.al) and ShowMeBus for buses between towns
+  (https://transitous.org/sources/, 2026-12-27).
+- Languages: English and Albanian. The Albanian texts (`locales/sq.json`, and the names in `lib/global-names.js`, `regions/al.js` and `city.js`)
+  were written by an AI and not yet read by a native speaker.
+- Land cover (`CITY.worldcover`): not made. To add it (needs Python + rasterio), run
+  `python scripts/clip-worldcover.py --bounds 41.29 19.75 41.37 19.88 --out data/worldcover-tirana.tif` and add the line it prints to `CITY`.
