@@ -45,5 +45,6 @@ So the strata `rules` and `outdoors` have no layer of their own yet.
 - Languages: English, Macedonian and Albanian. The Macedonian texts (`locales/mk.json`, and the names in `lib/global-names.js`, `regions/mk.js` and `city.js`)
   and the Albanian names of this city's layers were written by an AI and not yet read by a native speaker. The rest of the Albanian comes from `locales/sq.json`.
 - OpenStreetMap copies, Overture places and buildings: saved 2026-12-27 by the GitHub jobs.
+- `check-city` warns that `biz_funeral`, `biz_physio` and `biz_care_other` have no saved copy: OpenStreetMap has none mapped in the city (asked twice, 2026-12-27).
 - Land cover (`CITY.worldcover`): not made, because the build environment could not reach ESA's files on AWS. To add it (needs Python + rasterio), run
   `python scripts/clip-worldcover.py --bounds 41.93 21.31 42.08 21.54 --out data/worldcover-skopje.tif` and add the line it prints to `CITY`.
