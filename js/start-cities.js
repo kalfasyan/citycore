@@ -7,6 +7,7 @@ export const START_CITIES = [
   {"id":"athens","name":"Athens","country":"GR","center":[37.976,23.735],"zoom":13,"bounds":[[37.94,23.68],[38.04,23.8]],"layers":["radar"]},
   {"id":"barcelona","name":"Barcelona","country":"ES","center":[41.392,2.166],"zoom":13,"bounds":[[41.31,2.05],[41.47,2.23]],"layers":["radar","flood100","earthquakes"]},
   {"id":"basel","name":"Basel","country":"CH","center":[47.558,7.588],"zoom":13,"bounds":[[47.51,7.55],[47.59,7.64]],"layers":["radar"]},
+  {"id":"belfast","name":"Belfast","country":"GB","center":[54.596,-5.93],"zoom":13,"bounds":[[54.53,-6.07],[54.67,-5.8]],"layers":["radar"]},
   {"id":"bruges","name":"Bruges","country":"BE","center":[51.209,3.227],"zoom":13,"bounds":[[51.15,3.13],[51.37,3.31]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil","gwvuln"]},
   {"id":"brussels","name":"Brussels","country":"BE","center":[50.846,4.357],"zoom":12,"bounds":[[50.71,4.13],[51,4.62]],"layers":["radar","airindex","no2","pm25","soot","dtm","soil"]},
   {"id":"bucharest","name":"Bucharest","country":"RO","center":[44.436,26.103],"zoom":12,"bounds":[[44.33,25.96],[44.55,26.23]],"layers":["radar"]},
