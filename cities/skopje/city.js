@@ -1,6 +1,8 @@
 // Skopje, MK: everything that makes the map about Skopje. Made by scripts/new-city.mjs from
 // cities/_template/city.js. Fill in the rest step by step with AGENTS.md; check with `npm run check-city -- skopje`.
 
+import * as mk from '../../regions/mk.js';
+
 // ---------- 1. Who and where (required) ----------
 export const CITY = {
   id: 'skopje',
@@ -14,8 +16,13 @@ export const CITY = {
   timezone: 'Europe/Skopje',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'mk', viewbox: [21.31, 42.08, 21.54, 41.93] }, // west, north, east, south
-  languages: ['en'], // add 'mk' once locales/mk.json exists (AGENTS.md step 6)
+  languages: ['en', 'mk'],
   aliases: ['shkup', 'skopie', 'uskup'], // its name in Albanian, Spanish and Turkish, in Latin letters
+  // Macedonian words the search box ignores, and legal forms that don't tell two place names apart (js/stopwords.js has no list for it).
+  stopWords: { mk: {
+    search: 'во на до од за со и каде е има ли најблиску блиску близок блиска блиско најблизок најблиска најблиското најблискиот најблиската тука барам најди покажи',
+    name: 'и на во дооел доо ад тп јп',
+  } },
   // Coordinates from OpenStreetMap, through Nominatim, 2026-12-27.
   tryHere: [
     { name: '🌉 Stone Bridge', lat: 41.99712, lon: 21.43325 },
@@ -24,6 +31,7 @@ export const CITY = {
     { name: '🕰️ City Museum (old railway station)', lat: 41.99091, lon: 21.42901 },
     { name: '✝️ Millennium Cross, Mount Vodno', lat: 41.96502, lon: 21.39442 },
   ],
+  welcomeLayers: ['earthquake', 'flood'], // offered on the welcome card
   surprise: '🎲 Somewhere in Skopje…', // optional local joke for "Surprise me"
 };
 
@@ -31,7 +39,7 @@ export const CITY = {
 // region, in regions/<id>.js. new-city adds the ones that cover the city. The sections below add to them, or
 // change them: { id: 'flood', explain: 'Where the Thames can flood.' } in OVERLAYS changes only that field of
 // the region's layer. `export const WITHOUT = ['<layer id>']` leaves a layer out. See lib/city-parts.js.
-export const REGIONS = [];
+export const REGIONS = [mk]; // everything of regions/mk.js
 
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.
