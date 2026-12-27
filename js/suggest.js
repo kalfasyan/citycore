@@ -15,6 +15,7 @@
 import { CITY, cityFilter, PLACES, BUSINESSES, BUSINESS_SECTIONS } from './config.js';
 import { bizName, sectionName } from './biz-names.js';
 import { politeFetch } from './net.js';
+import { savedJson } from './saved-files.js';
 import { FOUND_KINDS, nearbyFound, foundNote, foundId, sameName, withoutFoundNote } from './found-core.js';
 import { SB, sb, REPORT } from './report.js';
 import { t, translate } from './i18n.js';
@@ -102,8 +103,7 @@ export function openEdit(e) {
 }
 
 // ---------- "Is it one of these?" ----------
-const loadFound = () => (found ||= politeFetch(new URL(`../data/overture/${CITY.id}/places.json`, import.meta.url).href, {}, 15000)
-  .then((r) => (r.ok ? r.json() : null)).catch(() => null));
+const loadFound = () => (found ||= savedJson(new URL(`../data/overture/${CITY.id}/places.json`, import.meta.url).href, (url) => politeFetch(url, {}, 15000)).catch(() => null));
 
 async function showFound(cat) {
   const box = $('#suggest-found');

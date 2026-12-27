@@ -4,10 +4,11 @@
 // so this asks no outside service. Reading them back is lib/buildings.js.
 
 import { CITY } from './config.js';
+import { savedJson } from './saved-files.js';
 import { cellBox, cellsFor, decodeCell } from '../lib/buildings.js';
 
 const BASE = new URL(`../data/buildings/${CITY.id}/`, import.meta.url).href;
-const jsonOrNull = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const jsonOrNull = (url) => savedJson(url).catch(() => null);
 
 let indexPromise = null; // index.json, or null when the city has no saved buildings
 /** The saved index ({ origin, cell, q, classes, cells, release... }), or null. */

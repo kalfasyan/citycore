@@ -1,6 +1,7 @@
 // Live data from JSON APIs: OpenStreetMap (Overpass: places, routes, boundary), Open-Meteo, RainViewer.
 import { PLACES, ROUTES, CITY, ROUTING, routeKind } from './config.js';
 import { politeFetch } from './net.js';
+import { savedJson } from './saved-files.js';
 import { fetchWithTimeout } from './wms.js';
 import { spotData } from './spot-data.js';
 import { buildStreets, AREA_PLACES } from './streets.js';
@@ -88,9 +89,8 @@ export async function readSnapshot(name) {
   if (!useSnapshots) return null;
   try {
     // From the site root (this file sits in js/), also on a city's own page, <id>/index.html.
-    const r = await politeFetch(new URL(`../${snapshotUrl(name)}`, import.meta.url).href, {}, 15000);
-    if (!r.ok) return null;
-    const j = await r.json();
+    const j = await savedJson(new URL(`../${snapshotUrl(name)}`, import.meta.url).href, (url) => politeFetch(url, {}, 15000));
+    if (!j) return null;
     const age = Date.now() - Date.parse(j.fetched);
     if (!(age < SNAPSHOT_MAX_DAYS * DAY) || j.data == null) return null;
     return j;

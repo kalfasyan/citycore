@@ -9,6 +9,7 @@
 // place to the kind an approved edit gave it.
 import { CITY, SOURCES } from './config.js';
 import { politeFetch } from './net.js';
+import { savedJson } from './saved-files.js';
 import { onMap, settleUnverified, byKind } from './found-core.js';
 import { osmLinks, placeTarget } from './suggest-core.js';
 import { withEdit, editNoteHtml, editsReady, approvedEdits, visitorPlaces, visitorMarker } from './suggest.js';
@@ -29,7 +30,7 @@ export function initUnverified(c) { reportBtn = c.reportBtn; }
 
 // The copy, settled against visitors' approved places and edits (loaded at most once, in parallel).
 const load = () => (file ||= Promise.all([
-  politeFetch(new URL(`../data/overture/${CITY.id}/places.json`, import.meta.url).href, {}, 15000).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  savedJson(new URL(`../data/overture/${CITY.id}/places.json`, import.meta.url).href, (url) => politeFetch(url, {}, 15000)).catch(() => null),
   visitorPlaces(), editsReady(),
 ]).then(([j, visitor]) => ({
   release: j?.release || '',

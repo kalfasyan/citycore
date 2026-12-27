@@ -87,7 +87,9 @@ copy exists:
   every Monday at 03:17 UTC (every city), on a push to main (a change to the script, the workflow or
   other shared code it uses refreshes every city; a change to `cities/<id>/city.js` refreshes that city
   alone; other files in `cities/` refresh nothing), and by hand (Actions → Refresh OpenStreetMap copies
-  → Run workflow, optionally with layer names and city ids). It commits the files, and GitHub Pages serves them, compressed, with the site.
+  → Run workflow, optionally with layer names and city ids). It commits the files as plain JSON;
+  [Publish the site](../.github/workflows/pages.yml) then puts them online compressed, as `<layer>.json.gz` ([`scripts/pack-site.mjs`](../scripts/pack-site.mjs)),
+  since GitHub Pages allows 1 GB for a site. The map unpacks them ([`js/saved-files.js`](../js/saved-files.js)).
 * The map (`layered()` in [`js/data.js`](../js/data.js)) looks in `localStorage` first, then the saved
   copy, then Overpass live. Only live answers are kept in `localStorage`: a saved copy stays in the
   browser's HTTP cache (GitHub Pages: 10 minutes, then a cheap check), since a large one would fill
