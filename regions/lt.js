@@ -7,7 +7,6 @@
 export const REGION = { id: 'lt', name: 'Lithuania', country: 'LT' };
 
 const INSPIRE = 'https://www.inspire-geoportal.lt/geoserver';
-const record = (id) => `https://www.inspire-geoportal.lt/geonetwork/srv/api/records/${id}`;
 
 // ---------- 2. Publishers ----------
 export const SOURCES = {
@@ -21,16 +20,12 @@ export const SOURCES = {
     licence: 'CC BY 4.0', url: 'https://inspire-geoportal.ec.europa.eu/srv/api/records/b56af818-89f6-47c4-997c-f3501a4bb552', via: 'WMS (live)',
     note: 'Noise in the large cities and along main roads and railways, calculated for the European noise directive.',
   },
-  lt_soil: {
-    title: 'Soil map 1:10 000 (INSPIRE)', publisher: 'Construction Sector Development Agency (geoportal.lt), from the national soil database Dirv_DB10LT',
-    licence: 'CC BY 4.0', url: record('fd071af5-3753-4c51-a625-01b0c0cee9da'), via: 'WMS (live)',
-    note: 'Kinds of soil on farmland and other open land. Built-up areas are mostly blank.',
-  },
 };
 
 // ---------- 3. Map layers ----------
 export const BASEMAPS = [];
-// Clicks ask for text/plain: the JSON answer carries whole outlines (one flood area has 480 000 points).
+// The server sends no CORS header (2026-12-27): the layers draw, but a card can only link to LOOKUP and to the raw
+// answer. The click settings stay, so the cards work as soon as it does. They ask for text/plain: the JSON answer carries whole outlines (one flood area has 480 000 points).
 export const OVERLAYS = [
   // Draws at 1:10 000 or closer: from zoom 16. A click answers day-evening-night bands first, then night ones,
   // stacked: the card shows the highest. `measure` is the bottom of a 5 dB band.
@@ -53,7 +48,7 @@ export const OVERLAYS = [
       lead: 'Land that can flood, and how often to expect it.',
       items: [['#20ae24', 'once in 10 years (10% chance a year)'], ['#f69a47', 'once in 100 years (1% a year)'], ['#e45475', 'once in 1000 years (0.1% a year)']].map(([c, label]) => ({ c, label })),
       // In both languages: map keys are not translated, and this is a warning.
-      note: 'The zones lie on top of each other, so green can be hidden under orange: tap a spot to see all of them. No colour does not mean no risk. / Zonos dengia viena kitą: palieskite vietą, kad pamatytumėte visas. Jei spalvos nėra, tai nereiškia, kad pavojaus nėra.',
+      note: 'The zones lie on top of each other, so green can be hidden under orange. No colour does not mean no risk. / Zonos dengia viena kitą, todėl žalia gali būti po oranžine. Jei spalvos nėra, tai nereiškia, kad pavojaus nėra.',
     },
     explain: 'Land that rivers can flood after snowmelt or heavy rain (on the coast, the sea too), and how often to expect it. From the national flood maps.' },
   { id: 'unstableground', group: 'underground', name: 'Unstable ground', kind: 'wms', source: 'lt_risks',
@@ -61,13 +56,6 @@ export const OVERLAYS = [
     query: true, infoFormat: 'text/plain', fields: ['specifichazardtype_title', 'hazardcategory_title'],
     none: 'No unstable ground mapped at this spot. That is not a guarantee: a steep slope can still move.',
     explain: 'Places the geological survey marks because the ground can slide, sink or be pressed together, by nature or because of people. Only some areas were studied.' },
-  // Draws at 1:10 000 or closer: from zoom 16, as thin outlines.
-  { id: 'soil', group: 'underground', name: 'Soil types', kind: 'wms', source: 'lt_soil',
-    url: `${INSPIRE}/so/wms`, layer: 'SO.SoilBody', opacity: 0.8, minZoom: 16,
-    query: true, infoFormat: 'text/plain', fields: ['soilbodylabel'],
-    none: 'No soil mapped here. Built-up areas are mostly blank on this map.',
-    legend: { lead: 'Each outline is one kind of soil. Tap inside it for its code.' },
-    explain: 'The code of the soil in the Lithuanian classification. Its first letters give the group: SD sandy soil (Arenosol), AD river-valley soil (Fluvisol), RD brown soil (Cambisol), ID Luvisol, JI Retisol, PL Planosol, JD Podzol.' },
 ];
 
 // ---------- 6. Glossary ----------
@@ -81,8 +69,11 @@ export const GLOSSARY = {
   'compressible ground': 'soft ground that gives way under weight', 'groundwater abstraction': 'ground affected by pumping up groundwater',
   'natural ground instability': 'slopes that can slide, by nature', 'natural ground movement': 'ground that can move, by nature',
   'anthropogenic ground instability': 'unstable because of people',
-  soilbodylabel: 'soil code',
 };
+
+// ---------- 7. Where to look things up by hand ----------
+const viewer = { text: 'geoportal.lt (national map)', url: () => 'https://www.geoportal.lt/map/' };
+export const LOOKUP = { lt_risks: viewer, lt_noise: viewer };
 
 // ---------- 8. Names on the map ----------
 export const TRANSLATIONS = {
@@ -90,7 +81,6 @@ export const TRANSLATIONS = {
     'Traffic noise': 'Transporto triukšmas',
     'River flood zones': 'Upių potvynių zonos',
     'Unstable ground': 'Nestabilus gruntas',
-    'Soil types': 'Dirvožemio tipai',
   },
 };
 
@@ -99,5 +89,4 @@ export const SEARCH_WORDS = {
   noise: ['triukšmas', 'triukšmo žemėlapis', 'eismo triukšmas'],
   flood: ['potvynis', 'potvyniai', 'potvynių zona', 'užliejama teritorija'],
   unstableground: ['nuošliauža', 'nuošliaužos', 'gruntas'],
-  soil: ['dirvožemis', 'dirvožemiai', 'dirva'],
 };
