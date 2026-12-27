@@ -72,13 +72,12 @@ const ask = (layer, params) => `${GEORIGA}/${layer}/query?${new URLSearchParams(
 const PLAN = 'RTP_2030_funkcionalais_zonejums/MapServer/2';
 const CENTRE = 'Planota_atlauta_izmantosana_22102019/MapServer/5';
 const CENTRE_FIELDS = ['Izm_veids', 'Izm_v_izv', 'Unesco_zona', 'Unesco_buferzona', 'RVC_KP_zona1', 'RVC_KP_zona2'];
-const PLAN_FILES = [ // the server gives at most 2000 areas at a time
+const PLAN_FILES = [ // the server gives at most 2000 areas at a time. Left out: streets, railways (TR) and water (Ū), to keep the map light
   ['zoning-houses', "Planotais_ LIKE 'DzS%'"],
   ['zoning-flats', "Planotais_ LIKE 'DzM%' OR Planotais_ LIKE 'DzD%'"],
-  ['zoning-mixed', "Planotais_ LIKE 'JC%' AND Planotais_ <> 'JC8'"], // JC8: see the plan of the historic centre
-  ['zoning-green', "Planotais_ LIKE 'DA%'"],
-  ['zoning-transport', "Planotais_ LIKE 'T%'"],
-  ['zoning-other', "Planotais_ = 'R' OR Planotais_ LIKE 'Ū%'"],
+  ['zoning-mixed', "Planotais_ LIKE 'JC%' AND Planotais_ <> 'JC8'"], // JC8, and DA4 below: see the plan of the historic centre
+  ['zoning-green', "Planotais_ LIKE 'DA%' AND Planotais_ <> 'DA4'"],
+  ['zoning-other', "Planotais_ = 'R' OR Planotais_ LIKE 'TA%'"],
 ];
 const CENTRE_FILES = [['zoning-centre-1', '0'], ['zoning-centre-2', '2000']];
 const feedFile = (id) => `cities/riga/feeds/${id}.json`;
@@ -90,17 +89,32 @@ const ZONES = [ // code, colour, name; the first that fits
   [/^JC/, '#ff7f7f', 'Mixed centre: homes, shops, offices, services'],
   [/^R$/, '#b46fd6', 'Industry'],
   [/^TA/, '#a3a3a3', 'Utilities, depots and other technical uses'],
-  [/^TR/, '#e1e1e1', 'Streets, railways and other transport'],
   [/^DA/, '#38a800', 'Nature and greenery'],
-  [/^Ū/, '#cdebff', 'Water'],
   [/./, '#64748b', 'Another zone'],
 ];
+// What the plan says about height, in English; other wordings show in Latvian.
+const HEIGHTS = {
+  '3 stāvi, dārza mājām 1 stāvs': 'up to 3 floors, garden houses 1 floor',
+  '6 stāvi, savrupmājām un rindu mājām 3 stāvi': 'up to 6 floors, detached and terraced houses 3',
+  '6, rindu mājām 3 stāvi': 'up to 6 floors, terraced houses 3',
+  '12 stāvi , transporta apkalpojošajai infrastruktūrai 6 stāvi': 'up to 12 floors, transport services 6',
+  'Mežaparkos un dabas parkā “Piejūra” – 2 stāvi, parkos, skvēros u.c. labiekārtotās teritorijās – 6 m': '2 floors in forest parks and the Piejūra nature park, 6 m in city parks and squares',
+};
+function heightText(own) {
+  if (HEIGHTS[own]) return `Height in the plan: ${HEIGHTS[own]}.`;
+  const floors = /^(\d+) stāv[is]$/.exec(own);
+  if (floors) return floors[1] === '0' ? 'Height in the plan: 0 floors.' : `Height in the plan: up to ${floors[1]} floors.`;
+  const m = /^līdz (\d+) m$/.exec(own);
+  if (m) return `Height in the plan: up to ${m[1]} m.`;
+  if (/^Nosaka ievērojot/.test(own)) return 'Height: no single number, the plan has special rules for it here.';
+  return own ? `Height in the plan: ${own}` : '';
+}
 /** A zone of the city's plan: `Planotais_` is its code, `Stāvi` what the plan says about height. */
 export function rigaZone({ data = {}, polygons }) {
   const code = String(data.Planotais_ || '?').trim();
   const [, color, name] = ZONES.find(([re]) => re.test(code));
   const height = String(data['Stāvi'] || '').trim();
-  return { key: code, label: `${name} (${code})`, color, polygons, info: height ? `Height in the plan: ${height}` : '' };
+  return { key: code, label: `${name} (${code})`, color, polygons, info: heightText(height) };
 }
 
 const CENTRE_USES = [ // the start of the class in the plan of the historic centre, colour, name; the first that fits
@@ -157,12 +171,12 @@ const saved = async (getJson, files, toArea) => (await Promise.all(files.map(([i
 export const OVERLAYS = [
   { id: 'zoning', group: 'rules', name: 'Zoning (spatial plan)', kind: 'areas', source: 'riga_plan', query: true, opacity: 0.45,
     loadAreas: async ({ getJson }) => [...await saved(getJson, PLAN_FILES, rigaZone), ...await saved(getJson, CENTRE_FILES, rigaCentreUse)],
-    none: 'No zone on the city\'s map at this spot.',
+    none: 'No zone on this map at this spot. Outside the historic centre, streets, railways and water are left out.',
     legend: {
       lead: 'What the plan allows on the land, not always what is there now.',
       items: [['#fff591', 'detached houses'], ['#ffd77d', 'low-rise homes'], ['#d7a087', 'high-rise homes'], ['#ff7f7f', 'mixed centre: homes, shops, offices'], ['#b46fd6', 'industry'],
-        ['#a3a3a3', 'utilities and other technical uses'], ['#e1e1e1', 'streets and railways'], ['#38a800', 'nature and greenery'], ['#cdebff', 'water'],
-        ['#cd2e31', 'historic centre: centre uses'], ['#ffbebe', 'historic centre: mixed uses'], ['#ffff00', 'historic centre: public buildings'], ['#3fa35f', 'historic centre: greenery']].map(([c, label]) => ({ c, label })),
+        ['#a3a3a3', 'utilities and other technical uses'], ['#38a800', 'nature and greenery'],
+        ['#cd2e31', 'historic centre: centre uses'], ['#ffbebe', 'historic centre: mixed uses'], ['#ffff00', 'historic centre: public buildings'], ['#3fa35f', 'historic centre: greenery'], ['#e1e1e1', 'historic centre: streets and squares']].map(([c, label]) => ({ c, label })),
       note: 'For information only: ask the city before you build or buy.',
     },
     explain: 'What the city\'s plan allows on each piece of land. In the historic centre a separate plan applies, and the card also says if the spot is in the UNESCO World Heritage Site. In brackets: the plan\'s own code or words.' },
