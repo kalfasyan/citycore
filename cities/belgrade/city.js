@@ -22,7 +22,13 @@ export const CITY = {
   timezone: 'Europe/Belgrade',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'rs', viewbox: [20.22, 44.95, 20.63, 44.68] }, // west, north, east, south
-  languages: ['en'], // add 'sr' once locales/sr.json exists (AGENTS.md step 6)
+  languages: ['en', 'sr'],
+  // Serbian is not in js/stopwords.js: little words the search box ignores, and legal forms. In both alphabets, as
+  // people type both (lowercase, Latin letters without accents).
+  stopWords: { sr: {
+    search: 'је су где има у на код до од за и најближи најближа најближе близу овде тражим желим мени мој je su gde ima u na kod do od za i najblizi najbliza najblize blizu ovde trazim zelim meni moj',
+    name: 'и у на код доо ад пр i u na kod d.o.o. doo a.d. ad pr',
+  } },
   // Coordinates from OpenStreetMap, through Nominatim (2026-12-27).
   tryHere: [
     { name: '🏛️ Republic Square (Trg republike)', lat: 44.81622, lon: 20.4603 }, // node/6760759093

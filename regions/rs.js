@@ -39,7 +39,18 @@ export const TRANSLATIONS = {
   sr: { 'Buildings by height': 'Зграде по висини' },
 };
 
-// Everyday Serbian for the layers in the search box, in both alphabets.
+// Everyday Serbian in Latin letters: the map's own names are in Cyrillic, and people type both.
 export const SEARCH_WORDS = {
   buildingheights: ['висина зграда', 'спратови', 'visina zgrada', 'spratovi'],
+  toilets: ['toalet', 'javni toalet', 'wc', 'тоалет'], drinking_water: ['česma', 'česme', 'pijaća voda', 'пијаћа вода'],
+  waste_basket: ['kanta', 'kanta za otpatke', 'korpa za smeće', 'корпа за смеће'], bench: ['klupa', 'klupe'],
+  playground: ['igralište', 'igrališta', 'dečje igralište', 'дечје игралиште'], park: ['parkovi'],
+  dog_park: ['park za pse'], viewpoint: ['vidikovac', 'vidikovci'], fitness_station: ['vežbalište', 'teretana na otvorenom'],
+  recycling: ['reciklaža', 'рециклажа'], glass: ['kontejner za staklo'],
+  bus_stop: ['autobus', 'autobusko stajalište', 'stajalište', 'аутобус', 'стајалиште'],
+  station: ['železnička stanica', 'voz', 'воз'], charging: ['punjač', 'punjači', 'пуњач'], bicycle_parking: ['parking za bicikle'],
+  library: ['biblioteka'], pharmacy: ['apoteka', 'apoteke'], supermarket: ['supermarketi', 'samoposluga', 'самопослуга'],
+  hospital: ['bolnica', 'klinika', 'клиника'], school: ['škola'], childcare: ['vrtić', 'obdanište', 'обданиште'],
+  post_office: ['pošta', 'paketomat'], police: ['policija', 'полиција'], fire_station: ['vatrogasci', 'ватрогасци'],
+  townhall: ['opština', 'општина'], defibrillator: ['defibrilator'],
 };
