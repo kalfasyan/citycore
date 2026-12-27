@@ -21,7 +21,7 @@ export const CITY = {
     { name: '🚢 Titanic Belfast', lat: 54.60814, lon: -5.90984 },
     { name: '🏛️ Belfast City Hall', lat: 54.59644, lon: -5.92951 },
     { name: '🧺 St George\'s Market', lat: 54.59589, lon: -5.92202 },
-    { name: '🌿 Botanic Gardens', lat: 54.58062, lon: -5.93032 },
+    { name: '🌿 Botanic Gardens', lat: 54.58265, lon: -5.93399 },
     { name: '🏰 Belfast Castle', lat: 54.64278, lon: -5.94216 },
   ],
   welcomeLayers: ['historicparks', 'bedrock'], // offered on the welcome card
