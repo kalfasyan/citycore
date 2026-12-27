@@ -6,7 +6,7 @@ export const CITY = {
   id: 'budapest',
   name: 'Budapest',
   country: 'HU',
-  region: 'Budapest', // where the regional layers apply, for messages (e.g. the region or country)
+  region: 'Hungary', // where the regional layers apply, for messages (e.g. the region or country)
   center: [47.498, 19.04], zoom: 12, // start view: [lat, lon] and Leaflet zoom
   bounds: [[47.34, 18.92], [47.62, 19.34]], // [[south, west], [north, east]] around the municipality
   // The boundary in OpenStreetMap. `relation` is exact; name + adminLevel is the fallback.
@@ -14,14 +14,23 @@ export const CITY = {
   timezone: 'Europe/Budapest',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'hu', viewbox: [18.92, 47.62, 19.34, 47.34] }, // west, north, east, south
-  languages: ['en'], // add 'hu' once locales/hu.json exists (AGENTS.md step 6)
-  tryHere: [ // picked from OpenStreetMap; swap in better-known spots if you know them
-    { name: '🏛️ Fővárosi Önkormányzat', lat: 47.49569, lon: 19.05522 },
-    { name: '🚆 Budapest-Déli', lat: 47.49948, lon: 19.02488 },
-    { name: '🏰 Budavári Palota', lat: 47.49599, lon: 19.03956 },
-    { name: '🏰 Széchenyi lánchíd', lat: 47.49899, lon: 19.04369 },
-    { name: '🏰 Sándor-palota', lat: 47.49797, lon: 19.03805 },
+  languages: ['en', 'hu'],
+  aliases: ['boedapest', 'budapeste', 'budapeszt', 'budapesta', 'budimpesta'], // its name in Dutch, Portuguese, Polish, Romanian, Slovenian and Croatian
+  // Hungarian words the search box ignores, and legal forms that don't tell two place names apart (js/stopwords.js has no list for it).
+  stopWords: { hu: {
+    search: 'a az egy hol van vannak itt ide legközelebbi közeli közel közelben közelemben hozzám keresek keresés keress mutasd szeretnék kell melyik merre nyilvános jó',
+    name: 'a az es és kft zrt nyrt bt kkt ev',
+  } },
+  // Coordinates from OpenStreetMap: Nominatim and Overpass, 2026-12-27.
+  tryHere: [
+    { name: '🏛️ Parliament', lat: 47.50705, lon: 19.04592 },
+    { name: '🏰 Buda Castle', lat: 47.49599, lon: 19.03956 },
+    { name: '🍅 Central Market Hall', lat: 47.48658, lon: 19.05899 },
+    { name: '🌳 City Park', lat: 47.51458, lon: 19.0876 },
+    { name: '🚆 Keleti station', lat: 47.50041, lon: 19.08398 },
   ],
+  welcomeLayers: ['buildingheights'], // offered on the welcome card
+  surpriseBounds: [[47.45, 18.98], [47.56, 19.17]], // the built-up city, without the outer hills, fields and the airport
   surprise: '🎲 Somewhere in Budapest…', // optional local joke for "Surprise me"
 };
 
@@ -34,7 +43,14 @@ export const REGIONS = [];
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.
 // { title, publisher, licence, url, via, note }
-export const SOURCES = {};
+export const SOURCES = {
+  overture_buildings: {
+    title: 'Overture Maps buildings', publisher: 'Overture Maps Foundation (contains OpenStreetMap data)',
+    licence: 'ODbL 1.0', url: 'https://docs.overturemaps.org/attribution/',
+    via: 'Saved monthly in data/buildings/budapest/ by scripts/fetch-buildings.py',
+    note: 'Footprints of every building, with the height or the number of floors where Overture or OpenStreetMap has one. Where neither is known the map says so.',
+  },
+};
 
 // ---------- 3. Regional map layers (optional) ----------
 // WMS layers from your region's open map services. `group` is a stratum of the core sample:
@@ -46,7 +62,10 @@ export const BASEMAPS = [];
 // Request rules for these hosts, if the publisher states limits: { 'host': { concurrency, gap, ttl } }.
 // Hosts without a rule get the mild default (2 at a time, 0.15 s apart, cached 10 minutes).
 export const HOSTS = {};
-export const OVERLAYS = [];
+export const OVERLAYS = [
+  { id: 'buildingheights', group: 'surface', name: 'Buildings by height', kind: 'buildings', source: 'overture_buildings', minZoom: 15,
+    explain: 'Every building, coloured by how tall it is. Tap one for its height or number of floors; "not known" means nobody has recorded it.' },
+];
 
 // ---------- 4. Local additions to the everyday places (optional) ----------
 // add:   kinds only this city has, kept by hand: { after, id, name, icon, color, source, points: [{ name, lat, lon, tags }] }
@@ -108,7 +127,9 @@ export const LOOKUP = {};
 // you add here, keyed by the exact English name. The names every city shares (Parks, Pharmacies, ...) come
 // from lib/global-names.js, a region's from its pack. check-city lists the names still missing.
 // See cities/leuven/city.js for a worked example.
-export const TRANSLATIONS = {}; // { nl: { 'Flood-prone areas': 'Overstromingsgevoelige gebieden' } }
+export const TRANSLATIONS = {
+  hu: { 'Buildings by height': 'Épületek magasság szerint' },
+};
 
 // ---------- 9. Local names in the search box (optional) ----------
 // Names people use for places that only make sense in this city, keyed by the kind they belong to
