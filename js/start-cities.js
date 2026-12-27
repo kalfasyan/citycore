@@ -27,6 +27,7 @@ export const START_CITIES = [
   {"id":"rome","name":"Rome","country":"IT","center":[41.893,12.483],"zoom":11,"bounds":[[41.65,12.23],[42.15,12.86]],"layers":["radar"]},
   {"id":"sofia","name":"Sofia","country":"BG","center":[42.698,23.322],"zoom":12,"bounds":[[42.55,23.16],[42.87,23.63]],"layers":["radar","groundwater"]},
   {"id":"stockholm","name":"Stockholm","country":"SE","center":[59.325,18.071],"zoom":13,"bounds":[[59.22,17.76],[59.45,18.21]],"layers":["radar","reserves"]},
+  {"id":"tallinn","name":"Tallinn","country":"EE","center":[59.4374,24.7452],"zoom":14,"bounds":[[59.35,24.55],[59.6,24.93]],"layers":["radar"]},
   {"id":"thessaloniki","name":"Thessaloniki","country":"GR","center":[40.6264,22.9483],"zoom":14,"bounds":[[40.55,22.89],[40.66,23]],"layers":["radar"]},
   {"id":"tirana","name":"Tirana","country":"AL","center":[41.328,19.818],"zoom":13,"bounds":[[41.29,19.75],[41.37,19.88]],"layers":["radar","geology"]},
   {"id":"vienna","name":"Vienna","country":"AT","center":[48.208,16.373],"zoom":12,"bounds":[[48.11,16.18],[48.33,16.58]],"layers":["radar"]},
@@ -35,4 +36,4 @@ export const START_CITIES = [
   {"id":"zagreb","name":"Zagreb","country":"HR","center":[45.813,15.977],"zoom":12,"bounds":[[45.61,15.77],[45.97,16.24]],"layers":["radar"]},
 ];
 export const START_LAYERS = {"AL":[{"id":"al","name":"Albania","country":["geology"],"region":[]}],"BE":[{"id":"be-flanders","name":"Flanders","country":["airindex","no2","pm25","soot"],"region":["dtm","soil","gwvuln"]},{"id":"be-wallonia","name":"Wallonia","country":[],"region":["natura","oldmines"]}],"BG":[{"id":"bg","name":"Bulgaria","country":["groundwater"],"region":[]}],"ES":[{"id":"es","name":"Spain","country":["flood100","earthquakes"],"region":[]}],"NL":[{"id":"nl","name":"the Netherlands","country":["dtm","geology","natura2000"],"region":[]}],"NO":[{"id":"no","name":"Norway","country":["reserves"],"region":[]}],"PL":[{"id":"pl","name":"Poland","country":["geology"],"region":[]}],"SE":[{"id":"se","name":"Sweden","country":["reserves"],"region":[]}]};
-export const START_PACKS = {"AL":["al"],"AT":["at"],"BE":["be-flanders","be-wallonia"],"BG":["bg"],"CH":["ch"],"CZ":["cz"],"DE":["de-bavaria"],"ES":["es","es-catalonia"],"FR":["fr"],"GB":["gb-england","gb-northern-ireland"],"HR":["hr"],"IT":["it-lazio"],"LT":["lt"],"NL":["nl"],"NO":["no"],"PL":["pl"],"PT":["pt"],"RO":["ro"],"SE":["se"],"SI":["si"]};
+export const START_PACKS = {"AL":["al"],"AT":["at"],"BE":["be-flanders","be-wallonia"],"BG":["bg"],"CH":["ch"],"CZ":["cz"],"DE":["de-bavaria"],"EE":["ee"],"ES":["es","es-catalonia"],"FR":["fr"],"GB":["gb-england","gb-northern-ireland"],"HR":["hr"],"IT":["it-lazio"],"LT":["lt"],"NL":["nl"],"NO":["no"],"PL":["pl"],"PT":["pt"],"RO":["ro"],"SE":["se"],"SI":["si"]};
