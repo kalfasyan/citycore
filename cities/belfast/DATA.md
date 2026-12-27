@@ -27,6 +27,9 @@ Started 2026-12-27.
 
 - **Checked how:** the shell this was made in could not reach these servers. They were opened in a browser on 2026-12-27; the
   weekly script then read them from GitHub.
+- **Saved areas, checked 2026-12-27:** 65 kinds of monument, 3 areas of archaeological potential, 26 historic parks, 6 ASSIs, 2 SPAs and
+  1 AONB. The city's box reaches past its limits, so a few lie outside it. Spelling in the names ("Chimeny Stack") is the publisher's.
+- **Refresh:** the weekly run that renews these files is paused for every city since 2026-12-27 (`.github/workflows/osm-snapshot.yml`).
 - **Historic parks:** the data has a `Grade` (A or B) whose meaning the service does not explain, so the map leaves it out.
 - **National nature reserves:** the agency's layer has none inside the city's box.
 
