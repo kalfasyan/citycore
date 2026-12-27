@@ -28,6 +28,7 @@ export const START_CITIES = [
   {"id":"stockholm","name":"Stockholm","country":"SE","center":[59.325,18.071],"zoom":13,"bounds":[[59.22,17.76],[59.45,18.21]],"layers":["radar","reserves"]},
   {"id":"thessaloniki","name":"Thessaloniki","country":"GR","center":[40.6264,22.9483],"zoom":14,"bounds":[[40.55,22.89],[40.66,23]],"layers":["radar"]},
   {"id":"vienna","name":"Vienna","country":"AT","center":[48.208,16.373],"zoom":12,"bounds":[[48.11,16.18],[48.33,16.58]],"layers":["radar"]},
+  {"id":"vilnius","name":"Vilnius","country":"LT","center":[54.687,25.283],"zoom":12,"bounds":[[54.56,25.02],[54.84,25.49]],"layers":["radar"]},
   {"id":"warsaw","name":"Warsaw","country":"PL","center":[52.232,21.007],"zoom":13,"bounds":[[52.09,20.85],[52.37,21.28]],"layers":["radar","geology"]},
   {"id":"zagreb","name":"Zagreb","country":"HR","center":[45.813,15.977],"zoom":12,"bounds":[[45.61,15.77],[45.97,16.24]],"layers":["radar"]},
 ];
