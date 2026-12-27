@@ -9,14 +9,15 @@ Started 2026-12-27.
 
 - **Boundary:** relation 19414244 "Belfast City District", admin_level 7, from Nominatim: the council area since 2015.
 - **Landmarks** (`tryHere`), from Nominatim, 2026-12-27: Titanic Belfast (way 399604756), Belfast City Hall (way 539787113),
-  St George's Market (way 26342055), Botanic Gardens (way 21532382), Belfast Castle (way 14926876).
+  St George's Market (way 26342055), Botanic Gardens (its Tropical Ravine, way 311516181: the middle of
+  the park's own outline falls on the sports centre beside it), Belfast Castle (way 14926876).
 - **Emergency number, time zone:** `lib/countries.js` (GB).
 
 ## Regional layers
 
 | Layer id | Stratum | Publisher | Endpoint and layer | Fields | Licence | CORS | Checked |
 |---|---|---|---|---|---|---|---|
-| `bedrock`, `superficial`, `aquifer` | underground, water | Geological Survey of Northern Ireland | region pack | City Hall (54.5964, -5.9295) answers Sherwood Sandstone, Triassic; raised tidal flat deposits, Quaternary; aquifer class Bh(l-f) | OGL | see "Live check" | 2026-12-27 |
+| `bedrock`, `superficial`, `aquifer` | underground, water | Geological Survey of Northern Ireland | region pack | City Hall (54.5964, -5.9295) answers Sherwood Sandstone, Triassic; raised tidal flat deposits, Quaternary; aquifer class Bh(l-f) | OGL | yes ("Live check") | 2026-12-27 |
 | `monuments` | rules | Department for Communities, Historic Environment Division | `https://services2.arcgis.com/BdBkthNLO9mzGAMO/arcgis/rest/services/Historic_Environment_Division_GIS_Data/FeatureServer/10` ("Scheduled Zones"), saved in `feeds/` | `EDITED_TYP`, `TOWNLAND` | OGL v3 ([OpenDataNI](https://admin.opendatani.gov.uk/dataset/historic-environment-division-esri-rest-api)) | not needed: read by a script | 2026-12-27 |
 | `archaeology` | rules | same | same, layer 6 ("Areas of Archaeological Potential") | `LOCATION` | same | not needed | 2026-12-27 |
 | `historicparks` | outdoors | same | same, layer 9 ("Historic Parks, Gardens and Demesnes") | `SITE` | same | not needed | 2026-12-27 |
@@ -32,6 +33,18 @@ Started 2026-12-27.
 - **Refresh:** the weekly run that renews these files is paused for every city since 2026-12-27 (`.github/workflows/osm-snapshot.yml`).
 - **Historic parks:** the data has a `Grade` (A or B) whose meaning the service does not explain, so the map leaves it out.
 - **National nature reserves:** the agency's layer has none inside the city's box.
+
+## Live check
+
+On https://citycore.dev/belfast/, 2026-12-27, at City Hall (54.5964, -5.9295) and by the Botanic Gardens (54.5806, -5.9303):
+
+- **CORS: yes** for `bedrock`, `superficial` and `aquifer`: their cards answered Sherwood Sandstone, raised tidal flat deposits and
+  aquifer class Bh(l-f). `archaeology` answered "Area of archaeological potential: Belfast".
+- Seen drawing: `bedrock`, `superficial`, `aquifer`, `buildingheights`, `historicparks`, `nature`, `landscape`. `monuments`, `birds` and
+  `archaeology` were seen drawing in a local copy the same day.
+- **Departures** answered with city buses, the Glider (G1) and longer-distance buses, from the timetable.
+- 15 of 17 readings answered. Weather and height (Open-Meteo) had not answered when the page was left, a few seconds after opening;
+  air quality, from the same publisher, had. Not looked into further.
 
 ## Searched, nothing usable
 
