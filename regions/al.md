@@ -15,8 +15,8 @@ The services' GetCapabilities also say `Fees: NONE` and `AccessConstraints: NONE
 ## Layers
 
 Checked 2026-12-27 against the live server in a browser: a map picture (GetMap in EPSG:3857) was looked at, and a click (GetFeatureInfo) was read.
-GetCapabilities lists EPSG:900913, the older name of the same projection, and the server draws EPSG:3857 as asked. CORS could not be seen before publishing: see the
-live check in `cities/tirana/DATA.md`. All ask for `text/plain`, as the JSON answers carry whole outlines.
+GetCapabilities lists EPSG:900913, the older name of the same projection, and the server draws EPSG:3857 as asked. CORS: yes for all, whose
+cards answered on the published site on 2026-12-27 (`cities/tirana/DATA.md`, "Live check"). All ask for `text/plain`, as the JSON answers carry whole outlines.
 
 | Layer id | Stratum | Publisher | Endpoint and layer | Fields used | Licence |
 |---|---|---|---|---|---|

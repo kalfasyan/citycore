@@ -30,7 +30,7 @@ The city's own:
 
 | Layer id | Stratum | Publisher | Endpoint and layer | INFO_FORMAT, fields | Licence | CORS | Checked |
 |---|---|---|---|---|---|---|---|
-| `rivers` | water | Water Resources Management Agency (AMBU) | `https://geoportal.asig.gov.al/service/ambu/wms`, `trupa_ujore_siperfaqesore_ishem` | `text/plain`: `riv_name`, `stat_text`, `risk` | CC BY 4.0 (`regions/al.md`) | see "Live check" | 2026-12-27: the Lana: "Bad", "At Risk" |
+| `rivers` | water | Water Resources Management Agency (AMBU) | `https://geoportal.asig.gov.al/service/ambu/wms`, `trupa_ujore_siperfaqesore_ishem` | `text/plain`: `riv_name`, `stat_text`, `risk` | CC BY 4.0 (`regions/al.md`) | yes | 2026-12-27: the Lana: "Bad", "At Risk" |
 
 `buildingheights` (surface): building footprints from Overture Maps (ODbL 1.0), saved in `data/buildings/tirana/` on 2026-12-27.
 
@@ -54,3 +54,13 @@ National services: see `regions/al.md`.
   (`biz_therapy`) and no midwives, podiatrists or similar (`biz_care_other`) in the city: the answer was empty, so there is no file, and `check-city` warns about it.
 - Land cover (`CITY.worldcover`): not made, because the build environment could not reach ESA's files on AWS. To add it (needs Python + rasterio), run
   `python scripts/clip-worldcover.py --bounds 41.29 19.75 41.37 19.88 --out data/worldcover-tirana.tif` and add the line it prints to `CITY`.
+
+## Live check
+
+On https://citycore.dev/tirana/, 2026-12-27, at Skanderbeg Square (41.3281, 19.8184), in a browser running in the cloud, in English and Albanian:
+
+- **CORS: yes** for all six map services: `landuseplan`, `heritage`, `protectednature`, `geology`, `soil` and `rivers`. 14 of 14 cards answered.
+  No protected nature and no river at this spot, as expected.
+- Seen drawing: land use in the city plan, heritage areas and the rivers.
+- Departures nearby came for the city's buses (lines 8A, 5A, 13A and others). Weather, air and height answered.
+- Not looked at live: buildings by height, geology and soil as layers on the map.
