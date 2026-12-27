@@ -11,8 +11,11 @@
 name: Refresh OpenStreetMap copies
 
 on:
-  schedule:
-    - cron: '17 3 * * 1' # Mondays 03:17 UTC: quiet hours for Overpass, off the full hour
+  # PAUSED since 27 December 2026: the saved copies have grown past what GitHub Pages allows for a site (1 GB).
+  # Turn it on again once they are smaller or live elsewhere. A push that changes this file refreshes every
+  # city at once: put [skip ci] in the merge commit's title to avoid that.
+  # schedule:
+  #   - cron: '17 3 * * 1' # Mondays 03:17 UTC: quiet hours for Overpass, off the full hour
   # A change to what is fetched refreshes the copies straight away.
   push:
     branches: [main]

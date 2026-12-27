@@ -46,6 +46,12 @@ export const SOURCES = {
     licence: 'Open Government Licence v3.0', url: 'https://data.spatialhub.scot/dataset/local_nature_conservation_sites-ce', via: 'WMS (live)',
     note: 'Copyright City of Edinburgh Council, contains Ordnance Survey data © Crown copyright and database right 2026.',
   },
+  overture_buildings: {
+    title: 'Overture Maps buildings', publisher: 'Overture Maps Foundation (contains OpenStreetMap data)',
+    licence: 'ODbL 1.0', url: 'https://docs.overturemaps.org/attribution/',
+    via: 'Saved monthly in data/buildings/edinburgh/ by scripts/fetch-buildings.py',
+    note: 'Footprints of every building, with the height or the number of floors where Overture or OpenStreetMap has one. Where neither is known the map says so.',
+  },
   scot_lidar: {
     title: 'LiDAR for Scotland, phase 5: bare-ground height model (50 cm)', publisher: 'Scottish Government',
     licence: 'Open Government Licence', url: 'https://spatialdata.gov.scot/geonetwork/srv/api/records/03f38cce-d3c0-4003-ac5c-4a16da193e69', via: 'WMS (live)',
@@ -82,6 +88,8 @@ export const OVERLAYS = [
     none: 'Not in a controlled parking zone. Yellow lines and other signs still count.',
     legend: { lead: 'Zones where parking on the street has rules.', items: [{ c: '#a9c6a9', label: 'controlled parking zone' }, { c: '#9db8dc', label: 'priority parking area' }], note: 'The signs in the street give the hours.' },
     explain: 'Where you need a permit or have to pay to park on the street at certain times. The signs in the street give the hours: they count, not this map.' },
+  { id: 'buildingheights', group: 'surface', name: 'Buildings by height', kind: 'buildings', source: 'overture_buildings', minZoom: 15,
+    explain: 'Every building, coloured by how tall it is. Tap one for its height or number of floors; "not known" means nobody has recorded it.' },
   { id: 'dtm', group: 'surface', name: 'Terrain height (LiDAR)', kind: 'wms', source: 'scot_lidar',
     url: LIDAR, layer: DTM, opacity: 0.55, query: true, infoFormat: 'text/plain',
     none: 'No height measured at this spot.',

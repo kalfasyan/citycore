@@ -45,7 +45,7 @@ Checked the same way on 2026-12-27. CORS: see "Live check".
 - **`ROUTE_HEIGHTS`** uses the same terrain model. The Forth and parts of the coast have no height (`-9999`), so its box stops at 55.97 N.
 - The colours of the parking zones and of the terrain in the map key were read from a picture, so they are approximate.
 
-`buildingheights` (surface): see "Local touches".
+`buildingheights` (surface): building footprints from Overture Maps (ODbL 1.0), saved in `data/buildings/edinburgh/` on 2026-12-27.
 
 ## Searched, nothing usable
 
@@ -62,5 +62,6 @@ National services (geology, soil, aerial photo): see `regions/gb-scotland.md`. T
   (https://transitous.org/sources-great-britain, 2026-12-27).
 - Aliases: a name with a dash (Dùn Èideann, Scottish Gaelic) cannot be one yet: `npm run brand` would write a broken `js/city-aliases.js`.
 - Language: English, as for London. Scottish Gaelic is not offered: there is no `locales/gd.json`.
+- OpenStreetMap copies, Overture places and buildings: saved 2026-12-27 by the GitHub jobs.
 - Land cover (`CITY.worldcover`): not made, because the build environment could not reach ESA's files on AWS. To add it (needs Python + rasterio), run
   `python scripts/clip-worldcover.py --bounds 55.81 -3.45 56.01 -3.07 --out data/worldcover-edinburgh.tif` and add the line it prints to `CITY`.
