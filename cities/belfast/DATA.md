@@ -45,3 +45,8 @@ What was looked for in all of Northern Ireland (floods, noise, base maps, listed
 - **Lookup links:** the start pages of the official viewers; no link format with coordinates was checked.
 - **Irish and Ulster-Scots:** not offered. The interface has over 1,000 texts, and a translation should be written or read by a
   speaker. The Irish name, `beal-feirste`, is no alias yet: names with a dash break `js/city-aliases.js` (see `cities/dublin/DATA.md`).
+
+## Remaining warnings of the city check
+
+- **`LOOKUP.dfi_rivers` is not a `SOURCES` id:** on purpose. The flood maps are not open, so no layer uses them, but the link to the
+  official viewer belongs in "Check by hand" of every core sample.
