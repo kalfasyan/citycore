@@ -51,10 +51,14 @@ export const TRANSLATIONS = {
     'River floods, once in 100 years': 'Речни поплави, еднаш на 100 години',
     'Earthquake shaking to expect': 'Очекувано тресење при земјотрес',
   },
+  sq: {
+    'River floods, once in 100 years': 'Përmbytje nga lumenjtë, një herë në 100 vjet',
+    'Earthquake shaking to expect': 'Lëkundjet e pritshme nga tërmeti',
+  },
 };
 
-// Everyday words for the layers in the search box, in English and Macedonian.
+// Everyday words for the layers in the search box, in English, Macedonian and Albanian.
 export const SEARCH_WORDS = {
-  flood: ['flood', 'floods', 'flooding', 'поплава', 'поплави', 'вардар'],
-  earthquake: ['earthquake', 'earthquakes', 'seismic', 'shaking', 'земјотрес', 'земјотреси', 'сеизмички'],
+  flood: ['flood', 'floods', 'flooding', 'поплава', 'поплави', 'вардар', 'permbytje', 'përmbytje'],
+  earthquake: ['earthquake', 'earthquakes', 'seismic', 'shaking', 'земјотрес', 'земјотреси', 'сеизмички', 'termet', 'tërmet'],
 };

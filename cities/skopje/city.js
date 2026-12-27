@@ -16,12 +16,15 @@ export const CITY = {
   timezone: 'Europe/Skopje',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'mk', viewbox: [21.31, 42.08, 21.54, 41.93] }, // west, north, east, south
-  languages: ['en', 'mk'],
+  languages: ['en', 'mk', 'sq'],
   aliases: ['shkup', 'skopie', 'uskup'], // its name in Albanian, Spanish and Turkish, in Latin letters
-  // Macedonian words the search box ignores, and legal forms that don't tell two place names apart (js/stopwords.js has no list for it).
+  // Macedonian and Albanian words the search box ignores, and legal forms that don't tell two place names apart (js/stopwords.js has no list for them).
   stopWords: { mk: {
     search: 'во на до од за со и каде е има ли најблиску блиску близок блиска блиско најблизок најблиска најблиското најблискиот најблиската тука барам најди покажи',
     name: 'и на во дооел доо ад тп јп',
+  }, sq: {
+    search: 'nje disa ne te tek prane afer ku eshte jane ka me i e se per nga dhe kerkoj dua gjej gjeni trego ketu afert',
+    name: 'i e te dhe shpk sha',
   } },
   // Coordinates from OpenStreetMap, through Nominatim, 2026-12-27.
   tryHere: [
@@ -31,7 +34,7 @@ export const CITY = {
     { name: '🕰️ City Museum (old railway station)', lat: 41.99091, lon: 21.42901 },
     { name: '✝️ Millennium Cross, Mount Vodno', lat: 41.96502, lon: 21.39442 },
   ],
-  welcomeLayers: ['earthquake', 'flood'], // offered on the welcome card
+  welcomeLayers: ['buildingheights', 'earthquake', 'flood'], // offered on the welcome card
   surprise: '🎲 Somewhere in Skopje…', // optional local joke for "Surprise me"
 };
 
@@ -44,7 +47,14 @@ export const REGIONS = [mk]; // everything of regions/mk.js
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.
 // { title, publisher, licence, url, via, note }
-export const SOURCES = {};
+export const SOURCES = {
+  overture_buildings: {
+    title: 'Overture Maps buildings', publisher: 'Overture Maps Foundation (contains OpenStreetMap data)',
+    licence: 'ODbL 1.0', url: 'https://docs.overturemaps.org/attribution/',
+    via: 'Saved monthly in data/buildings/skopje/ by scripts/fetch-buildings.py',
+    note: 'Footprints of every building, with the height or the number of floors where Overture or OpenStreetMap has one. Where neither is known the map says so.',
+  },
+};
 
 // ---------- 3. Regional map layers (optional) ----------
 // WMS layers from your region's open map services. `group` is a stratum of the core sample:
@@ -56,7 +66,10 @@ export const BASEMAPS = [];
 // Request rules for these hosts, if the publisher states limits: { 'host': { concurrency, gap, ttl } }.
 // Hosts without a rule get the mild default (2 at a time, 0.15 s apart, cached 10 minutes).
 export const HOSTS = {};
-export const OVERLAYS = [];
+export const OVERLAYS = [
+  { id: 'buildingheights', group: 'surface', name: 'Buildings by height', kind: 'buildings', source: 'overture_buildings', minZoom: 15,
+    explain: 'Every building, coloured by how tall it is. Tap one for its height or number of floors; "not known" means nobody has recorded it.' },
+];
 
 // ---------- 4. Local additions to the everyday places (optional) ----------
 // add:   kinds only this city has, kept by hand: { after, id, name, icon, color, source, points: [{ name, lat, lon, tags }] }
@@ -118,7 +131,10 @@ export const LOOKUP = {};
 // you add here, keyed by the exact English name. The names every city shares (Parks, Pharmacies, ...) come
 // from lib/global-names.js, a region's from its pack. check-city lists the names still missing.
 // See cities/leuven/city.js for a worked example.
-export const TRANSLATIONS = {}; // { nl: { 'Flood-prone areas': 'Overstromingsgevoelige gebieden' } }
+export const TRANSLATIONS = {
+  mk: { 'Buildings by height': 'Згради по височина' },
+  sq: { 'Buildings by height': 'Ndërtesat sipas lartësisë' },
+};
 
 // ---------- 9. Local names in the search box (optional) ----------
 // Names people use for places that only make sense in this city, keyed by the kind they belong to

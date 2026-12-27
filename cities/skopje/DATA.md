@@ -23,6 +23,8 @@ From the pack, seen at points in this city on 2026-12-27, in a browser running i
 | `flood` | `FloodHazard100y` | The Vardar, Treska and Lepenec, with flooded land along the Vardar, mostly south and east of the centre |
 | `earthquake` | `hmap1846` | 0.20 g near the centre (0.18 to 0.20 g at the neighbouring grid points) |
 
+`buildingheights` (surface): building footprints from Overture Maps (ODbL 1.0), saved in `data/buildings/skopje/` on 2026-12-27.
+
 ## Searched, nothing usable
 
 National services (geology, cadastre, orthophoto, spatial plans): see `regions/mk.md`.
@@ -40,7 +42,8 @@ So the strata `rules` and `outdoors` have no layer of their own yet.
 - Transit: Transitous has the city buses of JSP with live times (GTFS-RT), the railways and AD Galeb's coaches
   ([its list](https://github.com/public-transport/transitous/blob/main/feeds/mk.json), and stops around the centre seen in its API, 2026-12-27).
 - Aliases: Shkup (Albanian), Skopie (Spanish), Üsküp (Turkish, as `uskup`).
-- Languages: English and Macedonian. The Macedonian texts (`locales/mk.json`, and the names in `lib/global-names.js`, `regions/mk.js` and `city.js`)
-  were written by an AI and not yet read by a native speaker. Albanian, also spoken by many people in the city, is not offered yet.
+- Languages: English, Macedonian and Albanian. The Macedonian texts (`locales/mk.json`, and the names in `lib/global-names.js`, `regions/mk.js` and `city.js`)
+  and the Albanian names of this city's layers were written by an AI and not yet read by a native speaker. The rest of the Albanian comes from `locales/sq.json`.
+- OpenStreetMap copies, Overture places and buildings: saved 2026-12-27 by the GitHub jobs.
 - Land cover (`CITY.worldcover`): not made, because the build environment could not reach ESA's files on AWS. To add it (needs Python + rasterio), run
   `python scripts/clip-worldcover.py --bounds 41.93 21.31 42.08 21.54 --out data/worldcover-skopje.tif` and add the line it prints to `CITY`.
