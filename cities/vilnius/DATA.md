@@ -40,3 +40,10 @@ So the stratum `outdoors` has no layer of its own yet, and `surface` has only th
 - Transit: Transitous has the city's operators (`vilnius` in its [feed list](https://github.com/public-transport/transitous/blob/main/feeds/lt.json)), 2026-12-27.
 - Languages: English and Lithuanian. The Lithuanian texts (`locales/lt.json`, the names in `lib/global-names.js`, `regions/lt.js`) and the search
   words were written by an AI and not yet read by a native speaker.
+
+Saved data, made by the repository's workflows on 2026-12-27: `data/osm/vilnius/`, `data/overture/vilnius/`, `data/buildings/vilnius/` (`buildingheights`).
+
+## Remaining warning of the city check
+
+- `data/osm/vilnius/: missing biz_physio`: OpenStreetMap's server gave an empty answer for physiotherapists in the city, in the saved-data job and
+  again by hand on 2026-12-27, so no file was written. The weekly refresh asks again.

@@ -28,19 +28,27 @@ export const CITY = {
     { name: '🌳 Vingio parkas', lat: 54.68303, lon: 25.23956 },
     { name: '📡 TV bokštas', lat: 54.68715, lon: 25.21472 },
   ],
-  welcomeLayers: ['flood', 'noise', 'unstableground'], // offered on the welcome card
+  welcomeLayers: ['flood', 'noise', 'buildingheights'], // offered on the welcome card
   surprise: '🎲 Somewhere in Vilnius…', // optional local joke for "Surprise me"
 };
 
 // The region packs this city uses: publishers, map layers and words shared by every city of a country or
 // region, in regions/<id>.js. new-city adds the ones that cover the city. The sections below add to them, or
 // change them: { id: 'flood', explain: 'Where the Thames can flood.' } in OVERLAYS changes only that field of
-// the region's layer. `export const REGIONS = [lt]; // everything of regions/lt.js
+// the region's layer. `export const WITHOUT = ['<layer id>']` leaves a layer out. See lib/city-parts.js.
+export const REGIONS = [lt]; // everything of regions/lt.js
 
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.
 // { title, publisher, licence, url, via, note }
-export const SOURCES = {}; // overture_buildings comes with buildingheights
+export const SOURCES = {
+  overture_buildings: {
+    title: 'Overture Maps buildings', publisher: 'Overture Maps Foundation (contains OpenStreetMap data)',
+    licence: 'ODbL 1.0', url: 'https://docs.overturemaps.org/attribution/',
+    via: 'Saved monthly in data/buildings/vilnius/ by scripts/fetch-buildings.py',
+    note: 'Footprints of every building, with the height or the number of floors where Overture or OpenStreetMap has one. Where neither is known the map says so.',
+  },
+};
 
 // ---------- 3. Regional map layers (optional) ----------
 // WMS layers from your region's open map services. `group` is a stratum of the core sample:
@@ -52,7 +60,10 @@ export const BASEMAPS = [];
 // Request rules for these hosts, if the publisher states limits: { 'host': { concurrency, gap, ttl } }.
 // Hosts without a rule get the mild default (2 at a time, 0.15 s apart, cached 10 minutes).
 export const HOSTS = {};
-export const OVERLAYS = []; // buildingheights: add once data/buildings/vilnius/ is saved
+export const OVERLAYS = [
+  { id: 'buildingheights', group: 'surface', name: 'Buildings by height', kind: 'buildings', source: 'overture_buildings', minZoom: 15,
+    explain: 'Every building, coloured by how tall it is. Tap one for its height or number of floors; "not known" means nobody has recorded it.' },
+];
 
 // ---------- 4. Local additions to the everyday places (optional) ----------
 // add:   kinds only this city has, kept by hand: { after, id, name, icon, color, source, points: [{ name, lat, lon, tags }] }
@@ -114,7 +125,9 @@ export const LOOKUP = {};
 // you add here, keyed by the exact English name. The names every city shares (Parks, Pharmacies, ...) come
 // from lib/global-names.js, a region's from its pack. check-city lists the names still missing.
 // See cities/leuven/city.js for a worked example.
-export const TRANSLATIONS = {}; // { nl: { 'Flood-prone areas': 'Overstromingsgevoelige gebieden' } }
+export const TRANSLATIONS = {
+  lt: { 'Buildings by height': 'Pastatai pagal aukštį' },
+}; // { nl: { 'Flood-prone areas': 'Overstromingsgevoelige gebieden' } }
 
 // ---------- 9. Local names in the search box (optional) ----------
 // Names people use for places that only make sense in this city, keyed by the kind they belong to
