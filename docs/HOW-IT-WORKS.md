@@ -84,7 +84,7 @@ copy exists:
   `BUSINESSES` group). Each file is `{fetched, source, licence, data}`. A layer that
   fails, or comes back with less than half of what it had, keeps its previous file.
 * The [Refresh OpenStreetMap copies](../.github/workflows/osm-snapshot.yml) GitHub Action runs it
-  every Monday at 03:17 UTC (every city), on a push to main (a change to the script, the workflow or
+  every night at 01:17 UTC for the cities whose copies are 14 days old (the oldest first, at most 8), on a push to main (a change to the script, the workflow or
   other shared code it uses refreshes every city; a change to `cities/<id>/city.js` refreshes that city
   alone; other files in `cities/` refresh nothing), and by hand (Actions → Refresh OpenStreetMap copies
   → Run workflow, optionally with layer names and city ids). It commits the files as plain JSON;

@@ -79,7 +79,7 @@ export function initLegendPanel({ map, state, satLegend, removeItem, focusPoint,
       }
       if (id === 'business') {
         const on = businessOn(state.layers);
-        if (on.length) sec('business', t('biz.heading'), `<p class="lg-lead">Businesses mapped on OpenStreetMap by volunteers, copied here every week. Faded pins are closed right now by their opening hours. Click a pin for its hours, phone and website.</p>${keyList(on.map((b) => ({ kind: 'icon', icon: b.icon, c: b.color, label: bizName(b) })))}${unverifiedKey(on)}`, osmSub(on.map((b) => b.id)));
+        if (on.length) sec('business', t('biz.heading'), `<p class="lg-lead">Businesses mapped on OpenStreetMap by volunteers, copied here about every two weeks. Faded pins are closed right now by their opening hours. Click a pin for its hours, phone and website.</p>${keyList(on.map((b) => ({ kind: 'icon', icon: b.icon, c: b.color, label: bizName(b) })))}${unverifiedKey(on)}`, osmSub(on.map((b) => b.id)));
         continue;
       }
       if (id === 'routes') {
