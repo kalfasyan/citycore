@@ -46,7 +46,7 @@ Saved data, made by the repository's workflows on 2026-12-27: `data/osm/vilnius/
 ## Remaining warning of the city check
 
 - `data/osm/vilnius/: missing biz_physio`: OpenStreetMap's server gave an empty answer for physiotherapists in the city, in the saved-data job and
-  again by hand on 2026-12-27, so no file was written. The weekly refresh asks again.
+  again by hand on 2026-12-27, so no file was written. The next refresh of the saved copies asks again (the weekly one is paused since #244).
 
 The browser check (`npm run smoke`) was run with `--offline` on 2026-12-27 and passes. Online, in a workspace that cannot reach outside services, it fails on radar,
 satellite and dog parks for this city and for Bucharest alike.
