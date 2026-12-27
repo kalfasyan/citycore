@@ -50,6 +50,12 @@ export const SOURCES = {
     licence: 'CC BY 4.0', url: 'https://geoportal.asig.gov.al/map/', via: 'WMS (live), National Geoportal (ASIG)',
     note: 'From the river basin management plan for the Ishëm, 2024 to 2029.',
   },
+  overture_buildings: {
+    title: 'Overture Maps buildings', publisher: 'Overture Maps Foundation (contains OpenStreetMap data)',
+    licence: 'ODbL 1.0', url: 'https://docs.overturemaps.org/attribution/',
+    via: 'Saved monthly in data/buildings/tirana/ by scripts/fetch-buildings.py',
+    note: 'Footprints of every building, with the height or the number of floors where Overture or OpenStreetMap has one. Where neither is known the map says so.',
+  },
 };
 
 // ---------- 3. Regional map layers (optional) ----------
@@ -63,6 +69,8 @@ export const BASEMAPS = [];
 // Hosts without a rule get the mild default (2 at a time, 0.15 s apart, cached 10 minutes).
 export const HOSTS = {};
 export const OVERLAYS = [
+  { id: 'buildingheights', group: 'surface', name: 'Buildings by height', kind: 'buildings', source: 'overture_buildings', minZoom: 15,
+    explain: 'Every building, coloured by how tall it is. Tap one for its height or number of floors; "not known" means nobody has recorded it.' },
   // Lines: the server finds one within a few pixels of the click, so the box is wide (about 20 m to a pixel).
   // In the city file, not in the pack: each river basin has a layer of its own, and this one holds the Ishëm's.
   { id: 'rivers', group: 'water', name: 'Health of the rivers', kind: 'wms', source: 'al_rivers',
@@ -135,7 +143,7 @@ export const LOOKUP = {};
 // from lib/global-names.js, a region's from its pack. check-city lists the names still missing.
 // See cities/leuven/city.js for a worked example.
 export const TRANSLATIONS = {
-  sq: { 'Health of the rivers': 'Gjendja e lumenjve' },
+  sq: { 'Buildings by height': 'Ndërtesat sipas lartësisë', 'Health of the rivers': 'Gjendja e lumenjve' },
 };
 
 // ---------- 9. Local names in the search box (optional) ----------

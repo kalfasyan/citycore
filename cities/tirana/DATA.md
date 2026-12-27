@@ -32,7 +32,7 @@ The city's own:
 |---|---|---|---|---|---|---|---|
 | `rivers` | water | Water Resources Management Agency (AMBU) | `https://geoportal.asig.gov.al/service/ambu/wms`, `trupa_ujore_siperfaqesore_ishem` | `text/plain`: `riv_name`, `stat_text`, `risk` | CC BY 4.0 (`regions/al.md`) | see "Live check" | 2026-12-27: the Lana: "Bad", "At Risk" |
 
-`buildingheights` (surface): building footprints from Overture Maps (ODbL 1.0), saved in `data/buildings/tirana/`.
+`buildingheights` (surface): building footprints from Overture Maps (ODbL 1.0), saved in `data/buildings/tirana/` on 2026-12-27.
 
 ## Searched, nothing usable
 
@@ -50,5 +50,7 @@ National services: see `regions/al.md`.
   (https://transitous.org/sources/, 2026-12-27).
 - Languages: English and Albanian. The Albanian texts (`locales/sq.json`, and the names in `lib/global-names.js`, `regions/al.js` and `city.js`)
   were written by an AI and not yet read by a native speaker.
-- Land cover (`CITY.worldcover`): not made. To add it (needs Python + rasterio), run
+- OpenStreetMap copies, Overture places and buildings: saved 2026-12-27 by the GitHub jobs. OpenStreetMap has no therapists
+  (`biz_therapy`) and no midwives, podiatrists or similar (`biz_care_other`) in the city: the answer was empty, so there is no file, and `check-city` warns about it.
+- Land cover (`CITY.worldcover`): not made, because the build environment could not reach ESA's files on AWS. To add it (needs Python + rasterio), run
   `python scripts/clip-worldcover.py --bounds 41.29 19.75 41.37 19.88 --out data/worldcover-tirana.tif` and add the line it prints to `CITY`.
