@@ -64,5 +64,8 @@ where you looked, so the next person does not search again.
 ## Local touches
 
 - Transit: [transitous.org/sources](https://transitous.org/sources/) has a section for Finland (seen 2026-12-27). Its answer for a stop in Helsinki was not checked.
+- `data/osm/helsinki/` was fetched 2026-12-27. Two warnings of `check-city` stay: `biz_notary` has no file, as OpenStreetMap has no notary mapped in the city
+  (in Finland notaries are officials of a state agency, not offices of their own); and `graph.json`, the street network, is 9.4 MB, because the city is
+  large. It is read only for loops and exact distances.
 - The Finnish texts (`locales/fi.json`, `fi` in `lib/global-names.js`, and the names in `regions/fi.js` and `city.js`) were written by an AI and not
   yet read by a native speaker.
