@@ -16,7 +16,9 @@ export const CITY = {
   timezone: 'Europe/Riga',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'lv', viewbox: [23.93, 57.09, 24.33, 56.85] }, // west, north, east, south
-  languages: ['en'], // add 'lv' once locales/lv.json exists (AGENTS.md step 6)
+  languages: ['en', 'lv'],
+  // js/stopwords.js has no Latvian: the little words the search box ignores, and legal forms in names.
+  stopWords: { lv: { search: 'kur ir es meklēju gribu atrast tuvākais tuvākā tuvākie tuvākās tuvumā pie uz no un vai te šeit netālu', name: 'un sia as ik biedrība' } },
   tryHere: [ // coordinates from OpenStreetMap, 2026-12-27
     { name: '⛪ Rīgas Doms', lat: 56.9491, lon: 24.10482 },
     { name: '🗽 Brīvības piemineklis', lat: 56.9515, lon: 24.11334 },

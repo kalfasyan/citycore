@@ -62,7 +62,7 @@ export const OVERLAYS = [
     url: WMS('Public/KvartaraKarte'), layer: '0,1,2,3,4,5,6,7,8', opacity: 0.6, minZoom: 9, query: true, infoFormat: 'text/html',
     fields: ['Litoloģija', 'Sastāvs', 'Nodaļa'],
     none: 'Nothing on the geological map at this spot.',
-    legend: { lead: 'Each colour is a different kind of loose ground. Drawn for a scale of 1:200 000.', items: [['#d2ff26', 'river sand, gravel and silt'], ['#8fc6dc', 'sand of the Baltic Ice Lake'], ['#bfbfa5', 'bog: peat'], ['#ff9d86', 'clay with stones, left by the ice sheet'], ['#bee8ff', 'lake']].map(([c, label]) => ({ c, label })), note: 'Other colours: tap a spot to read what its colour means.' },
+    legend: { lead: 'Each colour is a different kind of loose ground. Drawn for a scale of 1:200 000.', items: [['#d2ff26', 'river sand, gravel and silt'], ['#8fc6dc', 'sand of the Baltic Ice Lake'], ['#bfbfa5', 'bog: peat'], ['#fff078', 'dunes: sand blown by the wind'], ['#ff9d86', 'clay with stones, left by the ice sheet'], ['#bee8ff', 'lake']].map(([c, label]) => ({ c, label })), note: 'Other colours: tap a spot to read what its colour means.' },
     explain: 'The loose ground above the bedrock, left by ice, rivers, lakes, the sea, wind and bogs. Drawn for a scale of 1:200 000, so borders can be a few streets off. Ground that people have raised or filled in is not shown.' },
 ];
 
@@ -72,9 +72,9 @@ export const GLOSSARY = {
   category: 'average noise', lden5054: '50 to 54 dB', lden5559: '55 to 59 dB', lden6064: '60 to 64 dB', lden6569: '65 to 69 dB', lden7074: '70 to 74 dB', ldengreaterthan75: '75 dB or more',
   shape: 'inside this flood zone', polygon: 'yes',
   'litoloģija': 'laid down as', 'sastāvs': 'made of', 'nodaļa': 'age',
-  'aluviālie nogulumi': 'river deposits', 'purvu nogulumi': 'bog', 'baltijas ledus ezera nogulumi': 'bed of the Baltic Ice Lake', 'ezeru nogulumi': 'lake deposits',
+  'aluviālie nogulumi': 'river deposits', 'purvu nogulumi': 'bog', 'eolie nogulumi': 'sand blown by the wind (dunes)', 'baltijas ledus ezera nogulumi': 'bed of the Baltic Ice Lake', 'ezeru nogulumi': 'lake deposits',
   'litorīnas jūras nogulumi': 'bed of the Littorina Sea', 'glacigēnie nogulumi': 'left by the ice sheet',
-  'smilts, grants, oļājs, aleirīts': 'sand, gravel, pebbles and silt', 'kūdra': 'peat', smilts: 'sand', 'smilts, sapropelis': 'sand and lake mud',
+  'smilts, grants, oļājs': 'sand, gravel and pebbles', 'smilts, grants, oļājs, aleirīts': 'sand, gravel, pebbles and silt', 'kūdra': 'peat', smilts: 'sand', 'smilts, sapropelis': 'sand and lake mud',
   'smilts aleirītiska, aleirīts smilšains': 'silty sand and sandy silt', 'morēnas mālsmilts un smilšmāls': 'boulder clay (sandy clay with stones)',
   'holocēns': 'the last 11 700 years', 'pleistocēns': 'the ice age',
 };
