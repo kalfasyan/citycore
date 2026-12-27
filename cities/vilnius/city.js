@@ -1,12 +1,14 @@
 // Vilnius, LT: everything that makes the map about Vilnius. Made by scripts/new-city.mjs from
 // cities/_template/city.js. Fill in the rest step by step with AGENTS.md; check with `npm run check-city -- vilnius`.
 
+import * as lt from '../../regions/lt.js';
+
 // ---------- 1. Who and where (required) ----------
 export const CITY = {
   id: 'vilnius',
   name: 'Vilnius',
   country: 'LT',
-  region: 'Vilnius County', // where the regional layers apply, for messages (e.g. the region or country)
+  region: 'Lithuania', // where the regional layers apply, for messages
   center: [54.687, 25.283], zoom: 12, // start view: [lat, lon] and Leaflet zoom
   bounds: [[54.56, 25.02], [54.84, 25.49]], // [[south, west], [north, east]] around the municipality
   // The boundary in OpenStreetMap. `relation` is exact; name + adminLevel is the fallback.
@@ -14,27 +16,31 @@ export const CITY = {
   timezone: 'Europe/Vilnius',
   // Address search (Nominatim): countries comma-separated for a city on a border ('nl,be'), and a box to prefer.
   geocoder: { countrycodes: 'lt', viewbox: [25.02, 54.84, 25.49, 54.56] }, // west, north, east, south
-  languages: ['en'], // add 'lt' once locales/lt.json exists (AGENTS.md step 6)
-  tryHere: [ // picked from OpenStreetMap; swap in better-known spots if you know them
-    { name: '🏛️ Vilniaus Rotušė', lat: 54.67809, lon: 25.2869 },
-    { name: '🚆 Vilnius', lat: 54.66988, lon: 25.28476 },
-    { name: '🏰 Radvilų rūmai', lat: 54.68384, lon: 25.27989 },
-    { name: '🏰 Vilniaus aukštutinė pilis', lat: 54.68688, lon: 25.29102 },
-    { name: '🖼️ Valdovų rūmai', lat: 54.68621, lon: 25.28944 },
+  languages: ['en', 'lt'],
+  aliases: ['wilno', 'vilna', 'wilna'], // its name in Polish, in Spanish (and older English and French), and in German
+  // Little words the search box ignores, and legal forms that don't tell two names apart.
+  stopWords: { lt: { search: 'kur yra kaip rasti ieskau noriu reikia arciausias arciausia arciausi arciausios artimiausias artimiausia artimiausi artimiausios netoli salia cia prie i ir is su man', name: 'ir uab ab vsi mb ii' } },
+  // Coordinates from OpenStreetMap, through Nominatim, 2026-12-27.
+  tryHere: [
+    { name: '🏰 Gedimino pilis', lat: 54.68688, lon: 25.29102 },
+    { name: '⛪ Vilniaus katedra', lat: 54.68589, lon: 25.28779 },
+    { name: '🥕 Halės turgus', lat: 54.67337, lon: 25.28646 },
+    { name: '🌳 Vingio parkas', lat: 54.68303, lon: 25.23956 },
+    { name: '📡 TV bokštas', lat: 54.68715, lon: 25.21472 },
   ],
+  welcomeLayers: ['flood', 'noise', 'unstableground'], // offered on the welcome card
   surprise: '🎲 Somewhere in Vilnius…', // optional local joke for "Surprise me"
 };
 
 // The region packs this city uses: publishers, map layers and words shared by every city of a country or
 // region, in regions/<id>.js. new-city adds the ones that cover the city. The sections below add to them, or
 // change them: { id: 'flood', explain: 'Where the Thames can flood.' } in OVERLAYS changes only that field of
-// the region's layer. `export const WITHOUT = ['<layer id>']` leaves a layer out. See lib/city-parts.js.
-export const REGIONS = [];
+// the region's layer. `export const REGIONS = [lt]; // everything of regions/lt.js
 
 // ---------- 2. Local and regional publishers (optional) ----------
 // One entry per publisher, shown in the Sources list. Layers and places point at these ids.
 // { title, publisher, licence, url, via, note }
-export const SOURCES = {};
+export const SOURCES = {}; // overture_buildings comes with buildingheights
 
 // ---------- 3. Regional map layers (optional) ----------
 // WMS layers from your region's open map services. `group` is a stratum of the core sample:
@@ -46,7 +52,7 @@ export const BASEMAPS = [];
 // Request rules for these hosts, if the publisher states limits: { 'host': { concurrency, gap, ttl } }.
 // Hosts without a rule get the mild default (2 at a time, 0.15 s apart, cached 10 minutes).
 export const HOSTS = {};
-export const OVERLAYS = [];
+export const OVERLAYS = []; // buildingheights: add once data/buildings/vilnius/ is saved
 
 // ---------- 4. Local additions to the everyday places (optional) ----------
 // add:   kinds only this city has, kept by hand: { after, id, name, icon, color, source, points: [{ name, lat, lon, tags }] }

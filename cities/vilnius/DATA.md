@@ -1,33 +1,42 @@
 # Vilnius: data sources and checks
 
-Notes for `cities/vilnius/city.js`. One row per layer or source the city adds to the global core.
-`npm run check-city -- vilnius` warns when a WMS layer in `OVERLAYS` is not mentioned here. Layers from a region
-pack are written up in `regions/<id>.md`: note here only what you checked at a point in this city.
-Started 2026-12-27.
+Notes for `cities/vilnius/city.js`. Layers from a region pack are written up in `regions/lt.md`: here is only what was checked at a
+point in this city. Started 2026-12-27.
 
 ## City profile
 
-- OpenStreetMap boundary, from Nominatim: relation 1529146 "Vilnius" admin_level 8 (https://www.openstreetmap.org/relation/1529146)
-- Landmarks from OpenStreetMap, through Nominatim (town hall, station, places with a Wikidata entry): 🏛️ Vilniaus Rotušė, 🚆 Vilnius, 🏰 Radvilų rūmai, 🏰 Vilniaus aukštutinė pilis, 🖼️ Valdovų rūmai
+- OpenStreetMap boundary, from Nominatim: relation 1529146 "Vilnius", admin_level 8 (https://www.openstreetmap.org/relation/1529146).
+- `tryHere`: Nominatim, 2026-12-27: Vilniaus aukštutinė pilis (Gediminas castle), the cathedral (way 4870323), Halės turgus (way 26282639),
+  Vingio parkas (relation 3662657), TV bokštas (node 4515277514).
+- Region pack: `regions/lt.js` (Lithuania, made for this city).
 
 ## Regional layers
 
-Checked against the live servers: GetCapabilities has the layer, GetMap draws over the city,
-GetFeatureInfo answers at a known point, and whether the server sends `Access-Control-Allow-Origin`.
+From the pack, seen in this city on 2026-12-27 in a browser (endpoints and licences in `regions/lt.md`):
 
-| Layer id | Stratum | Publisher | Endpoint and layer | INFO_FORMAT, fields | Licence | CORS | Checked |
-|---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| Layer id | Layer | What it showed in Vilnius |
+|---|---|---|
+| `noise` | `HH.HealthDeterminantMeasure.Noise` | bands along the streets of the centre; at 54.6801, 25.2818 whole-day bands 70 and 75 dB, night bands 60 and 65 |
+| `flood` | `NZ.Flood` | the Neris with a narrow strip of its banks; in the river near the centre all three chances (10, 100, 1000 years). 56 areas touch the city's box |
+| `unstableground` | the three layers | about ten areas: a landslide slope and soft ground beside the Neris in the west, ground affected by pumping groundwater in the south-west |
+| `soil` | `SO.SoilBody` | outlines in the west; sandy soil `SDk-p` clicked there. Nothing in the built-up centre |
+
+`buildingheights` (surface): building footprints from Overture Maps (ODbL 1.0), in `data/buildings/vilnius/`.
 
 ## Searched, nothing usable
 
-Strata or kinds of data that were looked for and not found (or found without an open licence), with
-where you looked, so the next person does not search again.
+What covers the whole country (nature, heritage, geology, aerial photos): see `regions/lt.md`.
 
 | Stratum | Looked for | Where | Result | Date |
 |---|---|---|---|---|
-| | | | | |
+| rules | General plan 2021 (functional zones) | `atviras.vplanas.lt` and `gis.vplanas.lt`, ArcGIS REST | the map exists ("BP 2021 funkcinės zonos") but no WMS and no licence was found for this edition; one server gave an error. **Needs a person**: ask SĮ "Vilniaus planas" | 2026-12-27 |
+| rules | The city's own noise map | [data.gov.lt/datasets/3789](https://data.gov.lt/datasets/3789/) | CC BY-ND 4.0, which does not allow adaptations; the national noise map covers the city | 2026-12-27 |
+| rules | Older city noise map (2011), quiet zones | [data-vplanas.opendata.arcgis.com](https://data-vplanas.opendata.arcgis.com) | reuse allowed, but old, and no WMS | 2026-12-27 |
+
+So the stratum `outdoors` has no layer of its own yet, and `surface` has only the worldwide ones.
 
 ## Local touches
 
-Transit providers, place extras, feeds, lookup links, and where each came from.
+- Transit: Transitous has the city's operators (`vilnius` in its [feed list](https://github.com/public-transport/transitous/blob/main/feeds/lt.json)), 2026-12-27.
+- Languages: English and Lithuanian. The Lithuanian texts (`locales/lt.json`, the names in `lib/global-names.js`, `regions/lt.js`) and the search
+  words were written by an AI and not yet read by a native speaker.
