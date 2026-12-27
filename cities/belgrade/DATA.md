@@ -20,7 +20,9 @@ Started 2026-12-27.
 
 ## Regional layers
 
-None of the city's own. `buildingheights` comes from the pack.
+None of the city's own. From the pack: `buildingheights`, building footprints from Overture Maps (ODbL 1.0), saved in
+`data/buildings/belgrade/` on 2026-12-27, release 2026-12-16.0: 287,596 buildings, a height or floors known for 25,603 of them, so most
+of the map is grey.
 
 ## Searched, nothing usable
 
@@ -36,5 +38,8 @@ National services: see `regions/rs.md`. The strata `rules`, `water`, `outdoors` 
 - Transit: Transitous has the city's lines (feed `rs-Beograd`), seen as stops on Trg Republike and Studentski trg, 2026-12-27.
 - Languages: English and Serbian, in Cyrillic. The Serbian texts (`locales/sr.json`, and the names in `lib/global-names.js` and `regions/rs.js`)
   were written by an AI and not yet read by a native speaker.
+- Street search: the saved street list has names in Cyrillic, as OpenStreetMap does, so typing a street in Latin letters ("Kneza Mihaila") gives
+  no suggestion from it; the address search (Nominatim) is still there. Matching both alphabets needs shared code (`js/streets.js`).
+- OpenStreetMap copies, Overture places and buildings: saved 2026-12-27 by the GitHub jobs.
 - Land cover (`CITY.worldcover`): not made, because the build environment could not reach ESA's files on AWS. To add it (needs Python + rasterio), run
   `python scripts/clip-worldcover.py --bounds 44.68 20.22 44.95 20.63 --out data/worldcover-belgrade.tif` and add the line it prints to `CITY`.
