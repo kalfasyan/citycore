@@ -96,7 +96,7 @@ npm test                         # all tests, offline, no dependencies
 npm run smoke -- leuven          # headless browser check (needs Playwright)
 ```
 
-Publish with GitHub Pages (Settings → Pages → deploy from branch, root). That's it. Each city has its own address, `<site>/<id>/` (for example [citycore.dev/thessaloniki/](https://citycore.dev/thessaloniki/)): `npm run brand` writes its `<id>/index.html`, and the tests fail until it exists. The front page is the start map: every country and city on one map (`js/start.js`). `city.html?city=<id>` previews any city; without `?city=` it shows `DEFAULT_CITY` (`js/city.js`).
+Publish with GitHub Pages (Settings → Pages → GitHub Actions; [the workflow](.github/workflows/pages.yml) compresses the saved data. A copy with a few cities can also deploy from the branch, root). That's it. Each city has its own address, `<site>/<id>/` (for example [citycore.dev/thessaloniki/](https://citycore.dev/thessaloniki/)): `npm run brand` writes its `<id>/index.html`, and the tests fail until it exists. The front page is the start map: every country and city on one map (`js/start.js`). `city.html?city=<id>` previews any city; without `?city=` it shows `DEFAULT_CITY` (`js/city.js`).
 
 ## 🧰 Use the data in your own app
 

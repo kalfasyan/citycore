@@ -1,0 +1,45 @@
+# Publishes the site to GitHub Pages: the repository's files with the saved data compressed
+# (scripts/pack-site.mjs), because GitHub Pages allows 1 GB for a site.
+# Needs Settings -> Pages -> Source: "GitHub Actions".
+name: Publish the site
+
+on:
+  push:
+    branches: [main]
+  # What the refresh jobs commit starts no push run (GitHub leaves out its own token's pushes): publish after them.
+  workflow_run:
+    workflows: [Refresh OpenStreetMap copies, Refresh Overture places, Refresh saved buildings, Refresh building ages]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false # a newer run waits for the one that is publishing, and replaces any that waits
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pack the site
+        run: node scripts/pack-site.mjs "$RUNNER_TEMP/site"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+      - id: deploy
+        uses: actions/deploy-pages@v4
