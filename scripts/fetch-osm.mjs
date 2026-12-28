@@ -6,7 +6,7 @@
 //
 // The city is the one js/city.js picks. Each file is {fetched, source, licence, data}; `data` has
 // exactly the shape the map's loaders return (js/data.js), so the map uses it as is. A scheduled
-// GitHub Action (.github/workflows/osm-snapshot.yml) runs this every week and commits the result.
+// GitHub Action (.github/workflows/osm-snapshot.yml) runs this every night for the cities that are due and commits the result.
 //
 // It is polite on purpose: the queries go one at a time through politeFetch() with Overpass's
 // rule (one at a time, a second apart), each one the same query a visitor's browser would send.

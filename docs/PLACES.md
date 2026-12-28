@@ -81,7 +81,7 @@ the map shows OpenStreetMap's cafés as usual plus the unverified ones, and the 
     moves the pin to that kind's layer, and **closed for good** takes the pin off the map.
   - Overture gives the place a new id in a later release: the edit still finds it, by the name it had
     and where it was (the `visitor_edits` view has `lat, lon` for this: run `supabase-places.sql` again).
-  - OpenStreetMap gains the place: the weekly OSM copy has it, and its unverified pin goes at once;
+  - OpenStreetMap gains the place: the next OSM copy has it, and its unverified pin goes at once;
     the next monthly refresh leaves it out of the file too. Tick the edit **Fixed at the source** then.
 - **Turning it off for a city:** delete `data/overture/<city id>/`, or raise `ON_MAP.minConfidence`.
 

@@ -203,7 +203,7 @@ city; endpoints, licences and check dates go in `regions/<id>.md`. `test/city-pa
 CITYCORE_CITY=<id> npm run fetch-osm
 ```
 
-Writes `data/osm/<id>/*.json`. Committing this folder also opts the city into the weekly refresh
+Writes `data/osm/<id>/*.json`. Committing this folder also opts the city into the refresh every two weeks
 (`.github/workflows/osm-snapshot.yml`). Overpass is often busy: the script retries on its own; a layer
 that still fails can be fetched later with `CITYCORE_CITY=<id> npm run fetch-osm -- <layer>`.
 No network? Skip this step and say so: the map works without it, just slower.
@@ -241,7 +241,7 @@ Only with a source you can name. Each is described next to its export in `cities
 |---|---|
 | `PLACE_EXTRAS.patch` | a local note on a global kind (emergency number is prefilled) |
 | `PLACE_EXTRAS.add` | places OpenStreetMap lacks, kept by hand with a `source` and a check date |
-| `FEEDS` | the city publishes its own map as KML, or as GeoJSON on a server a web page cannot read (`http://` only, no CORS): saved every week; see docs/NEW-CITY.md "Local touches" |
+| `FEEDS` | the city publishes its own map as KML, or as GeoJSON on a server a web page cannot read (`http://` only, no CORS): saved about every two weeks; see docs/NEW-CITY.md "Local touches" |
 | `TRANSIT` | keep `['transitous']` if [transitous.org/sources](https://transitous.org/sources/) lists the city's operators; `[]` if nothing covers it. Never a keyed API |
 | `CITY.aliases` | other names people type for the city, in lowercase id form (`['antwerpen', 'anvers']`): each opens the city (`?city=antwerpen`) and gets its own address, `<site>/antwerpen/`, whose page names the real city's address as canonical. `npm run brand` writes `<alias>/index.html` and `js/city-aliases.js`; `check-city` rejects a name that is another city's id or alias, or a top-level folder or file of the repo |
 | `CITY.formerIds` | only after renaming a city's id (its folder): the old ids, e.g. `['gent']` for `ghent`. Visitors' saved routes, settings and reports kept under the old id carry over; keep the old id in `CITY.aliases` too so old links still open the city |
@@ -321,7 +321,7 @@ js/dom.js:               esc() and $(): the small helpers every module shares.
 lib/geojson.js:          Areas from a city's GeoJSON file for FEEDS: reads, joins and simplifies them. Node only.
 lib/preload.js:          The modules each page fetches at once, written into the pages by npm run brand.
 lib/geo.js:              The one home of distance, bearing, line length, point-in-ring and box tests. lib/polyline.js is the one decoder.
-lib/saved.js:            The weekly OpenStreetMap copies for questions about one spot (query option `saved`): places, the nearest street.
+lib/saved.js:            The saved OpenStreetMap copies for questions about one spot (query option `saved`): places, the nearest street.
 js/businesses.js:        Every kind of shop, food and service: section, OSM tags, Overture categories, search words.
                          The one list the map, the add/edit form and the Overture matching share.
 js/data.js:              Overpass (OSM), Open-Meteo, Valhalla, RainViewer.
@@ -374,7 +374,7 @@ lib/route-geo.js:        Points along a route, kilometre marks, reverse, back to
 lib/new-city.js:         The lookups and file writing behind new-city.
 lib/countries.js:        Languages, emergency number and time zone per country. Add a line for a new country.
 locales/:                en.json is the reference. Every other file has the same keys.
-data/osm/<id>/:          Saved OpenStreetMap layers per city, refreshed weekly by the Action.
+data/osm/<id>/:          Saved OpenStreetMap layers per city, refreshed about every two weeks by the Action.
 data/overture/<id>/:     Overture Maps places inside the city that OSM lacks: offered in the Add a missing place form, and the
                          surest drawn on the map as unverified pins (js/unverified.js); refreshed monthly.
 scripts/:                new-city, check-city, finish-city (every step 8 check), probe-wms (find and test a layer), smoke, fetch-osm, fetch-feeds, list-cities, i18n-check,

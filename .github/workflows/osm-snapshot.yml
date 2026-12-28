@@ -3,19 +3,18 @@
 # See scripts/fetch-osm.mjs and "Saved copies of OpenStreetMap layers" in docs/HOW-IT-WORKS.md.
 # It also refreshes the city's own point maps (FEEDS in cities/<id>/city.js, scripts/fetch-feeds.mjs),
 # such as a city's own map of EV charging points.
-# Every city that has a data/osm/<id>/ folder is refreshed, one after the other (scripts/list-cities.mjs
-# --with-snapshots). A new city opts in by committing its first copy (CITYCORE_CITY=<id> node scripts/fetch-osm.mjs).
+# Every city that has a data/osm/<id>/ folder has its turn about every two weeks (scripts/list-cities.mjs --due). A new city opts in by committing its first copy (CITYCORE_CITY=<id> node scripts/fetch-osm.mjs).
 # On a push, only what the push needs: a change to shared code (the files below, outside cities/) refreshes
 # every city; a change to cities/<id>/city.js refreshes that city alone; other files in cities/ (notes such
 # as DATA.md) refresh nothing. A city takes up to an hour of Overpass time, so this matters.
 name: Refresh OpenStreetMap copies
 
 on:
-  # PAUSED since 27 December 2026: the saved copies have grown past what GitHub Pages allows for a site (1 GB).
-  # Turn it on again once they are smaller or live elsewhere. A push that changes this file refreshes every
-  # city at once: put [skip ci] in the merge commit's title to avoid that.
-  # schedule:
-  #   - cron: '17 3 * * 1' # Mondays 03:17 UTC: quiet hours for Overpass, off the full hour
+  # Every night the cities whose copies are 14 days old or older, the oldest first, at most 8. One run cannot do every
+  # city (about half an hour each, and GitHub stops a job after 6 hours). The map ignores copies older than 30 days.
+  # A push that changes this file refreshes every city at once: put [skip ci] in the merge commit's title to avoid that.
+  schedule:
+    - cron: '17 1 * * *' # 01:17 UTC: quiet hours for Overpass, off the full hour
   # A change to what is fetched refreshes the copies straight away.
   push:
     branches: [main]
@@ -53,7 +52,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # Which cities: the ones asked for (by hand), all (the weekly run), or what the push changed (above).
+      # Which cities: the ones asked for (by hand), the ones due (every night), or what the push changed (above).
       - name: Pick the cities
         id: pick
         env:
@@ -61,6 +60,11 @@ jobs:
           ASKED: ${{ github.event.inputs.cities }}
           BEFORE: ${{ github.event.before }}
         run: |
+          if [ "$EVENT" = schedule ]; then
+            ids=$(node scripts/list-cities.mjs --due 14 8 | tr '\n' ' ')
+            if [ -z "${ids// /}" ]; then echo "No city is due."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+            echo "Due: $ids"; echo "cities=$ids" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           if [ "$EVENT" != push ]; then echo "cities=$ASKED" >> "$GITHUB_OUTPUT"; exit 0; fi
           # The commit before the push is all it takes to compare (the checkout holds only the newest).
           if ! { git fetch -q --depth=1 origin "$BEFORE" && changed=$(git diff --name-only "$BEFORE" HEAD); }; then

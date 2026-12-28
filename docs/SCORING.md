@@ -90,10 +90,10 @@ W_c     = 2^(level_c − 1), and 0 for level 0
 ## Where the numbers come from
 
 * **Streets and paths**: OpenStreetMap ways with a `highway` tag that people may walk or cycle on,
-  saved every week as `data/osm/<city>/graph.json` by
+  saved about every two weeks as `data/osm/<city>/graph.json` by
   [`scripts/fetch-osm.mjs`](../scripts/fetch-osm.mjs). Only crossings and dead ends are kept as
   junctions; the shape in between is kept for drawing. Code: [`lib/graph.js`](../lib/graph.js).
-* **Places**: the same weekly OpenStreetMap copies as the map's place and business layers.
+* **Places**: the same saved OpenStreetMap copies as the map's place and business layers.
 * **The score map**: also weekly, [`lib/access.js`](../lib/access.js) works out for each 100 m
   square inside the city the distance along streets to the nearest and third nearest place of
   every kind, on foot and by bike (`data/osm/<city>/access.json`). Your browser turns those

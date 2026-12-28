@@ -203,7 +203,7 @@ once, which can take a minute. Save a copy with the site so the map shows them s
 CITYCORE_CITY=porto node scripts/fetch-osm.mjs     # writes data/osm/porto/*.json
 ```
 
-Commit the files. The **Refresh OpenStreetMap copies** Action then keeps them fresh every week, for
+Commit the files. The **Refresh OpenStreetMap copies** Action then keeps them fresh, about every two weeks, for
 every city that has a `data/osm/<id>/` folder (enable Actions on the fork if GitHub asks). Without the files everything still works,
 just slower: the map asks Overpass live. Details: [How it works](HOW-IT-WORKS.md#saved-copies-of-openstreetmap-layers).
 
