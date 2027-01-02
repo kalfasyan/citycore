@@ -1,0 +1,35 @@
+/* "Through time": the map button and the slider (js/past.js). Placed like the rain radar's slider in css/style.css. */
+.leaflet-control.past-btn {
+  display: grid; place-items: center; width: 44px; height: 44px; margin: 0 0 10px calc(var(--gap) + 2px); padding: 0; border: 0; border-radius: 50%;
+  background: var(--panel); color: var(--muted); box-shadow: var(--shadow); cursor: pointer;
+}
+.past-btn:hover { color: var(--accent-strong); }
+.past-btn:focus-visible, .past-tl button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.past-btn[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); }
+.past-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+.past-tl {
+  position: fixed; z-index: 901; left: 50%; bottom: calc(var(--gap) + 18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(460px, calc(100vw - 2 * var(--gap) - 120px)); padding: 8px 14px 6px; border-radius: 20px; box-sizing: border-box;
+}
+.past-head { display: flex; align-items: center; gap: 8px; }
+.past-what { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.25; }
+.past-off { flex: none; min-height: 34px; padding: 4px 12px; border: 0; border-radius: 17px; background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.past-off:hover { background: var(--accent-hover); }
+.past-tl input[type="range"] { display: block; width: 100%; height: 30px; margin: 0; accent-color: var(--accent); touch-action: none; }
+.past-stops { display: flex; justify-content: space-between; margin: 0 -8px; }
+.past-stops button { min-height: 34px; padding: 2px 8px; border: 0; border-radius: 12px; background: none; color: var(--muted); font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.past-stops button[aria-current="true"] { color: var(--ink); font-weight: 700; }
+.past-warn { margin: 2px 0 4px; font-size: 11.5px; line-height: 1.3; font-weight: 600; }
+
+body.radar-on .past-tl { bottom: calc(var(--gap) + 110px + env(safe-area-inset-bottom)); }
+@media (min-width: 761px) { body.has-core .past-tl { left: calc((100vw - var(--core) - var(--gap)) / 2); width: min(420px, calc(100vw - var(--core) - 4 * var(--gap) - 80px)); } }
+@media (max-width: 760px) {
+  .leaflet-bottom .leaflet-control.past-btn { width: 40px; height: 40px; margin: 0 var(--gap) 8px 0; }
+  .past-tl { width: calc(100vw - 2 * var(--gap) - 56px); left: var(--gap); transform: none; bottom: calc(var(--gap) + 64px + env(safe-area-inset-bottom)); }
+  body.radar-on .past-tl { bottom: calc(var(--gap) + 140px + env(safe-area-inset-bottom)); }
+  body.has-core .past-tl { bottom: calc(var(--sheet) + var(--gap) + 52px); }
+  body.has-core.radar-on .past-tl { bottom: calc(var(--sheet) + var(--gap) + 128px); }
+  body.has-core .past-stops { display: none; } /* the spot needs the room; the line above names the map */
+  body.has-core.core-full .past-tl { display: none; }
+}

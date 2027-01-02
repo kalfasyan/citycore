@@ -1063,5 +1063,11 @@
   "chat.err_rate": "For mange spørsmål på en gang. Vent litt og prøv igjen.",
   "chat.err_model": "Modellen kunne ikke brukes: {detail}",
   "chat.err_other": "Noe gikk galt: {detail}",
-  "chat.err_rate_mistral": "Du har nådd grensene i Mistral-abonnementet ditt. Vent litt og prøv igjen, eller hev dem ved å oppgradere abonnementet ({url}). Nøkkelen din er den samme."
+  "chat.err_rate_mistral": "Du har nådd grensene i Mistral-abonnementet ditt. Vent litt og prøv igjen, eller hev dem ved å oppgradere abonnementet ({url}). Nøkkelen din er den samme.",
+  "past.open": "See the map through time",
+  "past.title": "Through time",
+  "past.off": "Turn off",
+  "past.slider": "Which map: drag to fade from one to the next",
+  "past.today": "Today",
+  "past.down": "This old map is not loading, so you are seeing today's map."
 }

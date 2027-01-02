@@ -1063,5 +1063,11 @@
   "chat.err_rate": "Prea multe întrebări deodată. Așteaptă puțin și încearcă din nou.",
   "chat.err_model": "Modelul nu a putut fi folosit: {detail}",
   "chat.err_other": "Ceva nu a mers: {detail}",
-  "chat.err_rate_mistral": "Ai atins limitele planului tău Mistral. Așteaptă puțin și încearcă din nou sau mărește-le trecând la un plan superior ({url}). Cheia rămâne aceeași."
+  "chat.err_rate_mistral": "Ai atins limitele planului tău Mistral. Așteaptă puțin și încearcă din nou sau mărește-le trecând la un plan superior ({url}). Cheia rămâne aceeași.",
+  "past.open": "See the map through time",
+  "past.title": "Through time",
+  "past.off": "Turn off",
+  "past.slider": "Which map: drag to fade from one to the next",
+  "past.today": "Today",
+  "past.down": "This old map is not loading, so you are seeing today's map."
 }

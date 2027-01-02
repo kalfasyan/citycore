@@ -1063,5 +1063,11 @@
   "chat.err_rate": "Премногу прашања одеднаш. Почекајте малку и пробајте повторно.",
   "chat.err_model": "Моделот не можеше да се користи: {detail}",
   "chat.err_other": "Нешто не успеа: {detail}",
-  "chat.err_rate_mistral": "Ги достигнавте ограничувањата на вашиот план на Mistral. Почекајте малку и пробајте повторно, или зголемете ги со повисок план ({url}). Клучот останува ист."
+  "chat.err_rate_mistral": "Ги достигнавте ограничувањата на вашиот план на Mistral. Почекајте малку и пробајте повторно, или зголемете ги со повисок план ({url}). Клучот останува ист.",
+  "past.open": "See the map through time",
+  "past.title": "Through time",
+  "past.off": "Turn off",
+  "past.slider": "Which map: drag to fade from one to the next",
+  "past.today": "Today",
+  "past.down": "This old map is not loading, so you are seeing today's map."
 }

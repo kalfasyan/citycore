@@ -1063,5 +1063,11 @@
   "chat.err_rate": "Πάρα πολλές ερωτήσεις ταυτόχρονα. Περίμενε λίγο και δοκίμασε ξανά.",
   "chat.err_model": "Το μοντέλο δεν μπόρεσε να χρησιμοποιηθεί: {detail}",
   "chat.err_other": "Κάτι πήγε στραβά: {detail}",
-  "chat.err_rate_mistral": "Έφτασες τα όρια του πλάνου σου στη Mistral. Περίμενε λίγο και δοκίμασε ξανά, ή αύξησέ τα αναβαθμίζοντας το πλάνο σου ({url}). Το κλειδί σου μένει το ίδιο."
+  "chat.err_rate_mistral": "Έφτασες τα όρια του πλάνου σου στη Mistral. Περίμενε λίγο και δοκίμασε ξανά, ή αύξησέ τα αναβαθμίζοντας το πλάνο σου ({url}). Το κλειδί σου μένει το ίδιο.",
+  "past.open": "See the map through time",
+  "past.title": "Through time",
+  "past.off": "Turn off",
+  "past.slider": "Which map: drag to fade from one to the next",
+  "past.today": "Today",
+  "past.down": "This old map is not loading, so you are seeing today's map."
 }

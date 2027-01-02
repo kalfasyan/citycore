@@ -1063,5 +1063,11 @@
   "chat.err_rate": "Massa preguntes alhora. Espera un moment i torna-ho a provar.",
   "chat.err_model": "No s'ha pogut fer servir el model: {detail}",
   "chat.err_other": "Alguna cosa ha anat malament: {detail}",
-  "chat.err_rate_mistral": "Has arribat als límits del teu pla de Mistral. Espera un moment i torna-ho a provar, o amplia'ls canviant de pla ({url}). La teva clau continua sent la mateixa."
+  "chat.err_rate_mistral": "Has arribat als límits del teu pla de Mistral. Espera un moment i torna-ho a provar, o amplia'ls canviant de pla ({url}). La teva clau continua sent la mateixa.",
+  "past.open": "See the map through time",
+  "past.title": "Through time",
+  "past.off": "Turn off",
+  "past.slider": "Which map: drag to fade from one to the next",
+  "past.today": "Today",
+  "past.down": "This old map is not loading, so you are seeing today's map."
 }

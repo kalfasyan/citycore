@@ -1063,5 +1063,11 @@
   "chat.err_rate": "Příliš mnoho otázek najednou. Chvíli počkejte a zkuste to znovu.",
   "chat.err_model": "Model nešlo použít: {detail}",
   "chat.err_other": "Něco se pokazilo: {detail}",
-  "chat.err_rate_mistral": "Dosáhli jste limitu svého tarifu u Mistralu. Chvíli počkejte a zkuste to znovu, nebo limit zvyšte vyšším tarifem ({url}). Klíč zůstává stejný."
+  "chat.err_rate_mistral": "Dosáhli jste limitu svého tarifu u Mistralu. Chvíli počkejte a zkuste to znovu, nebo limit zvyšte vyšším tarifem ({url}). Klíč zůstává stejný.",
+  "past.open": "See the map through time",
+  "past.title": "Through time",
+  "past.off": "Turn off",
+  "past.slider": "Which map: drag to fade from one to the next",
+  "past.today": "Today",
+  "past.down": "This old map is not loading, so you are seeing today's map."
 }

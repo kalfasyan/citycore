@@ -1063,5 +1063,11 @@
   "chat.err_rate": "Liian monta kysymystä kerralla. Odota hetki ja yritä uudelleen.",
   "chat.err_model": "Mallia ei voitu käyttää: {detail}",
   "chat.err_other": "Jokin meni vikaan: {detail}",
-  "chat.err_rate_mistral": "Mistral-tilauksesi raja tuli vastaan. Odota hetki ja yritä uudelleen, tai nosta rajaa vaihtamalla tilausta ({url}). Avaimesi pysyy samana."
+  "chat.err_rate_mistral": "Mistral-tilauksesi raja tuli vastaan. Odota hetki ja yritä uudelleen, tai nosta rajaa vaihtamalla tilausta ({url}). Avaimesi pysyy samana.",
+  "past.open": "See the map through time",
+  "past.title": "Through time",
+  "past.off": "Turn off",
+  "past.slider": "Which map: drag to fade from one to the next",
+  "past.today": "Today",
+  "past.down": "This old map is not loading, so you are seeing today's map."
 }

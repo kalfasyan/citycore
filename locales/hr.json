@@ -1063,5 +1063,11 @@
   "chat.err_rate": "Previše pitanja odjednom. Pričekajte trenutak i pokušajte ponovno.",
   "chat.err_model": "Model se ne može koristiti: {detail}",
   "chat.err_other": "Nešto je pošlo po zlu: {detail}",
-  "chat.err_rate_mistral": "Dosegnuli ste ograničenja svojeg Mistralova plana. Pričekajte trenutak i pokušajte ponovno ili ih povećajte nadogradnjom plana ({url}). Ključ ostaje isti."
+  "chat.err_rate_mistral": "Dosegnuli ste ograničenja svojeg Mistralova plana. Pričekajte trenutak i pokušajte ponovno ili ih povećajte nadogradnjom plana ({url}). Ključ ostaje isti.",
+  "past.open": "See the map through time",
+  "past.title": "Through time",
+  "past.off": "Turn off",
+  "past.slider": "Which map: drag to fade from one to the next",
+  "past.today": "Today",
+  "past.down": "This old map is not loading, so you are seeing today's map."
 }

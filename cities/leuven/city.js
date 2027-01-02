@@ -11,6 +11,10 @@ import parkingFeed from './feeds/parking-zones.js';
 
 import * as flanders from '../../regions/be-flanders.js';
 
+// Old maps and photos of Flanders as Web Mercator tiles (Digitaal Vlaanderen), for CITY.past.
+const oldTiles = (service, layer) => `https://geo.api.vlaanderen.be/${service}/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}&STYLE=&FORMAT=image/png`
+  + '&TILEMATRIXSET=GoogleMapsVL&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
+
 // ---------- 1. Who and where ----------
 export const CITY = {
   id: 'leuven',
@@ -65,6 +69,13 @@ export const CITY = {
   // "Surprise me" drills a random spot in this box (the busy middle of town), with a local touch.
   surpriseBounds: [[50.855, 4.665], [50.905, 4.745]],
   surprise: '🍺 Wandering home from the Oude Markt…',
+  // "Through time" (js/past.js): old maps, oldest first. Layer names from the services' GetCapabilities, 2026-12-24;
+  // what is and is not checked: DATA.md, "Through time".
+  past: [
+    { id: 'ferraris', year: '1770s', name: 'Hand-drawn Ferraris map, 1771-1778', source: 'dv_histcart', url: oldTiles('HISTCART', 'ferraris'), maxNativeZoom: 17 },
+    { id: 'popp', year: '1842-79', name: 'Land parcels by Popp, 1842-1879', source: 'dv_histcart', url: oldTiles('HISTCART', 'popp'), maxNativeZoom: 19 },
+    { id: 'photo1971', year: '1971', name: 'Aerial photo, summer 1971', source: 'dv_photo1971', url: oldTiles('OKZ', 'okzpan71vl'), maxNativeZoom: 18 },
+  ],
 };
 
 // The layers, publishers and words this city shares with its region (regions/be-flanders.js). The sections
@@ -105,6 +116,19 @@ export const SOURCES = {
     url: 'https://leuven.be/straatparkeren',
     via: `The city's own map of parking zones (Google My Maps, exported as KML), saved weekly by scripts/fetch-feeds.mjs (last read ${(parkingFeed.fetched || 'never').slice(0, 10)}); prices copied by hand from leuven.be/straatparkeren (checked 2026-12-01)`,
     note: 'Paid parking (LEU1, LEU3), blue zones with a parking disc, permit-only streets and no-parking areas, as the city draws them. The city says its map is for information only: the signs on the street always win.',
+  },
+  dv_histcart: {
+    title: 'Historical maps: Ferraris (1771-1778) and Popp (1842-1879)', publisher: 'KBR (Royal Library of Belgium) and Digital Flanders agency',
+    licence: 'Protected by copyright; free public viewing service. Reuse on this site still to be confirmed with the publisher',
+    url: 'https://metadata.vlaanderen.be/srv/api/records/10a61124-ef79-d4f7-07fd-252e-10b7-5aa3-a38d5f8e',
+    via: 'WMTS (live, only while "Through time" is on)',
+    note: 'Scanned old maps laid over today\'s streets. The publisher warns that the fit is not always exact: a street or stream can be some way off.',
+  },
+  dv_photo1971: {
+    title: 'Aerial photos of Flanders, summer 1971', publisher: 'Digital Flanders agency (Flemish government)',
+    licence: 'Usage rights for geographic web services (Digitaal Vlaanderen); text still to be read',
+    url: 'https://metadata.vlaanderen.be/srv/api/records/14e6bb38-e161-4289-92b6-0d0a8f366b58',
+    via: 'WMTS (live, only while "Through time" is on)', note: 'Black and white, 1 metre per pixel.',
   },
   ecowerf: {
     title: 'Recycling parks (container parks) in Leuven', publisher: 'EcoWerf (waste authority for the Leuven region)', licence: 'Public information, linked to its source',
@@ -401,11 +425,18 @@ export const LOOKUP = {
 export const TRANSLATIONS = {
   nl: {
     'Parking zones (paid, blue zone, permits)': 'Parkeerzones (betalend, blauwe zone, vergunning)',
+    // The old maps (CITY.past)
+    'Hand-drawn Ferraris map, 1771-1778': 'Handgetekende Ferrariskaart, 1771-1778',
+    'Land parcels by Popp, 1842-1879': 'Percelen volgens Popp, 1842-1879',
+    'Aerial photo, summer 1971': 'Luchtfoto, zomer 1971',
     // The city's own place kinds (section 4)
     'Container parks (recycling parks)': 'Containerparken (recyclageparken)',
     'Shared bikes (Velo, Blue-bike)': 'Deelfietsen (Velo, Blue-bike)',
   },
   fr: {
+    'Hand-drawn Ferraris map, 1771-1778': 'Carte de Ferraris, dessinée à la main, 1771-1778',
+    'Land parcels by Popp, 1842-1879': 'Parcelles cadastrales de Popp, 1842-1879',
+    'Aerial photo, summer 1971': "Photo aérienne, été 1971",
     'Parking zones (paid, blue zone, permits)': 'Zones de stationnement (payant, zone bleue, permis)',
     // The city's own place kinds (section 4)
     'Container parks (recycling parks)': 'Parcs à conteneurs (parcs de recyclage)',

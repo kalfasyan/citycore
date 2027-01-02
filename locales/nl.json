@@ -1063,5 +1063,11 @@
   "chat.err_rate": "Te veel vragen tegelijk. Wacht even en probeer opnieuw.",
   "chat.err_model": "Het model kon niet gebruikt worden: {detail}",
   "chat.err_other": "Er ging iets mis: {detail}",
-  "chat.err_rate_mistral": "Je hebt de limieten van je Mistral-abonnement bereikt. Wacht even en probeer opnieuw, of verhoog ze door je abonnement te upgraden ({url}). Je sleutel blijft dezelfde."
+  "chat.err_rate_mistral": "Je hebt de limieten van je Mistral-abonnement bereikt. Wacht even en probeer opnieuw, of verhoog ze door je abonnement te upgraden ({url}). Je sleutel blijft dezelfde.",
+  "past.open": "Bekijk de kaart door de tijd heen",
+  "past.title": "Door de tijd heen",
+  "past.off": "Uitzetten",
+  "past.slider": "Welke kaart: sleep om van de ene naar de andere te vervagen",
+  "past.today": "Vandaag",
+  "past.down": "Deze oude kaart laadt niet, dus je ziet de kaart van vandaag."
 }

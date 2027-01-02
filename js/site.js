@@ -23,8 +23,9 @@ export const SITE = {
   /** Optional features, each kept in its own files so it can be switched off here or removed (see each file's header).
    *  strata3d: the 3D button on the core sample (js/strata3d.js).
    *  chat: "Ask the map", a chat bubble that answers with a model the visitor brings: Mistral with their own
-   *        key, or one running on their own computer (js/chat.js, docs/CHAT.md). */
-  features: { strata3d: true, chat: true },
+   *        key, or one running on their own computer (js/chat.js, docs/CHAT.md).
+   *  past: "Through time", a button that fades between old maps and today's, in cities that list some (js/past.js). */
+  features: { strata3d: true, chat: true, past: true },
   /** A donation link in the About dialog. null hides the line. */
   donate: 'https://buymeacoffee.com/kalfasyan',
 };

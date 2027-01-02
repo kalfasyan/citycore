@@ -1063,5 +1063,11 @@
   "chat.err_rate": "Per daug klausimų iš karto. Truputį palaukite ir bandykite dar kartą.",
   "chat.err_model": "Modelio panaudoti nepavyko: {detail}",
   "chat.err_other": "Kažkas nepavyko: {detail}",
-  "chat.err_rate_mistral": "Pasiekėte savo Mistral plano ribas. Truputį palaukite ir bandykite dar kartą arba padidinkite jas pakeitę planą ({url}). Raktas lieka tas pats."
+  "chat.err_rate_mistral": "Pasiekėte savo Mistral plano ribas. Truputį palaukite ir bandykite dar kartą arba padidinkite jas pakeitę planą ({url}). Raktas lieka tas pats.",
+  "past.open": "See the map through time",
+  "past.title": "Through time",
+  "past.off": "Turn off",
+  "past.slider": "Which map: drag to fade from one to the next",
+  "past.today": "Today",
+  "past.down": "This old map is not loading, so you are seeing today's map."
 }

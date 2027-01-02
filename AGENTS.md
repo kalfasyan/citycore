@@ -351,6 +351,8 @@ js/chat.js:              Optional: "Ask the map", a chat bubble answering with a
                          local server such as Ollama); off with SITE.features.chat; its header says how to remove it. The panel is
                          js/chat-panel.js, styles css/chat.css, everything without a browser in lib/chat/ (tools, prompt, providers,
                          loop, settings), the same tools for agents in cli/citycore-mcp.js (MCP over stdio). Guide: docs/CHAT.md.
+js/past.js:              Optional: "Through time", a button and slider that fade between a city's old maps (CITY.past) and today's map;
+                         off with SITE.features.past; its header lists every file. Pure parts lib/past.js, styles css/past.css.
 js/buildings-layer.js:   "Buildings by height" (overlay kind 'buildings'): saved footprints coloured by height on a canvas, from zoom 15,
                          key in js/buildings-key.js. Works with the 3D view off or removed.
 lib/buildings.js:        Saved buildings with no browser: cells for a box, decoding, the height rule, height classes and colours.

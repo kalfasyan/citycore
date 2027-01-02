@@ -178,9 +178,23 @@ The 3D map draws heights at their real size (no exaggeration); the core sample's
 5. **More rules**: RUPs (spatial implementation plans), planning permits from the Omgevingsloket, heritage inventory.
 6. **Heat and climate**: Klimaatportaal Vlaanderen heat stress and 2050 projections.
 7. **Mobility**: De Lijn GTFS (needs a free key), Telraam counts, Blue-bike, Cambio's station feed (see above).
-8. **Then and now**: aerial photo swipe 1971 to today (Digitaal Vlaanderen historical orthophotos).
+8. **Then and now**: built as a preview, see "Through time" below. Before release: reuse terms of Ferraris and Popp.
 
 The full inventory of about 60 candidate datasets is in the plan document shared in the project.
+
+## Through time (preview, not released)
+
+`CITY.past`, drawn by `js/past.js`: a slider from old maps to today. Off until the visitor presses its button.
+
+| Map | Tiles (WMTS, `GoogleMapsVL`, PNG) | Terms | Checked |
+|---|---|---|---|
+| Ferraris, 1771-1778 | `geo.api.vlaanderen.be/HISTCART/wmts`, `ferraris` | **To settle before release.** [Record](https://metadata.vlaanderen.be/srv/api/records/2d7382ea-d25c-4fe5-9196-b7ebf2dbe352): protected by copyright, rights shared by KBR and Digitaal Vlaanderen, both logos on every georeferenced map, contact the owner for other uses | Layer name and tile grid from stored copies of GetCapabilities (Oct-Dec 2026). No tile seen |
+| Popp, 1842-1879 | same service, `popp` | **To settle before release.** [Record](https://metadata.vlaanderen.be/srv/api/records/8f54a85f-4a89-4a58-8bdf-73972a91c30f): protected by copyright, credit "Bron: Digitaal Vlaanderen", contact the owner for other uses | same; whether Leuven's sheet is there is not known |
+| Aerial photo, 1971, 1 m | `geo.api.vlaanderen.be/OKZ/wmts`, `okzpan71vl` | Usage rights for geographic web services; the page could not be opened | same |
+
+`geo.api.vlaanderen.be` is not reachable from the test environment (2027-01-02), so sharpness over Leuven, blank sheets and
+the deepest useful zoom (`maxNativeZoom`) are guesses until someone looks in a normal browser. Left out: Atlas der
+Buurtwegen (marked as copyrighted, and some town centres are missing).
 
 ## Map key (legends)
 

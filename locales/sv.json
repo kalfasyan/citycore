@@ -1063,5 +1063,11 @@
   "chat.err_rate": "För många frågor på en gång. Vänta en stund och försök igen.",
   "chat.err_model": "Modellen kunde inte användas: {detail}",
   "chat.err_other": "Något gick fel: {detail}",
-  "chat.err_rate_mistral": "Du har nått gränserna i din Mistral-plan. Vänta en stund och försök igen, eller höj dem genom att uppgradera planen ({url}). Din nyckel är densamma."
+  "chat.err_rate_mistral": "Du har nått gränserna i din Mistral-plan. Vänta en stund och försök igen, eller höj dem genom att uppgradera planen ({url}). Din nyckel är densamma.",
+  "past.open": "See the map through time",
+  "past.title": "Through time",
+  "past.off": "Turn off",
+  "past.slider": "Which map: drag to fade from one to the next",
+  "past.today": "Today",
+  "past.down": "This old map is not loading, so you are seeing today's map."
 }

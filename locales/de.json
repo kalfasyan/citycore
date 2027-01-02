@@ -1063,5 +1063,11 @@
   "chat.err_rate": "Zu viele Fragen auf einmal. Wart einen Moment und versuch es noch einmal.",
   "chat.err_model": "Das Modell konnte nicht genutzt werden: {detail}",
   "chat.err_other": "Etwas ist schiefgegangen: {detail}",
-  "chat.err_rate_mistral": "Du hast die Grenzen deines Mistral-Tarifs erreicht. Wart einen Moment und versuch es noch einmal, oder erhöh sie mit einem größeren Tarif ({url}). Dein Schlüssel bleibt gleich."
+  "chat.err_rate_mistral": "Du hast die Grenzen deines Mistral-Tarifs erreicht. Wart einen Moment und versuch es noch einmal, oder erhöh sie mit einem größeren Tarif ({url}). Dein Schlüssel bleibt gleich.",
+  "past.open": "See the map through time",
+  "past.title": "Through time",
+  "past.off": "Turn off",
+  "past.slider": "Which map: drag to fade from one to the next",
+  "past.today": "Today",
+  "past.down": "This old map is not loading, so you are seeing today's map."
 }

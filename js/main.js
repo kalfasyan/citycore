@@ -120,6 +120,13 @@ function strata3dMap() {
   };
 }
 // <<< strata3d
+// >>> past: "Through time", old maps with a slider, an optional feature (js/past.js says how to switch it off).
+if (SITE.features?.past && CITY.past?.length) {
+  import('./past.js').then(({ initPast }) => initPast({
+    L, map, maps: CITY.past, sources: SOURCES, baseLayer: () => baseLayers[state.base],
+  })).catch(() => { /* the map works without it */ });
+}
+// <<< past
 // >>> chat: "Ask the map", an optional feature (js/chat.js says how to remove it). It only needs to open
 // a spot and switch layers on and off, as a visitor would.
 if (SITE.features?.chat) {

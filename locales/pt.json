@@ -1063,5 +1063,11 @@
   "chat.err_rate": "Demasiadas perguntas de uma vez. Espere um momento e tente de novo.",
   "chat.err_model": "Não foi possível usar o modelo: {detail}",
   "chat.err_other": "Algo correu mal: {detail}",
-  "chat.err_rate_mistral": "Atingiu os limites do seu plano da Mistral. Espere um momento e tente de novo, ou aumente-os mudando de plano ({url}). A sua chave mantém-se."
+  "chat.err_rate_mistral": "Atingiu os limites do seu plano da Mistral. Espere um momento e tente de novo, ou aumente-os mudando de plano ({url}). A sua chave mantém-se.",
+  "past.open": "See the map through time",
+  "past.title": "Through time",
+  "past.off": "Turn off",
+  "past.slider": "Which map: drag to fade from one to the next",
+  "past.today": "Today",
+  "past.down": "This old map is not loading, so you are seeing today's map."
 }

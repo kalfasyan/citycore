@@ -1063,5 +1063,11 @@
   "chat.err_rate": "Shumë pyetje njëherësh. Prisni pak dhe provoni përsëri.",
   "chat.err_model": "Modeli nuk mund të përdorej: {detail}",
   "chat.err_other": "Diçka shkoi keq: {detail}",
-  "chat.err_rate_mistral": "Keni arritur kufijtë e planit tuaj Mistral. Prisni pak dhe provoni përsëri, ose rritini duke përmirësuar planin ({url}). Çelësi mbetet i njëjti."
+  "chat.err_rate_mistral": "Keni arritur kufijtë e planit tuaj Mistral. Prisni pak dhe provoni përsëri, ose rritini duke përmirësuar planin ({url}). Çelësi mbetet i njëjti.",
+  "past.open": "See the map through time",
+  "past.title": "Through time",
+  "past.off": "Turn off",
+  "past.slider": "Which map: drag to fade from one to the next",
+  "past.today": "Today",
+  "past.down": "This old map is not loading, so you are seeing today's map."
 }
